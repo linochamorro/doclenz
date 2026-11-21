@@ -1,0 +1,32 @@
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_PROJECT_ROOT = Path(__file__).resolve().parents[3]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=_PROJECT_ROOT / ".env",
+        env_file_encoding="utf-8",
+        env_prefix="DOCLENZ_",
+        extra="ignore",
+    )
+
+    db_backend: Literal["sqlite", "postgres"] = "sqlite"
+    host: str = "127.0.0.1"
+    port: int = 8000
+    api_prefix: str = "/api/v1"
+    storage_path: str = "data/documents"
+    storage_quota_mb: int = Field(default=2048, ge=512)
+    log_level: str = "INFO"
+    llm_enabled: bool = Field(default=False, validation_alias="LLM_ENABLED")
+    llm_provider: Literal["disabled", "gemini", "openai", "deepseek"] = Field(
+        default="disabled",
+        validation_alias="LLM_PROVIDER",
+    )
+
+
+settings = Settings()

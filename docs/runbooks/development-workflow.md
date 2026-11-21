@@ -1,0 +1,111 @@
+# Runbook — Flujo de desarrollo local, gates y QA
+
+**Vigente:** 2026-11-21  
+**Estado:** Comandos base verificados localmente en F00 (2026-11-21); ampliar por fase sin cambiar los gates.
+
+## 1. Requisitos previos locales (sin Docker)
+
+- `uv` (gestionará Python 3.12 aislado en `backend/.venv`, sin alterar el Python global).
+- Node.js + `pnpm` (para `frontend/`).
+- Git (inicialización autorizada en Fase 0 con nombre de repositorio `doclenz`).
+- **Docker (`G-7`):** **NO requerido y NO autorizado** para desarrollo ni uso local.
+
+### Equipos soportados y línea base
+
+- **Mínimo objetivo:** Windows/macOS/Linux x64, CPU de 2 núcleos, 4 GB RAM, 2 GB libres para la instalación y al menos el espacio de cuota documental que configure el usuario. No requiere GPU ni Docker. El sistema debe comprobar la reserva de disco definida por producto antes de aceptar una cuota.
+- **Recomendado:** CPU de 4 o más núcleos, 8–16 GB RAM y SSD con 10 GB libres más la cuota de documentos configurada. Sin GPU requerida.
+- **Equipo de desarrollo/prueba observado:** Windows 11 Pro, AMD Ryzen 5 3500U (4 núcleos/8 hilos), 9.9 GB RAM, Python aislado 3.12.13, Node 26.13.0, pnpm 12.15.0 y uv 0.11.22; sin GPU dedicada ni Docker para este flujo. La verificación se limita a este entorno y no sustituye la matriz de hardware de F05.
+- El usuario selecciona ruta y cuota de documentos en la aplicación. En F00, los defaults locales son `data/documents` y 2048 MB; las reglas de mínimo, reserva, alerta y bloqueo se implementan en fases posteriores.
+
+## 2. Ciclo SDD + TDD por tarea
+
+1. Architect abre `reports/implementation/<phase-id>/<phase-id>-<task-id>-task.md`.
+2. Developer / Designer ejecuta el ciclo real en `tests/` permanentes: **`RED → GREEN → REFACTOR`**.
+3. Ejecución de `typecheck`, `lint` y pruebas focalizadas + regresión proporcional; actualización de `docs/architecture/` si aplica.
+4. Tester ejecuta verificación independiente (`PASSED` / `NO-PASSED` / `NEEDS_CONTEXT`) y comprueba `check:hygiene = 0` y teardown de procesos/puertos propios.
+5. En riesgo 2 o 3, Auditor emite dictamen en `reports/audits/`.
+6. **Regla «Sin reportes, no hay commit»:** aun con `G-6` autorizado, ningún commit se realiza sin los reportes oficiales en disco y `check:hygiene = 0`.
+
+## 3. Gate E2E Human-Like (Cero Muletas) y `continue-on-failure`
+
+Antes de entregar a Lino para pruebas exploratorias manuales en Fase Final (`F05-T02`):
+1. Arrancar la aplicación literalmente con los comandos documentados en `README.md` y `.env` local (sin entrypoints alternos).
+2. Probar con cuentas reales del `seed` (`admin` + `user`).
+3. Mantener defaults reales sin overrides de rate-limit ni interceptaciones (`page.route`/`context.route`) que sustituyan APIs.
+4. Usar archivos realistas (PDF digital, PDF/imagen escaneada, `.txt`, `.md` y archivo de prueba > 50 MB para caso negativo).
+5. Aislar etapas independientes con `continue-on-failure` para descubrir todos los defectos en la primera pasada.
+6. Verificar teardown completo (cero servidores, procesos o puertos propios activos al finalizar).
+
+## 4. Comandos verificados para F00
+
+Ejecutar desde la raíz del proyecto salvo cuando se indica entrar a `backend/` o `frontend/`. No imprimir el contenido de `.env`.
+
+### Preparar entornos (solo con G-8)
+
+```powershell
+uv sync --project backend --python 3.12
+Set-Location backend
+uv run python --version
+Set-Location ..
+Set-Location frontend
+pnpm install --frozen-lockfile
+Set-Location ..
+```
+
+La línea base probada reportó Python 3.12.13 dentro de `backend/.venv`. La instalación se hace una vez por checkout; en CI se usa lockfile congelado.
+
+### Backend: pruebas, formato, tipos y health HTTP
+
+En PowerShell, desde la raíz:
+
+```powershell
+Set-Location backend
+uv run pytest
+uv run ruff check app
+uv run mypy
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Con Uvicorn activo, en otra terminal desde la raíz:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/api/v1/health
+```
+
+Respuesta esperada en los defaults locales: `status=ok`, `db_backend=sqlite`, `llm_enabled=false` (HTTP 200). Al terminar, detener Uvicorn con `Ctrl+C`.
+
+### Frontend: pruebas, lint, typecheck, build y smoke HTTP
+
+Desde la raíz:
+
+```powershell
+Set-Location frontend
+pnpm test
+pnpm run typecheck
+pnpm run lint
+pnpm run build
+pnpm dev -- --host 127.0.0.1 --port 5173
+```
+
+Con Vite activo, en otra terminal:
+
+```powershell
+Invoke-WebRequest http://127.0.0.1:5173/ -UseBasicParsing
+```
+
+Esperar HTTP 200 y HTML que incluya el título `DocLenz`; detener Vite con `Ctrl+C`.
+
+### Higiene y cierre
+
+Desde la raíz:
+
+```powershell
+python tools/scripts/check-hygiene.py
+git status --short --branch
+```
+
+El cierre requiere `check-hygiene.py` con 0 findings, reportes de tarea completos, ningún proceso/puerto propio activo y no crear archivos en `%TEMP%`. No hacer commit antes de esos requisitos; no hacer push en F00.
+
+### Evidencia F00-T04
+
+Los comandos, resultados HTTP, pruebas/build y teardown de esta tarea están normalizados en `reports/implementation/F00/evidence/F00-T04-*` y el handoff independiente de Tester. Las rutas del equipo se sustituyen por `<PROJECT_ROOT>` en cualquier salida persistida.

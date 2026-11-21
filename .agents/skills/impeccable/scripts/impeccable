@@ -1,0 +1,49 @@
+#!/bin/sh
+set -eu
+
+dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+skill_dir=$(CDPATH= cd -- "$dir/.." && pwd)
+version=""
+[ -f "$dir/VERSION" ] && version=$(tr -d '[:space:]' < "$dir/VERSION")
+
+run=""
+if [ -n "${IMPECCABLE_BIN:-}" ] && [ -x "$IMPECCABLE_BIN" ]; then
+  run=$IMPECCABLE_BIN
+fi
+
+if [ -z "$run" ]; then
+  case "$(uname -s 2>/dev/null || echo unknown)" in
+    Darwin) os=darwin ;;
+    Linux) os=linux ;;
+    MINGW*|MSYS*|CYGWIN*|Windows_NT) os=windows ;;
+    *) os=unknown ;;
+  esac
+  case "$(uname -m 2>/dev/null || echo unknown)" in
+    arm64|aarch64) arch=arm64 ;;
+    x86_64|amd64) arch=x64 ;;
+    *) arch=unknown ;;
+  esac
+  sibling="$dir/bin/$os-$arch/impeccable"
+  [ "$os" = windows ] && sibling="$sibling.exe"
+  [ -x "$sibling" ] && run=$sibling
+fi
+
+if [ -z "$run" ]; then
+  cache_root=${IMPECCABLE_HOME:-${HOME:-/nonexistent}/.impeccable}
+  cached="$cache_root/bin/$version/impeccable"
+  [ -x "$cached" ] && run=$cached
+fi
+
+if [ -z "$run" ]; then
+  echo "impeccable: engine $version no disponible. Configura IMPECCABLE_BIN o instala el binario versionado con autorizacion explicita." >&2
+  exit 127
+fi
+
+probe=$($run engine-probe 2>/dev/null || true)
+case "$probe" in
+  impeccable-engine*) ;;
+  *) echo "impeccable: el binario configurado no supera engine-probe; ejecucion rechazada." >&2; exit 127 ;;
+esac
+
+export IMPECCABLE_SKILL_DIR=$skill_dir
+exec "$run" "$@"

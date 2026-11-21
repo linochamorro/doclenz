@@ -1,0 +1,4 @@
+GET /api/v1/health -> HTTP 200
+status=ok
+db_backend=sqlite
+llm_enabled=False

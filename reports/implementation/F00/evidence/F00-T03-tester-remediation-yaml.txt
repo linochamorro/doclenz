@@ -1,0 +1,6 @@
+js-yaml syntax: OK
+quality-sqlite job: OK
+postgres-pgvector-service job: OK
+pgvector/pgvector:pg16 service: OK
+
+EXIT: 0

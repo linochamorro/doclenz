@@ -1,0 +1,9 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0
+rootdir: <PROJECT_ROOT>
+plugins: anyio-4.16.0
+collected 13 items
+
+tests\unit\test_check_hygiene.py .............                           [100%]
+
+============================= 13 passed in 0.06s ==============================

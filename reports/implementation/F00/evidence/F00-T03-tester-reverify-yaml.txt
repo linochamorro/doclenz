@@ -1,0 +1,3 @@
+js-yaml parse: OK
+required jobs: quality-sqlite, postgres-pgvector-service
+pgvector service image: pgvector/pgvector:pg16

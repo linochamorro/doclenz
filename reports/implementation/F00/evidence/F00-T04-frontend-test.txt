@@ -1,0 +1,14 @@
+$ vitest run
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  12:01:15
+   Duration  2.20s (transform 194ms, setup 0ms, import 680ms, tests 12ms, environment 0ms)
+
+
+EXIT: 0
+
+

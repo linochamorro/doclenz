@@ -1,0 +1,32 @@
+$ vitest run
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+ ❯ ../tests/frontend/App.test.tsx (1 test | 1 failed) 21ms
+     × renders the DocLenz product heading 18ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../tests/frontend/App.test.tsx > App foundation > renders the DocLenz product heading
+AssertionError: expected '<main class="min-h-screen px-8 py-12"…' to contain '<h1>DocLenz</h1>'
+
+Expected: "<h1>DocLenz</h1>"
+Received: "<main class="min-h-screen px-8 py-12"><h1 class="text-3xl font-semibold">DocLenz</h1></main>"
+
+ ❯ ../tests/frontend/App.test.tsx:11:20
+      9|     const markup = renderToStaticMarkup(createElement(App));
+     10|
+     11|     expect(markup).toContain("<h1>DocLenz</h1>");
+       |                    ^
+     12|   });
+     13| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  10:21:24
+   Duration  733ms (transform 290ms, setup 0ms, import 375ms, tests 21ms, environment 0ms)
+
+[ELIFECYCLE] Test failed. See above for more details.

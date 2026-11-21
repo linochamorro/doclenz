@@ -1,0 +1,88 @@
+# DocLenz — Roadmap operativo de tareas
+
+**Estado:** `APROBADO POR LINO (G-1 — 2026-11-21) · F00 COMPLETADA · F01 DESPACHADA (P-01 en Codex)`  
+**Actualizado:** 2026-11-21  
+**Regla:** este es el único roadmap operativo del proyecto. Las tareas se despachan por fase mediante paquetes `docs/sdd/packages/P-xx.md` previa autorización de Lino (`G-2`). Estrategia de paralelización: máximo **2 harnesses simultáneos** (`F02 Backend || F04 Frontend`, y luego `F03 Backend` tras cerrar `F02` para cero colisión de lockfiles o código).
+
+---
+
+## Fase 0 (`F00` / `P-00`) — Entorno, Git, herramientas base e higiene
+
+**Riesgo:** 2 · **Gates requeridos:** `G-1`, `G-2`, `G-3`, `G-4` (SQLite local), `G-6` (`doclenz`), `G-6b` (abierto), `G-8` (dependencias). **Docker (`G-7`): NO autorizado.**
+
+| ID | Tarea | Responsable | Riesgo | Estado |
+|---|---|---|:---:|---|
+| `F00-T01` | Inicializar repositorio Git local (`doclenz`), `.gitignore` estricto (`.env*` real, `.local/`, `.venv/`, `node_modules/`, `data/`, `temporary/`) y `.env.example` documentado | Developer | 2 | `PASSED (CA-01/CA-02, 2026-11-21)` |
+| `F00-T02` | Configurar entorno Python 3.12 aislado con `uv` (`backend/pyproject.toml`) y frontend Vite + React + TypeScript + Tailwind (`frontend/package.json` con `pnpm`), verificando `typecheck` (`mypy`/`pyright` + `tsc`) y `lint` (`ruff` + `eslint`) en 0 | Developer | 2 | `PASSED (CA-03/CA-04, 2026-11-21)` |
+| `F00-T03` | Implementar script estándar `tools/scripts/check-hygiene.py` (`check:hygiene`: P4 = 0 con `\` y `/`, `/@fs/`, secretos, archivos prohibidos en Git) + esqueleto de CI GitHub Actions (SQLite + servicio `pgvector/pgvector:pg16`) | Developer + Auditor | 2 | `PASSED (CA-05/06 Tester, CA-07 Auditor READY; 2026-11-21)` |
+| `F00-T04` | Registrar línea base reproducible de entorno/hardware local y validar que el arranque base de backend (`/api/v1/health`) y frontend responden limpiamente con teardown en 0 | Developer + Tester | 1 | `PASSED (CA-08/09, 2026-11-21)` |
+
+---
+
+## Fase 1 (`F01` / `P-01`) — Fundamentos críticos, persistencia dual, auth/RBAC y contratos congelados
+
+**Riesgo:** 3 (Auditor obligatorio antes y después) · **Precondición:** `F00` en `PASSED`.
+
+| ID | Tarea | Responsable | Riesgo | Estado |
+|---|---|---|:---:|---|
+| `F01-T01` | Dominio puro TDD: tipos de perfiles extensibles, reglas generales/específicas, validación de cuota (mín. 512 MB, reserva 2 GB), límites de 50 MB y reglas RBAC (máx. 4 cuentas, `user` solo borra documentos propios) | Developer | 2 | `PENDIENTE` |
+| `F01-T02` | Capa de persistencia dual (`ADR-001`): modelos SQLAlchemy 2.0, migraciones Alembic, adaptador `SQLite + FTS5 + vector local` operativo por defecto y adaptador `PostgreSQL + pgvector` + `seed` reproducible | Developer | 3 | `PENDIENTE` |
+| `F01-T03` | Autenticación local, sesiones seguras, gestión de cuentas (`1 admin + máx. 3 users`) y middlewares RBAC con pruebas negativas de autorización | Developer + Auditor | 3 | `PENDIENTE` |
+| `F01-T04` | Congelar contratos REST v1 (`/api/v1/...`), puertos Python (`OcrPort`, `EmbeddingPort`, `HybridSearchPort`, `StoragePort`, `LlmProviderPort`), generación de tipos TypeScript para frontend y prueba de guardia de hash de contrato | Developer + Auditor | 3 | `PENDIENTE` |
+
+---
+
+## Fases intermedias desacopladas (hasta 2 harnesses en paralelo tras `F01` en `PASSED`)
+
+> **Orden sin colisión de lockfiles ni duplicación:** `Harness 1` ejecuta `F02` (`backend/`) en paralelo con `Harness 2` ejecutando `F04` (`frontend/`). Al cerrar `F02`, `Harness 1` ejecuta `F03` (`backend/`) mientras `Harness 2` concluye `F04` (si aún sigue en curso).
+
+### Fase 2 (`F02` / `P-02`) — Ingesta multimodal (50 MB), OCR local, perfiles y almacenamiento (Harness 1 — Backend)
+
+**Riesgo:** 3 (Auditor obligatorio) · **Ámbito exclusivo:** `backend/app/modules/{ingestion,profiles}/`, `backend/app/adapters/{ocr,storage}/`, `tests/{unit,integration}/ingestion/`.
+
+| ID | Tarea | Responsable | Riesgo | Estado |
+|---|---|---|:---:|---|
+| `F02-T01` | Almacenamiento local confinado: configuración de ruta, protección anti-path-traversal, cálculo de espacio libre real, alerta 85 %, bloqueo 100 % y respaldo/verificación de integridad | Developer + Auditor | 3 | `PENDIENTE` |
+| `F02-T02` | Ingesta multimodal hasta 50 MB: validación por *magic bytes*, soporte `.pdf`, `.txt`, `.md` y gama amplia de imágenes, límites contra PDF/image bombs y descarga segura del original | Developer + Auditor | 3 | `PENDIENTE` |
+| `F02-T03` | Motor OCR local real (`RapidOCR` ONNX CPU + `PyMuPDF` para PDFs digitales): extracción por página, segmentación en fragmentos con coordenadas/offsets y trazabilidad | Developer | 2 | `PENDIENTE` |
+| `F02-T04` | CRUD de perfiles documentales (5 iniciales + creación ilimitada), motor de extracción/validación condicional por perfil y edición/corrección completa de campos con auditoría de cambios | Developer | 2 | `PENDIENTE` |
+
+### Fase 3 (`F03` / `P-03`) — Búsqueda híbrida, citas verificables, *Evals* y adaptadores LLM opcionales (Harness 1 — Backend tras `F02`)
+
+**Riesgo:** 2 (Auditor en privacidad LLM y grounding) · **Ámbito exclusivo:** `backend/app/modules/{search,evals}/`, `backend/app/adapters/{embeddings,llm}/`, `tests/{unit,integration,evals}/`.
+
+| ID | Tarea | Responsable | Riesgo | Estado |
+|---|---|---|:---:|---|
+| `F03-T01` | Indexación y búsqueda híbrida RRF 100 % local: léxica exacta/BM25 + embeddings locales CPU (`fastembed` con fallback solo-léxico), filtros por perfil/fecha/rango y paginación exhaustiva de resultados | Developer | 2 | `PENDIENTE` |
+| `F03-T02` | Motor de citas verificables y consulta extractiva determinista local: trazabilidad exacta `[documento, página, fragmento]` y verificación de grounding | Developer | 2 | `PENDIENTE` |
+| `F03-T03` | Suite y API del panel de *Evals*: corpus sintético multipropósito y métricas reproducibles de OCR (CER/WER), extracción, recuperación (`Recall@K`, `MRR`) y exactitud de citas | Developer | 2 | `PENDIENTE` |
+| `F03-T04` | Adaptadores opcionales `LlmProviderPort` (Gemini, OpenAI, DeepSeek + `disabled`), política estricta de envío solo-fragmentos, consentimiento explícito y pruebas de contrato sin llamadas pagas (`G-5`) | Developer + Auditor | 2 | `PENDIENTE` |
+
+### Fase 4 (`F04` / `P-04`) — Frontend React/TS, dirección visual sobria, ES/EN y Claro/Oscuro (Harness 2 — Frontend, en paralelo con `F02`/`F03`)
+
+**Riesgo:** 2 · **Ámbito exclusivo:** `frontend/`, `tests/frontend/`.
+
+| ID | Tarea | Responsable | Riesgo | Estado |
+|---|---|---|:---:|---|
+| `F04-T01` | Descubrimiento visual y aprobación de dirección con Lino (2–3 propuestas renderizadas sobrias sin gradientes, tokens Claro/Oscuro, sistema i18n `ES`/`EN` y shell de navegación) | Designer | 2 | `PENDIENTE` |
+| `F04-T02` | Vistas de autenticación, gestión de equipo (máx. 4) y biblioteca/subida de documentos (hasta 50 MB, barra de cuota, visor con páginas/citas y edición completa de campos) | Designer + Developer | 2 | `PENDIENTE` |
+| `F04-T03` | Vistas de perfiles documentales/reglas (solo edición `admin`), búsqueda híbrida exhaustiva con resaltado de citas y consulta local/LLM opcional con consentimiento y toggle inmediato | Designer | 2 | `PENDIENTE` |
+| `F04-T04` | Panel visual de *Evals*, menú de configuración (personal vs. sistema/almacenamiento/LLM), QA de accesibilidad/teclado/contraste y pruebas de componentes en `tests/frontend/` | Designer + Auditor | 2 | `PENDIENTE` |
+
+---
+
+## Fase Final (`F05` / `P-05`) — Integración global, Gate E2E Human-Like, auditoría y entrega
+
+**Riesgo:** 3 (Auditor obligatorio) · **Precondición:** `F02`, `F03` y `F04` en `PASSED`.
+
+| ID | Tarea | Responsable | Riesgo | Estado |
+|---|---|---|:---:|---|
+| `F05-T01` | Integración completa `backend/` + `frontend/`, validación de guardia de contratos, pruebas de integración dual (`SQLite` local + verificación de compatibilidad `PostgreSQL + pgvector` en CI) | Developer + Tester | 3 | `PENDIENTE` |
+| `F05-T02` | Gate E2E Human-Like (cero muletas, barrido `continue-on-failure` con Playwright CLI): arranque literal según `README.md`, seed real, archivos realistas, RBAC (`user` borra solo propios), cuotas, ES/EN y Claro/Oscuro + capturas reales `docs/images/` | Tester | 3 | `PENDIENTE` |
+| `F05-T03` | Benchmark medido de rendimiento/recursos y documentación final de matriz mínima/recomendada de hardware | Tester / Developer | 2 | `PENDIENTE` |
+| `F05-T04` | Pausa de pruebas exploratorias de Lino e incorporación TDD de hallazgos si existieran | Lino + equipo | 2 | `PENDIENTE` |
+| `F05-T05` | Auditoría final de seguridad, dependencias (`CRITICAL`/`HIGH`), higiene `check:hygiene = 0`, P4 = 0, historial Git y `G-6b` | Auditor | 3 | `PENDIENTE` |
+| `F05-T06` | Borrado físico verificado de `temporary/` (`G-11`), reejecución de build + `tests/`, `README.md` según estándar oficial (destacando asistencia de IA) y publicación en GitHub `doclenz` (`G-12`) | Architect + Tester | 3 | `PENDIENTE` |
+
+
+

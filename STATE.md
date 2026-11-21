@@ -1,0 +1,136 @@
+# Estado operativo — DocLenz
+
+| Campo | Valor |
+|---|---|
+| **Última actualización** | `2026-11-21 13:20` |
+| **Estructura del proyecto** | `Canónica completa` |
+| **Fase actual** | `Fase 1 (F01) — docs/sdd/packages/P-01-core-contracts.md` |
+| **Única tarea o bloque autorizado** | `Fase 1 completa (F01-T01 a F01-T04) en Codex + revisión previa/posterior de Auditor (riesgo 3)` |
+| **Último dictamen verificado** | `F00 aprobada por CTO; Lino aprobó G-2 (F01), G-4 (SQLite/Alembic/seed) y G-8 (deps F01) el 2026-11-21` |
+| **Harness en curso** | `Codex` |
+| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: AUTORIZADO LOCAL (commit inicial F00 + commits F01 tras reportes y check-hygiene = 0; sin git push) · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
+| **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-9..G-12` |
+
+## 1. Trabajo en curso
+Lino aprobó la apertura de **Fase 1 (`P-01`)** con `G-2`, `G-4` y `G-8 (F01)`. El CTO redactó `docs/sdd/packages/P-01-core-contracts.md`, unificó `DOCLENZ_STORAGE_PATH=data/documents` y despachó `F01` a `Codex`. Al cerrar `F01` (con OpenAPI y tipos TS congelados bajo guardia de hash) quedarán habilitados **2 harnesses en paralelo (`F02 Backend` || `F04 Frontend`)**.
+
+## 2. Pendientes inmediatos (en orden de prioridad)
+1. Ejecutar paso 0 + `F01-T01` a `F01-T04` autónomamente (riesgo 3: Auditor antes y después de `F01-T03`, guardia de hash de contratos en `F01-T04` y commits locales limpios) — Responsable: `Architect (Codex)`.
+2. Retornar al CTO con `reports/verification/F01-architect.md` para abrir la ola paralela de 2 harnesses (`F02 Backend` || `F04 Frontend`) — Responsable: `Architect (Codex)` → `CTO / Lino`.
+
+## 3. Bloqueos activos
+| ID / Tarea | Causa del bloqueo (`BLOCKED` / `GATE` / `NEEDS_CONTEXT`) | Quién desbloquea | Desde |
+|---|---|---|---|
+| `Ninguno en F01` | `F02 y F04 (paralelas en 2 harnesses) esperan el cierre de contratos congelados en F01` | `Architect (F01) → CTO / Lino` | `2026-11-21` |
+
+## 4. Últimos hitos cerrados
+| Fecha | Fase / Tarea | Veredicto | Reporte verificable |
+|---|---|---|---|
+| `2026-11-21` | `Despacho P-01 (Fase 1)` | `APROBADO POR LINO` | `docs/sdd/packages/P-01-core-contracts.md` |
+| `2026-11-21` | `Fase 0 (F00-T01..F00-T04) + Revisión CTO` | `CONFORME / PASSED` | `reports/verification/F00-architect.md`, `reports/audits/F00/F00-T03-auditor.md` |
+| `2026-11-21` | `Gate G-1 y despacho P-00 (F00)` | `APROBADO POR LINO` | `docs/sdd/packages/P-00-foundation-env.md` |
+| `2026-11-21` | `Consolidación CTO (SDD, Arquitectura, ADRs, Runbooks y Equipo)` | `APROBADO` | `docs/sdd/`, `docs/architecture/`, `docs/decisions/`, `.agents/` |
+| `2026-11-21` | `Levantamiento inicial (Intake)` | `CONFIRMADO POR LINO` | `reports/intake/20261120-intake-report.md` |
+| `2026-11-20` | `Preparación inicial CTO` | `LISTO PARA INTAKE` | `AGENTS.md`, `STATE.md`, `.agents/roles/architect.md` |
+
+## 5. Relevos de sesión (append-only, el más reciente arriba)
+### `2026-11-21` — `Architect (Codex / T3 Code)`
+- **Paso 0 F01:** acceso real confirmado. Probes Developer, Tester y Auditor leyeron contratos y skills desde la ruta exacta del proyecto suministrada en memoria; los tres son invocables independientemente. Evidencia documental: `reports/implementation/F01/F01-T01-task.md`.
+- **Preflight Git:** rama `main`, sin commits ni remoto; `.env` está ignorado por Git. F00 reportes completos; check-hygiene final previo = 0/P4=0.
+- **Siguiente:** registrar el paso 0 (hecho), crear commit inicial F00 local y después continuar dominio TDD F01-T01.
+
+### `2026-11-21 13:20` — `CTO (Atenea)`
+- **Realizado:** redactado `docs/sdd/packages/P-01-core-contracts.md` tras aprobación expresa de Lino (`G-2`, `G-4`, `G-8 F01`), unificado `DOCLENZ_STORAGE_PATH=data/documents` en `spec.md` y `03-data-model-and-storage-contract.md`, y actualizados `AGENTS.md`, `tasks.md`, `STATE.md` y `PROJECTS.md`.
+- **Decidido / Verificado:** `F01` corre en `Codex` (última fase secuencial); al cerrarse con `openapi-v1.json`, `frontend/src/shared/api/schema.ts` y guardia de hash SHA-256 en verde, se abrirán **2 harnesses en paralelo** (`F02 Backend` || `F04 Frontend`). Protocolo de Proactividad Obligatoria y paso 0 activos.
+- **Pendiente al retomar:** Architect en `Codex` ejecuta `F01-T01..F01-T04` completas (incluido commit local inicial de `F00` y doble revisión Auditor riesgo 3) y retorna con `reports/verification/F01-architect.md`.
+- **No repetir (caminos descartados):** no abrir `F02`/`F04` antes de congelar contratos en `F01`, no instalar OCR/embeddings pesados en `F01`, no usar Docker ni `git push`, y no escalar `NEEDS_CONTEXT` sin agotar alternativas locales.
+
+### `2026-11-21 12:30` — `CTO (Atenea)`
+- **Realizado:** revisión CTO completa del retorno de `F00` (`reports/verification/F00-architect.md`, `F00-T01..T04`, `F00-T03-auditor.md`, `.github/workflows/ci.yml`, `.env.example`, `.gitignore`, `pyproject.toml`, `package.json`, `development-workflow.md`). Auditada la causa raíz del falso bloqueo en `F00-T03` (Architect no revisó equivalentes ya instalados `uv audit` y `js-yaml` antes de declarar `NEEDS_CONTEXT`) y reforzado el contrato de Architect (local y global) con el Protocolo de Proactividad Obligatoria.
+- **Decidido / Verificado:** **`F00` APROBADA COMO CONFORME** (`CA-01..CA-09 PASSED`, `Auditor CA-07 READY`, 16/16 backend + 1/1 frontend, `ruff`/`mypy`/`tsc`/`eslint`/`build`/`check-hygiene` en 0, `uv audit`/`pnpm audit` limpios, teardown 0, `P4 = 0`). Observaciones menores diferidas a `F01`: ejecutar el commit local inicial de `F00` en `main` y unificar el default `DOCLENZ_STORAGE_PATH` (`data/documents` vs `./data/storage`).
+- **Pendiente al retomar:** aprobación de Lino para abrir `F01` (`G-2`, `G-4`, `G-8 F01`), redacción de `P-01` y despacho al harness elegido.
+- **No repetir (caminos descartados):** no detenerse en `NEEDS_CONTEXT` por `CommandNotFound` sin agotar primero subcomandos nativos (`uv audit`, `pnpm audit`) y paquetes ya presentes en `.venv`/`node_modules`.
+### `2026-11-21` — `Architect (Codex / T3 Code)`
+- **F00 completa:** T01..T04 `PASSED`; CA-01..CA-09 verificados. T03 cuenta con Tester `PASSED` CA-05/06 y Auditor `READY` CA-07; T04 cuenta con Tester `PASSED` CA-08/09.
+- **Verificación:** smoke backend y frontend HTTP 200; suites/checks documentados; puertos 8000/5173 sin listeners propios; no uso de `%TEMP%`; check-hygiene final 0/P4=0. Git `main`, sin commits ni remoto.
+- **Entregable:** `reports/verification/F00-architect.md`; informes Architect de T03/T04 y actualización de `docs/sdd/tasks.md`.
+- **Siguiente:** retorno a CTO Atenea para consolidación/decisión de siguiente despacho. No iniciar Fase 1 automáticamente.
+### `2026-11-21` — `Architect (Codex / T3 Code)`
+- **T03 cerrado:** Tester independiente `PASSED` CA-05/06; Auditor `READY` CA-07. Se actualizó pytest a 9.2.0 por advisory, se generalizó la detección de roots POSIX, se retiraron excepciones sobre reportes/evidencias propias y `check-hygiene` final dio 0 (P4=0). `uv audit`/`pnpm audit` limpios. El YAML fue parseado mediante el `js-yaml` ya presente en el pnpm store, sin instalar herramientas.
+- **Limitación registrada:** validación sintáctica y estructura del workflow, no ejecución remota ni verificación semántica completa de GitHub Actions. La salida RED de la primera implementación original no se conservó; los ciclos de remediación sí están preservados y aceptados por Tester.
+- **T04 iniciado:** creado `reports/implementation/F00/F00-T04-task.md`; actualización del roadmap y estado operativo. Siguiente: Developer ejecuta CA-08/09.
+
+### `2026-11-21` — `Architect (Codex)`
+- **Reanudación de T03:** se encontró `js-yaml@4.3.2` ya instalado en `frontend/node_modules/.pnpm`, se parseó CI sin instalar herramientas; `uv audit` incorporado en uv permitió auditar Python sin instalar `pip-audit`.
+- **Hallazgo:** `uv audit --locked` encontró dos aliases del mismo advisory pytest 8.4.2, corregido upstream en 9.0.3. El OSV/GitHub advisory lo clasifica MEDIUM (CVSS 6.8), local Unix tmpdir handling; requiere dictamen y no se acepta como informativo. Evidencia local `evidence/F00-T03-python-audit.txt`.
+- **Siguiente:** Tester y Auditor independientes revisan CA-05/06/07; T03 no está cerrado hasta tratar el hallazgo y completar evidencia.
+- **Realizado:** T01 y T02 cerradas PASSED con Tester independiente. T03 parcial: scanner con ocho pruebas; suite unitaria acumulada 11/11; Ruff/mypy 0; higiene real 0; `pnpm audit` reporta 0 vulnerabilidades. Workflow SQLite + servicio pgvector escrito.
+- **Cambio táctico:** import de una prueba existente ordenado para Ruff global; revalidación independiente posterior queda pendiente.
+- **Bloqueo:** CA-06 requiere validador YAML/Actions no disponible; CA-07 requiere `pip-audit` no disponible y dictamen Auditor. No se instalaron herramientas fuera de G-8.
+- **Dictamen:** `NEEDS_CONTEXT` en T03; no declarar T03/T04 PASSED. Evidencia parcial en `reports/implementation/F00/F00-T03-developer.md`; retorno en `reports/verification/F00-architect.md`.
+- **Siguiente:** CTO/Lino define herramienta o alternativa autorizada; luego Architect reanuda revisiones independientes y T03/T04.
+
+### `2026-11-21` — `Architect (Codex)`
+- **Realizado:** cerrado F00-T02 con Developer y Tester independientes; backend Python 3.12/health TDD y frontend Vite/React/TS/Tailwind con pruebas base.
+- **Dictamen:** `F00-T02 PASSED` (CA-03/CA-04). Ruff/mypy/tsc/ESLint/build en cero; backend 3/3 y frontend 1/1. Aviso Starlette deprecado registrado como no bloqueante.
+- **Verificación:** P4=0 en reportes/evidencias T02; no hubo Docker, APIs ni uso de `%TEMP%`.
+- **Siguiente:** continuar F00-T03.
+
+### `2026-11-21` — `Architect (Codex)`
+- **Realizado:** CA-01 satisfecho; completado F00-T01 con Developer y Tester independientes. Git local `main` sin remoto, `.gitignore`, `.env.example` y `.env` local no secreto.
+- **Dictamen:** `F00-T01 PASSED` (CA-01/CA-02), reporte de Architect en `reports/implementation/F00/F00-T01-architect.md`; actualizado `docs/sdd/tasks.md`.
+- **No realizado:** commits (pendientes reportes de fase e higiene T03), push, dependencias o Docker.
+- **Siguiente:** continuar F00-T02.
+
+### `2026-11-21` — `Architect (Codex)`
+- **Realizado:** repetido paso 0 pasando la ruta correcta en memoria a tres subagentes independientes; Developer, Tester y Auditor leyeron sus contratos y skills de F00. Tester confirmó presencia/lectura de las seis skills.
+- **Dictamen:** `CA-01 SATISFECHO`; addendum append-only en `reports/implementation/F00/F00-T01-task.md`. El intento previo con ruta incorrecta se conserva como antecedente corregido.
+- **Siguiente:** F00-T01 en ejecución; continuar autónomamente por T02-T04 según P-00.
+
+### `2026-11-21 09:51` — `CTO (Atenea)`
+- **Realizado:** auditado el bloqueo `NEEDS_CONTEXT` de paso 0 leyendo las salidas reales de los 3 subagentes de probe en Codex. Confirmado que **no existe bloqueo de permisos ni de workspace**: los 3 subagentes corren con `full-access` desde el `workspaceRoot` del harness, pero Architect pasó `projects/business/doclenz` al probe de Developer y omitió la subruta `projects/portfolio/doclenz` en los probes de Tester y Auditor.
+- **Decidido / Verificado:** por instrucción expresa de Lino, se actualizó `.agents/roles/architect.md`, `P-00-foundation-env.md` y los contratos/reglas globales de Bluemind Lab especificando que Architect debe pasar siempre la ruta exacta del proyecto en el prompt en memoria del subagente (`P4 = 0` aplica solo a archivos/reportes en disco) y corregir autónomamente errores propios de ruta/typo/CWD sin escalar `NEEDS_CONTEXT`.
+- **Pendiente al retomar:** Architect en `Codex` reejecuta el paso 0 con la ruta exacta `projects/portfolio/doclenz` (añadiendo addendum en `F00-T01-task.md`, sin borrar el intento previo) y continúa autónomamente con `F00-T01` a `F00-T04` hasta `reports/verification/F00-architect.md`.
+- **No repetir (caminos descartados):** no escalar `NEEDS_CONTEXT` por errores propios de ruta/CWD en prompts de subagentes ni omitir `projects/portfolio/doclenz` al invocar subagentes desde el `workspaceRoot` del harness.
+
+### `2026-11-21` — `Architect (Codex)`
+- **Realizado:** releídas fuentes obligatorias; leídos los cuatro contratos de rol y las seis skills; lanzados probes independientes Developer, Tester y Auditor.
+- **Resultado:** harness principal accede a las fuentes, roles y skills. Los tres subagentes fueron invocables, pero ninguno localizó el workspace del proyecto ni pudo leer el contrato asignado. No se sustituyeron sus funciones.
+- **Dictamen:** `NEEDS_CONTEXT`; CA-01 no satisfecho. Se detuvo antes de F00-T01. Reporte: `reports/implementation/F00/F00-T01-task.md`.
+- **No ejecutado:** Git, instalaciones, código, pruebas, Docker, APIs externas y escrituras en `%TEMP%`.
+- **Siguiente paso:** corregir contexto/acceso del workspace para subagentes y repetir paso 0 antes de continuar F00.
+
+### `2026-11-21 09:36` — `CTO (Atenea)`
+- **Realizado:** formalizado `Gate G-1` en todos los documentos SDD/arquitectura/ADRs; ajustado el roadmap multi-harness en `plan.md` y `tasks.md` para permitir **hasta 2 harnesses en paralelo** sin colisión de lockfiles ni duplicación (`F02 Backend || F04 Frontend`, y `F03 Backend` tras `F02`); redactado `docs/sdd/packages/P-00-foundation-env.md` y preparado prompt de despacho para `Codex`.
+- **Decidido / Verificado:** Lino aprobó `G-1`, `G-2` (`F00`), `G-3` (`.env` local), `G-6` (Git local `doclenz`, sin push) y `G-8` (dependencias base `F00`). Se añadió paso 0 obligatorio de confirmación de acceso a agentes/subagentes y skills al entrar en cada harness.
+- **Pendiente al retomar:** Architect en `Codex` confirma acceso a roles/skills y ejecuta `F00-T01..F00-T04`, retornando con `reports/verification/F00-architect.md`.
+- **No repetir (caminos descartados):** no usar Docker (`G-7`), no hacer `git push` en `F00`, no instalar OCR/embeddings pesados en `F00` y no empezar sin verificar acceso real a subagentes/skills.
+
+### `2026-11-21` — `CTO (Atenea)`
+- **Realizado:** revisado el informe de intake de Codex (`P4 = 0` verificado); validadas las decisiones finales de Lino (Opción 1 BD dual sin Docker, `user` borra solo documentos propios, máximo 50 MB por archivo); consolidados `docs/sdd/{constitution,spec,plan,tasks}.md`, `docs/architecture/{00..04}.md`, `docs/decisions/{index,ADR-001..003}.md`, `docs/runbooks/{documentation,development,portfolio-publication}.md`, `AGENTS.md`, los 5 roles en `.agents/roles/` y 6 skills en `.agents/skills/`.
+- **Decidido / Verificado:** `ADR-001` (SQLite + FTS5 + vector local sin Docker por defecto + PostgreSQL/`pgvector` en servidor/CI), `ADR-002` (RapidOCR ONNX + PyMuPDF + fastembed CPU + Python 3.12 vía `uv`), `ADR-003` (adaptadores LLM Gemini/OpenAI/DeepSeek apagados por defecto con envío exclusivo de fragmentos), matriz RBAC cerrada (máx. 4 cuentas, `user` elimina solo propios) y límite de archivo 50 MB. Cero código instalado o ejecutado; `P4 = 0` verificado.
+- **Pendiente al retomar:** aprobación formal de Lino para `Gate G-1` y gates de arranque de Fase 0 (`G-2`, `G-3`, `G-4`, `G-6`, `G-8`), seguida de creación de `docs/sdd/packages/P-00-foundation-env.md` y prompt para Architect.
+- **No repetir (caminos descartados):** no obligar Docker (`G-7` permanece no autorizado), no depender de `.dll` comunitarios de `pgvector` en Windows, no restringir DocLenz a facturas ni dar borrado global al rol `user`.
+
+### `2026-11-21` — `Architect (Codex / T3 Code)`
+- **Realizado:** entrevistado Lino en cinco bloques; creado informe `reports/intake/20261120-intake-report.md` y borradores `docs/sdd/{constitution,spec,plan,tasks}.md`; actualizado estado operativo.
+- **Decidido / verificado:** alcance multipropósito sin recorte a MVP; perfiles documentales configurables y campos corregibles; hasta 1 admin + 3 users en instalación local con documentos compartidos, permisos detallados de user pendientes de consulta; búsqueda por tipo/fecha/palabras con citas; evals de OCR/extracción/recuperación/citas; adaptadores deseados Gemini/OpenAI/DeepSeek desactivables; UX sobria ES/EN, claro/oscuro; stack base aceptado para consolidación; Docker no autorizado; Git desde inicio de ejecución, repo `doclenz`; hardware objetivo amplio y almacenamiento configurable.
+- **Gates:** G-1 pendiente de consolidación/aprobación; solo intake realizado; G-6 intención autorizada para ejecución con nombre repo; G-6b abierto; G-7 no autorizado; G-3/4/5/8/9/10/11/12 pendientes según informe.
+- **Verificación:** no se hizo código, pruebas, instalaciones, Docker, Git ni llamadas externas. Revisión de P4 realizada para los archivos creados: cero rutas absolutas del host.
+- **Relevo:** pendiente de confirmación final de Lino de que los entregables reflejan su visión; luego retorna al CTO para consolidación y G-1. No iniciar Fase 0 desde este intake.
+
+### `2026-11-20` — `CTO (Atenea)`
+- **Realizado:** creada estructura mínima de levantamiento de `DocLenz` (`AGENTS.md`, `STATE.md`, `.agents/roles/architect.md`), registrado en `PROJECTS.md` y preparado prompt de arranque de `intake` para Architect.
+- **Decidido / Verificado:** nombre oficial `DocLenz` (`doclenz`), propósito multipropósito por rubros (facturas, legal, historias/citas, documentos personales y profesionales), independencia de LLM con adaptador opcional por API, modalidad `G-6b` abierta (trabajo asistido por IA visible en GitHub) y P4 = 0 desde inicio.
+- **Pendiente al retomar:** Architect registra el harness usado, conduce la entrevista de levantamiento con Lino, deposita informe en `reports/intake/` y borradores de `docs/sdd/`, y retorna al CTO para consolidación y `G-1`.
+- **No repetir (caminos descartados):** no usar nombre con sufijo `-ai` ni restringir el producto únicamente a facturas; no implementar código, instalar paquetes ni usar Git/Docker durante el `intake`.
+
+## 6. Enlaces rápidos
+- Reglas locales: [AGENTS.md](AGENTS.md)
+- SDD consolidado: [constitution.md](docs/sdd/constitution.md), [spec.md](docs/sdd/spec.md), [plan.md](docs/sdd/plan.md), [tasks.md](docs/sdd/tasks.md)
+- Arquitectura y ADRs: [00-overview.md](docs/architecture/00-overview.md), [index.md](docs/decisions/index.md)
+- Informe de levantamiento: [20261120-intake-report.md](reports/intake/20261120-intake-report.md)
+- Equipo local: `.agents/roles/` y `.agents/skills/`
+
+
+

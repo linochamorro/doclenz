@@ -1,0 +1,89 @@
+name: DocLenz CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality-sqlite:
+    name: Backend and frontend (SQLite defaults)
+    runs-on: ubuntu-latest
+    env:
+      DOCLENZ_DB_BACKEND: sqlite
+      LLM_ENABLED: "false"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+          run_install: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Install backend dependencies
+        run: uv sync --project backend --locked
+
+      - name: Install frontend dependencies
+        run: pnpm --dir frontend install --frozen-lockfile
+
+      - name: Check repository hygiene
+        run: uv run --project backend python tools/scripts/check-hygiene.py
+
+      - name: Backend lint and types
+        run: |
+          uv run --project backend ruff check backend/app tools/scripts tests/unit
+          uv run --project backend mypy backend/app tools/scripts
+
+      - name: Backend tests (SQLite)
+        run: uv run --project backend pytest --config-file backend/pyproject.toml tests/unit --basetemp tests/.pytest_cache/ci-sqlite -q
+
+      - name: Frontend typecheck and lint
+        run: |
+          pnpm --dir frontend typecheck
+          pnpm --dir frontend lint
+
+      - name: Frontend tests and build
+        run: |
+          pnpm --dir frontend test
+          pnpm --dir frontend build
+
+  postgres-pgvector-service:
+    name: PostgreSQL 16 with pgvector service
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: doclenz
+          POSTGRES_USER: doclenz
+          POSTGRES_PASSWORD: ci-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U doclenz -d doclenz"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Confirm pgvector service readiness
+        run: pg_isready -h localhost -p 5432 -U doclenz -d doclenz

@@ -1,0 +1,36 @@
+✓ Lockfile passes supply-chain policies (verified 40s ago)
+Lockfile is up to date, resolution step is skipped
+Already up to date
+Done in 1.1s using pnpm v12.15.0
+$ vitest run
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+ ❯ ../tests/frontend/App.test.tsx (1 test | 1 failed) 17ms
+     × renders the DocLenz product heading 15ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../tests/frontend/App.test.tsx > App foundation > renders the DocLenz product heading
+AssertionError: expected '<p>Starting</p>' to contain '<h1>DocLenz</h1>'
+
+Expected: "<h1>DocLenz</h1>"
+Received: "<p>Starting</p>"
+
+ ❯ ../tests/frontend/App.test.tsx:11:20
+      9|     const markup = renderToStaticMarkup(createElement(App));
+     10|
+     11|     expect(markup).toContain("<h1>DocLenz</h1>");
+       |                    ^
+     12|   });
+     13| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  10:20:49
+   Duration  730ms (transform 111ms, setup 0ms, import 325ms, tests 17ms, environment 0ms)
+
+[ELIFECYCLE] Test failed. See above for more details.

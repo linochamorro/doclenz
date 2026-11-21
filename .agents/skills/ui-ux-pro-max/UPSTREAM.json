@@ -1,0 +1,15 @@
+{
+  "repository": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+  "commit": "de5f12b400775997d213524ef02a7c7d2746806f",
+  "evaluated_skill_version": "2.13.0",
+  "license": "MIT",
+  "adaptation": "Motor offline, scripts y catálogos de la skill principal; instrucciones reemplazadas por el contrato de bluemind Lab.",
+  "excluded": [
+    "CLI installer",
+    "additional OpenCode skills",
+    "gallery",
+    "MCP integrations",
+    "external generation APIs",
+    "persistent MASTER.md hierarchy"
+  ]
+}

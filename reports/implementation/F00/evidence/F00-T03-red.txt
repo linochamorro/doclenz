@@ -1,0 +1,8 @@
+F00-T03 — evidencia RED inicial (antes de implementar las detecciones)
+
+Comando ejecutado desde la raíz del proyecto:
+`uv run --project backend pytest --config-file backend/pyproject.toml tests/unit/test_check_hygiene.py --basetemp tests/.pytest_cache/f00-t03 -q`
+
+Resultado observado: 8 pruebas recolectadas; 6 fallaron por detecciones aún no implementadas y 2 pasaron los controles negativos; código de salida 1. Fallos: Windows host path, POSIX host path, ruta servida Vite, asignación de secreto, material de clave privada y clasificación de rutas prohibidas en Git.
+
+No se usó `%TEMP%`. Esta transcripción normalizada omite rutas del runtime y no contiene rutas absolutas del host ni secretos.

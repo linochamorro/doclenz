@@ -1,0 +1,21 @@
+warning: `uv audit` is experimental and may change without warning. Pass `--preview-features audit-command` to disable this warning.
+Resolved 31 packages in 5ms
+
+Vulnerabilities:
+Found 2 known vulnerabilities and no adverse project statuses in 30 packages
+
+pytest 8.4.2 has 2 known vulnerabilities:
+
+- GHSA-6w46-j5rx-g56g: pytest has vulnerable tmpdir handling
+
+  Fixed in: 9.0.3
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2025-71176
+
+- PYSEC-2026-1845: pytest has vulnerable tmpdir handling
+
+  Fixed in: 9.0.3
+
+  Advisory information: https://nvd.nist.gov/vuln/detail/CVE-2025-71176
+
+EXIT: 1

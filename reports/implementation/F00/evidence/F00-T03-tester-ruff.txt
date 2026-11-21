@@ -1,0 +1,53 @@
+E501 Line too long (101 > 100)
+  --> tests\unit\test_check_hygiene.py:16:101
+   |
+15 | def test_detects_windows_absolute_host_path() -> None:
+16 |     text = "diagnostic path: " + "C:" + chr(92) + "Users" + chr(92) + "person" + chr(92) + "note.txt"
+   |                                                                                                     ^
+17 |
+18 |     assert any("host path" in issue for issue in find_content_issues(text, "sample.md"))
+   |
+
+E501 Line too long (108 > 100)
+  --> tests\unit\test_check_hygiene.py:74:101
+   |
+73 | def test_allows_only_exact_upstream_synthetic_path_snippets() -> None:
+74 |     exact_sample = "@" + '""' + "C:" + chr(92) + 'Users' + chr(92) + 'data' + chr(92) + 'config.json' + '""'
+   |                                                                                                     ^^^^^^^^
+75 |     line = '"' + exact_sample + '"'
+   |
+
+E501 Line too long (122 > 100)
+  --> tests\unit\test_check_hygiene.py:81:101
+   |
+79 |     assert any(
+80 |         "host path" in issue
+81 |         for issue in find_content_issues(line + ";" + unexpected, ".agents/skills/ui-ux-pro-max/data/stacks/avalonia.csv")
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^
+82 |     )
+   |
+
+E501 Line too long (102 > 100)
+   --> tools\scripts\check-hygiene.py:109:101
+    |
+107 |     if _WINDOWS_PATH.search(scanned) or _POSIX_PATH.search(scanned) or _UNC_PATH.search(scanned):
+108 |         issues.append("host path")
+109 |     if _SECRET_ASSIGNMENT.search(scanned) or _AWS_KEY.search(scanned) or _PRIVATE_KEY.search(scanned):
+    |                                                                                                     ^^
+110 |         issues.append("secret pattern")
+111 |     return issues
+    |
+
+E501 Line too long (121 > 100)
+   --> tools\scripts\check-hygiene.py:166:101
+    |
+164 |     else:
+165 |         indexed = result.stdout.decode("utf-8", errors="replace").split("\0")
+166 |         findings.extend(f"Git index: prohibited path {path}" for path in find_forbidden_git_paths(filter(None, indexed)))
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^
+167 |     return sorted(set(findings))
+    |
+
+Found 5 errors.
+
+EXIT: 1

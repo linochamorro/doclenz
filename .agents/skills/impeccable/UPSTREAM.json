@@ -1,0 +1,16 @@
+{
+  "repository": "https://github.com/pbakaus/impeccable",
+  "commit": "f2c7051853848826aac2f4646581d62a732155ad",
+  "evaluated_skill_version": "4.3.1",
+  "evaluated_engine_version": "0.1.5",
+  "license": "Apache-2.0",
+  "adaptation": "Instrucciones condensadas para audit, critique, harden y polish; launcher sin descarga automática; detector opcional y versionado.",
+  "excluded": [
+    "automatic hooks",
+    "live and generate modes",
+    "auxiliary agents",
+    "automatic source edits",
+    "automatic binary download",
+    "mandatory .impeccable state"
+  ]
+}

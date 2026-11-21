@@ -1,0 +1,54 @@
+# Local environment files; only the nonsecret template may be versioned.
+.env
+.env.*
+!.env.example
+
+# Python environments, caches, builds and tooling state.
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tmp/
+.coverage
+htmlcov/
+.tox/
+.nox/
+build/
+dist/
+*.egg-info/
+
+# JavaScript dependencies, caches and build output.
+node_modules/
+.pnpm-store/
+.vite/
+coverage/
+
+# Local databases, document storage and application state.
+/data/
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-*
+.local/
+**/.local/
+temporary/
+**/temporary/
+
+# Editor, operating system and runtime files.
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+*.pid
+
+# Private keys and certificate material.
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
