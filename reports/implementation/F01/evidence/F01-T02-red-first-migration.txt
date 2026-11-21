@@ -1,0 +1,907 @@
+..FFFFF..                                                                [100%]
+================================== FAILURES ===================================
+_______________ test_fts5_tracks_chunk_insert_update_and_delete _______________
+
+self = <sqlalchemy.engine.base.Connection object at 0x00000229A94E9D30>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x00000229A971DE50>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x00000229A94E9640>
+statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x00000229A94EBE30>
+parameters = [()]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            self._log_parameters(
+                effective_parameters, stats, ismulti=context.executemany
+            )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2000: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x00000229A971DE50>
+cursor = <sqlite3.Cursor object at 0x00000229A94E0040>
+statement = "INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes,..._path) VALUES ('doc-1', 'general-note', 'admin', 'Title', 'note.md', 'text/markdown', 'md', 1, 'a', 'objects/note.md')"
+parameters = ()
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x00000229A94E9640>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.IntegrityError: NOT NULL constraint failed: documents.ocr_status
+
+backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py:964: IntegrityError
+
+The above exception was the direct cause of the following exception:
+
+sqlite_engine = Engine(sqlite:///<PROJECT_ROOT>/tests/.tmp/F01-T02/test_fts5_tracks_chunk_insert_0/integration.sqlite3)
+
+    def test_fts5_tracks_chunk_insert_update_and_delete(sqlite_engine: Engine) -> None:
+        _seed(sqlite_engine)
+        with sqlite_engine.begin() as connection:
+>           connection.execute(
+                text("INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes, sha256, storage_rel_path) VALUES ('doc-1', 'general-note', 'admin', 'Title', 'note.md', 'text/markdown', 'md', 1, 'a', 'objects/note.md')")
+            )
+
+tests\integration\test_persistence_sqlite.py:103: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1464: in execute
+    return meth(
+backend\.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1686: in _execute_clauseelement
+    ret = self._execute_context(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1891: in _execute_context
+    return self._exec_single_context(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2019: in _exec_single_context
+    self._handle_dbapi_exception(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2381: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2000: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x00000229A971DE50>
+cursor = <sqlite3.Cursor object at 0x00000229A94E0040>
+statement = "INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes,..._path) VALUES ('doc-1', 'general-note', 'admin', 'Title', 'note.md', 'text/markdown', 'md', 1, 'a', 'objects/note.md')"
+parameters = ()
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x00000229A94E9640>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) NOT NULL constraint failed: documents.ocr_status
+E       [SQL: INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes, sha256, storage_rel_path) VALUES ('doc-1', 'general-note', 'admin', 'Title', 'note.md', 'text/markdown', 'md', 1, 'a', 'objects/note.md')]
+E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py:964: IntegrityError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+_____________ test_fts5_update_rolls_back_with_source_transaction _____________
+
+self = <sqlalchemy.engine.base.Connection object at 0x0000022997FDAAB0>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x00000229A9453170>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x00000229A974D8B0>
+statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x00000229A94D6300>
+parameters = [()]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            self._log_parameters(
+                effective_parameters, stats, ismulti=context.executemany
+            )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2000: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x00000229A9453170>
+cursor = <sqlite3.Cursor object at 0x00000229A94E0B40>
+statement = "INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes,...path) VALUES ('doc-2', 'general-note', 'admin', 'Title', 'note.md', 'text/markdown', 'md', 1, 'b', 'objects/note2.md')"
+parameters = ()
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x00000229A974D8B0>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.IntegrityError: NOT NULL constraint failed: documents.ocr_status
+
+backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py:964: IntegrityError
+
+The above exception was the direct cause of the following exception:
+
+sqlite_engine = Engine(sqlite:///<PROJECT_ROOT>/tests/.tmp/F01-T02/test_fts5_update_rolls_back_wi0/integration.sqlite3)
+
+    def test_fts5_update_rolls_back_with_source_transaction(sqlite_engine: Engine) -> None:
+        _seed(sqlite_engine)
+        with sqlite_engine.begin() as connection:
+>           connection.execute(
+                text("INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes, sha256, storage_rel_path) VALUES ('doc-2', 'general-note', 'admin', 'Title', 'note.md', 'text/markdown', 'md', 1, 'b', 'objects/note2.md')")
+            )
+
+tests\integration\test_persistence_sqlite.py:135: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1464: in execute
+    return meth(
+backend\.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1686: in _execute_clauseelement
+    ret = self._execute_context(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1891: in _execute_context
+    return self._exec_single_context(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2019: in _exec_single_context
+    self._handle_dbapi_exception(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2381: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2000: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x00000229A9453170>
+cursor = <sqlite3.Cursor object at 0x00000229A94E0B40>
+statement = "INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes,...path) VALUES ('doc-2', 'general-note', 'admin', 'Title', 'note.md', 'text/markdown', 'md', 1, 'b', 'objects/note2.md')"
+parameters = ()
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x00000229A974D8B0>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) NOT NULL constraint failed: documents.ocr_status
+E       [SQL: INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes, sha256, storage_rel_path) VALUES ('doc-2', 'general-note', 'admin', 'Title', 'note.md', 'text/markdown', 'md', 1, 'b', 'objects/note2.md')]
+E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py:964: IntegrityError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+_____________ test_fts5_rebuild_restores_index_from_chunk_source ______________
+
+self = <sqlalchemy.engine.base.Connection object at 0x00000229A971FD40>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x00000229A971F920>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x00000229A971F890>
+statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x00000229A94E8C50>
+parameters = [()]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            self._log_parameters(
+                effective_parameters, stats, ismulti=context.executemany
+            )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2000: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x00000229A971F920>
+cursor = <sqlite3.Cursor object at 0x00000229AA0E10C0>
+statement = "INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes,...path) VALUES ('doc-3', 'general-note', 'admin', 'Title', 'note.md', 'text/markdown', 'md', 1, 'c', 'objects/note3.md')"
+parameters = ()
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x00000229A971F890>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.IntegrityError: NOT NULL constraint failed: documents.ocr_status
+
+backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py:964: IntegrityError
+
+The above exception was the direct cause of the following exception:
+
+sqlite_engine = Engine(sqlite:///<PROJECT_ROOT>/tests/.tmp/F01-T02/test_fts5_rebuild_restores_ind0/integration.sqlite3)
+
+    def test_fts5_rebuild_restores_index_from_chunk_source(sqlite_engine: Engine) -> None:
+        _seed(sqlite_engine)
+        with sqlite_engine.begin() as connection:
+>           connection.execute(
+                text("INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes, sha256, storage_rel_path) VALUES ('doc-3', 'general-note', 'admin', 'Title', 'note.md', 'text/markdown', 'md', 1, 'c', 'objects/note3.md')")
+            )
+
+tests\integration\test_persistence_sqlite.py:164: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1464: in execute
+    return meth(
+backend\.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1686: in _execute_clauseelement
+    ret = self._execute_context(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1891: in _execute_context
+    return self._exec_single_context(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2019: in _exec_single_context
+    self._handle_dbapi_exception(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2381: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2000: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x00000229A971F920>
+cursor = <sqlite3.Cursor object at 0x00000229AA0E10C0>
+statement = "INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes,...path) VALUES ('doc-3', 'general-note', 'admin', 'Title', 'note.md', 'text/markdown', 'md', 1, 'c', 'objects/note3.md')"
+parameters = ()
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x00000229A971F890>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) NOT NULL constraint failed: documents.ocr_status
+E       [SQL: INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes, sha256, storage_rel_path) VALUES ('doc-3', 'general-note', 'admin', 'Title', 'note.md', 'text/markdown', 'md', 1, 'c', 'objects/note3.md')]
+E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py:964: IntegrityError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+__________ test_vector_storage_round_trips_float32_and_cosine_search __________
+
+self = <sqlalchemy.engine.base.Connection object at 0x00000229A98DF260>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x00000229A98DF860>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x00000229A974D910>
+statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x00000229A98DFB90>
+parameters = [()]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            self._log_parameters(
+                effective_parameters, stats, ismulti=context.executemany
+            )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2000: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x00000229A98DF860>
+cursor = <sqlite3.Cursor object at 0x00000229AA122D40>
+statement = "INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes,...h) VALUES ('doc-4', 'general-note', 'admin', 'Title', 'vector.md', 'text/markdown', 'md', 1, 'd', 'objects/vector.md')"
+parameters = ()
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x00000229A974D910>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.IntegrityError: NOT NULL constraint failed: documents.ocr_status
+
+backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py:964: IntegrityError
+
+The above exception was the direct cause of the following exception:
+
+sqlite_engine = Engine(sqlite:///<PROJECT_ROOT>/tests/.tmp/F01-T02/test_vector_storage_round_trip0/integration.sqlite3)
+
+    def test_vector_storage_round_trips_float32_and_cosine_search(sqlite_engine: Engine) -> None:
+        _seed(sqlite_engine)
+        with sqlite_engine.begin() as connection:
+>           connection.execute(
+                text("INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes, sha256, storage_rel_path) VALUES ('doc-4', 'general-note', 'admin', 'Title', 'vector.md', 'text/markdown', 'md', 1, 'd', 'objects/vector.md')")
+            )
+
+tests\integration\test_persistence_sqlite.py:182: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1464: in execute
+    return meth(
+backend\.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1686: in _execute_clauseelement
+    ret = self._execute_context(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1891: in _execute_context
+    return self._exec_single_context(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2019: in _exec_single_context
+    self._handle_dbapi_exception(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2381: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2000: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x00000229A98DF860>
+cursor = <sqlite3.Cursor object at 0x00000229AA122D40>
+statement = "INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes,...h) VALUES ('doc-4', 'general-note', 'admin', 'Title', 'vector.md', 'text/markdown', 'md', 1, 'd', 'objects/vector.md')"
+parameters = ()
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x00000229A974D910>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) NOT NULL constraint failed: documents.ocr_status
+E       [SQL: INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes, sha256, storage_rel_path) VALUES ('doc-4', 'general-note', 'admin', 'Title', 'vector.md', 'text/markdown', 'md', 1, 'd', 'objects/vector.md')]
+E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py:964: IntegrityError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+________ test_seed_is_idempotent_for_admin_user_profiles_and_settings _________
+
+self = <sqlalchemy.engine.base.Connection object at 0x00000229A98BFE60>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x00000229A99029F0>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x00000229A98BF800>
+statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x00000229A98BEFC0>
+parameters = [('admin', 'admin', 'Administrator', 'synthetic-admin-hash', 'admin', 1, ...)]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            self._log_parameters(
+                effective_parameters, stats, ismulti=context.executemany
+            )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2000: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x00000229A99029F0>
+cursor = <sqlite3.Cursor object at 0x00000229AA1A60C0>
+statement = 'INSERT INTO users (id, username, display_name, password_hash, role, is_active, preferred_language, preferred_theme) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (username) DO NOTHING'
+parameters = ('admin', 'admin', 'Administrator', 'synthetic-admin-hash', 'admin', 1, ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x00000229A98BF800>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.IntegrityError: single active admin
+
+backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py:964: IntegrityError
+
+The above exception was the direct cause of the following exception:
+
+sqlite_engine = Engine(sqlite:///<PROJECT_ROOT>/tests/.tmp/F01-T02/test_seed_is_idempotent_for_ad0/integration.sqlite3)
+
+    def test_seed_is_idempotent_for_admin_user_profiles_and_settings(sqlite_engine: Engine) -> None:
+        sessions = _sessions(sqlite_engine)
+        seed_database(sessions, "synthetic-admin-hash", "synthetic-user-hash")
+>       seed_database(sessions, "synthetic-admin-hash", "synthetic-user-hash")
+
+tests\integration\test_persistence_sqlite.py:204: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+backend\app\adapters\db\seed.py:36: in seed_database
+    session.execute(
+backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py:2373: in execute
+    return self._execute_internal(
+backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py:2271: in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+backend\.venv\Lib\site-packages\sqlalchemy\orm\bulk_persistence.py:1322: in orm_execute_statement
+    result = conn.execute(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1464: in execute
+    return meth(
+backend\.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1686: in _execute_clauseelement
+    ret = self._execute_context(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1891: in _execute_context
+    return self._exec_single_context(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2019: in _exec_single_context
+    self._handle_dbapi_exception(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2381: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2000: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x00000229A99029F0>
+cursor = <sqlite3.Cursor object at 0x00000229AA1A60C0>
+statement = 'INSERT INTO users (id, username, display_name, password_hash, role, is_active, preferred_language, preferred_theme) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (username) DO NOTHING'
+parameters = ('admin', 'admin', 'Administrator', 'synthetic-admin-hash', 'admin', 1, ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x00000229A98BF800>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) single active admin
+E       [SQL: INSERT INTO users (id, username, display_name, password_hash, role, is_active, preferred_language, preferred_theme) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (username) DO NOTHING]
+E       [parameters: ('admin', 'admin', 'Administrator', 'synthetic-admin-hash', 'admin', 1, 'es', 'light')]
+E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py:964: IntegrityError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+=========================== short test summary info ===========================
+FAILED backend::test_fts5_tracks_chunk_insert_update_and_delete - sqlalchemy....
+FAILED backend::test_fts5_update_rolls_back_with_source_transaction - sqlalch...
+FAILED backend::test_fts5_rebuild_restores_index_from_chunk_source - sqlalche...
+FAILED backend::test_vector_storage_round_trips_float32_and_cosine_search - s...
+FAILED backend::test_seed_is_idempotent_for_admin_user_profiles_and_settings
+5 failed, 4 passed in 51.31s
+

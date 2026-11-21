@@ -1,0 +1,6 @@
+YAML parse: OK
+jobs: quality-sqlite, postgres-pgvector-service
+PostgreSQL service: pgvector/pgvector:pg16
+PostgreSQL steps: alembic migration + persistence integration
+SQLite steps: persistence integration
+

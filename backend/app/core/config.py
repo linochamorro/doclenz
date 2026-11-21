@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     )
 
     db_backend: Literal["sqlite", "postgres"] = "sqlite"
+    db_url: str = "sqlite:///data/doclenz.db"
     host: str = "127.0.0.1"
     port: int = 8000
     api_prefix: str = "/api/v1"

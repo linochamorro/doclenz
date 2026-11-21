@@ -51,11 +51,11 @@ jobs:
 
       - name: Backend lint and types
         run: |
-          uv run --project backend ruff check backend/app tools/scripts tests/unit
+          uv run --project backend ruff check backend/app tools/scripts tests/unit tests/integration
           uv run --project backend mypy backend/app tools/scripts
 
       - name: Backend tests (SQLite)
-        run: uv run --project backend pytest --config-file backend/pyproject.toml tests/unit --basetemp tests/.pytest_cache/ci-sqlite -q
+        run: uv run --project backend pytest --config-file backend/pyproject.toml tests/unit tests/integration/test_persistence_sqlite.py --basetemp tests/.tmp/ci-sqlite -q
 
       - name: Frontend typecheck and lint
         run: |
@@ -85,5 +85,28 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Install backend dependencies
+        run: uv sync --project backend --locked
+
       - name: Confirm pgvector service readiness
         run: pg_isready -h localhost -p 5432 -U doclenz -d doclenz
+
+      - name: Apply PostgreSQL migrations
+        env:
+          DOCLENZ_DB_URL: postgresql+psycopg://doclenz:ci-test-only@localhost:5432/doclenz
+        run: uv run --project backend alembic -c backend/alembic.ini upgrade head
+
+      - name: Test PostgreSQL persistence adapter
+        env:
+          DOCLENZ_DB_URL: postgresql+psycopg://doclenz:ci-test-only@localhost:5432/doclenz
+        run: uv run --project backend pytest --config-file backend/pyproject.toml tests/integration/test_persistence_postgres.py --basetemp tests/.tmp/ci-postgres -q

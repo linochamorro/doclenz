@@ -25,8 +25,8 @@
 
 | ID | Tarea | Responsable | Riesgo | Estado |
 |---|---|---|:---:|---|
-| `F01-T01` | Dominio puro TDD: tipos de perfiles extensibles, reglas generales/específicas, validación de cuota (mín. 512 MB, reserva 2 GB), límites de 50 MB y reglas RBAC (máx. 4 cuentas, `user` solo borra documentos propios) | Developer | 2 | `PENDIENTE` |
-| `F01-T02` | Capa de persistencia dual (`ADR-001`): modelos SQLAlchemy 2.0, migraciones Alembic, adaptador `SQLite + FTS5 + vector local` operativo por defecto y adaptador `PostgreSQL + pgvector` + `seed` reproducible | Developer | 3 | `PENDIENTE` |
+| `F01-T01` | Commit local inicial F00 + dominio puro TDD: perfiles extensibles, validaciones aisladas, cuota (512 MB/85 %/2 GB/50 MB) y RBAC (máx. 4; user borra solo propios) | Developer | 2 | `PASSED (CA-01/02, 2026-11-21)` |
+| `F01-T02` | Capa de persistencia dual (`ADR-001`): modelos SQLAlchemy 2.0, migraciones Alembic, adaptador `SQLite + FTS5 + vector local` operativo por defecto y adaptador `PostgreSQL + pgvector` + `seed` reproducible | Developer | 3 | `PASSED (CA-03/04, 2026-11-21; Auditor READY_WITH_CONCERNS, runtime PostgreSQL pendiente de CI)` |
 | `F01-T03` | Autenticación local, sesiones seguras, gestión de cuentas (`1 admin + máx. 3 users`) y middlewares RBAC con pruebas negativas de autorización | Developer + Auditor | 3 | `PENDIENTE` |
 | `F01-T04` | Congelar contratos REST v1 (`/api/v1/...`), puertos Python (`OcrPort`, `EmbeddingPort`, `HybridSearchPort`, `StoragePort`, `LlmProviderPort`), generación de tipos TypeScript para frontend y prueba de guardia de hash de contrato | Developer + Auditor | 3 | `PENDIENTE` |
 
@@ -83,8 +83,3 @@
 | `F05-T04` | Pausa de pruebas exploratorias de Lino e incorporación TDD de hallazgos si existieran | Lino + equipo | 2 | `PENDIENTE` |
 | `F05-T05` | Auditoría final de seguridad, dependencias (`CRITICAL`/`HIGH`), higiene `check:hygiene = 0`, P4 = 0, historial Git y `G-6b` | Auditor | 3 | `PENDIENTE` |
 | `F05-T06` | Borrado físico verificado de `temporary/` (`G-11`), reejecución de build + `tests/`, `README.md` según estándar oficial (destacando asistencia de IA) y publicación en GitHub `doclenz` (`G-12`) | Architect + Tester | 3 | `PENDIENTE` |
-
-
-
-
-

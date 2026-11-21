@@ -1,8 +1,12 @@
 from __future__ import annotations
 
 import pytest
-
-from app.domain.profiles import BASE_PROFILES, FieldType, ProfileField, create_custom_profile
+from app.domain.profiles import (
+    BASE_PROFILES,
+    FieldType,
+    ProfileField,
+    create_custom_profile,
+)
 from app.domain.quota import (
     MAX_FILE_BYTES,
     MIN_QUOTA_BYTES,

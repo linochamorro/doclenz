@@ -1,0 +1,196 @@
+BEGIN;
+
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Generating static SQL
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+CREATE TABLE alembic_version (
+    version_num VARCHAR(32) NOT NULL, 
+    CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)
+);
+
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+-- Running upgrade  -> a7ef2dbdf480
+
+CREATE TABLE document_profiles (
+    id VARCHAR(36) NOT NULL, 
+    slug VARCHAR(100) NOT NULL, 
+    name_es VARCHAR(160) NOT NULL, 
+    name_en VARCHAR(160) NOT NULL, 
+    description TEXT, 
+    is_system_default BOOLEAN DEFAULT false NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT (CURRENT_TIMESTAMP) NOT NULL, 
+    PRIMARY KEY (id), 
+    UNIQUE (slug)
+);
+
+CREATE TABLE system_settings (
+    id VARCHAR(36) NOT NULL, 
+    storage_path VARCHAR(1024) DEFAULT 'data/documents' NOT NULL, 
+    quota_bytes BIGINT DEFAULT '2147483648' NOT NULL, 
+    llm_enabled BOOLEAN DEFAULT false NOT NULL, 
+    llm_provider VARCHAR(24) DEFAULT 'disabled' NOT NULL, 
+    semantic_enabled BOOLEAN DEFAULT true NOT NULL, 
+    PRIMARY KEY (id), 
+    CONSTRAINT ck_system_settings_min_quota CHECK (quota_bytes >= 536870912)
+);
+
+CREATE TABLE users (
+    id VARCHAR(36) NOT NULL, 
+    username VARCHAR(80) NOT NULL, 
+    email VARCHAR(254), 
+    display_name VARCHAR(160) NOT NULL, 
+    password_hash VARCHAR(512) NOT NULL, 
+    role VARCHAR(16) NOT NULL, 
+    is_active BOOLEAN DEFAULT true NOT NULL, 
+    preferred_language VARCHAR(2) DEFAULT 'es' NOT NULL, 
+    preferred_theme VARCHAR(8) DEFAULT 'light' NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT (CURRENT_TIMESTAMP) NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT (CURRENT_TIMESTAMP) NOT NULL, 
+    PRIMARY KEY (id), 
+    CONSTRAINT ck_users_language CHECK (preferred_language IN ('es', 'en')), 
+    CONSTRAINT ck_users_theme CHECK (preferred_theme IN ('light', 'dark')), 
+    CONSTRAINT ck_users_role CHECK (role IN ('admin', 'user')), 
+    UNIQUE (email), 
+    UNIQUE (username)
+);
+
+CREATE TABLE documents (
+    id VARCHAR(36) NOT NULL, 
+    profile_id VARCHAR(36) NOT NULL, 
+    uploaded_by VARCHAR(36) NOT NULL, 
+    title VARCHAR(300) NOT NULL, 
+    original_filename VARCHAR(512) NOT NULL, 
+    mime_type VARCHAR(160) NOT NULL, 
+    detected_format VARCHAR(32) NOT NULL, 
+    size_bytes INTEGER NOT NULL, 
+    sha256 VARCHAR(64) NOT NULL, 
+    storage_rel_path VARCHAR(1024) NOT NULL, 
+    document_date DATE, 
+    ocr_status VARCHAR(16) DEFAULT 'pending' NOT NULL, 
+    ocr_engine VARCHAR(80), 
+    page_count INTEGER, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT (CURRENT_TIMESTAMP) NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT (CURRENT_TIMESTAMP) NOT NULL, 
+    PRIMARY KEY (id), 
+    CONSTRAINT ck_documents_ocr_status CHECK (ocr_status IN ('pending', 'processing', 'ready', 'failed')), 
+    CONSTRAINT ck_documents_size CHECK (size_bytes >= 0 AND size_bytes <= 52428800), 
+    FOREIGN KEY(profile_id) REFERENCES document_profiles (id), 
+    FOREIGN KEY(uploaded_by) REFERENCES users (id)
+);
+
+CREATE INDEX ix_documents_profile_date ON documents (profile_id, document_date);
+
+CREATE INDEX ix_documents_uploaded_by ON documents (uploaded_by);
+
+CREATE TABLE eval_runs (
+    id VARCHAR(36) NOT NULL, 
+    dataset_name VARCHAR(160) NOT NULL, 
+    status VARCHAR(24) DEFAULT 'pending' NOT NULL, 
+    metrics_json JSON, 
+    started_at TIMESTAMP WITH TIME ZONE, 
+    completed_at TIMESTAMP WITH TIME ZONE, 
+    created_by VARCHAR(36), 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT (CURRENT_TIMESTAMP) NOT NULL, 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(created_by) REFERENCES users (id) ON DELETE SET NULL
+);
+
+CREATE TABLE profile_fields (
+    id VARCHAR(36) NOT NULL, 
+    profile_id VARCHAR(36) NOT NULL, 
+    key VARCHAR(100) NOT NULL, 
+    label_es VARCHAR(160) NOT NULL, 
+    label_en VARCHAR(160) NOT NULL, 
+    field_type VARCHAR(24) NOT NULL, 
+    required BOOLEAN DEFAULT false NOT NULL, 
+    general_validator VARCHAR(64), 
+    profile_rule_json JSON, 
+    display_order INTEGER DEFAULT '0' NOT NULL, 
+    PRIMARY KEY (id), 
+    CONSTRAINT ck_profile_fields_type CHECK (field_type IN ('text', 'date', 'time', 'number', 'currency', 'identity_doc', 'boolean', 'enum')), 
+    FOREIGN KEY(profile_id) REFERENCES document_profiles (id) ON DELETE CASCADE, 
+    CONSTRAINT uq_profile_fields_profile_key UNIQUE (profile_id, key)
+);
+
+CREATE INDEX ix_profile_fields_profile_id ON profile_fields (profile_id);
+
+CREATE TABLE document_chunks (
+    id VARCHAR(36) NOT NULL, 
+    document_id VARCHAR(36) NOT NULL, 
+    page_number INTEGER NOT NULL, 
+    chunk_index INTEGER NOT NULL, 
+    content TEXT NOT NULL, 
+    char_start INTEGER NOT NULL, 
+    char_end INTEGER NOT NULL, 
+    bbox_json JSON, 
+    embedding_vector VECTOR(384), 
+    search_vector TSVECTOR, 
+    PRIMARY KEY (id), 
+    CONSTRAINT ck_document_chunks_offsets CHECK (char_start >= 0 AND char_end >= char_start), 
+    CONSTRAINT ck_document_chunks_index CHECK (chunk_index >= 0), 
+    CONSTRAINT ck_document_chunks_page CHECK (page_number >= 1), 
+    FOREIGN KEY(document_id) REFERENCES documents (id) ON DELETE CASCADE, 
+    CONSTRAINT uq_document_chunks_position UNIQUE (document_id, page_number, chunk_index)
+);
+
+CREATE INDEX ix_document_chunks_document_page ON document_chunks (document_id, page_number);
+
+CREATE TABLE document_pages (
+    id VARCHAR(36) NOT NULL, 
+    document_id VARCHAR(36) NOT NULL, 
+    page_number INTEGER NOT NULL, 
+    extracted_text TEXT, 
+    image_rel_path VARCHAR(1024), 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(document_id) REFERENCES documents (id) ON DELETE CASCADE, 
+    CONSTRAINT uq_document_pages_number UNIQUE (document_id, page_number)
+);
+
+CREATE INDEX ix_document_pages_document_id ON document_pages (document_id);
+
+CREATE TABLE eval_case_results (
+    id VARCHAR(36) NOT NULL, 
+    eval_run_id VARCHAR(36) NOT NULL, 
+    case_id VARCHAR(160) NOT NULL, 
+    metrics_json JSON NOT NULL, 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(eval_run_id) REFERENCES eval_runs (id) ON DELETE CASCADE, 
+    CONSTRAINT uq_eval_case_result UNIQUE (eval_run_id, case_id)
+);
+
+CREATE TABLE document_field_values (
+    id VARCHAR(36) NOT NULL, 
+    document_id VARCHAR(36) NOT NULL, 
+    field_key VARCHAR(100) NOT NULL, 
+    extracted_value JSON, 
+    corrected_value JSON, 
+    is_manually_edited BOOLEAN DEFAULT false NOT NULL, 
+    validation_status VARCHAR(24) DEFAULT 'pending' NOT NULL, 
+    validation_errors_json JSON, 
+    source_chunk_id VARCHAR(36), 
+    updated_by VARCHAR(36), 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT (CURRENT_TIMESTAMP) NOT NULL, 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(document_id) REFERENCES documents (id) ON DELETE CASCADE, 
+    FOREIGN KEY(source_chunk_id) REFERENCES document_chunks (id) ON DELETE SET NULL, 
+    FOREIGN KEY(updated_by) REFERENCES users (id) ON DELETE SET NULL, 
+    CONSTRAINT uq_document_field_value UNIQUE (document_id, field_key)
+);
+
+CREATE EXTENSION IF NOT EXISTS vector;
+
+CREATE INDEX ix_document_chunks_search_vector_gin ON document_chunks USING GIN (search_vector);
+
+CREATE FUNCTION doclenz_update_search_vector() RETURNS trigger AS $$ BEGIN NEW.search_vector := to_tsvector('simple', COALESCE(NEW.content, '')); RETURN NEW; END; $$ LANGUAGE plpgsql;
+
+CREATE TRIGGER document_chunks_search_vector_update BEFORE INSERT OR UPDATE OF content ON document_chunks FOR EACH ROW EXECUTE FUNCTION doclenz_update_search_vector();
+
+CREATE FUNCTION doclenz_enforce_user_invariants() RETURNS trigger AS $$ DECLARE excluded_id varchar(36); active_count integer; active_admins integer; active_users integer; BEGIN PERFORM pg_advisory_xact_lock(183627, 104729); IF TG_OP IN ('UPDATE','DELETE') THEN excluded_id := OLD.id; ELSE excluded_id := NULL; END IF; IF TG_OP IN ('INSERT','UPDATE') AND NEW.is_active THEN SELECT count(*) INTO active_count FROM users WHERE is_active AND id IS DISTINCT FROM excluded_id; SELECT count(*) INTO active_admins FROM users WHERE is_active AND role='admin' AND id IS DISTINCT FROM excluded_id; SELECT count(*) INTO active_users FROM users WHERE is_active AND role='user' AND id IS DISTINCT FROM excluded_id; IF active_count >= 4 THEN RAISE EXCEPTION 'four active accounts maximum'; END IF; IF NEW.role='admin' AND active_admins >= 1 THEN RAISE EXCEPTION 'single active admin'; END IF; IF NEW.role='user' AND active_users >= 3 THEN RAISE EXCEPTION 'maximum three active users'; END IF; IF NEW.role='user' AND active_admins = 0 THEN RAISE EXCEPTION 'active admin required'; END IF; RETURN NEW; END IF; IF TG_OP IN ('UPDATE','DELETE') AND OLD.is_active AND OLD.role='admin' AND (TG_OP='DELETE' OR NOT NEW.is_active OR NEW.role<>'admin') THEN SELECT count(*) INTO active_admins FROM users WHERE is_active AND role='admin' AND id<>OLD.id; IF active_admins = 0 THEN RAISE EXCEPTION 'active admin required'; END IF; END IF; IF TG_OP='DELETE' THEN RETURN OLD; END IF; RETURN NEW; END; $$ LANGUAGE plpgsql;
+
+CREATE TRIGGER users_invariants BEFORE INSERT OR UPDATE OR DELETE ON users FOR EACH ROW EXECUTE FUNCTION doclenz_enforce_user_invariants();
+
+INSERT INTO alembic_version (version_num) VALUES ('a7ef2dbdf480') RETURNING alembic_version.version_num;
+
+COMMIT;
+
+
