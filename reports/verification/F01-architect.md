@@ -38,4 +38,4 @@ F01-T01 a F01-T04 fueron verificadas y cerradas por Tester independiente. F01-T0
 
 F01 queda cerrada y retorna al CTO para consolidación y eventual autorización/despacho de los dos harnesses paralelos `F02 Backend` || `F04 Frontend`. Este Architect no inicia ninguna fase posterior.
 
-Commit local de cierre T04: **pendiente al momento de redactar; se añadirá el hash después de crearlo bajo G-6**.
+Commit local de cierre T04: **`01fe9a9 feat: freeze F01 API contracts`**, rama `main`. Árbol limpio tras el commit de código/reportes; las actualizaciones de relevo/estado se registrarán en un commit documental local separado después de higiene.

@@ -2,11 +2,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-11-21 15:48` |
+| **Última actualización** | `2026-11-21 15:49` |
 | **Estructura del proyecto** | `Canónica completa` |
 | **Fase actual** | `Fase 1 (F01) completada — retorno al CTO para consolidación` |
 | **Única tarea o bloque autorizado** | `Ninguno en curso; F01 cerrada, F02/F04 aún no iniciadas` |
-| **Último dictamen verificado** | `F01-T04 PASSED CA-07/08/09; Tester PASSED; Auditor POST READY_WITH_CONCERNS sin bloqueantes; commit local de cierre pendiente` |
+| **Último dictamen verificado** | `F01-T04 PASSED CA-07/08/09; Tester PASSED; Auditor POST READY_WITH_CONCERNS sin bloqueantes; commit local 01fe9a9` |
 | **Harness en curso** | `Codex` |
 | **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: AUTORIZADO LOCAL (commit inicial F00 + commits F01 tras reportes y check-hygiene = 0; sin git push) · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
 | **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-9..G-12` |
@@ -15,8 +15,7 @@
 Lino aprobó la apertura de **Fase 1 (`P-01`)** con `G-2`, `G-4` y `G-8 (F01)`. F01-T01..T04 están cerradas localmente; T02 conserva la verificación runtime PostgreSQL condicionada a CI y T03 mantiene el concern de rate limiting antes de acceso no-loopback. F01-T04 congeló OpenAPI/TypeScript con guardia SHA-256, autenticación documentada y puertos tipados. Los reportes independientes están completos; falta el commit local de cierre de T04 tras higiene final. Luego se retorna al CTO para consolidación y despacho de **F02 Backend || F04 Frontend**; aún no se inician.
 
 ## 2. Pendientes inmediatos (en orden de prioridad)
-1. Crear el commit local de cierre F01-T04 en `main` tras reportes completos e higiene 0/P4=0; no crear remoto ni hacer push — Responsable: `Architect (Codex)`.
-2. Retornar al CTO con `reports/verification/F01-architect.md` para consolidación y eventual despacho paralelo de `F02 Backend` || `F04 Frontend` — Responsable: `Architect (Codex)` → `CTO / Lino`.
+1. Retornar al CTO con `reports/verification/F01-architect.md` para consolidación y eventual despacho paralelo de `F02 Backend` || `F04 Frontend` — Responsable: `Architect (Codex)` → `CTO / Lino`.
 
 ## 3. Bloqueos activos
 | ID / Tarea | Causa del bloqueo (`BLOCKED` / `GATE` / `NEEDS_CONTEXT`) | Quién desbloquea | Desde |
@@ -45,6 +44,10 @@ Lino aprobó la apertura de **Fase 1 (`P-01`)** con `G-2`, `G-4` y `G-8 (F01)`. 
 - **Verificación final:** suite backend `105 passed, 1 skipped, 0 failed, 1 warning`; pruebas OpenAPI/guardia `7/7`; Ruff global, mypy backend/ports strict, Vitest, tsc, ESLint, build, export `--check`, auditorías `uv`/`pnpm` y `check-hygiene` en 0; P4=0.
 - **Observaciones visibles:** PostgreSQL real se ejecuta en CI, omitido localmente por diseño; la prueba negativa de ruta host dentro del propio OpenAPI se comprobó en memoria, pero no quedó como test persistente (Auditor la deja LOW/DEFER); no se usó Docker, servicio externo, API LLM, remoto/push ni `%TEMP%`.
 - **En curso:** reportes completos; Architect ejecutará commit local de cierre T04 tras higiene final y devolverá `reports/verification/F01-architect.md` al CTO. F02/F04 no iniciadas.
+
+### `2026-11-21 15:49` — `Architect (Codex / T3 Code)`
+- **T04 committed:** `01fe9a9 feat: freeze F01 API contracts` en `main`, local, tras reportes completos, `git diff --check` y `check-hygiene=0`/P4=0. Sin remoto/push.
+- **F01 completa:** T01..T04 PASSED; reporte final `reports/verification/F01-architect.md`. Retorno a CTO; no se inició F02/F04.
 
 ### `2026-11-21 15:10` — `Architect (Codex / T3 Code)`
 - **F01-T03 cerrado:** Tester independiente PASSED CA-05/06. Suite completa `96 passed, 1 skipped, 0 failed`; delta final bootstrap `16 passed, 10 deselected`; Ruff/mypy/auditorías/higiene 0.

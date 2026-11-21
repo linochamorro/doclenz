@@ -6,7 +6,7 @@
 **Tester independiente:** `PASSED`  
 **Auditor PRE:** `READY_WITH_CONCERNS`  
 **Auditor POST final:** `READY_WITH_CONCERNS, sin bloqueantes`  
-**Git:** commit local de cierre pendiente de higiene final.
+**Git:** `01fe9a9 feat: freeze F01 API contracts` — commit local en `main`.
 
 ## Revisión y resultado
 
@@ -37,4 +37,4 @@ Los detalles cronológicos, comandos y salidas se encuentran en `reports/impleme
 
 ## Decisión Architect
 
-Los criterios de F01-T04 están satisfechos. No queda hallazgo bloqueante de Tester o Auditor. Tras check-hygiene final `0` y P4=`0`, se autoriza el commit local en `main` conforme a G-6. F01 quedará completa; F02/F04 no se inician desde esta sesión y requieren consolidación/despacho del CTO.
+Los criterios de F01-T04 están satisfechos. No queda hallazgo bloqueante de Tester o Auditor. Check-hygiene final dio `0` y P4=`0`; se creó el commit local `01fe9a9` en `main` conforme a G-6. F01 queda completa; F02/F04 no se inician desde esta sesión y requieren consolidación/despacho del CTO.
