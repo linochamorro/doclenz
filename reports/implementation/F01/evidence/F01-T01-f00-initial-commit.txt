@@ -1,0 +1,4 @@
+branch=main
+initial_commit=11564c7 chore: establish DocLenz F00 foundation
+.env_ignore=.gitignore:2:.env .env
+repository_status_after_commit=main with F01 working files only; no remote configured

@@ -1,0 +1,747 @@
+FFFFFFF.FFFFFFFFFFFFFFFFFFFFFFFFFFFF                                     [100%]
+================================== FAILURES ===================================
+__________________ test_base_catalog_contains_five_profiles ___________________
+
+    def test_base_catalog_contains_five_profiles() -> None:
+>       assert len(BASE_PROFILES) == 5
+E       assert 0 == 5
+E        +  where 0 = len(())
+
+..\tests\unit\test_domain_policies.py:19: AssertionError
+_____________ test_base_catalog_has_approved_slugs[general-note] ______________
+
+slug = 'general-note'
+
+    @pytest.mark.parametrize(
+        "slug",
+        [
+            "general-note",
+            "invoice-receipt",
+            "utility-rent-receipt",
+            "legal-contract",
+            "record-appointment",
+        ],
+    )
+    def test_base_catalog_has_approved_slugs(slug: str) -> None:
+>       assert slug in {profile.slug for profile in BASE_PROFILES}
+E       AssertionError: assert 'general-note' in set()
+
+..\tests\unit\test_domain_policies.py:33: AssertionError
+____________ test_base_catalog_has_approved_slugs[invoice-receipt] ____________
+
+slug = 'invoice-receipt'
+
+    @pytest.mark.parametrize(
+        "slug",
+        [
+            "general-note",
+            "invoice-receipt",
+            "utility-rent-receipt",
+            "legal-contract",
+            "record-appointment",
+        ],
+    )
+    def test_base_catalog_has_approved_slugs(slug: str) -> None:
+>       assert slug in {profile.slug for profile in BASE_PROFILES}
+E       AssertionError: assert 'invoice-receipt' in set()
+
+..\tests\unit\test_domain_policies.py:33: AssertionError
+_________ test_base_catalog_has_approved_slugs[utility-rent-receipt] __________
+
+slug = 'utility-rent-receipt'
+
+    @pytest.mark.parametrize(
+        "slug",
+        [
+            "general-note",
+            "invoice-receipt",
+            "utility-rent-receipt",
+            "legal-contract",
+            "record-appointment",
+        ],
+    )
+    def test_base_catalog_has_approved_slugs(slug: str) -> None:
+>       assert slug in {profile.slug for profile in BASE_PROFILES}
+E       AssertionError: assert 'utility-rent-receipt' in set()
+
+..\tests\unit\test_domain_policies.py:33: AssertionError
+____________ test_base_catalog_has_approved_slugs[legal-contract] _____________
+
+slug = 'legal-contract'
+
+    @pytest.mark.parametrize(
+        "slug",
+        [
+            "general-note",
+            "invoice-receipt",
+            "utility-rent-receipt",
+            "legal-contract",
+            "record-appointment",
+        ],
+    )
+    def test_base_catalog_has_approved_slugs(slug: str) -> None:
+>       assert slug in {profile.slug for profile in BASE_PROFILES}
+E       AssertionError: assert 'legal-contract' in set()
+
+..\tests\unit\test_domain_policies.py:33: AssertionError
+__________ test_base_catalog_has_approved_slugs[record-appointment] ___________
+
+slug = 'record-appointment'
+
+    @pytest.mark.parametrize(
+        "slug",
+        [
+            "general-note",
+            "invoice-receipt",
+            "utility-rent-receipt",
+            "legal-contract",
+            "record-appointment",
+        ],
+    )
+    def test_base_catalog_has_approved_slugs(slug: str) -> None:
+>       assert slug in {profile.slug for profile in BASE_PROFILES}
+E       AssertionError: assert 'record-appointment' in set()
+
+..\tests\unit\test_domain_policies.py:33: AssertionError
+___________ test_custom_profiles_are_unbounded_and_normalize_names ____________
+
+    def test_custom_profiles_are_unbounded_and_normalize_names() -> None:
+>       profiles = [create_custom_profile(f"My Category {index}", f"Mi categor�a {index}") for index in range(100)]
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:37: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+name_en = 'My Category 0', name_es = 'Mi categor�a 0', fields = (), rules = ()
+
+    def create_custom_profile(
+        name_en: str,
+        name_es: str,
+        *,
+        fields: tuple[ProfileField, ...] = (),
+        rules: tuple[ProfileRule, ...] = (),
+    ) -> DocumentProfile:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\profiles.py:63: NotImplementedError
+______________ test_custom_profile_rejects_duplicate_field_keys _______________
+
+    def test_custom_profile_rejects_duplicate_field_keys() -> None:
+        fields = (
+            ProfileField(key="date", label="Date", field_type=FieldType.DATE),
+            ProfileField(key="date", label="Other date", field_type=FieldType.TEXT),
+        )
+    
+        with pytest.raises(ValueError, match="duplicate"):
+>           create_custom_profile("Two Dates", "Dos fechas", fields=fields)
+
+..\tests\unit\test_domain_policies.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+name_en = 'Two Dates', name_es = 'Dos fechas'
+fields = (ProfileField(key='date', label='Date', field_type=<FieldType.DATE: 'date'>, required=False, general_validator=None, i...ield_type=<FieldType.TEXT: 'text'>, required=False, general_validator=None, identity_doc_type=None, allowed_values=()))
+rules = ()
+
+    def create_custom_profile(
+        name_en: str,
+        name_es: str,
+        *,
+        fields: tuple[ProfileField, ...] = (),
+        rules: tuple[ProfileRule, ...] = (),
+    ) -> DocumentProfile:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\profiles.py:63: NotImplementedError
+___________________ test_required_field_rejects_empty_value ___________________
+
+    def test_required_field_rejects_empty_value() -> None:
+        field = ProfileField(key="title", label="Title", field_type=FieldType.TEXT, required=True)
+    
+>       assert "required" in validate_profile_values((field,), {"title": ""})["title"]
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:62: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+fields = (ProfileField(key='title', label='Title', field_type=<FieldType.TEXT: 'text'>, required=True, general_validator=None, identity_doc_type=None, allowed_values=()),)
+values = {'title': ''}, rules = ()
+
+    def validate_profile_values(
+        fields: Sequence[ProfileField],
+        values: Mapping[str, object],
+        rules: Sequence[ProfileRule] = (),
+    ) -> dict[str, tuple[str, ...]]:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\validation.py:13: NotImplementedError
+___________ test_general_date_accepts_supported_formats[2026-11-21] ___________
+
+value = '2026-11-21'
+
+    @pytest.mark.parametrize("value", ["2026-11-21", "21/11/2026", "21-11-2026"])
+    def test_general_date_accepts_supported_formats(value: str) -> None:
+        field = ProfileField(key="date", label="Date", field_type=FieldType.DATE)
+    
+>       assert validate_profile_values((field,), {"date": value}) == {}
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:69: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+fields = (ProfileField(key='date', label='Date', field_type=<FieldType.DATE: 'date'>, required=False, general_validator=None, identity_doc_type=None, allowed_values=()),)
+values = {'date': '2026-11-21'}, rules = ()
+
+    def validate_profile_values(
+        fields: Sequence[ProfileField],
+        values: Mapping[str, object],
+        rules: Sequence[ProfileRule] = (),
+    ) -> dict[str, tuple[str, ...]]:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\validation.py:13: NotImplementedError
+___________ test_general_date_accepts_supported_formats[21/11/2026] ___________
+
+value = '21/11/2026'
+
+    @pytest.mark.parametrize("value", ["2026-11-21", "21/11/2026", "21-11-2026"])
+    def test_general_date_accepts_supported_formats(value: str) -> None:
+        field = ProfileField(key="date", label="Date", field_type=FieldType.DATE)
+    
+>       assert validate_profile_values((field,), {"date": value}) == {}
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:69: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+fields = (ProfileField(key='date', label='Date', field_type=<FieldType.DATE: 'date'>, required=False, general_validator=None, identity_doc_type=None, allowed_values=()),)
+values = {'date': '21/11/2026'}, rules = ()
+
+    def validate_profile_values(
+        fields: Sequence[ProfileField],
+        values: Mapping[str, object],
+        rules: Sequence[ProfileRule] = (),
+    ) -> dict[str, tuple[str, ...]]:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\validation.py:13: NotImplementedError
+___________ test_general_date_accepts_supported_formats[21-11-2026] ___________
+
+value = '21-11-2026'
+
+    @pytest.mark.parametrize("value", ["2026-11-21", "21/11/2026", "21-11-2026"])
+    def test_general_date_accepts_supported_formats(value: str) -> None:
+        field = ProfileField(key="date", label="Date", field_type=FieldType.DATE)
+    
+>       assert validate_profile_values((field,), {"date": value}) == {}
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:69: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+fields = (ProfileField(key='date', label='Date', field_type=<FieldType.DATE: 'date'>, required=False, general_validator=None, identity_doc_type=None, allowed_values=()),)
+values = {'date': '21-11-2026'}, rules = ()
+
+    def validate_profile_values(
+        fields: Sequence[ProfileField],
+        values: Mapping[str, object],
+        rules: Sequence[ProfileRule] = (),
+    ) -> dict[str, tuple[str, ...]]:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\validation.py:13: NotImplementedError
+_________ test_general_date_rejects_invalid_calendar_date[2026-02-30] _________
+
+value = '2026-02-30'
+
+    @pytest.mark.parametrize("value", ["2026-02-30", "yesterday", "21/13/2026"])
+    def test_general_date_rejects_invalid_calendar_date(value: str) -> None:
+        field = ProfileField(key="date", label="Date", field_type=FieldType.DATE)
+    
+>       assert "date" in validate_profile_values((field,), {"date": value})
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:76: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+fields = (ProfileField(key='date', label='Date', field_type=<FieldType.DATE: 'date'>, required=False, general_validator=None, identity_doc_type=None, allowed_values=()),)
+values = {'date': '2026-02-30'}, rules = ()
+
+    def validate_profile_values(
+        fields: Sequence[ProfileField],
+        values: Mapping[str, object],
+        rules: Sequence[ProfileRule] = (),
+    ) -> dict[str, tuple[str, ...]]:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\validation.py:13: NotImplementedError
+_________ test_general_date_rejects_invalid_calendar_date[yesterday] __________
+
+value = 'yesterday'
+
+    @pytest.mark.parametrize("value", ["2026-02-30", "yesterday", "21/13/2026"])
+    def test_general_date_rejects_invalid_calendar_date(value: str) -> None:
+        field = ProfileField(key="date", label="Date", field_type=FieldType.DATE)
+    
+>       assert "date" in validate_profile_values((field,), {"date": value})
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:76: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+fields = (ProfileField(key='date', label='Date', field_type=<FieldType.DATE: 'date'>, required=False, general_validator=None, identity_doc_type=None, allowed_values=()),)
+values = {'date': 'yesterday'}, rules = ()
+
+    def validate_profile_values(
+        fields: Sequence[ProfileField],
+        values: Mapping[str, object],
+        rules: Sequence[ProfileRule] = (),
+    ) -> dict[str, tuple[str, ...]]:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\validation.py:13: NotImplementedError
+_________ test_general_date_rejects_invalid_calendar_date[21/13/2026] _________
+
+value = '21/13/2026'
+
+    @pytest.mark.parametrize("value", ["2026-02-30", "yesterday", "21/13/2026"])
+    def test_general_date_rejects_invalid_calendar_date(value: str) -> None:
+        field = ProfileField(key="date", label="Date", field_type=FieldType.DATE)
+    
+>       assert "date" in validate_profile_values((field,), {"date": value})
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:76: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+fields = (ProfileField(key='date', label='Date', field_type=<FieldType.DATE: 'date'>, required=False, general_validator=None, identity_doc_type=None, allowed_values=()),)
+values = {'date': '21/13/2026'}, rules = ()
+
+    def validate_profile_values(
+        fields: Sequence[ProfileField],
+        values: Mapping[str, object],
+        rules: Sequence[ProfileRule] = (),
+    ) -> dict[str, tuple[str, ...]]:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\validation.py:13: NotImplementedError
+_____________ test_general_time_accepts_valid_24_hour_time[09:30] _____________
+
+value = '09:30'
+
+    @pytest.mark.parametrize("value", ["09:30", "23:59:59"])
+    def test_general_time_accepts_valid_24_hour_time(value: str) -> None:
+        field = ProfileField(key="time", label="Time", field_type=FieldType.TIME)
+    
+>       assert validate_profile_values((field,), {"time": value}) == {}
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:83: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+fields = (ProfileField(key='time', label='Time', field_type=<FieldType.TIME: 'time'>, required=False, general_validator=None, identity_doc_type=None, allowed_values=()),)
+values = {'time': '09:30'}, rules = ()
+
+    def validate_profile_values(
+        fields: Sequence[ProfileField],
+        values: Mapping[str, object],
+        rules: Sequence[ProfileRule] = (),
+    ) -> dict[str, tuple[str, ...]]:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\validation.py:13: NotImplementedError
+___________ test_general_time_accepts_valid_24_hour_time[23:59:59] ____________
+
+value = '23:59:59'
+
+    @pytest.mark.parametrize("value", ["09:30", "23:59:59"])
+    def test_general_time_accepts_valid_24_hour_time(value: str) -> None:
+        field = ProfileField(key="time", label="Time", field_type=FieldType.TIME)
+    
+>       assert validate_profile_values((field,), {"time": value}) == {}
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:83: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+fields = (ProfileField(key='time', label='Time', field_type=<FieldType.TIME: 'time'>, required=False, general_validator=None, identity_doc_type=None, allowed_values=()),)
+values = {'time': '23:59:59'}, rules = ()
+
+    def validate_profile_values(
+        fields: Sequence[ProfileField],
+        values: Mapping[str, object],
+        rules: Sequence[ProfileRule] = (),
+    ) -> dict[str, tuple[str, ...]]:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\validation.py:13: NotImplementedError
+___________________ test_general_time_rejects_invalid_hour ____________________
+
+    def test_general_time_rejects_invalid_hour() -> None:
+        field = ProfileField(key="time", label="Time", field_type=FieldType.TIME)
+    
+>       assert "time" in validate_profile_values((field,), {"time": "25:61"})
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:89: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+fields = (ProfileField(key='time', label='Time', field_type=<FieldType.TIME: 'time'>, required=False, general_validator=None, identity_doc_type=None, allowed_values=()),)
+values = {'time': '25:61'}, rules = ()
+
+    def validate_profile_values(
+        fields: Sequence[ProfileField],
+        values: Mapping[str, object],
+        rules: Sequence[ProfileRule] = (),
+    ) -> dict[str, tuple[str, ...]]:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\validation.py:13: NotImplementedError
+____________________ test_general_name_rejects_blank_name _____________________
+
+    def test_general_name_rejects_blank_name() -> None:
+        field = ProfileField(key="person", label="Person", field_type=FieldType.TEXT, general_validator="name")
+    
+>       assert "person" in validate_profile_values((field,), {"person": "   "})
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:95: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+fields = (ProfileField(key='person', label='Person', field_type=<FieldType.TEXT: 'text'>, required=False, general_validator='name', identity_doc_type=None, allowed_values=()),)
+values = {'person': '   '}, rules = ()
+
+    def validate_profile_values(
+        fields: Sequence[ProfileField],
+        values: Mapping[str, object],
+        rules: Sequence[ProfileRule] = (),
+    ) -> dict[str, tuple[str, ...]]:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\validation.py:13: NotImplementedError
+______________ test_peruvian_dni_validator_requires_eight_digits ______________
+
+    def test_peruvian_dni_validator_requires_eight_digits() -> None:
+        field = ProfileField(
+            key="identity",
+            label="DNI",
+            field_type=FieldType.IDENTITY_DOC,
+            identity_doc_type="dni_pe",
+        )
+    
+>       assert validate_profile_values((field,), {"identity": "12345678"}) == {}
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:106: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+fields = (ProfileField(key='identity', label='DNI', field_type=<FieldType.IDENTITY_DOC: 'identity_doc'>, required=False, general_validator=None, identity_doc_type='dni_pe', allowed_values=()),)
+values = {'identity': '12345678'}, rules = ()
+
+    def validate_profile_values(
+        fields: Sequence[ProfileField],
+        values: Mapping[str, object],
+        rules: Sequence[ProfileRule] = (),
+    ) -> dict[str, tuple[str, ...]]:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\validation.py:13: NotImplementedError
+______________ test_invoice_rules_do_not_leak_into_legal_profile ______________
+
+    def test_invoice_rules_do_not_leak_into_legal_profile() -> None:
+>       invoice = next(profile for profile in BASE_PROFILES if profile.slug == "invoice-receipt")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       StopIteration
+
+..\tests\unit\test_domain_policies.py:111: StopIteration
+______________________ test_quota_rejects_below_512_mib _______________________
+
+    def test_quota_rejects_below_512_mib() -> None:
+        with pytest.raises(ValueError, match="minimum"):
+>           validate_quota(MIN_QUOTA_BYTES - 1)
+
+..\tests\unit\test_domain_policies.py:121: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+quota_bytes = 536870911
+
+    def validate_quota(quota_bytes: int) -> int:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\quota.py:19: NotImplementedError
+_____________________ test_quota_accepts_minimum_512_mib ______________________
+
+    def test_quota_accepts_minimum_512_mib() -> None:
+>       assert validate_quota(MIN_QUOTA_BYTES) == MIN_QUOTA_BYTES
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:125: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+quota_bytes = 536870912
+
+    def validate_quota(quota_bytes: int) -> int:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\quota.py:19: NotImplementedError
+____________________ test_quota_rejects_boolean_as_integer ____________________
+
+    def test_quota_rejects_boolean_as_integer() -> None:
+        with pytest.raises(ValueError, match="integer"):
+>           validate_quota(True)
+
+..\tests\unit\test_domain_policies.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+quota_bytes = True
+
+    def validate_quota(quota_bytes: int) -> int:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\quota.py:19: NotImplementedError
+__________________ test_quota_alert_threshold_is_85_percent ___________________
+
+    def test_quota_alert_threshold_is_85_percent() -> None:
+        assert WARNING_THRESHOLD == 0.85
+>       decision = assess_storage(quota_bytes=MIN_QUOTA_BYTES, used_bytes=430_000_000, incoming_bytes=20_000_000, disk_free_bytes=5_000_000_000)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:135: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+quota_bytes = 536870912, used_bytes = 430000000, incoming_bytes = 20000000
+disk_free_bytes = 5000000000
+
+    def assess_storage(
+        *, quota_bytes: int, used_bytes: int, incoming_bytes: int, disk_free_bytes: int
+    ) -> StorageDecision:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\quota.py:25: NotImplementedError
+___________ test_storage_allows_file_within_quota_and_disk_reserve ____________
+
+    def test_storage_allows_file_within_quota_and_disk_reserve() -> None:
+>       decision = assess_storage(quota_bytes=MIN_QUOTA_BYTES, used_bytes=0, incoming_bytes=MAX_FILE_BYTES, disk_free_bytes=SYSTEM_FREE_RESERVE_BYTES + MAX_FILE_BYTES)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:141: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+quota_bytes = 536870912, used_bytes = 0, incoming_bytes = 52428800
+disk_free_bytes = 2199912448
+
+    def assess_storage(
+        *, quota_bytes: int, used_bytes: int, incoming_bytes: int, disk_free_bytes: int
+    ) -> StorageDecision:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\quota.py:25: NotImplementedError
+____________________ test_storage_rejects_file_over_50_mib ____________________
+
+    def test_storage_rejects_file_over_50_mib() -> None:
+>       decision = assess_storage(quota_bytes=MIN_QUOTA_BYTES, used_bytes=0, incoming_bytes=MAX_FILE_BYTES + 1, disk_free_bytes=5_000_000_000)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:148: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+quota_bytes = 536870912, used_bytes = 0, incoming_bytes = 52428801
+disk_free_bytes = 5000000000
+
+    def assess_storage(
+        *, quota_bytes: int, used_bytes: int, incoming_bytes: int, disk_free_bytes: int
+    ) -> StorageDecision:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\quota.py:25: NotImplementedError
+____________________ test_storage_rejects_exhausted_quota _____________________
+
+    def test_storage_rejects_exhausted_quota() -> None:
+>       decision = assess_storage(quota_bytes=MIN_QUOTA_BYTES, used_bytes=MIN_QUOTA_BYTES, incoming_bytes=1, disk_free_bytes=5_000_000_000)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:155: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+quota_bytes = 536870912, used_bytes = 536870912, incoming_bytes = 1
+disk_free_bytes = 5000000000
+
+    def assess_storage(
+        *, quota_bytes: int, used_bytes: int, incoming_bytes: int, disk_free_bytes: int
+    ) -> StorageDecision:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\quota.py:25: NotImplementedError
+_________________ test_storage_preserves_two_gib_free_reserve _________________
+
+    def test_storage_preserves_two_gib_free_reserve() -> None:
+>       decision = assess_storage(quota_bytes=MIN_QUOTA_BYTES, used_bytes=0, incoming_bytes=1, disk_free_bytes=SYSTEM_FREE_RESERVE_BYTES)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:162: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+quota_bytes = 536870912, used_bytes = 0, incoming_bytes = 1
+disk_free_bytes = 2147483648
+
+    def assess_storage(
+        *, quota_bytes: int, used_bytes: int, incoming_bytes: int, disk_free_bytes: int
+    ) -> StorageDecision:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\quota.py:25: NotImplementedError
+___________________ test_rbac_caps_active_accounts_at_four ____________________
+
+    def test_rbac_caps_active_accounts_at_four() -> None:
+>       assert can_add_active_users(3, requested=1) is True
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:169: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+active_count = 3, requested = 1
+
+    def can_add_active_users(active_count: int, *, requested: int = 1) -> bool:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\rbac.py:8: NotImplementedError
+____________ test_rbac_rejects_negative_or_invalid_account_counts _____________
+
+    def test_rbac_rejects_negative_or_invalid_account_counts() -> None:
+>       assert can_add_active_users(-1, requested=1) is False
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:175: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+active_count = -1, requested = 1
+
+    def can_add_active_users(active_count: int, *, requested: int = 1) -> bool:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\rbac.py:8: NotImplementedError
+_____________________ test_admin_can_delete_any_document ______________________
+
+    def test_admin_can_delete_any_document() -> None:
+>       assert can_delete_document("admin", current_user_id="admin-1", uploaded_by="user-3") is True
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:180: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+role = 'admin', current_user_id = 'admin-1', uploaded_by = 'user-3'
+
+    def can_delete_document(role: str, *, current_user_id: str, uploaded_by: str) -> bool:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\rbac.py:12: NotImplementedError
+______________________ test_user_can_delete_own_document ______________________
+
+    def test_user_can_delete_own_document() -> None:
+>       assert can_delete_document("user", current_user_id="user-1", uploaded_by="user-1") is True
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:184: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+role = 'user', current_user_id = 'user-1', uploaded_by = 'user-1'
+
+    def can_delete_document(role: str, *, current_user_id: str, uploaded_by: str) -> bool:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\rbac.py:12: NotImplementedError
+_______________ test_user_cannot_delete_another_users_document ________________
+
+    def test_user_cannot_delete_another_users_document() -> None:
+>       assert can_delete_document("user", current_user_id="user-1", uploaded_by="user-2") is False
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:188: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+role = 'user', current_user_id = 'user-1', uploaded_by = 'user-2'
+
+    def can_delete_document(role: str, *, current_user_id: str, uploaded_by: str) -> bool:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\rbac.py:12: NotImplementedError
+__________________ test_unknown_role_cannot_delete_documents __________________
+
+    def test_unknown_role_cannot_delete_documents() -> None:
+>       assert can_delete_document("guest", current_user_id="guest-1", uploaded_by="guest-1") is False
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\test_domain_policies.py:192: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+role = 'guest', current_user_id = 'guest-1', uploaded_by = 'guest-1'
+
+    def can_delete_document(role: str, *, current_user_id: str, uploaded_by: str) -> bool:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\domain\rbac.py:12: NotImplementedError
+=========================== short test summary info ===========================
+FAILED ::test_base_catalog_contains_five_profiles - assert 0 == 5
+FAILED ::test_base_catalog_has_approved_slugs[general-note] - AssertionError:...
+FAILED ::test_base_catalog_has_approved_slugs[invoice-receipt] - AssertionErr...
+FAILED ::test_base_catalog_has_approved_slugs[utility-rent-receipt] - Asserti...
+FAILED ::test_base_catalog_has_approved_slugs[legal-contract] - AssertionErro...
+FAILED ::test_base_catalog_has_approved_slugs[record-appointment] - Assertion...
+FAILED ::test_custom_profiles_are_unbounded_and_normalize_names - NotImplemen...
+FAILED ::test_custom_profile_rejects_duplicate_field_keys - NotImplementedError
+FAILED ::test_required_field_rejects_empty_value - NotImplementedError
+FAILED ::test_general_date_accepts_supported_formats[2026-11-21] - NotImpleme...
+FAILED ::test_general_date_accepts_supported_formats[21/11/2026] - NotImpleme...
+FAILED ::test_general_date_accepts_supported_formats[21-11-2026] - NotImpleme...
+FAILED ::test_general_date_rejects_invalid_calendar_date[2026-02-30] - NotImp...
+FAILED ::test_general_date_rejects_invalid_calendar_date[yesterday] - NotImpl...
+FAILED ::test_general_date_rejects_invalid_calendar_date[21/13/2026] - NotImp...
+FAILED ::test_general_time_accepts_valid_24_hour_time[09:30] - NotImplemented...
+FAILED ::test_general_time_accepts_valid_24_hour_time[23:59:59] - NotImplemen...
+FAILED ::test_general_time_rejects_invalid_hour - NotImplementedError
+FAILED ::test_general_name_rejects_blank_name - NotImplementedError
+FAILED ::test_peruvian_dni_validator_requires_eight_digits - NotImplementedError
+FAILED ::test_invoice_rules_do_not_leak_into_legal_profile - StopIteration
+FAILED ::test_quota_rejects_below_512_mib - NotImplementedError
+FAILED ::test_quota_accepts_minimum_512_mib - NotImplementedError
+FAILED ::test_quota_rejects_boolean_as_integer - NotImplementedError
+FAILED ::test_quota_alert_threshold_is_85_percent - NotImplementedError
+FAILED ::test_storage_allows_file_within_quota_and_disk_reserve - NotImplemen...
+FAILED ::test_storage_rejects_file_over_50_mib - NotImplementedError
+FAILED ::test_storage_rejects_exhausted_quota - NotImplementedError
+FAILED ::test_storage_preserves_two_gib_free_reserve - NotImplementedError
+FAILED ::test_rbac_caps_active_accounts_at_four - NotImplementedError
+FAILED ::test_rbac_rejects_negative_or_invalid_account_counts - NotImplemente...
+FAILED ::test_admin_can_delete_any_document - NotImplementedError
+FAILED ::test_user_can_delete_own_document - NotImplementedError
+FAILED ::test_user_cannot_delete_another_users_document - NotImplementedError
+FAILED ::test_unknown_role_cannot_delete_documents - NotImplementedError
+35 failed, 1 passed in 0.72s
+

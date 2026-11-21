@@ -1,0 +1,19 @@
+.........F....................................                           [100%]
+================================== FAILURES ===================================
+________________ test_profile_fields_support_bilingual_labels _________________
+
+    def test_profile_fields_support_bilingual_labels() -> None:
+>       field = ProfileField(
+            key="invoice_number",
+            label="Invoice number",
+            field_type=FieldType.TEXT,
+            label_es="N�mero de comprobante",
+            label_en="Invoice number",
+        )
+E       TypeError: ProfileField.__init__() got an unexpected keyword argument 'label_es'
+
+..\tests\unit\test_domain_policies.py:63: TypeError
+=========================== short test summary info ===========================
+FAILED ::test_profile_fields_support_bilingual_labels - TypeError: ProfileFie...
+1 failed, 45 passed in 0.30s
+

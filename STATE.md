@@ -5,7 +5,7 @@
 | **Última actualización** | `2026-11-21 13:20` |
 | **Estructura del proyecto** | `Canónica completa` |
 | **Fase actual** | `Fase 1 (F01) — docs/sdd/packages/P-01-core-contracts.md` |
-| **Única tarea o bloque autorizado** | `Fase 1 completa (F01-T01 a F01-T04) en Codex + revisión previa/posterior de Auditor (riesgo 3)` |
+| **Única tarea o bloque autorizado** | `F01-T02 en apertura; Auditoría previa de riesgo 3 antes de implementación` |
 | **Último dictamen verificado** | `F00 aprobada por CTO; Lino aprobó G-2 (F01), G-4 (SQLite/Alembic/seed) y G-8 (deps F01) el 2026-11-21` |
 | **Harness en curso** | `Codex` |
 | **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: AUTORIZADO LOCAL (commit inicial F00 + commits F01 tras reportes y check-hygiene = 0; sin git push) · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
@@ -34,6 +34,14 @@ Lino aprobó la apertura de **Fase 1 (`P-01`)** con `G-2`, `G-4` y `G-8 (F01)`. 
 | `2026-11-20` | `Preparación inicial CTO` | `LISTO PARA INTAKE` | `AGENTS.md`, `STATE.md`, `.agents/roles/architect.md` |
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
+### `2026-11-21 13:40` — `Architect (Codex / T3 Code)`
+- **F01-T01 cerrado:** Tester `PASSED` CA-01/02. Commit inicial F00 `11564c7`; dominio bajo TDD, 46 casos focalizados y 62 unitarios en verde, Ruff/mypy 0.
+- **Higiene y alcance:** se revirtieron cambios automáticos de formato fuera del ámbito F01; higiene posterior a Tester = 0/P4=0. Commit T01 se prepara tras reportes completos.
+- **Siguiente:** T02 riesgo 3, requiere Auditoría previa antes de Developer.
+### `2026-11-21` — `Architect (Codex / T3 Code)`
+- **F01 paso 0 completado:** probes independientes Developer/Tester/Auditor leyeron contratos y skills `security-audit`/`root-cause-diagnosis` desde la raíz correcta; estado y evidencia en `reports/implementation/F01/F01-T01-task.md`.
+- **CA-01 commit F00:** creado commit local inicial en `main`; `.env` ignorado, higiene precommit 0/P4=0, sin remoto/push. Evidencia en `reports/implementation/F01/evidence/F01-T01-f00-initial-commit.txt`.
+- **En curso:** F01-T01 continúa con dominio puro TDD y mínimo 18 pruebas nuevas.
 ### `2026-11-21` — `Architect (Codex / T3 Code)`
 - **Paso 0 F01:** acceso real confirmado. Probes Developer, Tester y Auditor leyeron contratos y skills desde la ruta exacta del proyecto suministrada en memoria; los tres son invocables independientemente. Evidencia documental: `reports/implementation/F01/F01-T01-task.md`.
 - **Preflight Git:** rama `main`, sin commits ni remoto; `.env` está ignorado por Git. F00 reportes completos; check-hygiene final previo = 0/P4=0.
@@ -131,6 +139,9 @@ Lino aprobó la apertura de **Fase 1 (`P-01`)** con `G-2`, `G-4` y `G-8 (F01)`. 
 - Arquitectura y ADRs: [00-overview.md](docs/architecture/00-overview.md), [index.md](docs/decisions/index.md)
 - Informe de levantamiento: [20261120-intake-report.md](reports/intake/20261120-intake-report.md)
 - Equipo local: `.agents/roles/` y `.agents/skills/`
+
+
+
 
 
 
