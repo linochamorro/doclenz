@@ -2,21 +2,21 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-11-21 15:10` |
+| **Última actualización** | `2026-11-21 15:48` |
 | **Estructura del proyecto** | `Canónica completa` |
-| **Fase actual** | `Fase 1 (F01) — docs/sdd/packages/P-01-core-contracts.md` |
-| **Única tarea o bloque autorizado** | `F01-T04; Auditoría previa de riesgo 3 antes de implementación` |
-| **Último dictamen verificado** | `F01-T03 PASSED CA-05/06; Auditor POST READY_WITH_CONCERNS (rate limiting recomendado antes de acceso no-loopback)` |
+| **Fase actual** | `Fase 1 (F01) completada — retorno al CTO para consolidación` |
+| **Única tarea o bloque autorizado** | `Ninguno en curso; F01 cerrada, F02/F04 aún no iniciadas` |
+| **Último dictamen verificado** | `F01-T04 PASSED CA-07/08/09; Tester PASSED; Auditor POST READY_WITH_CONCERNS sin bloqueantes; commit local de cierre pendiente` |
 | **Harness en curso** | `Codex` |
 | **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: AUTORIZADO LOCAL (commit inicial F00 + commits F01 tras reportes y check-hygiene = 0; sin git push) · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
 | **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-9..G-12` |
 
 ## 1. Trabajo en curso
-Lino aprobó la apertura de **Fase 1 (`P-01`)** con `G-2`, `G-4` y `G-8 (F01)`. T01, T02 y T03 están cerradas en local; T02 mantiene pendiente evidencia runtime PostgreSQL en CI y T03 deja rate limiting recomendado antes de acceso no-loopback. El CTO redactó `docs/sdd/packages/P-01-core-contracts.md`, unificó `DOCLENZ_STORAGE_PATH=data/documents` y despachó `F01` a `Codex`. Al cerrar `F01` (con OpenAPI y tipos TS congelados bajo guardia de hash) quedarán habilitados **2 harnesses en paralelo (`F02 Backend` || `F04 Frontend`)**.
+Lino aprobó la apertura de **Fase 1 (`P-01`)** con `G-2`, `G-4` y `G-8 (F01)`. F01-T01..T04 están cerradas localmente; T02 conserva la verificación runtime PostgreSQL condicionada a CI y T03 mantiene el concern de rate limiting antes de acceso no-loopback. F01-T04 congeló OpenAPI/TypeScript con guardia SHA-256, autenticación documentada y puertos tipados. Los reportes independientes están completos; falta el commit local de cierre de T04 tras higiene final. Luego se retorna al CTO para consolidación y despacho de **F02 Backend || F04 Frontend**; aún no se inician.
 
 ## 2. Pendientes inmediatos (en orden de prioridad)
-1. Ejecutar `F01-T04` (riesgo 3: Auditoría previa y posterior; puertos, OpenAPI/TypeScript y guardia SHA-256) — Responsable: `Architect (Codex)`.
-2. Retornar al CTO con `reports/verification/F01-architect.md` para abrir la ola paralela de 2 harnesses (`F02 Backend` || `F04 Frontend`) — Responsable: `Architect (Codex)` → `CTO / Lino`.
+1. Crear el commit local de cierre F01-T04 en `main` tras reportes completos e higiene 0/P4=0; no crear remoto ni hacer push — Responsable: `Architect (Codex)`.
+2. Retornar al CTO con `reports/verification/F01-architect.md` para consolidación y eventual despacho paralelo de `F02 Backend` || `F04 Frontend` — Responsable: `Architect (Codex)` → `CTO / Lino`.
 
 ## 3. Bloqueos activos
 | ID / Tarea | Causa del bloqueo (`BLOCKED` / `GATE` / `NEEDS_CONTEXT`) | Quién desbloquea | Desde |
@@ -36,6 +36,16 @@ Lino aprobó la apertura de **Fase 1 (`P-01`)** con `G-2`, `G-4` y `G-8 (F01)`. 
 | `2026-11-20` | `Preparación inicial CTO` | `LISTO PARA INTAKE` | `AGENTS.md`, `STATE.md`, `.agents/roles/architect.md` |
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
+### `2026-11-21 15:12` — `Architect (Codex / T3 Code)`
+- **Auditoría PRE T04:** `READY_WITH_CONCERNS`; Developer autorizado. Condiciones: OpenAPI sólo rutas FastAPI reales, aclarar en arquitectura la diferencia entre superficie F01 y rutas futuras, incluir DELETE users implementado, hashes de bytes exactos con pruebas de drift OpenAPI/TS, ports Protocol strict/neutrales y typegen liviano reproducible.
+- **T04 en curso:** creada tarea CA-07/08/09 y se inició Developer tras el pre-review. No se añaden dependencias salvo necesidad aprobada por G-8; rate-limit T03 sigue concern LOW/DEFER con loopback.
+
+### `2026-11-21 15:48` — `Architect (Codex / T3 Code)`
+- **F01-T04 PASSED:** Tester independiente PASSED CA-07/08/09. Auditor PRE y reevaluación POST completadas; dictamen POST `READY_WITH_CONCERNS` sin bloqueantes. Se documentó metadata OpenAPI para Bearer/cookie, login público, logout opcional, respuestas de error y Set-Cookie; concern rate-limit sigue LOW/DEFER bajo loopback, sin aceptación formal.
+- **Verificación final:** suite backend `105 passed, 1 skipped, 0 failed, 1 warning`; pruebas OpenAPI/guardia `7/7`; Ruff global, mypy backend/ports strict, Vitest, tsc, ESLint, build, export `--check`, auditorías `uv`/`pnpm` y `check-hygiene` en 0; P4=0.
+- **Observaciones visibles:** PostgreSQL real se ejecuta en CI, omitido localmente por diseño; la prueba negativa de ruta host dentro del propio OpenAPI se comprobó en memoria, pero no quedó como test persistente (Auditor la deja LOW/DEFER); no se usó Docker, servicio externo, API LLM, remoto/push ni `%TEMP%`.
+- **En curso:** reportes completos; Architect ejecutará commit local de cierre T04 tras higiene final y devolverá `reports/verification/F01-architect.md` al CTO. F02/F04 no iniciadas.
+
 ### `2026-11-21 15:10` — `Architect (Codex / T3 Code)`
 - **F01-T03 cerrado:** Tester independiente PASSED CA-05/06. Suite completa `96 passed, 1 skipped, 0 failed`; delta final bootstrap `16 passed, 10 deselected`; Ruff/mypy/auditorías/higiene 0.
 - **Auditoría riesgo 3:** PRE y POST completadas; POST `READY_WITH_CONCERNS`. Se cerraron condiciones de secreto, JWT/revocación, cookie/Origin/CORS, autorización y dependencias. Dos desviaciones de ámbito corregidas: bootstrap movido a `backend/app/modules/auth/bootstrap.py`; DELETE de documentos movido de `modules/documents` a `modules/contracts`. Ambos paths fuera de scope están ausentes.
@@ -43,6 +53,12 @@ Lino aprobó la apertura de **Fase 1 (`P-01`)** con `G-2`, `G-4` y `G-8 (F01)`. 
 - **Límites:** sin Docker/PostgreSQL local/APIs, lectura de `.env`, remoto/push o `%TEMP%`; higiene final 0/P4=0.
 - **Delta final de Tester:** revalidó endpoint documental y bootstrap (`4 passed, 22 deselected, 0 failed`), higiene 0/P4=0. Auditor confirmó el traslado en addendum POST; no quedan desviaciones del ámbito de escritura.
 - **Siguiente:** cerrar con reportes completos y commit local, abrir T04 con Auditoría PRE antes de implementación.
+
+### `2026-11-21 15:10` — `Architect (Codex / T3 Code)`
+- **T03 committed:** `e04e2ec feat: add local authentication and RBAC`, tras reportes completos, checks y `check-hygiene=0`/P4=0. Rama `main`, árbol limpio, sin remoto.
+- **F01-T03 PASSED:** Tester CA-05/06; suite global `96 passed, 1 skipped, 0 failed`, delta de scope `4 passed, 22 deselected`; Auditor final `READY_WITH_CONCERNS` y dos desviaciones de scope corregidas antes del commit.
+- **Concern no aceptado:** rate limiting recomendado antes de cualquier exposición fuera de loopback; no se declara `RIESGO ACEPTADO` ni G-10.
+- **T04 abierto:** creada tarea CA-07/08/09; Developer espera Auditoría PRE sobre puertos, generación OpenAPI→TS y guardia SHA-256.
 
 ### `2026-11-21 14:25` — `Architect (Codex / T3 Code)`
 - **Auditoría PRE T03:** `READY_WITH_CONCERNS`, sin decisión material bloqueante. Condiciones de diseño registradas para secreto fail-closed, JWT expirable/revocable, cookie/Origin-CSRF/CORS exacto, RBAC backend/anti-mass-assignment y auditoría de lockfile posterior. Developer autorizado a iniciar.

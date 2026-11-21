@@ -1,0 +1,1 @@
+Drift detectado: docs/architecture/openapi-v1.json

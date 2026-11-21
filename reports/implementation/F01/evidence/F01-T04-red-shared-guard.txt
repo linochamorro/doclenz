@@ -1,0 +1,50 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0
+rootdir: <PROJECT_ROOT>
+plugins: anyio-4.16.0
+collected 4 items
+
+tests\unit\test_contract_guard.py F...                                   [100%]
+
+================================== FAILURES ===================================
+_______________ test_current_contract_artifacts_match_manifest ________________
+
+    def test_current_contract_artifacts_match_manifest() -> None:
+        openapi_bytes, openapi_hash = _manifest_artifact(OPENAPI_PATH)
+        typescript_bytes, typescript_hash = _manifest_artifact(TYPESCRIPT_PATH)
+    
+        manifest_bytes = MANIFEST_PATH.read_bytes()
+>       verify_contract_hashes(openapi_bytes, typescript_bytes, manifest_bytes)
+
+tests\unit\test_contract_guard.py:33: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+openapi_bytes = b'{\n  "components": {\n    "schemas": {\n      "HTTPValidationError": {\n        "properties": {\n          "detail":...      },\n        "summary": "Update User",\n        "tags": [\n          "users"\n        ]\n      }\n    }\n  }\n}\n'
+typescript_bytes = b'// Generado por tools/scripts/export-contracts.py; no editar manualmente.\n\nexport interface components {\n  schema...nput"?: unknown;\n      "loc": Array<string | number>;\n      "msg": string;\n      "type": string;\n    };\n  };\n}\n'
+manifest_bytes = b'{"algorithm":"sha256","artifacts":{"docs/architecture/openapi-v1.json":"00000000000000000000000000000000000000000000...000000000000000000000000000000000000000000000000000000000000000"},"generator":"tools/scripts/export-contracts.py"}\r\n'
+
+    def verify_contract_hashes(
+        openapi_bytes: bytes,
+        typescript_bytes: bytes,
+        manifest_bytes: bytes,
+    ) -> None:
+        """Lanza ValueError si el manifiesto no corresponde a los bytes recibidos."""
+        manifest: Any = json.loads(manifest_bytes)
+        artifacts = manifest.get("artifacts")
+        if not isinstance(artifacts, dict):
+            raise ValueError("El manifiesto no contiene el mapa de artefactos")
+    
+        for path, content in (
+            (OPENAPI_PATH, openapi_bytes),
+            (TYPESCRIPT_PATH, typescript_bytes),
+        ):
+            expected = artifacts.get(path)
+            actual = hashlib.sha256(content).hexdigest()
+            if not isinstance(expected, str) or actual != expected:
+>               raise ValueError(f"Hash de contrato no coincide: {path}")
+E               ValueError: Hash de contrato no coincide: docs/architecture/openapi-v1.json
+
+tools\scripts\contract_integrity.py:31: ValueError
+=========================== short test summary info ===========================
+FAILED tests/unit/test_contract_guard.py::test_current_contract_artifacts_match_manifest
+========================= 1 failed, 3 passed in 0.26s =========================

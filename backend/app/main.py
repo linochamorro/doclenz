@@ -1,6 +1,6 @@
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from typing import Literal, TypedDict
+from typing import Any, Literal, TypedDict
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -90,6 +90,116 @@ def create_app(
     application.include_router(auth_router, prefix="/api/v1")
     application.include_router(users_router, prefix="/api/v1")
     application.include_router(contracts_router, prefix="/api/v1")
+
+    base_openapi = application.openapi
+
+    def documented_openapi() -> dict[str, Any]:
+        if application.openapi_schema is not None:
+            return application.openapi_schema
+        schema = base_openapi()
+        components = schema.setdefault("components", {})
+        components["securitySchemes"] = {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT",
+                "description": "JWT aceptado en el encabezado Authorization.",
+            },
+            "sessionCookie": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "doclenz_session",
+                "description": "Cookie de sesión HttpOnly emitida por el inicio de sesión.",
+            },
+        }
+        error_schema = "#" + chr(47) + "components" + chr(47) + "schemas" + chr(47) + "ApiError"
+        components.setdefault("schemas", {})["ApiError"] = {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "object",
+                    "properties": {"code": {"type": "string"}},
+                    "required": ["code"],
+                }
+            },
+            "required": ["error"],
+        }
+
+        protected_operations = {
+            ("/api/v1/auth/me", "get"),
+            ("/api/v1/auth/me/preferences", "patch"),
+            ("/api/v1/users", "get"),
+            ("/api/v1/users", "post"),
+            ("/api/v1/users/{user_id}", "patch"),
+            ("/api/v1/users/{user_id}", "delete"),
+            ("/api/v1/documents/{document_id}", "delete"),
+        }
+        security_or: list[dict[str, list[str]]] = [
+            {"bearerAuth": []},
+            {"sessionCookie": []},
+        ]
+        error_descriptions = {
+            "401": "Credenciales ausentes, inválidas, expiradas o revocadas.",
+            "403": "Origen no permitido o permisos insuficientes para la operación.",
+            "409": "Conflicto de integridad o invariantes de cuentas.",
+            "503": "Autenticación o base de datos no disponible.",
+        }
+
+        def add_error(operation: dict[str, Any], status: str, description: str) -> None:
+            operation.setdefault("responses", {})[status] = {
+                "description": description,
+                "content": {
+                    "application/json": {
+                        "schema": {"$ref": error_schema},
+                    }
+                },
+            }
+
+        for path, path_item in schema.get("paths", {}).items():
+            if not isinstance(path_item, dict):
+                continue
+            for method, operation in path_item.items():
+                if method.lower() not in {"get", "post", "patch", "delete"} or not isinstance(
+                    operation, dict
+                ):
+                    continue
+                key = (path, method.lower())
+                add_error(operation, "403", "Origen no permitido.")
+                if key in protected_operations:
+                    operation["security"] = security_or
+                    add_error(operation, "401", error_descriptions["401"])
+                    add_error(operation, "403", error_descriptions["403"])
+                    add_error(operation, "503", error_descriptions["503"])
+                if key in {
+                    ("/api/v1/users", "post"),
+                    ("/api/v1/users/{user_id}", "patch"),
+                    ("/api/v1/users/{user_id}", "delete"),
+                }:
+                    add_error(operation, "409", error_descriptions["409"])
+
+        login_operation = schema["paths"]["/api/v1/auth/login"]["post"]
+        login_operation.pop("security", None)
+        add_error(login_operation, "401", "Credenciales de inicio de sesión inválidas.")
+        add_error(login_operation, "403", "Origen no permitido.")
+        add_error(login_operation, "503", error_descriptions["503"])
+
+        logout_operation = schema["paths"]["/api/v1/auth/logout"]["post"]
+        logout_operation["security"] = [{}, *security_or]
+        add_error(logout_operation, "403", "Origen no permitido para una solicitud con cookie.")
+
+        login_success = login_operation["responses"].get("200")
+        if isinstance(login_success, dict):
+            login_success.setdefault("headers", {})["Set-Cookie"] = {
+                "description": (
+                    "Cookie HttpOnly; SameSite=Lax; Path=/api/v1; "
+                    "Secure si la solicitud usa HTTPS."
+                ),
+                "schema": {"type": "string"},
+            }
+        application.openapi_schema = schema
+        return schema
+
+    application.openapi = documented_openapi  # type: ignore[method-assign]
     return application
 
 

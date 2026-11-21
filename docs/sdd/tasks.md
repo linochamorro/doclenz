@@ -28,7 +28,7 @@
 | `F01-T01` | Commit local inicial F00 + dominio puro TDD: perfiles extensibles, validaciones aisladas, cuota (512 MB/85 %/2 GB/50 MB) y RBAC (máx. 4; user borra solo propios) | Developer | 2 | `PASSED (CA-01/02, 2026-11-21)` |
 | `F01-T02` | Capa de persistencia dual (`ADR-001`): modelos SQLAlchemy 2.0, migraciones Alembic, adaptador `SQLite + FTS5 + vector local` operativo por defecto y adaptador `PostgreSQL + pgvector` + `seed` reproducible | Developer | 3 | `PASSED (CA-03/04, 2026-11-21; Auditor READY_WITH_CONCERNS, runtime PostgreSQL pendiente de CI)` |
 | `F01-T03` | Autenticación local, sesiones seguras, gestión de cuentas (`1 admin + máx. 3 users`) y middlewares RBAC con pruebas negativas de autorización | Developer + Auditor | 3 | `PASSED (CA-05/06, 2026-11-21; Auditor READY_WITH_CONCERNS: rate limit recomendado antes de acceso no-loopback)` |
-| `F01-T04` | Congelar contratos REST v1 (`/api/v1/...`), puertos Python (`OcrPort`, `EmbeddingPort`, `HybridSearchPort`, `StoragePort`, `LlmProviderPort`), generación de tipos TypeScript para frontend y prueba de guardia de hash de contrato | Developer + Auditor | 3 | `PENDIENTE` |
+| `F01-T04` | Congelar contratos REST v1 (`/api/v1/...`), puertos Python (`OcrPort`, `EmbeddingPort`, `HybridSearchPort`, `StoragePort`, `LlmProviderPort`), generación de tipos TypeScript para frontend y prueba de guardia de hash de contrato | Developer + Auditor | 3 | `PASSED (CA-07/08/09, 2026-11-21; Tester PASSED; Auditor POST READY_WITH_CONCERNS sin bloqueantes)` |
 
 ---
 

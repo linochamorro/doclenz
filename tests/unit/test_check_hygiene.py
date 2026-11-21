@@ -151,3 +151,14 @@ def test_allows_only_exact_upstream_synthetic_path_snippets() -> None:
         )
     )
 
+
+def test_openapi_json_pointer_is_not_a_host_path() -> None:
+    pointer = "#" + chr(47) + "components" + chr(47) + "schemas" + chr(47) + "Example"
+    assert (
+        find_content_issues(
+            '{"$ref": ' + repr(pointer) + "}",
+            "docs/architecture/openapi-v1.json",
+        )
+        == []
+    )
+

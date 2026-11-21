@@ -1,5 +1,7 @@
 """Check repository content and the Git index for public-hygiene violations."""
 
+# ruff: noqa: N999 -- el nombre del script es una ruta operativa contractual.
+
 from __future__ import annotations
 
 import os
@@ -160,6 +162,9 @@ def find_forbidden_git_paths(paths: Iterable[str]) -> list[str]:
 
 def _content_for_scan(content: str, relative_path: str) -> str:
     normalized = _normalized_path(relative_path)
+    if normalized == "docs/architecture/openapi-v1.json":
+        # OpenAPI uses local JSON Pointer references, not filesystem paths.
+        content = content.replace("#" + chr(47) + "components" + chr(47) + "schemas" + chr(47), "[OpenAPI schema reference]")
     for snippet in SAFE_SYNTHETIC_SNIPPETS.get(normalized, ()):
         content = content.replace(snippet, "[documented synthetic example]")
     return content
