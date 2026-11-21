@@ -48,6 +48,9 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=true()
     )
+    session_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
     preferred_language: Mapped[str] = mapped_column(
         String(2), nullable=False, default="es", server_default="es"
     )

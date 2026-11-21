@@ -74,6 +74,20 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/health
 
 Respuesta esperada en los defaults locales: `status=ok`, `db_backend=sqlite`, `llm_enabled=false` (HTTP 200). Al terminar, detener Uvicorn con `Ctrl+C`.
 
+### Aprovisionar la primera cuenta admin
+
+Configura `DOCLENZ_AUTH_SECRET` únicamente en el `.env` local con un valor aleatorio de al menos 32 bytes. No lo copies a reportes ni terminales compartidas. El endpoint de autenticación permanece cerrado si falta o es débil.
+
+Desde la raíz del proyecto, entra a `backend/`, ejecuta el bootstrap interactivo y vuelve a la raíz:
+
+```powershell
+Set-Location backend
+uv run python -m app.modules.auth.bootstrap
+Set-Location ..
+```
+
+El comando prepara las migraciones, solicita usuario/nombre y pide la contraseña sin mostrarla. Solo crea la primera cuenta admin; si ya existe un admin, termina sin cambiar cuentas ni contraseñas. No se incluyen credenciales de demostración. Para los users adicionales, inicia sesión como admin y usa la gestión de cuentas.
+
 ### Frontend: pruebas, lint, typecheck, build y smoke HTTP
 
 Desde la raíz:

@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -23,6 +23,11 @@ class Settings(BaseSettings):
     storage_path: str = "data/documents"
     storage_quota_mb: int = Field(default=2048, ge=512)
     log_level: str = "INFO"
+    auth_secret: SecretStr | None = None
+    cors_allowed_origins: tuple[str, ...] = (
+        "http://127.0.0.1:5173",
+        "http://localhost:5173",
+    )
     llm_enabled: bool = Field(default=False, validation_alias="LLM_ENABLED")
     llm_provider: Literal["disabled", "gemini", "openai", "deepseek"] = Field(
         default="disabled",

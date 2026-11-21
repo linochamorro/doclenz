@@ -1,0 +1,456 @@
+FFFFFFFFFFFFFFFF                                                         [100%]
+================================== FAILURES ===================================
+________ test_login_sets_scoped_http_only_lax_cookie_and_bearer_token _________
+
+client = <starlette.testclient.TestClient object at 0x00000286CE2C0EF0>
+
+    def test_login_sets_scoped_http_only_lax_cookie_and_bearer_token(client: TestClient) -> None:
+        response = client.post(
+            "/api/v1/auth/login",
+            json={"username": "admin", "password": ADMIN_PASSWORD},
+            headers={"Origin": "http://127.0.0.1:5173"},
+        )
+    
+>       assert response.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\integration\test_auth_rbac.py:67: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+INFO  [alembic.runtime.migration] Running upgrade a7ef2dbdf480 -> b19ac48ce6f2, add per-user auth session version
+________________ test_https_login_marks_session_cookie_secure _________________
+
+client = <starlette.testclient.TestClient object at 0x00000286CE3ACAA0>
+
+    def test_https_login_marks_session_cookie_secure(client: TestClient) -> None:
+        https_client = TestClient(client.app, base_url="https://testserver")
+        response = https_client.post(
+            "/api/v1/auth/login",
+            json={"username": "admin", "password": ADMIN_PASSWORD},
+            headers={"Origin": "http://127.0.0.1:5173"},
+        )
+    
+>       assert response.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\integration\test_auth_rbac.py:84: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+INFO  [alembic.runtime.migration] Running upgrade a7ef2dbdf480 -> b19ac48ce6f2, add per-user auth session version
+_____ test_login_failure_is_generic_for_existing_account[wrong-password] ______
+
+client = <starlette.testclient.TestClient object at 0x00000286CE317260>
+password = 'wrong-password'
+
+    @pytest.mark.parametrize("password", ["wrong-password", ""])
+    def test_login_failure_is_generic_for_existing_account(client: TestClient, password: str) -> None:
+        response = client.post(
+            "/api/v1/auth/login",
+            json={"username": "admin", "password": password},
+            headers={"Origin": "http://127.0.0.1:5173"},
+        )
+        unknown = client.post(
+            "/api/v1/auth/login",
+            json={"username": "missing", "password": password},
+            headers={"Origin": "http://127.0.0.1:5173"},
+        )
+    
+>       assert response.status_code == unknown.status_code == 401
+E       assert 404 == 401
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\integration\test_auth_rbac.py:101: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+INFO  [alembic.runtime.migration] Running upgrade a7ef2dbdf480 -> b19ac48ce6f2, add per-user auth session version
+____________ test_login_failure_is_generic_for_existing_account[] _____________
+
+client = <starlette.testclient.TestClient object at 0x00000286CE420680>
+password = ''
+
+    @pytest.mark.parametrize("password", ["wrong-password", ""])
+    def test_login_failure_is_generic_for_existing_account(client: TestClient, password: str) -> None:
+        response = client.post(
+            "/api/v1/auth/login",
+            json={"username": "admin", "password": password},
+            headers={"Origin": "http://127.0.0.1:5173"},
+        )
+        unknown = client.post(
+            "/api/v1/auth/login",
+            json={"username": "missing", "password": password},
+            headers={"Origin": "http://127.0.0.1:5173"},
+        )
+    
+>       assert response.status_code == unknown.status_code == 401
+E       assert 404 == 401
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\integration\test_auth_rbac.py:101: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+INFO  [alembic.runtime.migration] Running upgrade a7ef2dbdf480 -> b19ac48ce6f2, add per-user auth session version
+_________________ test_login_fails_closed_without_auth_secret _________________
+
+client = <starlette.testclient.TestClient object at 0x00000286CE458470>
+
+    def test_login_fails_closed_without_auth_secret(client: TestClient) -> None:
+        client.app.state.settings = Settings(_env_file=None, db_url="sqlite:///:memory:")
+        response = client.post(
+            "/api/v1/auth/login",
+            json={"username": "admin", "password": ADMIN_PASSWORD},
+            headers={"Origin": "http://127.0.0.1:5173"},
+        )
+    
+>       assert response.status_code == 503
+E       assert 404 == 503
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\integration\test_auth_rbac.py:113: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+INFO  [alembic.runtime.migration] Running upgrade a7ef2dbdf480 -> b19ac48ce6f2, add per-user auth session version
+_____________________ test_unauthenticated_me_is_rejected _____________________
+
+client = <starlette.testclient.TestClient object at 0x00000286CE45B890>
+
+    def test_unauthenticated_me_is_rejected(client: TestClient) -> None:
+        response = client.get("/api/v1/auth/me")
+    
+>       assert response.status_code == 401
+E       assert 404 == 401
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\integration\test_auth_rbac.py:120: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+INFO  [alembic.runtime.migration] Running upgrade a7ef2dbdf480 -> b19ac48ce6f2, add per-user auth session version
+_______________________ test_tampered_token_is_rejected _______________________
+
+client = <starlette.testclient.TestClient object at 0x00000286CE3CBBF0>
+
+    def test_tampered_token_is_rejected(client: TestClient) -> None:
+>       token = _login(client)
+                ^^^^^^^^^^^^^^
+
+tests\integration\test_auth_rbac.py:124: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <starlette.testclient.TestClient object at 0x00000286CE3CBBF0>
+username = 'admin', password = '[redacted]'
+
+    def _login(client: TestClient, username: str = "admin", password: str = ADMIN_PASSWORD) -> str:
+        response = client.post(
+            "/api/v1/auth/login",
+            json={"username": username, "password": password},
+            headers={"Origin": "http://127.0.0.1:5173"},
+        )
+>       assert response.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\integration\test_auth_rbac.py:52: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+INFO  [alembic.runtime.migration] Running upgrade a7ef2dbdf480 -> b19ac48ce6f2, add per-user auth session version
+________________ test_logout_revokes_bearer_and_clears_cookie _________________
+
+client = <starlette.testclient.TestClient object at 0x00000286CE530A40>
+
+    def test_logout_revokes_bearer_and_clears_cookie(client: TestClient) -> None:
+>       token = _login(client)
+                ^^^^^^^^^^^^^^
+
+tests\integration\test_auth_rbac.py:134: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <starlette.testclient.TestClient object at 0x00000286CE530A40>
+username = 'admin', password = '[redacted]'
+
+    def _login(client: TestClient, username: str = "admin", password: str = ADMIN_PASSWORD) -> str:
+        response = client.post(
+            "/api/v1/auth/login",
+            json={"username": username, "password": password},
+            headers={"Origin": "http://127.0.0.1:5173"},
+        )
+>       assert response.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\integration\test_auth_rbac.py:52: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+INFO  [alembic.runtime.migration] Running upgrade a7ef2dbdf480 -> b19ac48ce6f2, add per-user auth session version
+__________________ test_password_change_revokes_old_session ___________________
+
+client = <starlette.testclient.TestClient object at 0x00000286CE531BE0>
+
+    def test_password_change_revokes_old_session(client: TestClient) -> None:
+>       token = _login(client)
+                ^^^^^^^^^^^^^^
+
+tests\integration\test_auth_rbac.py:143: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <starlette.testclient.TestClient object at 0x00000286CE531BE0>
+username = 'admin', password = '[redacted]'
+
+    def _login(client: TestClient, username: str = "admin", password: str = ADMIN_PASSWORD) -> str:
+        response = client.post(
+            "/api/v1/auth/login",
+            json={"username": username, "password": password},
+            headers={"Origin": "http://127.0.0.1:5173"},
+        )
+>       assert response.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\integration\test_auth_rbac.py:52: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+INFO  [alembic.runtime.migration] Running upgrade a7ef2dbdf480 -> b19ac48ce6f2, add per-user auth session version
+__________________ test_deactivated_user_session_is_rejected __________________
+
+client = <starlette.testclient.TestClient object at 0x00000286CE38E0F0>
+
+    def test_deactivated_user_session_is_rejected(client: TestClient) -> None:
+>       admin = _login(client)
+                ^^^^^^^^^^^^^^
+
+tests\integration\test_auth_rbac.py:156: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <starlette.testclient.TestClient object at 0x00000286CE38E0F0>
+username = 'admin', password = '[redacted]'
+
+    def _login(client: TestClient, username: str = "admin", password: str = ADMIN_PASSWORD) -> str:
+        response = client.post(
+            "/api/v1/auth/login",
+            json={"username": username, "password": password},
+            headers={"Origin": "http://127.0.0.1:5173"},
+        )
+>       assert response.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\integration\test_auth_rbac.py:52: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+INFO  [alembic.runtime.migration] Running upgrade a7ef2dbdf480 -> b19ac48ce6f2, add per-user auth session version
+____________________ test_user_cannot_list_or_create_users ____________________
+
+client = <starlette.testclient.TestClient object at 0x00000286CE2C1430>
+
+    def test_user_cannot_list_or_create_users(client: TestClient) -> None:
+>       token = _login(client, "user", USER_PASSWORD)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_auth_rbac.py:169: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <starlette.testclient.TestClient object at 0x00000286CE2C1430>
+username = 'user', password = '[redacted]'
+
+    def _login(client: TestClient, username: str = "admin", password: str = ADMIN_PASSWORD) -> str:
+        response = client.post(
+            "/api/v1/auth/login",
+            json={"username": username, "password": password},
+            headers={"Origin": "http://127.0.0.1:5173"},
+        )
+>       assert response.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\integration\test_auth_rbac.py:52: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+INFO  [alembic.runtime.migration] Running upgrade a7ef2dbdf480 -> b19ac48ce6f2, add per-user auth session version
+_________ test_user_preference_update_rejects_mass_assignment_of_role _________
+
+client = <starlette.testclient.TestClient object at 0x00000286CE44DAC0>
+
+    def test_user_preference_update_rejects_mass_assignment_of_role(client: TestClient) -> None:
+>       token = _login(client, "user", USER_PASSWORD)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_auth_rbac.py:180: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <starlette.testclient.TestClient object at 0x00000286CE44DAC0>
+username = 'user', password = '[redacted]'
+
+    def _login(client: TestClient, username: str = "admin", password: str = ADMIN_PASSWORD) -> str:
+        response = client.post(
+            "/api/v1/auth/login",
+            json={"username": username, "password": password},
+            headers={"Origin": "http://127.0.0.1:5173"},
+        )
+>       assert response.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\integration\test_auth_rbac.py:52: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+INFO  [alembic.runtime.migration] Running upgrade a7ef2dbdf480 -> b19ac48ce6f2, add per-user auth session version
+________________ test_admin_cannot_create_fifth_active_account ________________
+
+client = <starlette.testclient.TestClient object at 0x00000286CE54C590>
+
+    def test_admin_cannot_create_fifth_active_account(client: TestClient) -> None:
+>       token = _login(client)
+                ^^^^^^^^^^^^^^
+
+tests\integration\test_auth_rbac.py:191: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <starlette.testclient.TestClient object at 0x00000286CE54C590>
+username = 'admin', password = '[redacted]'
+
+    def _login(client: TestClient, username: str = "admin", password: str = ADMIN_PASSWORD) -> str:
+        response = client.post(
+            "/api/v1/auth/login",
+            json={"username": username, "password": password},
+            headers={"Origin": "http://127.0.0.1:5173"},
+        )
+>       assert response.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\integration\test_auth_rbac.py:52: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+INFO  [alembic.runtime.migration] Running upgrade a7ef2dbdf480 -> b19ac48ce6f2, add per-user auth session version
+______________ test_last_admin_cannot_be_deleted_or_deactivated _______________
+
+client = <starlette.testclient.TestClient object at 0x00000286CE532C90>
+
+    def test_last_admin_cannot_be_deleted_or_deactivated(client: TestClient) -> None:
+>       token = _login(client)
+                ^^^^^^^^^^^^^^
+
+tests\integration\test_auth_rbac.py:212: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <starlette.testclient.TestClient object at 0x00000286CE532C90>
+username = 'admin', password = '[redacted]'
+
+    def _login(client: TestClient, username: str = "admin", password: str = ADMIN_PASSWORD) -> str:
+        response = client.post(
+            "/api/v1/auth/login",
+            json={"username": username, "password": password},
+            headers={"Origin": "http://127.0.0.1:5173"},
+        )
+>       assert response.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\integration\test_auth_rbac.py:52: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+INFO  [alembic.runtime.migration] Running upgrade a7ef2dbdf480 -> b19ac48ce6f2, add per-user auth session version
+__________ test_user_cannot_delete_document_uploaded_by_another_user __________
+
+client = <starlette.testclient.TestClient object at 0x00000286CE45B5C0>
+
+    def test_user_cannot_delete_document_uploaded_by_another_user(client: TestClient) -> None:
+>       token = _login(client, "user", USER_PASSWORD)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_auth_rbac.py:224: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <starlette.testclient.TestClient object at 0x00000286CE45B5C0>
+username = 'user', password = '[redacted]'
+
+    def _login(client: TestClient, username: str = "admin", password: str = ADMIN_PASSWORD) -> str:
+        response = client.post(
+            "/api/v1/auth/login",
+            json={"username": username, "password": password},
+            headers={"Origin": "http://127.0.0.1:5173"},
+        )
+>       assert response.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\integration\test_auth_rbac.py:52: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+INFO  [alembic.runtime.migration] Running upgrade a7ef2dbdf480 -> b19ac48ce6f2, add per-user auth session version
+_____________________ test_login_rejects_untrusted_origin _____________________
+
+client = <starlette.testclient.TestClient object at 0x00000286CE20B380>
+
+    def test_login_rejects_untrusted_origin(client: TestClient) -> None:
+        response = client.post(
+            "/api/v1/auth/login",
+            json={"username": "admin", "password": ADMIN_PASSWORD},
+            headers={"Origin": "http://attacker.invalid"},
+        )
+    
+>       assert response.status_code == 403
+E       assert 404 == 403
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\integration\test_auth_rbac.py:256: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+INFO  [alembic.runtime.migration] Running upgrade a7ef2dbdf480 -> b19ac48ce6f2, add per-user auth session version
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <PROJECT_ROOT>\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED backend::test_login_sets_scoped_http_only_lax_cookie_and_bearer_token
+FAILED backend::test_https_login_marks_session_cookie_secure - assert 404 == 200
+FAILED backend::test_login_failure_is_generic_for_existing_account[wrong-password]
+FAILED backend::test_login_failure_is_generic_for_existing_account[] - assert...
+FAILED backend::test_login_fails_closed_without_auth_secret - assert 404 == 503
+FAILED backend::test_unauthenticated_me_is_rejected - assert 404 == 401
+FAILED backend::test_tampered_token_is_rejected - assert 404 == 200
+FAILED backend::test_logout_revokes_bearer_and_clears_cookie - assert 404 == 200
+FAILED backend::test_password_change_revokes_old_session - assert 404 == 200
+FAILED backend::test_deactivated_user_session_is_rejected - assert 404 == 200
+FAILED backend::test_user_cannot_list_or_create_users - assert 404 == 200
+FAILED backend::test_user_preference_update_rejects_mass_assignment_of_role
+FAILED backend::test_admin_cannot_create_fifth_active_account - assert 404 ==...
+FAILED backend::test_last_admin_cannot_be_deleted_or_deactivated - assert 404...
+FAILED backend::test_user_cannot_delete_document_uploaded_by_another_user - a...
+FAILED backend::test_login_rejects_untrusted_origin - assert 404 == 403
+16 failed, 1 warning in 78.29s (0:01:18)
+

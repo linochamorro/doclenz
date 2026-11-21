@@ -5,17 +5,17 @@
 | **Última actualización** | `2026-11-21 15:10` |
 | **Estructura del proyecto** | `Canónica completa` |
 | **Fase actual** | `Fase 1 (F01) — docs/sdd/packages/P-01-core-contracts.md` |
-| **Única tarea o bloque autorizado** | `F01-T03; Auditoría previa de riesgo 3 antes de implementación` |
-| **Último dictamen verificado** | `F01-T02 PASSED CA-03/04 por Tester; Auditor POST READY_WITH_CONCERNS (runtime PostgreSQL pendiente del job CI)` |
+| **Única tarea o bloque autorizado** | `F01-T04; Auditoría previa de riesgo 3 antes de implementación` |
+| **Último dictamen verificado** | `F01-T03 PASSED CA-05/06; Auditor POST READY_WITH_CONCERNS (rate limiting recomendado antes de acceso no-loopback)` |
 | **Harness en curso** | `Codex` |
 | **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: AUTORIZADO LOCAL (commit inicial F00 + commits F01 tras reportes y check-hygiene = 0; sin git push) · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
 | **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-9..G-12` |
 
 ## 1. Trabajo en curso
-Lino aprobó la apertura de **Fase 1 (`P-01`)** con `G-2`, `G-4` y `G-8 (F01)`. T01 y T02 están cerradas en local; T02 usa persistencia SQLite/FTS5/NumPy verificada y deja pendiente evidencia runtime PostgreSQL en CI. El CTO redactó `docs/sdd/packages/P-01-core-contracts.md`, unificó `DOCLENZ_STORAGE_PATH=data/documents` y despachó `F01` a `Codex`. Al cerrar `F01` (con OpenAPI y tipos TS congelados bajo guardia de hash) quedarán habilitados **2 harnesses en paralelo (`F02 Backend` || `F04 Frontend`)**.
+Lino aprobó la apertura de **Fase 1 (`P-01`)** con `G-2`, `G-4` y `G-8 (F01)`. T01, T02 y T03 están cerradas en local; T02 mantiene pendiente evidencia runtime PostgreSQL en CI y T03 deja rate limiting recomendado antes de acceso no-loopback. El CTO redactó `docs/sdd/packages/P-01-core-contracts.md`, unificó `DOCLENZ_STORAGE_PATH=data/documents` y despachó `F01` a `Codex`. Al cerrar `F01` (con OpenAPI y tipos TS congelados bajo guardia de hash) quedarán habilitados **2 harnesses en paralelo (`F02 Backend` || `F04 Frontend`)**.
 
 ## 2. Pendientes inmediatos (en orden de prioridad)
-1. Ejecutar `F01-T03` (riesgo 3: Auditoría previa y posterior), luego `F01-T04` (riesgo 3: Auditoría previa y posterior; guardia SHA-256) — Responsable: `Architect (Codex)`.
+1. Ejecutar `F01-T04` (riesgo 3: Auditoría previa y posterior; puertos, OpenAPI/TypeScript y guardia SHA-256) — Responsable: `Architect (Codex)`.
 2. Retornar al CTO con `reports/verification/F01-architect.md` para abrir la ola paralela de 2 harnesses (`F02 Backend` || `F04 Frontend`) — Responsable: `Architect (Codex)` → `CTO / Lino`.
 
 ## 3. Bloqueos activos
@@ -26,6 +26,7 @@ Lino aprobó la apertura de **Fase 1 (`P-01`)** con `G-2`, `G-4` y `G-8 (F01)`. 
 ## 4. Últimos hitos cerrados
 | Fecha | Fase / Tarea | Veredicto | Reporte verificable |
 |---|---|---|---|
+| `2026-11-21` | `F01-T03 Auth y RBAC` | `PASSED (CA-05/06); Auditor READY_WITH_CONCERNS` | `reports/implementation/F01/F01-T03-architect.md`, `reports/audits/F01/F01-T03-auditor.md` |
 | `2026-11-21` | `F01-T02 Persistencia dual` | `PASSED (CA-03/04); Auditor READY_WITH_CONCERNS` | `reports/implementation/F01/F01-T02-architect.md`, `reports/audits/F01/F01-T02-auditor.md` |
 | `2026-11-21` | `Despacho P-01 (Fase 1)` | `APROBADO POR LINO` | `docs/sdd/packages/P-01-core-contracts.md` |
 | `2026-11-21` | `Fase 0 (F00-T01..F00-T04) + Revisión CTO` | `CONFORME / PASSED` | `reports/verification/F00-architect.md`, `reports/audits/F00/F00-T03-auditor.md` |
@@ -36,6 +37,24 @@ Lino aprobó la apertura de **Fase 1 (`P-01`)** con `G-2`, `G-4` y `G-8 (F01)`. 
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
 ### `2026-11-21 15:10` — `Architect (Codex / T3 Code)`
+- **F01-T03 cerrado:** Tester independiente PASSED CA-05/06. Suite completa `96 passed, 1 skipped, 0 failed`; delta final bootstrap `16 passed, 10 deselected`; Ruff/mypy/auditorías/higiene 0.
+- **Auditoría riesgo 3:** PRE y POST completadas; POST `READY_WITH_CONCERNS`. Se cerraron condiciones de secreto, JWT/revocación, cookie/Origin/CORS, autorización y dependencias. Dos desviaciones de ámbito corregidas: bootstrap movido a `backend/app/modules/auth/bootstrap.py`; DELETE de documentos movido de `modules/documents` a `modules/contracts`. Ambos paths fuera de scope están ausentes.
+- **Concern sin aceptar:** rate limiting recomendado antes de exponer el servicio fuera de loopback. Se mantiene binding por defecto `127.0.0.1`; no se declara `RIESGO ACEPTADO` ni G-10.
+- **Límites:** sin Docker/PostgreSQL local/APIs, lectura de `.env`, remoto/push o `%TEMP%`; higiene final 0/P4=0.
+- **Delta final de Tester:** revalidó endpoint documental y bootstrap (`4 passed, 22 deselected, 0 failed`), higiene 0/P4=0. Auditor confirmó el traslado en addendum POST; no quedan desviaciones del ámbito de escritura.
+- **Siguiente:** cerrar con reportes completos y commit local, abrir T04 con Auditoría PRE antes de implementación.
+
+### `2026-11-21 14:25` — `Architect (Codex / T3 Code)`
+- **Auditoría PRE T03:** `READY_WITH_CONCERNS`, sin decisión material bloqueante. Condiciones de diseño registradas para secreto fail-closed, JWT expirable/revocable, cookie/Origin-CSRF/CORS exacto, RBAC backend/anti-mass-assignment y auditoría de lockfile posterior. Developer autorizado a iniciar.
+- **T02 committed:** `6ffae36 feat: add dual persistence adapters`; commit local tras reportes completos e higiene 0/P4=0. Árbol limpio, rama `main`, sin remoto/push.
+- **En curso:** Developer implementa T03 bajo TDD; Tester y Auditor POST siguen pendientes.
+
+### `2026-11-21 14:22` — `Architect (Codex / T3 Code)`
+- **T02 committed:** `6ffae36 feat: add dual persistence adapters`; commit local tras reportes completos e higiene 0/P4=0. Árbol limpio, rama `main`, sin remoto/push.
+- **T03 abierto:** creada tarea CA-05/06. Por riesgo 3, Developer espera Auditoría PRE sobre Argon2id/JWT/cookies/CSRF/RBAC y dependencias antes de implementar.
+- **Próximo:** recibir dictamen previo del Auditor y luego ejecutar T03 con Tester independiente y Auditor POST.
+
+### `2026-11-21 14:20` — `Architect (Codex / T3 Code)`
 - **F01-T02 cerrado:** Tester independiente revalidó CA-03/04 (`71` pruebas SQLite/unitarias; DDL PostgreSQL offline en orden correcto; lint/type/higiene 0). Se corrigió el defecto real de orden de `pgvector`; el NO-PASSED inicial queda preservado y supersedido por addenda.
 - **Auditoría de riesgo 3:** PRE y POST; dictamen POST `READY_WITH_CONCERNS`. PRE-01..PRE-04 y hallazgo T02-TEST-01 cerrados. Las auditorías `uv`/`pnpm` no reportan vulnerabilidades conocidas. Concern residual: la rama PostgreSQL aún no ejecutó contra servicio real; job CI configurado y pendiente de su resultado.
 - **Límites:** no Docker/servicio PostgreSQL/API LLM, Git remoto/push ni `%TEMP%`; commit local solo después de reportes completos e higiene 0/P4=0.

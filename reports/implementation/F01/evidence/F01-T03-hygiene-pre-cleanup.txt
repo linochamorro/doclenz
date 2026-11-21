@@ -1,0 +1,6 @@
+FAIL: backend/app/core/dependencies.py: secret pattern
+FAIL: backend/app/modules/auth/routes.py: host path
+FAIL: backend/app/modules/auth/routes.py: secret pattern
+FAIL: reports/implementation/F01/evidence/F01-T03-red-functional.txt: secret pattern
+FAIL: tests/integration/test_auth_rbac.py: secret pattern
+check-hygiene: 5 findings
