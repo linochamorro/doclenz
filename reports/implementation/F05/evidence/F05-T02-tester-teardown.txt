@@ -1,0 +1,3 @@
+Tester teardown verification (after frontend re-execution)
+port 8000: 0 listeners
+port 5173: 0 listeners

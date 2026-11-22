@@ -1,0 +1,285 @@
+{
+  "meta": {
+    "fecha_utc": "2026-11-22T18:23:38+00:00",
+    "os": "Windows 11",
+    "os_version": "10.0.26300",
+    "arquitectura": "AMD64",
+    "cpu_nucleos_logicos": 8,
+    "ram_total_mib": 10153.8,
+    "python": "3.12.13",
+    "node": "v26.13.0",
+    "pnpm": "12.15.0",
+    "uv": "0.11.22",
+    "versiones": {
+      "rapidocr-onnxruntime": "1.4.4",
+      "onnxruntime": "1.32.0",
+      "fastembed": "0.9.1",
+      "pymupdf": "1.28.2",
+      "numpy": "2.5.5",
+      "pillow": "13.0.0",
+      "sqlalchemy": "2.0.58"
+    },
+    "modelo_ocr": "PP-OCRv6_rec_small.onnx (RapidOCR v3.10.0, SHA-256 6f327246...); detector/clasificador del wheel rapidocr-onnxruntime",
+    "modelo_embeddings": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 (fuente ONNX Qdrant/paraphrase-multilingual-MiniLM-L12-v2-onnx-Q, 384 dimensiones)",
+    "metodo": "time.perf_counter para tiempo; tracemalloc para pico de heap Python (no RSS); N repeticiones tras warmup; mediana y rango; sin extrapolacion"
+  },
+  "ocr": {
+    "corpus": {
+      "digital_pdf_paginas": 1,
+      "digital_pdf_bytes": 1079959,
+      "png_es_bytes": 18260,
+      "png_es_diacriticos_bytes": 10651,
+      "pdf_escaneado_1p_bytes": 11645,
+      "pdf_escaneado_3p_bytes": 12193
+    },
+    "pdf_digital_1p": {
+      "n": 7,
+      "warmup": 1,
+      "median_ms": 4.741,
+      "min_ms": 4.632,
+      "max_ms": 5.096,
+      "range_ms": 0.463,
+      "all_ms": [
+        5.096,
+        4.741,
+        4.776,
+        4.632,
+        4.711,
+        4.726,
+        4.757
+      ]
+    },
+    "imagen_png_es": {
+      "n": 7,
+      "warmup": 2,
+      "median_ms": 1195.355,
+      "min_ms": 1127.217,
+      "max_ms": 1216.936,
+      "range_ms": 89.719,
+      "all_ms": [
+        1127.217,
+        1196.732,
+        1164.331,
+        1205.481,
+        1216.936,
+        1184.591,
+        1195.355
+      ]
+    },
+    "pdf_escaneado_1p_solo_imagen": {
+      "n": 5,
+      "warmup": 1,
+      "median_ms": 1209.32,
+      "min_ms": 1187.025,
+      "max_ms": 1317.489,
+      "range_ms": 130.464,
+      "all_ms": [
+        1274.693,
+        1317.489,
+        1187.025,
+        1200.658,
+        1209.32
+      ]
+    },
+    "pdf_escaneado_3p_solo_imagen": {
+      "n": 3,
+      "warmup": 1,
+      "median_ms": 3541.8,
+      "min_ms": 3518.072,
+      "max_ms": 3584.119,
+      "range_ms": 66.046,
+      "all_ms": [
+        3518.072,
+        3541.8,
+        3584.119
+      ]
+    },
+    "pico_memoria_mib": {
+      "imagen_png_es": 89.51,
+      "pdf_escaneado_3p": 103.51
+    },
+    "referencia_100p_medida_e2e": {
+      "developer_s": 158.6,
+      "tester_s": 128.179,
+      "paginas": 100,
+      "procedencia": "F05-T02 E2E POST-01 (F05-T02-architect.md + F05-T02-benchmark-input.json S22); medicion real previa, NO extrapolada ni repetida aqui"
+    }
+  },
+  "search": {
+    "corpus": {
+      "documentos": 8,
+      "chunks": 12,
+      "fingerprint": "0f9b4ef21eef960c09a4f488a647afe5b5f2907a544d99cfdcec7c687c17a9fd",
+      "fuente": "corpus sintetico de Evals (synthetic-evals-v1)"
+    },
+    "frase_exacta_Suiza_Labs_lexical": {
+      "n": 7,
+      "warmup": 2,
+      "median_ms": 0.544,
+      "min_ms": 0.525,
+      "max_ms": 0.612,
+      "range_ms": 0.087,
+      "all_ms": [
+        0.559,
+        0.548,
+        0.533,
+        0.525,
+        0.612,
+        0.544,
+        0.527
+      ],
+      "hits": 5
+    },
+    "filtros_combinados_hibrido": {
+      "n": 7,
+      "warmup": 2,
+      "median_ms": 8.935,
+      "min_ms": 8.898,
+      "max_ms": 8.989,
+      "range_ms": 0.091,
+      "all_ms": [
+        8.941,
+        8.989,
+        8.915,
+        8.935,
+        8.898,
+        8.953,
+        8.928
+      ],
+      "hits": 2
+    },
+    "semantico_puro_sin_fallback": {
+      "n": 7,
+      "warmup": 2,
+      "median_ms": 7.251,
+      "min_ms": 7.168,
+      "max_ms": 7.465,
+      "range_ms": 0.297,
+      "all_ms": [
+        7.319,
+        7.216,
+        7.168,
+        7.168,
+        7.251,
+        7.465,
+        7.321
+      ],
+      "hits": 12
+    },
+    "semantico_con_fallback_lexico": {
+      "n": 7,
+      "warmup": 2,
+      "median_ms": 0.532,
+      "min_ms": 0.514,
+      "max_ms": 0.598,
+      "range_ms": 0.084,
+      "all_ms": [
+        0.598,
+        0.536,
+        0.522,
+        0.551,
+        0.524,
+        0.532,
+        0.514
+      ],
+      "hits": 1
+    },
+    "pico_memoria_mib_filtros_combinados": 0.09
+  },
+  "folder_import": {
+    "corpus": {
+      "archivos": 6,
+      "bytes_totales": 188,
+      "composicion": "2 validos ES/EN + 1 PDF falso + 1 extension no soportada + 1 vacio + 1 anidado valido"
+    },
+    "recursive_false": {
+      "n": 3,
+      "warmup": 0,
+      "median_ms": 209.75,
+      "min_ms": 156.434,
+      "max_ms": 254.956,
+      "range_ms": 98.522,
+      "all_ms": [
+        254.956,
+        156.434,
+        209.75
+      ],
+      "resumen_real": {
+        "imported": 2,
+        "total_found": 5,
+        "skipped": [
+          [
+            "saltar.docx",
+            "UNSUPPORTED_EXTENSION"
+          ]
+        ],
+        "failed": [
+          [
+            "falso.pdf",
+            "UNSUPPORTED_MEDIA_TYPE"
+          ],
+          [
+            "vacio.txt",
+            "INVALID_UPLOAD"
+          ]
+        ]
+      },
+      "pico_memoria_mib": 1.08
+    },
+    "recursive_true": {
+      "n": 3,
+      "warmup": 0,
+      "median_ms": 329.458,
+      "min_ms": 317.818,
+      "max_ms": 359.222,
+      "range_ms": 41.404,
+      "all_ms": [
+        317.818,
+        329.458,
+        359.222
+      ],
+      "resumen_real": {
+        "imported": 3,
+        "total_found": 6,
+        "skipped": [
+          [
+            "saltar.docx",
+            "UNSUPPORTED_EXTENSION"
+          ]
+        ],
+        "failed": [
+          [
+            "falso.pdf",
+            "UNSUPPORTED_MEDIA_TYPE"
+          ],
+          [
+            "vacio.txt",
+            "INVALID_UPLOAD"
+          ]
+        ]
+      },
+      "pico_memoria_mib": 1.08
+    }
+  },
+  "evals": {
+    "corpus": {
+      "casos": 18,
+      "fingerprint": "0f9b4ef21eef960c09a4f488a647afe5b5f2907a544d99cfdcec7c687c17a9fd",
+      "familias": "ocr(4) extraction(7) retrieval(5) citation(2)"
+    },
+    "corrida_18_casos": {
+      "n": 3,
+      "warmup": 0,
+      "median_ms": 4812.945,
+      "min_ms": 4689.163,
+      "max_ms": 6087.37,
+      "range_ms": 1398.207,
+      "all_ms": [
+        6087.37,
+        4689.163,
+        4812.945
+      ]
+    },
+    "pico_memoria_mib": 106.74
+  }
+}

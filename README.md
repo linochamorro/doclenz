@@ -169,7 +169,26 @@ El workflow de CI en `.github/workflows/ci.yml` ejecuta cuatro trabajos independ
 | Mínimo | 2 núcleos x64 | 4 GB | 2 GB, más la cuota de documentos que configures | No se necesitan |
 | Recomendado | 4 núcleos o más x64 | 8–16 GB | 10 GB o más en SSD, más la cuota de documentos | No se necesitan |
 
-Son los requisitos con los que he diseñado la aplicación. Las cifras reales de consumo y tiempos las iré añadiendo aquí a medida que las mida en equipo distinto del de desarrollo.
+Estos son los requisitos con los que he diseñado la aplicación. Lo que viene ahora no es una estimación: son tiempos medidos en mi equipo, repitiendo cada operación varias veces y quedándome con la mediana y el rango.
+
+**Equipo donde he medido:** Windows 11 (10.0.26300), AMD Ryzen 5 3500U (4 núcleos y 8 hilos lógicos), 9,9 GB de RAM, Python 3.12.13, Node 26.13 y pnpm 12.15. Los modelos son los que ya trae el proyecto: RapidOCR con PP-OCRv6 rec small sobre ONNX en CPU y fastembed con paraphrase-multilingual-MiniLM-L12-v2 de 384 dimensiones. El corpus de búsqueda y *Evals* es el sintético del proyecto y el OCR usa textos en español con tilde y eñe, además de PDFs digitales y escaneados.
+
+| Operación medida | Mediana | Rango observado | Repeticiones |
+|---|---|---|---|
+| OCR de PDF digital (1 página) | 4,7 ms | 4,6–5,1 ms | 7 |
+| OCR de imagen PNG en español | 1,20 s | 1,13–1,22 s | 7 |
+| OCR de PDF escaneado (1 página, solo imagen) | 1,21 s | 1,19–1,32 s | 5 |
+| OCR de PDF escaneado (3 páginas, solo imagen) | 3,54 s | 3,52–3,58 s | 3 |
+| OCR de PDF escaneado (100 páginas) | 128–159 s | dos corridas reales previas | 2 |
+| Búsqueda, frase exacta «Suiza Labs» | 0,54 ms | 0,53–0,61 ms | 7 |
+| Búsqueda híbrida con filtros combinados | 8,9 ms | 8,9–9,0 ms | 7 |
+| Búsqueda semántica pura | 7,3 ms | 7,2–7,5 ms | 7 |
+| Búsqueda semántica con respaldo léxico | 0,53 ms | 0,51–0,60 ms | 7 |
+| Importación de carpeta mixta sin recursión | 0,21 s | 0,16–0,26 s | 3 |
+| Importación de carpeta mixta con recursión | 0,33 s | 0,32–0,36 s | 3 |
+| Corrida completa de *Evals* (18 casos) | 4,81 s | 4,69–6,09 s | 3 |
+
+El pico de memoria que he registrado con `tracemalloc` ha sido de unos 90 MB para una imagen suelta y de algo más de 100 MB para un PDF escaneado de tres páginas o una corrida de *Evals*; es memoria del montón de Python, no el consumo total del proceso. La importación por lote se ha movido en torno a 1 MB de pico. La primera llamada al OCR tarda más porque carga el modelo —unos 3 s frente a los 1,2 s de las siguientes—, así que las cifras de arriba son con el modelo ya cargado. El caso de 100 páginas viene de dos corridas reales anteriores y no lo he extrapolado. Las muestras completas están en `reports/implementation/F05/evidence/F05-T03-benchmark.txt`.
 
 ## Documentación
 

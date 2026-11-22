@@ -1,0 +1,26 @@
+=== REFACTOR / verificacion de la medicion (F05-T03) ===
+1) Recalculo aritmetico de mediana y rango a partir de las N muestras guardadas
+  ocr.pdf_digital_1p: N=7 muestras=[5.096, 4.741, 4.776, 4.632, 4.711, 4.726, 4.757] -> mediana=4.741ms rango=4.632-5.096ms (declarado 4.741ms / 4.632-5.096ms) OK
+  ocr.imagen_png_es: N=7 muestras=[1127.217, 1196.732, 1164.331, 1205.481, 1216.936, 1184.591, 1195.355] -> mediana=1195.355ms rango=1127.217-1216.936ms (declarado 1195.355ms / 1127.217-1216.936ms) OK
+  ocr.pdf_escaneado_1p_solo_imagen: N=5 muestras=[1274.693, 1317.489, 1187.025, 1200.658, 1209.32] -> mediana=1209.32ms rango=1187.025-1317.489ms (declarado 1209.32ms / 1187.025-1317.489ms) OK
+  ocr.pdf_escaneado_3p_solo_imagen: N=3 muestras=[3518.072, 3541.8, 3584.119] -> mediana=3541.8ms rango=3518.072-3584.119ms (declarado 3541.8ms / 3518.072-3584.119ms) OK
+  search.frase_exacta_Suiza_Labs_lexical: N=7 muestras=[0.559, 0.548, 0.533, 0.525, 0.612, 0.544, 0.527] -> mediana=0.544ms rango=0.525-0.612ms (declarado 0.544ms / 0.525-0.612ms) OK
+  search.filtros_combinados_hibrido: N=7 muestras=[8.941, 8.989, 8.915, 8.935, 8.898, 8.953, 8.928] -> mediana=8.935ms rango=8.898-8.989ms (declarado 8.935ms / 8.898-8.989ms) OK
+  search.semantico_puro_sin_fallback: N=7 muestras=[7.319, 7.216, 7.168, 7.168, 7.251, 7.465, 7.321] -> mediana=7.251ms rango=7.168-7.465ms (declarado 7.251ms / 7.168-7.465ms) OK
+  search.semantico_con_fallback_lexico: N=7 muestras=[0.598, 0.536, 0.522, 0.551, 0.524, 0.532, 0.514] -> mediana=0.532ms rango=0.514-0.598ms (declarado 0.532ms / 0.514-0.598ms) OK
+  folder_import.recursive_false: N=3 muestras=[254.956, 156.434, 209.75] -> mediana=209.75ms rango=156.434-254.956ms (declarado 209.75ms / 156.434-254.956ms) OK
+  folder_import.recursive_true: N=3 muestras=[317.818, 329.458, 359.222] -> mediana=329.458ms rango=317.818-359.222ms (declarado 329.458ms / 317.818-359.222ms) OK
+  evals.corrida_18_casos: N=3 muestras=[6087.37, 4689.163, 4812.945] -> mediana=4812.945ms rango=4689.163-6087.37ms (declarado 4812.945ms / 4689.163-6087.37ms) OK
+  total verificaciones=11 fallos=0
+2) Coherencia de los resumenes reales de importacion por lote
+  recursive_false: imported=2 skipped=1 failed=2 suma=5 total_found=5 OK
+  recursive_true: imported=3 skipped=1 failed=2 suma=6 total_found=6 OK
+3) Procedencia del caso de 100 paginas (referencia medida, no extrapolada)
+  referencia={'developer_s': 158.6, 'tester_s': 128.179, 'paginas': 100, 'procedencia': 'F05-T02 E2E POST-01 (F05-T02-architect.md + F05-T02-benchmark-input.json S22); medicion real previa, NO extrapolada ni repetida aqui'} OK
+4) Autocomprobacion P4 (sin rutas de host en evidencias)
+  F05-T03-benchmark.txt: coincidencias de ruta de host=0 OK
+  F05-T03-benchmark.json: coincidencias de ruta de host=0 OK
+  F05-T03-red.txt: coincidencias de ruta de host=0 OK
+5) Re-medicion breve de estabilidad de la frase exacta (5 repeticiones, corrida independiente)
+  muestras=[1.559, 0.543, 0.496, 0.484, 0.5] mediana=0.500ms
+RESULTADO REFACTOR: OK

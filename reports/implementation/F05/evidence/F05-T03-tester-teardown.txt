@@ -1,0 +1,24 @@
+=== F05-T03 — Tester independiente: teardown, Git y prohibiciones de cierre ===
+
+Teardown
+- listeners en puerto 8000: 0
+- listeners en puerto 5173: 0
+- procesos propios (uvicorn / vite / node / python): 0
+- archivos creados en %TEMP% por esta tarea: 0. Unico archivo reciente es .tmp.html con CreationTime 13:12:51 (hora local UTC-5), anterior a la medicion GREEN de las 13:23 local; no fue creado ni tocado por este Tester.
+- workdirs efimeros bench-*: 0 · scripts driver de benchmark: 0
+- tests/.tmp: solo restos de tareas anteriores (F01-T02, F01-T03, F01-T04 y settings-api-* de las 10:56). Ninguno generado por F05-T03.
+
+Git y estado operativo
+- rama main; ultimo commit cd1a780 ( feat: add human-like E2E battery, author README and capture screenshots ).
+- git remote -v: vacio. git push: 0. No hay remoto configurado.
+- Cambios sin commitear al verificar (README.md, STATE.md, docs/architecture/00-overview.md, docs/sdd/tasks.md y evidencias F05-T03): pendientes del cierre del Architect tras el dictamen del Tester. No bloquean CA-11/CA-12.
+- reports/verification/F05a-architect.md: AUSENTE. Entregable del Architect (guia de pruebas exploratorias F05-T04), declarado expresamente como pendiente de cierre por Architect en el reporte del Developer; CA-12 lo admite como «pendiente de cierre por Architect: indicalo».
+- STATE.md: ultima actualizacion 09:19; F05-T03 no aparece aun como cerrada (pendiente de Architect).
+- docs/sdd/tasks.md: F05-T03 = PENDIENTE (pendiente de cierre por Architect).
+
+Prohibiciones de cierre
+- F05-T05 (Auditoria final global): NO ejecutado. 0 artefactos F05-T05 en reports/ ni docs/.
+- Borrado de temporary/ (G-11): NO realizado. Test-Path(temporary) = True.
+- git push / creacion de remoto (G-12): NO realizado. 0 remotos.
+
+Higiene: check-hygiene.py = 0 findings (P4 = 0) tras cada escritura de evidencia de este Tester.

@@ -1,0 +1,18 @@
+=== F05-T03 — Tester independiente: reejecución de checks (2026-11-22) ===
+Workdirs: backend/ y frontend/ (según contrato de Tester). Salidas normalizadas a <PROJECT_ROOT>; P4 = 0.
+
+[backend]  uv run ruff check .                                             -> All checks passed! (exit 0)
+[backend]  uv run mypy --strict                                            -> Success: no issues found in 74 source files (exit 0)
+[backend]  pytest ../tests/unit ../tests/integration ../tests/evals -q     -> 368 passed, 3 skipped, 0 failed, 4 warnings (exit 0) [canónico]
+[backend]  pytest ../tests/evals ../tests/integration ../tests/unit -q     -> 368 passed, 3 skipped, 0 failed, 4 warnings (exit 0) [invertido]
+[backend]  pytest ../tests/unit/test_contract_guard.py -q                  -> 4 passed (exit 0)
+[raiz]     uv run --project backend python tools/scripts/check-hygiene.py -> 0 findings (P4=0) (exit 0)
+[raiz]     uv run --project backend python tools/scripts/export-contracts.py --check -> Contratos sincronizados y hashes válidos (exit 0)
+[raiz]     uv audit --project backend                                     -> 72 paquetes, 0 vulnerabilidades (exit 0)
+[frontend] pnpm test                                                       -> 21 archivos / 95 pruebas, 0 fallos (exit 0)
+[frontend] pnpm run typecheck                                              -> exit 0
+[frontend] pnpm run lint                                                   -> exit 0
+[frontend] pnpm run build                                                  -> 2236 módulos, build OK (exit 0)
+[frontend] pnpm audit                                                      -> No known vulnerabilities found (exit 0)
+
+Los 4 warnings de pytest son los ya documentados: StarletteDeprecationWarning (httpx/TestClient), UserWarning de Operation ID duplicado delete_document (INC-04, INFO/DEFER, preexistente y fuera de ámbito) y dos DeprecationWarning de cookies por petición. Ninguno es fallo ni regresión. Las rutas absolutas que pytest/Vitest imprimen en consola no se reproducen en esta evidencia; el script de higiene confirma 0 hallazgos en disco.

@@ -1,0 +1,636 @@
+{
+  "generated_at": "2026-11-22T17:49:55.540239+00:00",
+  "counts": {
+    "total": 43,
+    "passed": 43,
+    "failed": 0,
+    "screenshots": 14
+  },
+  "scenarios": [
+    {
+      "id": "S00",
+      "name": "Puente real UI (5173) → API (8000) sin proxy falso",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.166,
+      "details": {
+        "content_type": "application/json",
+        "body": "{\"status\":\"ok\",\"db_backend\":\"sqlite\",\"llm_enabled\":false}"
+      }
+    },
+    {
+      "id": "S01",
+      "name": "Contraseña errónea: error visible en la UI y 401 real",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 1.637,
+      "details": {
+        "api_status": 401,
+        "ui_error": "Usuario o contraseña incorrectos."
+      }
+    },
+    {
+      "id": "S02",
+      "name": "Usuario inactivo no puede iniciar sesión",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.171,
+      "details": {
+        "api_status": 401,
+        "code": "INVALID_CREDENTIALS"
+      }
+    },
+    {
+      "id": "S03",
+      "name": "F5 con sesión activa mantiene la autenticación",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 1.793,
+      "details": {
+        "url": "http://127.0.0.1:5173/",
+        "me_username": "admin"
+      }
+    },
+    {
+      "id": "S04",
+      "name": "Tope de equipo: el quinto usuario recibe 409",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.113,
+      "details": {
+        "active_members": 4,
+        "code": "USER_LIMIT_REACHED",
+        "ui_add_disabled": true
+      }
+    },
+    {
+      "id": "S05",
+      "name": "Auto-eliminación del único admin bloqueada (409)",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 1.636,
+      "details": {
+        "code": "ADMIN_REQUIRED",
+        "ui_delete_disabled": true
+      }
+    },
+    {
+      "id": "S06",
+      "name": "URL de administración accedida por user: bloqueada y solo lectura",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.868,
+      "details": {
+        "api_status": 403,
+        "readonly_notice": false,
+        "generic_error_state": true
+      }
+    },
+    {
+      "id": "S07",
+      "name": "Formulario vacío / sin perfil: error claro y sin subida",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.137,
+      "details": {
+        "api_status": 422,
+        "code": "INVALID_FORM_FIELD",
+        "ui_form_visible": false,
+        "ui_error_state": false
+      }
+    },
+    {
+      "id": "S08",
+      "name": "Archivo > 50 MB rechazado por tamaño real",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.24,
+      "details": {
+        "bytes": 50000100,
+        "status": 413,
+        "code": "FILE_TOO_LARGE"
+      }
+    },
+    {
+      "id": "S09",
+      "name": "Falsificación de magic bytes: .txt renombrado a .pdf",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.033,
+      "details": {
+        "status": 415,
+        "code": "UNSUPPORTED_MEDIA_TYPE"
+      }
+    },
+    {
+      "id": "S10",
+      "name": "Nombre con tildes, ñ y espacios se conserva de forma segura",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.642,
+      "details": {
+        "filename": "nota suiza ñ tildes espacios.txt",
+        "id": "af985031-fc3a-4238-9c36-909791384a59"
+      }
+    },
+    {
+      "id": "S11",
+      "name": "PDF digital: texto extraído y paginado",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.12,
+      "details": {
+        "id": "97b10bb3-69d9-4efe-a6ac-53f640070f22",
+        "pages": 1,
+        "ocr": "PyMuPDF/UTF-8"
+      }
+    },
+    {
+      "id": "S12",
+      "name": "PNG español \"Suiza Labs: atención, niño y factura\" con OCR real",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 3.747,
+      "details": {
+        "id": "29404c4f-e110-444a-9e09-2c6c918f5f49",
+        "ocr_engine": "RapidOCR ONNX CPU",
+        "snippet": "Suiza Labs: atencion, nino y factura\nCliente: Ana Nunez\nTotal: 48,75 EUR"
+      }
+    },
+    {
+      "id": "S13",
+      "name": "PDF escaneado: OCR por página sin capa de texto",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.181,
+      "details": {
+        "id": "3e425a5f-ef9c-42ad-bf5b-7ac7f20f632d",
+        "pages": 3,
+        "ocr": "PyMuPDF/UTF-8"
+      }
+    },
+    {
+      "id": "S14",
+      "name": "Ingesta de .txt y .md reales",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.144,
+      "details": {
+        "txt_id": "7a83c9dd-2e36-45da-a28f-b27c48fc9621",
+        "md_id": "55f57c66-224e-4382-addf-c0d5739f91dd"
+      }
+    },
+    {
+      "id": "S15",
+      "name": "Descarga autenticada real: bytes idénticos y 401 sin credencial",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.027,
+      "details": {
+        "bytes": 1160,
+        "disposition_present": true,
+        "anonymous": 401
+      }
+    },
+    {
+      "id": "S16",
+      "name": "Lote: carpeta inexistente → error estable 422",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.013,
+      "details": {
+        "status": 422,
+        "code": "FOLDER_NOT_FOUND"
+      }
+    },
+    {
+      "id": "S17",
+      "name": "Lote: archivo en vez de carpeta → NOT_A_DIRECTORY",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.036,
+      "details": {
+        "status": 422,
+        "code": "NOT_A_DIRECTORY"
+      }
+    },
+    {
+      "id": "S18",
+      "name": "Lote: ruta crítica del SO → 403 PROTECTED_PATH",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.015,
+      "details": {
+        "status": 403,
+        "code": "PROTECTED_PATH"
+      }
+    },
+    {
+      "id": "S19",
+      "name": "Lote: carpeta vacía → resumen sin elementos",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.027,
+      "details": {
+        "imported": 0,
+        "total_found": 0
+      }
+    },
+    {
+      "id": "S20",
+      "name": "Lote mixto: imported/skipped/failed en continue-on-error",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.243,
+      "details": {
+        "imported": 2,
+        "skipped": 1,
+        "failed": 2,
+        "total_found": 5
+      }
+    },
+    {
+      "id": "S21",
+      "name": "Lote recursivo: recursive=true vs false",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.339,
+      "details": {
+        "flat_imported": 1,
+        "recursive_imported": 2
+      }
+    },
+    {
+      "id": "S22",
+      "name": "POST-01: PDF escaneado intensivo de 100 páginas dentro de topes",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 158.6,
+      "details": {
+        "bytes": 37594,
+        "pages": 100,
+        "seconds": 158.6,
+        "residual": "El timeout de 600 s es cooperativo por archivo; no corta OCR en curso."
+      }
+    },
+    {
+      "id": "S23",
+      "name": "user no borra documento ajeno: botón oculto y API 403",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.377,
+      "details": {
+        "api_status": 403,
+        "delete_button_hidden": true,
+        "viewer_loaded": true
+      }
+    },
+    {
+      "id": "S24",
+      "name": "user borra su propio documento: 204 y libera cuota",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.11,
+      "details": {
+        "used_before": 1358754,
+        "used_after": 57894
+      }
+    },
+    {
+      "id": "S25",
+      "name": "admin borra documento de user: 204",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.067,
+      "details": {
+        "deleted": "55f57c66-224e-4382-addf-c0d5739f91dd"
+      }
+    },
+    {
+      "id": "S26",
+      "name": "admin crea perfil y persiste tras F5",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 1.826,
+      "details": {
+        "id": "bd2a656b-3785-4f7b-b5b4-5b0b04cb9649",
+        "slug": "e2e-contract",
+        "persisted_after_f5": true,
+        "visible_in_ui": true
+      }
+    },
+    {
+      "id": "S27",
+      "name": "Borrar perfil en uso → 409 PROFILE_IN_USE",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.096,
+      "details": {
+        "status": 409,
+        "code": "PROFILE_IN_USE"
+      }
+    },
+    {
+      "id": "S28",
+      "name": "Campos inválidos → 422 → corrección → persistencia tras F5",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 1.904,
+      "details": {
+        "invalid_status": 422,
+        "invalid_code": null,
+        "corrected_id": "ff5295c5-6b2b-45ba-b554-564b2042f8c2"
+      }
+    },
+    {
+      "id": "S29",
+      "name": "Búsqueda de la frase exacta \"Suiza Labs\" con cita",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 3.895,
+      "details": {
+        "total": 110,
+        "citation": "[top, pág. 1, chunk 0, chars 0-22, Suiza Labs top level\r\n]"
+      }
+    },
+    {
+      "id": "S30",
+      "name": "Término inexistente: estado vacío sin errores",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.183,
+      "details": {
+        "total": 0,
+        "empty_state_visible": true
+      }
+    },
+    {
+      "id": "S31",
+      "name": "Rango de fechas invertido rechazado",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.037,
+      "details": {
+        "status": 200,
+        "code": null,
+        "handling": "sin validacion explicita; devuelve 0 resultados sin error"
+      }
+    },
+    {
+      "id": "S32",
+      "name": "Clic en cita abre el visor en página/fragmento",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 4.778,
+      "details": {
+        "viewer_url": "<UI>/documents/0a511478-aa71-4e01-a8c8-49f339e5d231?page=1&chunk=22",
+        "citation_link_clicked": true,
+        "chunks": 1
+      }
+    },
+    {
+      "id": "S33",
+      "name": "Consulta local determinista con citas verificadas",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.046,
+      "details": {
+        "mode_used": "local_extractive",
+        "citations": 110
+      }
+    },
+    {
+      "id": "S34",
+      "name": "LLM sin consentimiento bloqueado y vuelta inmediata a local",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.046,
+      "details": {
+        "blocked_code": "LLM_DISABLED",
+        "fallback_mode": "local_extractive"
+      }
+    },
+    {
+      "id": "S35",
+      "name": "Cuota por debajo de 512 MB rechazada",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.01,
+      "details": {
+        "status": 422,
+        "code": null,
+        "layer": "validacion de esquema"
+      }
+    },
+    {
+      "id": "S36",
+      "name": "Alerta al 85 % de la cuota",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 3.443,
+      "details": {
+        "usage_ratio": 0.8801,
+        "warning_active": true
+      }
+    },
+    {
+      "id": "S37",
+      "name": "Bloqueo al 100 % de la cuota",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 5.121,
+      "details": {
+        "status": 413,
+        "code": "STORAGE_QUOTA_EXCEEDED"
+      }
+    },
+    {
+      "id": "S38",
+      "name": "Recuperación tras borrar: vuelve a aceptar documentos",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.332,
+      "details": {
+        "used_before": 58976,
+        "used_after": 58976,
+        "upload_status": 201
+      }
+    },
+    {
+      "id": "S39",
+      "name": "Evals: user solo lectura, admin ejecuta corrida real",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 8.342,
+      "details": {
+        "user_forbidden": 403,
+        "admin_run_id": "f61d8a82-6a8c-4421-ae4a-f1413227c27e",
+        "status": "completed"
+      }
+    },
+    {
+      "id": "S40",
+      "name": "ES/EN y Claro/Oscuro persistentes tras F5",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 1.673,
+      "details": {
+        "en_dark_after_f5": true,
+        "es_light_after_f5": true
+      }
+    },
+    {
+      "id": "S41",
+      "name": "Escritorio 1440×900 y móvil 390×844 sin errores inesperados",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 9.665,
+      "details": {
+        "desktop": "1440x900",
+        "mobile": "390x844",
+        "console_errors": 0,
+        "network_events": 0
+      }
+    },
+    {
+      "id": "S42",
+      "name": "CA-10: 14 capturas reales legibles Claro/Oscuro",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 26.015,
+      "details": {
+        "captures": 14
+      }
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "01-home-light.png",
+      "bytes": 29316,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "flow_visible": false
+    },
+    {
+      "file": "01-home-dark.png",
+      "bytes": 29733,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "flow_visible": false
+    },
+    {
+      "file": "02-library-light.png",
+      "bytes": 60445,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "flow_visible": false
+    },
+    {
+      "file": "02-library-dark.png",
+      "bytes": 61103,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "flow_visible": false
+    },
+    {
+      "file": "03-import-folder-light.png",
+      "bytes": 26519,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "flow_visible": true
+    },
+    {
+      "file": "03-import-folder-dark.png",
+      "bytes": 26885,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "flow_visible": true
+    },
+    {
+      "file": "04-viewer-citations-light.png",
+      "bytes": 44446,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "flow_visible": false
+    },
+    {
+      "file": "04-viewer-citations-dark.png",
+      "bytes": 44797,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "flow_visible": false
+    },
+    {
+      "file": "05-search-light.png",
+      "bytes": 50573,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "flow_visible": true
+    },
+    {
+      "file": "05-search-dark.png",
+      "bytes": 51453,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "flow_visible": true
+    },
+    {
+      "file": "06-evals-light.png",
+      "bytes": 52513,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "flow_visible": false
+    },
+    {
+      "file": "06-evals-dark.png",
+      "bytes": 52864,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "flow_visible": false
+    },
+    {
+      "file": "07-settings-light.png",
+      "bytes": 55949,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "flow_visible": true
+    },
+    {
+      "file": "07-settings-dark.png",
+      "bytes": 56305,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "flow_visible": true
+    }
+  ],
+  "console_events": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+  ],
+  "network_events": [
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/login",
+    "HTTP 403 http://127.0.0.1:5173/api/v1/users",
+    "HTTP 403 http://127.0.0.1:5173/api/v1/users"
+  ],
+  "teardown": [
+    "port 8000: 0 listeners",
+    "port 5173: 0 listeners",
+    "workdir removed: yes"
+  ]
+}

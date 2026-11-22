@@ -1,0 +1,8 @@
+=== RED / calibracion metodologica del benchmark (F05-T03) ===
+proposito: demostrar que una sola medicion en frio distorsiona el resultado y justifica N repeticiones + warmup
+python=3.12.13 os=Windows 11 cpu_count=8
+OCR imagen 1a llamada (fria, carga modelo ONNX): 3.014s ; texto='Suiza Labs: atencion, nino y factura\nCliente: Ana Nunez\nTota' ; engine_loaded=True
+OCR imagen llamadas 2-5 (calientes): [1.231, 1.232, 1.221, 1.121] mediana=1.226s
+PDF digital 1 pagina: 0.0224s ; paginas=1 ; texto='Suiza Labs\nFactura: atencion al cliente\nTotal: 129'
+pico tracemalloc OCR imagen caliente: 89.5 MiB (heap Python, no RSS)
+distorsion frio/caliente = 2.5x  -> RED: medicion ingenua no fiable; se requiere warmup + mediana de N repeticiones

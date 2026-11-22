@@ -4,9 +4,9 @@
 |---|---|
 | **Última actualización** | `2026-11-22 09:19` |
 | **Estructura del proyecto** | `Canónica completa` |
-| **Fase actual** | `Fase Final Bloque 1 (P-05a) — docs/sdd/packages/P-05a-integration-batch-e2e.md` |
-| **Única tarea o bloque autorizado** | `F05-T00 (RF-02b) a F05-T03 (integración, Gate E2E Human-Like intenso y benchmark) en OpenCode — detener antes de F05-T04 (pruebas exploratorias de Lino)` |
-| **Último dictamen verificado** | `F03 aprobada por CTO; Lino autorizó P-05a exigiendo Gate E2E Human-Like intenso (errores humanos frecuentes) y README.md en tono humano natural (voz de Lino)` |
+| **Fase actual** | `PAUSA EN F05-T04 — pruebas exploratorias manuales de Lino; P-05a (F05-T00..T03) completada conforme` |
+| **Única tarea o bloque autorizado** | `Ninguna en OpenCode: detenido al cerrar F05-T03; guía para Lino en reports/verification/F05a-architect.md §5. P-05b (F05-T05/G-11/G-12) queda para después de las pruebas de Lino` |
+| **Último dictamen verificado** | `P-05a PASSED: F05-T00..T03 por Tester independiente, Auditor PRE/POST 10/10, 43/43 escenarios E2E reales sin muletas, 14/14 capturas, 368 backend + 95 frontend, guardia 4/4, higiene 0, puertos 8000/5173 libres y benchmark medido` |
 | **Harness en curso** | `OpenCode` |
 | **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: AUTORIZADO LOCAL en main (commits limpios por tarea; SIN git push ni remoto hasta G-12) · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0; README en tono natural del autor)` |
 | **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-10, G-11 (borrado temporary/ en P-05b), G-12 (publicación GitHub doclenz en P-05b)` |
@@ -42,6 +42,17 @@ Lino autorizó el **Bloque 1 de Fase Final (`P-05a`: `F05-T00` a `F05-T03`)** en
 | `2026-11-20` | `Preparación inicial CTO` | `LISTO PARA INTAKE` | `AGENTS.md`, `STATE.md`, `.agents/roles/architect.md` |
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
+
+### `2026-11-22` — `Architect (OpenCode / cierre de P-05a)`
+- **F05-T03 `PASSED`** (CA-11/12). Benchmark medido y verificado por el Tester: **11 mediciones / 59 repeticiones**, medianas y rangos recalculados desde `all_ms` (11/11), 8/8 grupos de cifras coincidentes entre evidencia, `00-overview.md` y README, 0 extrapolaciones. Caso de 100 páginas presentado como referencia real de E2E, no re-ejecutado.
+- **DoD final:** higiene 0, ruff 0, mypy --strict 0 (74), backend 368/3 skipped en orden canónico e invertido, frontend 95/95, guardia contratos 4/4, export-contracts 0, uv/pnpm audit 0, **0 listeners en 8000 y 5173**, 0 procesos propios, 0 archivos en `%TEMP%`. Sin `F05-T05`, sin borrado de `temporary/`, sin push.
+- **Entrega:** `reports/verification/F05a-architect.md` con resultados, observaciones y la **guía de pruebas exploratorias para Lino** (§5). `tasks.md` y este estado actualizados con el cierre. Commit local sin push.
+- **Detención:** OpenCode se detiene aquí. El siguiente paso es `F05-T04` (Lino). `P-05b` queda pendiente.
+
+### `2026-11-22` — `Architect (OpenCode / cierre F05-T02)`
+- **F05-T02 `PASSED`** (CA-08/09/10). README en voz de Lino con 10 bloques, 0 frases robóticas y 14/14 enlaces de imagen. Gate E2E Human-Like: **43/43 escenarios reales** en Edge/Playwright contra backend+frontend reales arrancados con los comandos del README, `continue-on-failure`, **0 muletas** (sin `page.route`, sin overrides, sin mocks ni credenciales demo), caso intensivo POST-01 ejecutado (PDF 100 páginas, 128–159 s, residual documentado sin `G-10`). **14/14 capturas** reales 1440×900 Claro/Oscuro.
+- 4 defectos reales corregidos bajo TDD (puente Vite→API, listado de documentos, envelope de perfiles, DTO del visor); backend 368/3 skipped/0 en ambos órdenes, frontend 95/95, guardia contratos 4/4, higiene 0, teardown 0 listeners en 8000/5173.
+- **Commit:** `cd1a780 feat: add human-like E2E battery, author README and capture screenshots` (60 archivos), sin push. En curso: `F05-T03` benchmark real; después **detención obligatoria** para `F05-T04` (pruebas exploratorias de Lino).
 
 ### `2026-11-22` — `Architect (OpenCode / cierre F05-T01)`
 - **F05-T01 `PASSED`** (CA-05/06/07). `main.py` monta la API v1 completa en una sola app (construcción diferida por `__getattr__` para romper el ciclo con los factories); regenerados `openapi-v1.json`, `schema.ts` y `contracts-manifest.json` con `export-contracts.py --check` sin drift y guardia SHA-256 **4/4**. CI con 4 jobs y YAML válido (PyYAML ya instalado).

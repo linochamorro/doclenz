@@ -1,6 +1,6 @@
 # DocLenz — Roadmap operativo de tareas
 
-**Estado:** `APROBADO POR LINO (G-1 — 2026-11-21) · F00..F04 COMPLETADAS · F05 BLOQUE 1 DESPACHADO (P-05a en OpenCode)`  
+**Estado:** `APROBADO POR LINO (G-1 — 2026-11-21) · F00..F04 y P-05a (F05-T00..T03) COMPLETADAS CONFORME · PAUSA EN F05-T04 (pruebas exploratorias de Lino) · P-05b PENDIENTE`  
 **Actualizado:** 2026-11-22  
 **Regla:** este es el único roadmap operativo del proyecto. Las tareas se despachan por fase mediante paquetes `docs/sdd/packages/P-xx.md` previa autorización de Lino (`G-2`). Estrategia de paralelización: máximo **2 harnesses simultáneos** (`F02 Backend || F04 Frontend`, y luego `F03 Backend` tras cerrar `F02` para cero colisión de lockfiles o código).
 
@@ -77,10 +77,10 @@
 
 | ID | Tarea | Responsable | Riesgo | Estado |
 |---|---|---|:---:|---|
-| `F05-T00` | **Ingesta por lote desde carpeta local (`RF-02b`, solicitado por Lino `2026-11-22`):** endpoint `POST /api/v1/documents/import-folder` (validación segura de ruta/symlinks/cuota/50 MB/magic bytes, OCR + indexación híbrida + resumen `imported`/`skipped`/`failed`) + vista/modal «Importar carpeta» en Biblioteca (`frontend/`) + Auditoría de seguridad de rutas | Developer + Designer + Auditor | 3 | `PENDIENTE` |
-| `F05-T01` | Integración completa `backend/` + `frontend/` (montaje unificado en `main.py`, regeneración única de `openapi-v1.json` + `schema.ts` + guardia SHA-256), pruebas de integración dual (`SQLite` local + verificación de compatibilidad `PostgreSQL + pgvector` en CI) | Developer + Tester | 3 | `PENDIENTE` |
-| `F05-T02` | Gate E2E Human-Like (cero muletas, barrido `continue-on-failure` con Playwright CLI): arranque literal según `README.md`, seed real, archivos realistas, RBAC (`user` borra solo propios), cuotas, ES/EN y Claro/Oscuro + capturas reales `docs/images/` | Tester | 3 | `PENDIENTE` |
-| `F05-T03` | Benchmark medido de rendimiento/recursos y documentación final de matriz mínima/recomendada de hardware | Tester / Developer | 2 | `PENDIENTE` |
+| `F05-T00` | **Ingesta por lote desde carpeta local (`RF-02b`, solicitado por Lino `2026-11-22`):** endpoint `POST /api/v1/documents/import-folder` (validación segura de ruta/symlinks/cuota/50 MB/magic bytes, OCR + indexación híbrida + resumen `imported`/`skipped`/`failed`) + vista/modal «Importar carpeta» en Biblioteca (`frontend/`) + Auditoría de seguridad de rutas | Developer + Designer + Auditor | 3 | `PASSED (CA-01..04, 2026-11-22; 32 backend + 10 frontend; Auditor PRE/POST 10/10; commits 36ef6b5)` |
+| `F05-T01` | Integración completa `backend/` + `frontend/` (montaje unificado en `main.py`, regeneración única de `openapi-v1.json` + `schema.ts` + guardia SHA-256), pruebas de integración dual (`SQLite` local + verificación de compatibilidad `PostgreSQL + pgvector` en CI) | Developer + Tester | 3 | `PASSED (CA-05/06/07, 2026-11-22; 367 backend + 92 frontend; guardia 4/4; INFO-01 en vivo 9/9; commit 9e4d3bf)` |
+| `F05-T02` | Gate E2E Human-Like (cero muletas, barrido `continue-on-failure` con Playwright CLI): arranque literal según `README.md`, seed real, archivos realistas, RBAC (`user` borra solo propios), cuotas, ES/EN y Claro/Oscuro + capturas reales `docs/images/` | Tester | 3 | `PASSED (CA-08/09/10, 2026-11-22; 43/43 escenarios reales sin muletas; 14/14 capturas; commit cd1a780)` |
+| `F05-T03` | Benchmark medido de rendimiento/recursos y documentación final de matriz mínima/recomendada de hardware | Tester / Developer | 2 | `PASSED (CA-11/12, 2026-11-22; 11 mediciones/59 repeticiones; DoD en 0; cierre en F05a-architect.md)` |
 | `F05-T04` | Pausa de pruebas exploratorias de Lino e incorporación TDD de hallazgos si existieran | Lino + equipo | 2 | `PENDIENTE` |
 | `F05-T05` | Auditoría final de seguridad, dependencias (`CRITICAL`/`HIGH`), higiene `check:hygiene = 0`, P4 = 0, historial Git y `G-6b` | Auditor | 3 | `PENDIENTE` |
 | `F05-T06` | Borrado físico verificado de `temporary/` (`G-11`), reejecución de build + `tests/`, `README.md` según estándar oficial (destacando asistencia de IA) y publicación en GitHub `doclenz` (`G-12`) | Architect + Tester | 3 | `PENDIENTE` |

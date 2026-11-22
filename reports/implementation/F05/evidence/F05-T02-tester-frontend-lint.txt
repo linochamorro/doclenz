@@ -1,0 +1,9 @@
+CMD: pnpm.cmd lint
+CWD: <PROJECT_ROOT>/frontend
+
+
+--- STDERR ---
+$ eslint src
+
+EXIT=0
+SECONDS=10.12

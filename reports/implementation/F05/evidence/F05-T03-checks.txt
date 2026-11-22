@@ -1,0 +1,100 @@
+=== F05-T03 verificacion final ===
+--- ruff check ---
+All checks passed!
+ruff exit=0
+--- mypy --strict ---
+Success: no issues found in 74 source files
+mypy exit=0
+--- pytest backend orden canónico ---
+........................................................................ [ 19%]
+ss...................................................................... [ 38%]
+........................................................................ [ 58%]
+........................................................................ [ 77%]
+..........................................s............................. [ 97%]
+...........                                                              [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  <PROJECT_ROOT> StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/unit/test_full_api_mount.py::test_main_mounts_every_v1_router
+  <PROJECT_ROOT> UserWarning: Duplicate Operation ID delete_document_api_v1_documents__document_id__delete for function delete_document at <PROJECT_ROOT>
+    warnings.warn(message, stacklevel=1)
+
+tests/integration/ingestion/test_folder_import_api.py::test_cookie_write_requires_allowed_origin
+tests/integration/ingestion/test_folder_import_api.py::test_cookie_write_requires_allowed_origin
+  <PROJECT_ROOT> DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return super().request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+368 passed, 3 skipped, 4 warnings in 202.81s (0:03:22)
+pytest-canonical exit=0
+--- pytest backend orden invertido ---
+........................................................................ [ 19%]
+........................................................................ [ 38%]
+.......s................................................................ [ 58%]
+.................ss..................................................... [ 77%]
+........................................................................ [ 97%]
+...........                                                              [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  <PROJECT_ROOT> StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/integration/ingestion/test_folder_import_api.py::test_cookie_write_requires_allowed_origin
+tests/integration/ingestion/test_folder_import_api.py::test_cookie_write_requires_allowed_origin
+  <PROJECT_ROOT> DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return super().request(
+
+tests/unit/test_full_api_mount.py::test_main_mounts_every_v1_router
+  <PROJECT_ROOT> UserWarning: Duplicate Operation ID delete_document_api_v1_documents__document_id__delete for function delete_document at <PROJECT_ROOT>
+    warnings.warn(message, stacklevel=1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+368 passed, 3 skipped, 4 warnings in 201.74s (0:03:21)
+pytest-inverted exit=0
+--- frontend test ---
+
+ RUN  v4.1.12 <PROJECT_ROOT>
+
+
+ Test Files  21 passed (21)
+      Tests  95 passed (95)
+   Start at  13:34:12
+   Duration  20.80s (transform 5.69s, setup 30.58s, import 14.69s, tests 14.79s, environment 63.24s)
+
+frontend-test exit=0
+--- frontend typecheck ---
+frontend-typecheck exit=0
+--- frontend lint ---
+frontend-lint exit=0
+--- frontend build ---
+[36mvite v7.3.8 [32mbuilding client environment for production...[36m[39m
+transforming...
+[32m✓[39m 2236 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                 [39m[1m[2m  0.44 kB[22m[1m[22m[2m │ gzip:   0.28 kB[22m
+[2mdist/[22m[35massets/index-UdOeaY-k.css  [39m[1m[2m 19.40 kB[22m[1m[22m[2m │ gzip:   3.86 kB[22m
+[2mdist/[22m[36massets/index-CQLoL1A7.js   [39m[1m[2m398.83 kB[22m[1m[22m[2m │ gzip: 118.88 kB[22m
+[32m✓ built in 8.50s[39m
+frontend-build exit=0
+--- export-contracts --check ---
+<PROJECT_ROOT> UserWarning: Duplicate Operation ID delete_document_api_v1_documents__document_id__delete for function delete_document at <PROJECT_ROOT>
+  warnings.warn(message, stacklevel=1)
+Contratos sincronizados y hashes válidos
+export-contracts exit=0
+--- test_contract_guard.py ---
+....                                                                     [100%]
+4 passed in 0.04s
+contract-guard exit=0
+--- uv audit --project backend ---
+warning: `uv audit` is experimental and may change without warning. Pass `--preview-features audit-command` to disable this warning.
+Resolved 73 packages in 7ms
+Found no known vulnerabilities and no adverse project statuses in 72 packages
+uv-audit exit=0
+--- pnpm audit ---
+No known vulnerabilities found
+pnpm-audit exit=0
+check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+check-hygiene exit=0

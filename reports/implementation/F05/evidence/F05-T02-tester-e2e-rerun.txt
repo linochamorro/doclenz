@@ -1,0 +1,52 @@
+Gate E2E Human-Like INTENSO — resultados por escenario
+Escenarios: 43 · PASSED: 43 · FAILED: 0
+Capturas verificadas: 14 / 14
+
+[S00] PASSED — Puente real UI (5173) → API (8000) sin proxy falso (1.50s)
+[S01] PASSED — Contraseña errónea: error visible en la UI y 401 real (2.09s)
+[S02] PASSED — Usuario inactivo no puede iniciar sesión (0.17s)
+[S03] PASSED — F5 con sesión activa mantiene la autenticación (1.69s)
+[S04] PASSED — Tope de equipo: el quinto usuario recibe 409 (2.21s)
+[S05] PASSED — Auto-eliminación del único admin bloqueada (409) (1.68s)
+[S06] PASSED — URL de administración accedida por user: bloqueada y solo lectura (3.29s)
+[S07] PASSED — Formulario vacío / sin perfil: error claro y sin subida (2.56s)
+[S08] PASSED — Archivo > 50 MB rechazado por tamaño real (9.89s)
+[S09] PASSED — Falsificación de magic bytes: .txt renombrado a .pdf (0.04s)
+[S10] PASSED — Nombre con tildes, ñ y espacios se conserva de forma segura (0.26s)
+[S11] PASSED — PDF digital: texto extraído y paginado (0.41s)
+[S12] PASSED — PNG español "Suiza Labs: atención, niño y factura" con OCR real (4.46s)
+[S13] PASSED — PDF escaneado: OCR por página sin capa de texto (0.24s)
+[S14] PASSED — Ingesta de .txt y .md reales (0.29s)
+[S15] PASSED — Descarga autenticada real: bytes idénticos y 401 sin credencial (0.02s)
+[S16] PASSED — Lote: carpeta inexistente → error estable 422 (0.01s)
+[S17] PASSED — Lote: archivo en vez de carpeta → NOT_A_DIRECTORY (0.02s)
+[S18] PASSED — Lote: ruta crítica del SO → 403 PROTECTED_PATH (0.02s)
+[S19] PASSED — Lote: carpeta vacía → resumen sin elementos (0.03s)
+[S20] PASSED — Lote mixto: imported/skipped/failed en continue-on-error (1.31s)
+[S21] PASSED — Lote recursivo: recursive=true vs false (0.78s)
+[S22] PASSED — POST-01: PDF escaneado intensivo de 100 páginas dentro de topes (128.18s)
+[S23] PASSED — user no borra documento ajeno: botón oculto y API 403 (2.22s)
+[S24] PASSED — user borra su propio documento: 204 y libera cuota (0.10s)
+[S25] PASSED — admin borra documento de user: 204 (0.07s)
+[S26] PASSED — admin crea perfil y persiste tras F5 (1.85s)
+[S27] PASSED — Borrar perfil en uso → 409 PROFILE_IN_USE (0.20s)
+[S28] PASSED — Campos inválidos → 422 → corrección → persistencia tras F5 (1.95s)
+[S29] PASSED — Búsqueda de la frase exacta "Suiza Labs" con cita (4.01s)
+[S30] PASSED — Término inexistente: estado vacío sin errores (2.01s)
+[S31] PASSED — Rango de fechas invertido rechazado (0.03s)
+[S32] PASSED — Clic en cita abre el visor en página/fragmento (4.26s)
+[S33] PASSED — Consulta local determinista con citas verificadas (0.07s)
+[S34] PASSED — LLM sin consentimiento bloqueado y vuelta inmediata a local (0.06s)
+[S35] PASSED — Cuota por debajo de 512 MB rechazada (0.01s)
+[S36] PASSED — Alerta al 85 % de la cuota (4.57s)
+[S37] PASSED — Bloqueo al 100 % de la cuota (4.38s)
+[S38] PASSED — Recuperación tras borrar: vuelve a aceptar documentos (0.45s)
+[S39] PASSED — Evals: user solo lectura, admin ejecuta corrida real (8.76s)
+[S40] PASSED — ES/EN y Claro/Oscuro persistentes tras F5 (1.71s)
+[S41] PASSED — Escritorio 1440×900 y móvil 390×844 sin errores inesperados (8.93s)
+[S42] PASSED — CA-10: 14 capturas reales legibles Claro/Oscuro (26.04s)
+
+Teardown:
+  - port 8000: 0 listeners
+  - port 5173: 0 listeners
+  - workdir removed: yes
