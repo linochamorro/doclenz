@@ -1,0 +1,14 @@
+Teardown del Tester: servidor en vivo, scratch y puertos
+STOPPED_PID=9776
+STOPPED_LISTENER_PORT=8011 PID=12336
+LISTENERS_AFTER=0 (puertos 8000/5173/8011)
+UVICORN_ERR_LINES=4 SUSPICIOUS=0
+SCRATCH_REMOVED=True
+TEMPORARY_ENTRIES=1
+[hygiene final tras borrado] check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files) (EXIT=0)
+SCRATCH_SCRIPT_REMOVED=True
+TEMPORARY_ENTRIES_FINAL=0
+LISTENERS_FINAL=0
+[hygiene final 2] check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files) (EXIT=0)
+[hygiene tras reporte final] FAIL: reports/implementation/F05/F05-T01-tester.md: host path | check-hygiene: 1 findings (EXIT=1)
+[hygiene tras correccion de reporte] check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files) (EXIT=0)

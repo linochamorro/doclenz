@@ -1,0 +1,143 @@
+UI->API bridge: GREEN response: {'status': 200, 'type': 'application/json', 'body': '{"status":"ok","db_backend":"sqlite","llm_enabled":false}'} 
+--- GREEN: tres defectos de integracion corregidos ---
+[backend listado]
+.                                                                        [100%]
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <PROJECT_ROOT>\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 1 warning in 2.13s
+
+[frontend adaptadores]
+$ vitest run api-adapters
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:11848) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  12:43:00
+   Duration  2.20s (transform 99ms, setup 488ms, import 84ms, tests 8ms, environment 1.21s)
+
+
+[frontend typecheck]
+$ tsc --noEmit
+src/shared/api/hooks.ts(167,27): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'RawDocumentDetail'.
+src/shared/api/hooks.ts(208,9): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'RawDocumentDetail'.
+[ELIFECYCLE] Command failed with exit code 2.
+
+[frontend lint]
+$ eslint src
+
+
+[frontend typecheck tras REFACTOR de tipos]
+$ tsc --noEmit
+
+[frontend build]
+$ tsc --noEmit && vite build
+[36mvite v7.3.8 [32mbuilding client environment for production...[36m[39m
+transforming...
+[32m├ö┬ú├┤[39m 2236 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                 [39m[1m[2m  0.44 kB[22m[1m[22m[2m ├ö├Â├® gzip:   0.28 kB[22m
+[2mdist/[22m[35massets/index-UdOeaY-k.css  [39m[1m[2m 19.40 kB[22m[1m[22m[2m ├ö├Â├® gzip:   3.86 kB[22m
+[2mdist/[22m[36massets/index-CQLoL1A7.js   [39m[1m[2m398.83 kB[22m[1m[22m[2m ├ö├Â├® gzip: 118.88 kB[22m
+[32m├ö┬ú├┤ built in 8.84s[39m
+
+
+[contratos regenerados por la nueva ruta GET /documents]
+<PROJECT_ROOT>\backend\.venv\Lib\site-packages\fastapi\openapi\utils.py:295: UserWarning: Duplicate Operation ID delete_document_api_v1_documents__document_id__delete for function delete_document at <PROJECT_ROOT>\backend\app\modules\ingestion\routes.py
+  warnings.warn(message, stacklevel=1)
+Contratos exportados y hashes validados
+
+<PROJECT_ROOT>\backend\.venv\Lib\site-packages\fastapi\openapi\utils.py:295: UserWarning: Duplicate Operation ID delete_document_api_v1_documents__document_id__delete for function delete_document at <PROJECT_ROOT>\backend\app\modules\ingestion\routes.py
+  warnings.warn(message, stacklevel=1)
+Contratos sincronizados y hashes v├ƒlidos
+
+....                                                                     [100%]
+4 passed in 0.05s
+
+
+[regresion backend completa]
+........................................................................ [ 19%]
+ss...................................................................... [ 38%]
+........................................................................ [ 58%]
+........................................................................ [ 77%]
+..........................................s............................. [ 97%]
+...........                                                              [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  <PROJECT_ROOT>\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/unit/test_full_api_mount.py::test_main_mounts_every_v1_router
+  <PROJECT_ROOT>\backend\.venv\Lib\site-packages\fastapi\openapi\utils.py:295: UserWarning: Duplicate Operation ID delete_document_api_v1_documents__document_id__delete for function delete_document at <PROJECT_ROOT>\backend\app\modules\ingestion\routes.py
+    warnings.warn(message, stacklevel=1)
+
+tests/integration/ingestion/test_folder_import_api.py::test_cookie_write_requires_allowed_origin
+tests/integration/ingestion/test_folder_import_api.py::test_cookie_write_requires_allowed_origin
+  <PROJECT_ROOT>\backend\.venv\Lib\site-packages\starlette\testclient.py:518: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return super().request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+368 passed, 3 skipped, 4 warnings in 255.31s (0:04:15)
+
+[regresion frontend completa]
+$ vitest run
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:15484) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14760) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18172) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16240) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4888) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10908) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1716) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2144) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2460) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:6304) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18336) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15548) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7136) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10872) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:12528) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11348) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9028) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8384) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1372) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8808) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11184) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  21 passed (21)
+      Tests  95 passed (95)
+   Start at  12:49:21
+   Duration  20.50s (transform 5.50s, setup 23.38s, import 21.70s, tests 18.17s, environment 55.74s)
+
+

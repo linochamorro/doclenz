@@ -27,6 +27,15 @@ export default defineConfig({
     fs: {
       allow: [".."],
     },
+    // El arranque local documentado sirve la UI en 5173 y la API en 8000.
+    // Sin este proxy, /api/v1/* devuelve el index.html de Vite y la app no
+    // puede hablar con el backend real.
+    proxy: {
+      "/api": {
+        target: "http://127.0.0.1:8000",
+        changeOrigin: false,
+      },
+    },
   },
   test: {
     environment: "jsdom",

@@ -1,0 +1,45 @@
+[1] Guardia de contratos + test de montaje (workdir: backend)
+......                                                                   [100%]
+============================== warnings summary ===============================
+tests/unit/test_full_api_mount.py::test_main_mounts_every_v1_router
+  <PROJECT_ROOT>\.venv\Lib\site-packages\fastapi\openapi\utils.py:295: UserWarning: Duplicate Operation ID delete_document_api_v1_documents__document_id__delete for function delete_document at <PROJECT_ROOT>\app\modules\ingestion\routes.py
+    warnings.warn(message, stacklevel=1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+6 passed, 1 warning in 3.44s
+EXIT1=0
+[2] Collect-only
+tests/unit/test_contract_guard.py::test_current_contract_artifacts_match_manifest
+tests/unit/test_contract_guard.py::test_guard_rejects_mutated_openapi_bytes
+tests/unit/test_contract_guard.py::test_guard_rejects_mutated_typescript_bytes
+tests/unit/test_contract_guard.py::test_sha256_is_calculated_from_exact_read_bytes
+tests/unit/test_full_api_mount.py::test_main_mounts_every_v1_router
+tests/unit/test_full_api_mount.py::test_main_uses_real_f03_composition
+
+6 tests collected in 2.80s
+EXIT2=0
+[3] Superficie v1 real desde app.openapi()
+<PROJECT_ROOT>\.venv\Lib\site-packages\fastapi\openapi\utils.py:295: UserWarning: Duplicate Operation ID delete_document_api_v1_documents__document_id__delete for function delete_document at <PROJECT_ROOT>\app\modules\ingestion\routes.py
+  warnings.warn(message, stacklevel=1)
+OPENAPI_PATHS=20
+/api/v1/auth/login POST
+/api/v1/auth/logout POST
+/api/v1/auth/me GET
+/api/v1/auth/me/preferences PATCH
+/api/v1/documents POST
+/api/v1/documents/import-folder POST
+/api/v1/documents/{document_id} DELETE GET
+/api/v1/documents/{document_id}/download GET
+/api/v1/documents/{document_id}/fields PATCH
+/api/v1/evals/runs GET POST
+/api/v1/evals/runs/{run_id} GET
+/api/v1/health GET
+/api/v1/profiles GET POST
+/api/v1/profiles/{profile_id} DELETE GET PATCH
+/api/v1/query POST
+/api/v1/search POST
+/api/v1/settings/backup POST
+/api/v1/settings/system GET PATCH
+/api/v1/users GET POST
+/api/v1/users/{user_id} DELETE PATCH
+EXIT3=0

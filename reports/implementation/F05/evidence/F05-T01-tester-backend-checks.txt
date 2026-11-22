@@ -1,0 +1,25 @@
+[1] ruff check . (workdir backend)
+All checks passed!
+EXIT1=0
+[2] mypy --strict
+Success: no issues found in 74 source files
+EXIT2=0
+[3] uv audit
+warning: `uv audit` is experimental and may change without warning. Pass `--preview-features audit-command` to disable this warning.
+error: No `pyproject.toml` found in current directory or any parent directory
+EXIT3=2
+[3bis] uv audit (reintentado desde raiz del proyecto, commando correcto)
+warning: `uv audit` is experimental and may change without warning. Pass `--preview-features audit-command` to disable this warning.
+error: No `pyproject.toml` found in current directory or any parent directory
+EXIT3bis=2
+[4] check-hygiene tras escritura
+check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+EXIT4=0
+[3ter] uv audit --project backend (workdir raiz)
+warning: `uv audit` is experimental and may change without warning. Pass `--preview-features audit-command` to disable this warning.
+Resolved 73 packages in 3ms
+Found no known vulnerabilities and no adverse project statuses in 72 packages
+EXIT3ter=0
+[5] check-hygiene tras escritura
+check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+EXIT5=0

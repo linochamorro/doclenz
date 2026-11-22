@@ -8,9 +8,9 @@ from typing import Annotated
 from urllib.parse import quote
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response, StreamingResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import FormData, UploadFile
@@ -55,7 +55,9 @@ from app.modules.ingestion.schemas import (
     DocumentChunkResponse,
     DocumentDetailResponse,
     DocumentFieldResponse,
+    DocumentListResponse,
     DocumentPageResponse,
+    DocumentSummaryResponse,
     FolderImportRequest,
     FolderImportResponse,
 )
@@ -374,6 +376,45 @@ def import_folder(
         raise HTTPException(status_code=413, detail={"code": "DISK_RESERVE_PROTECTED"}) from error
     except (StoragePathError, StorageMetricsError) as error:
         raise HTTPException(status_code=503, detail={"code": "STORAGE_UNAVAILABLE"}) from error
+
+
+@ingestion_router.get("", response_model=DocumentListResponse)
+def list_documents(
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(database_session)],
+    profile_id: Annotated[str | None, Query(max_length=100)] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> DocumentListResponse:
+    """Listado paginado que consume la Biblioteca (admin y user)."""
+    del user
+    statement = select(Document)
+    if profile_id:
+        statement = statement.where(Document.profile_id == profile_id)
+    total = session.scalar(select(func.count()).select_from(statement.subquery())) or 0
+    rows = session.scalars(
+        statement.order_by(Document.created_at.desc(), Document.id)
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    ).all()
+    return DocumentListResponse(
+        items=[
+            DocumentSummaryResponse(
+                id=row.id,
+                title=row.title,
+                profile_id=row.profile_id,
+                document_date=row.document_date,
+                status=row.ocr_status,
+                page_count=row.page_count or 0,
+                uploaded_by=row.uploaded_by,
+                created_at=row.created_at,
+            )
+            for row in rows
+        ],
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
 
 
 @ingestion_router.get("/{document_id}", response_model=DocumentDetailResponse)

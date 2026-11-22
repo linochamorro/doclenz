@@ -31,6 +31,24 @@ class DocumentFieldResponse(BaseModel):
     validation_errors: list[str] = Field(default_factory=list)
 
 
+class DocumentSummaryResponse(BaseModel):
+    id: str
+    title: str
+    profile_id: str
+    document_date: date | None = None
+    status: str
+    page_count: int = 0
+    uploaded_by: str
+    created_at: datetime | None = None
+
+
+class DocumentListResponse(BaseModel):
+    items: list[DocumentSummaryResponse]
+    total: int
+    page: int
+    page_size: int
+
+
 class DocumentDetailResponse(BaseModel):
     id: str
     profile_id: str

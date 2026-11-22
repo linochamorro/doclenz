@@ -11,6 +11,12 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query";
 
+import {
+  adaptDocumentDetail,
+  adaptFieldPatches,
+  adaptProfileList,
+  type RawDocumentDetail,
+} from "./adapters";
 import { clearSession, request, writeSession } from "./client";
 import { endpoints, type DocumentListParams } from "./endpoints";
 import type {
@@ -158,8 +164,10 @@ export function useDocuments(params?: DocumentListParams): UseQueryResult<Docume
 export function useDocument(id: string): UseQueryResult<DocumentDetail, Error> {
   return useQuery<DocumentDetail, Error>({
     queryKey: keys.document(id),
-    queryFn: ({ signal }) =>
-      request<DocumentDetail>("GET", endpoints.document(id), undefined, signal),
+    queryFn: async ({ signal }) =>
+      adaptDocumentDetail(
+        await request<RawDocumentDetail>("GET", endpoints.document(id), undefined, signal),
+      ),
     enabled: id.length > 0,
   });
 }
@@ -198,7 +206,13 @@ export function useUpdateDocumentFields(
 ): UseMutationResult<DocumentDetail, Error, DocumentFieldsPatch> {
   const queryClient = useQueryClient();
   return useMutation<DocumentDetail, Error, DocumentFieldsPatch>({
-    mutationFn: (payload) => request<DocumentDetail>("PATCH", endpoints.documentFields(id), payload),
+    mutationFn: async (payload) =>
+      adaptDocumentDetail(
+        await request<RawDocumentDetail>("PATCH", endpoints.documentFields(id), {
+          ...payload,
+          fields: adaptFieldPatches(payload.fields),
+        }),
+      ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: keys.document(id) });
       void queryClient.invalidateQueries({ queryKey: keys.documents });
@@ -239,7 +253,8 @@ export function useImportFolder(): UseMutationResult<
 export function useProfiles(): UseQueryResult<ProfileList, Error> {
   return useQuery<ProfileList, Error>({
     queryKey: keys.profiles,
-    queryFn: ({ signal }) => request<ProfileList>("GET", endpoints.profiles(), undefined, signal),
+    queryFn: async ({ signal }) =>
+      adaptProfileList(await request<unknown>("GET", endpoints.profiles(), undefined, signal)),
   });
 }
 

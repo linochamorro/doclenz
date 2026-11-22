@@ -1,0 +1,40 @@
+Descarga autenticada en vivo: uvicorn real (app.main:app), SQLite local, seed local, sin mocks/Docker/LLM
+SERVER_READY=True
+Traceback (most recent call last):
+  File "<PROJECT_ROOT>\temporary\f05-t01-tester-live.py", line 140, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "<PROJECT_ROOT>\temporary\f05-t01-tester-live.py", line 55, in main
+    ok = response.status_code == 200 and bool(response.json().get("items"))
+                                              ^^^^^^^^^^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'get'
+EXIT_LIVE=1
+[hygiene tras escritura] FAIL: reports/implementation/F05/evidence/F05-T01-tester-frontend.txt: host path | check-hygiene: 1 findings (EXIT=1)
+[REINTENTO 1] El script de diagnostico asumia items como objeto; la API devuelve lista. Corregido el script efimero (sin tocar producto). Salida completa:
+CHECK OK | health | status=200
+CHECK OK | login admin | status=200
+CHECK OK | profiles reales | status=200 count=5
+CHECK OK | upload real | status=201
+CHECK OK | download Bearer 200 + bytes + Content-Disposition | status=200 bytes=356 sha256=890cd47951806ec1 disp=attachment; filename="factura live.txt"; filename*=UTF-8''fa
+CHECK FAIL | download sin Bearer -> 401 | status=200
+CHECK OK | download token invalido -> 401 | status=401
+CHECK OK | login user | status=200
+CHECK OK | download user (documento compartido) | status=200
+LIVE_CHECKS=8/9
+LIVE_FAILED
+EXIT_REINTENTO1=1
+[hygiene tras escritura] check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files) (EXIT=0)
+[REINTENTO 2] Se descarta la cookie de sesion tras login para que TODA peticion autenticada use solo Bearer (como requestBlob); la peticion negativa queda sin credenciales. Salida completa:
+CHECK OK | health | status=200
+CHECK OK | login admin | status=200
+CHECK OK | profiles reales | status=200 count=5
+CHECK OK | upload real | status=201
+CHECK OK | download Bearer 200 + bytes + Content-Disposition | status=200 bytes=356 sha256=890cd47951806ec1 disp=attachment; filename="factura live.txt"; filename*=UTF-8''fa
+CHECK OK | download sin Bearer -> 401 | status=401
+CHECK OK | download token invalido -> 401 | status=401
+CHECK OK | login user | status=200
+CHECK OK | download user (documento compartido) | status=200
+LIVE_CHECKS=9/9
+LIVE_OK
+EXIT_REINTENTO2=0
+[hygiene tras escritura] check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files) (EXIT=0)

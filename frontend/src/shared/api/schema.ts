@@ -63,9 +63,25 @@ export interface components {
       "fields": Array<components["schemas"]["FieldCorrection"]>;
       "title"?: string | null;
     };
+    "DocumentListResponse":     {
+      "items": Array<components["schemas"]["DocumentSummaryResponse"]>;
+      "page": number;
+      "page_size": number;
+      "total": number;
+    };
     "DocumentPageResponse":     {
       "extracted_text"?: string | null;
       "page_number": number;
+    };
+    "DocumentSummaryResponse":     {
+      "created_at"?: string | null;
+      "document_date"?: string | null;
+      "id": string;
+      "page_count"?: number;
+      "profile_id": string;
+      "status": string;
+      "title": string;
+      "uploaded_by": string;
     };
     "EvalsMetrics":     {
       "citation_accuracy": number;

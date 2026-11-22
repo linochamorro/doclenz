@@ -1,8 +1,8 @@
 {
   "algorithm": "sha256",
   "artifacts": {
-    "docs/architecture/openapi-v1.json": "9ba88bdb9c4970734173fdc112dde9a23438b9aca2a20e51a3b703ba2f697567",
-    "frontend/src/shared/api/schema.ts": "ebdc36ff65b36ddeb6a194e9aac42ad5f27fb02e86e5de0b3b124e64c4c2f745"
+    "docs/architecture/openapi-v1.json": "155bb8e1e022fa1101d5f019b492739f296f55c0a27ed79644840ca0e75acf85",
+    "frontend/src/shared/api/schema.ts": "674b5ccbc4c08665b46c765568fd7125d442d830009e7f4e0200db0f26d658dd"
   },
   "generator": "tools/scripts/export-contracts.py"
 }

@@ -43,6 +43,12 @@ Lino autorizó el **Bloque 1 de Fase Final (`P-05a`: `F05-T00` a `F05-T03`)** en
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
 
+### `2026-11-22` — `Architect (OpenCode / cierre F05-T01)`
+- **F05-T01 `PASSED`** (CA-05/06/07). `main.py` monta la API v1 completa en una sola app (construcción diferida por `__getattr__` para romper el ciclo con los factories); regenerados `openapi-v1.json`, `schema.ts` y `contracts-manifest.json` con `export-contracts.py --check` sin drift y guardia SHA-256 **4/4**. CI con 4 jobs y YAML válido (PyYAML ya instalado).
+- **INFO-01 resuelto:** descarga autenticada con Bearer vía `requestBlob()` verificada **en vivo 9/9** (401 sin credencial, bytes idénticos, `Content-Disposition`). A11y: focus trap en 5 diálogos y sidebar móvil `inert`, **5 ≥ 4** pruebas.
+- Suite backend **367/3 skipped/0** en orden canónico e invertido; frontend **92/92**; ruff, mypy --strict (74), tsc, eslint, build, uv/pnpm audit a 0; higiene 0 y teardown 0.
+- **Commit:** `9e4d3bf feat: integrate full API, regenerate contracts and harden accessibility` (35 archivos), sin push. En curso: `F05-T02` (README en voz de Lino, ≥20 escenarios E2E reales y capturas).
+
 ### `2026-11-22` — `Architect (OpenCode / cierre F05-T00)`
 - **F05-T00 `PASSED`** (CA-01..04). Auditor PRE `READY_WITH_CONCERNS` con 10 condiciones `REMEDIATE` (3 HIGH); Auditor POST **10/10 atendidos**, 0 rutas equivalentes, 0 bloqueantes. Tester verificó aritmética por re-collect: CA-02 32 ≥ 14, CA-03 10 ≥ 6 frontend, y el aislamiento OCR con suite backend en **orden canónico e invertido** (365/3 skipped/0 en ambos; alcance literal 334/3 en ambos). Desaparecieron los 2 fallos históricos de orden de F02.
 - **Seguimientos no bloqueantes** incorporados a T02: `POST-01` (timeout OCR cooperativo, `LOW/DEFER` → caso intensivo en E2E) y `POST-02` (i18n de códigos, `INFO/DEFER`). Sin `RIESGO ACEPTADO` ni `G-10`.

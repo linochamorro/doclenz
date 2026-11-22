@@ -1,0 +1,41 @@
+[1] Producto frontend: diálogos aria-modal y traps
+aria-modal_count=5
+  MODAL <PROJECT_ROOT>\frontend\src\features\library\components\ImportFolderDialog.tsx:97
+  MODAL <PROJECT_ROOT>\frontend\src\features\profiles\ProfilesView.tsx:127
+  MODAL <PROJECT_ROOT>\frontend\src\features\profiles\ProfilesView.tsx:408
+  MODAL <PROJECT_ROOT>\frontend\src\features\settings\components\SystemTab.tsx:244
+  MODAL <PROJECT_ROOT>\frontend\src\features\viewer\DocumentView.tsx:256
+useFocusTrap_call_count=6
+  TRAP <PROJECT_ROOT>\frontend\src\features\library\components\ImportFolderDialog.tsx:75
+  TRAP <PROJECT_ROOT>\frontend\src\features\profiles\ProfilesView.tsx:87
+  TRAP <PROJECT_ROOT>\frontend\src\features\profiles\ProfilesView.tsx:284
+  TRAP <PROJECT_ROOT>\frontend\src\features\settings\components\SystemTab.tsx:79
+  TRAP <PROJECT_ROOT>\frontend\src\features\viewer\DocumentView.tsx:64
+  TRAP <PROJECT_ROOT>\frontend\src\shared\a11y\useFocusTrap.ts:40
+product_mock_symbols=0
+product_gradient_symbols=0
+[2] Sidebar inerte condicional
+  const isMobile = useMediaQuery("(max-width: 767px)");
+  inert={isMobile && !open}
+[3] LLM / Docker en código de producto backend (referencias)
+backend_llm_docker_refs=19
+  <PROJECT_ROOT>\backend\app\adapters\db\models.py:269:llm_enabled: Mapped[bool] = mapped_column(
+  <PROJECT_ROOT>\backend\app\adapters\llm\base.py:166:with httpx.Client(
+  <PROJECT_ROOT>\backend\app\adapters\llm\factory.py:5:que las pruebas usen `httpx.MockTransport` sin llamadas reales (G-5).
+  <PROJECT_ROOT>\backend\app\core\config.py:31:llm_enabled: bool = Field(default=False, validation_alias="LLM_ENABLED")
+  <PROJECT_ROOT>\backend\app\modules\evals\harness.py:213:llm_enabled=False,
+  <PROJECT_ROOT>\backend\app\modules\search\query_routes.py:37:llm_enabled = system.llm_enabled if system is not None else app_settings.llm_enabled
+  <PROJECT_ROOT>\backend\app\modules\search\query_routes.py:43:enabled=llm_enabled,
+  <PROJECT_ROOT>\backend\app\modules\search\query_routes.py:54:llm_enabled=llm_enabled,
+  <PROJECT_ROOT>\backend\app\modules\search\query_service.py:300:llm_enabled: bool = False,
+  <PROJECT_ROOT>\backend\app\modules\search\query_service.py:305:if not llm_enabled:
+  <PROJECT_ROOT>\backend\app\modules\settings\backup.py:138:"llm_enabled",
+  <PROJECT_ROOT>\backend\app\modules\settings\routes.py:41:llm_enabled=app_settings.llm_enabled,
+  <PROJECT_ROOT>\backend\app\modules\settings\routes.py:75:llm_enabled=row.llm_enabled,
+  <PROJECT_ROOT>\backend\app\modules\settings\routes.py:155:if payload.llm_enabled is not None:
+  <PROJECT_ROOT>\backend\app\modules\settings\routes.py:156:row.llm_enabled = payload.llm_enabled
+  <PROJECT_ROOT>\backend\app\modules\settings\schemas.py:19:llm_enabled: bool
+  <PROJECT_ROOT>\backend\app\modules\settings\schemas.py:33:llm_enabled: bool | None = None
+  <PROJECT_ROOT>\backend\app\main.py:20:llm_enabled: bool
+  <PROJECT_ROOT>\backend\app\main.py:87:"llm_enabled": active_settings.llm_enabled,
+[4] check-hygiene tras escritura: check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files) (EXIT=0)
