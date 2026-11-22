@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><title>F04-T01 — Direcciones visuales DocLenz</title></head>
+<body>
+<style>
+  .dl-wrap{width:100%;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--foreground);font-size:12px}
+  .dl-block{margin:0 0 22px}
+  .dl-label{font-size:13px;font-weight:650;margin:0 0 8px;letter-spacing:.01em}
+  .dl-label span{font-weight:400;opacity:.72;font-size:11px}
+  .dl-pair{display:flex;gap:12px;align-items:stretch}
+  .dl-cap{font-size:10px;opacity:.7;margin:5px 2px 0;text-transform:uppercase;letter-spacing:.08em}
+  .app{flex:1;min-width:0;height:486px;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;font-size:10px;box-shadow:none}
+  .app.dark{--bg:var(--bgd);--fg:var(--fgd);--bd:var(--bdd);--sf:var(--sfd);--mu:var(--mud);--pr:var(--prd);--op:var(--opd);--ac:var(--acd);--oa:var(--oad);--ln:var(--lnd);--dg:var(--dgd)}
+  .top{height:38px;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--sf);border-bottom:1px solid var(--bd);flex:none}
+  .logo{width:20px;height:20px;border-radius:5px;background:var(--pr);color:var(--op);display:grid;place-items:center;font-weight:800;font-size:10px;flex:none}
+  .brand{font-weight:750;font-size:13px;color:var(--fg)}
+  .top .sp{flex:1}
+  .tiny{border:1px solid var(--bd);background:var(--bg);color:var(--fg);border-radius:5px;padding:3px 6px;font-size:9px}
+  .av{width:20px;height:20px;border-radius:50%;background:var(--mu);color:var(--fg);display:grid;place-items:center;font-weight:700;font-size:9px;flex:none}
+  .body{flex:1;display:flex;min-height:0}
+  .side{width:92px;flex:none;background:var(--sf);border-right:1px solid var(--bd);padding:8px 6px;display:flex;flex-direction:column;gap:3px}
+  .nav{display:flex;align-items:center;gap:6px;padding:6px;border-radius:5px;color:var(--mu);font-size:9px}
+  .nav.on{background:var(--mu);color:var(--fg);font-weight:700}
+  .nav svg{width:11px;height:11px;flex:none}
+  .main{flex:1;min-width:0;padding:12px;overflow:hidden}
+  h3{margin:0 0 2px;font-size:15px;color:var(--fg)}
+  .sub{opacity:.68;font-size:9px;margin-bottom:10px}
+  .btn{border:0;border-radius:5px;background:var(--pr);color:var(--op);padding:6px 10px;font-weight:700;font-size:9px;display:inline-block;margin-bottom:10px}
+  .btn.g{background:var(--bg);color:var(--pr);border:1px solid var(--pr)}
+  .quota{height:7px;border:1px solid var(--bd);border-radius:99px;position:relative;overflow:hidden;margin-bottom:3px}
+  .fill{height:100%;background:var(--pr);width:62%}
+  .mark{position:absolute;left:85%;top:-1px;bottom:-1px;width:2px;background:var(--dg)}
+  .qlab{display:flex;justify-content:space-between;font-size:8px;opacity:.75;margin-bottom:12px}
+  table{width:100%;border-collapse:collapse;font-size:9px}
+  th{text-align:left;color:var(--mu);font-weight:600;border-bottom:1px solid var(--bd);padding:5px 4px}
+  td{padding:6px 4px;border-bottom:1px solid var(--bd);color:var(--fg)}
+  .tag{display:inline-block;padding:2px 5px;border-radius:4px;background:var(--mu);color:var(--fg);font-size:8px}
+  .q{display:flex;align-items:center;gap:6px;border:1px solid var(--bd);background:var(--bg);border-radius:6px;padding:7px 9px;margin-bottom:8px}
+  .q svg{width:11px;height:11px;color:var(--mu)}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+  .chip{border:1px solid var(--bd);border-radius:99px;padding:3px 7px;font-size:8px;color:var(--mu)}
+  .chip.on{background:var(--mu);color:var(--fg);border-color:var(--mu)}
+  .res{border:1px solid var(--bd);border-radius:7px;padding:9px;margin-bottom:7px;background:var(--bg)}
+  .rt{font-weight:700;font-size:10px;margin-bottom:4px}
+  mark{background:var(--ac);color:var(--oa);padding:0 2px;border-radius:2px}
+  .cite{display:inline-block;margin-top:6px;border-left:2px solid var(--pr);padding:2px 6px;background:var(--sf);color:var(--mu);font-size:8px;font-family:ui-monospace,monospace}
+  .rail{width:40px;flex:none;background:var(--sf);border-right:1px solid var(--bd);display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 0}
+  .ri{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;color:var(--mu)}
+  .ri.on{background:var(--pr);color:var(--op)}
+  .ri svg{width:12px;height:12px}
+  .dir-a{--bg:#F8FAFC;--fg:#0F172A;--sf:#FFFFFF;--mu:#475569;--bd:#E2E8F0;--pr:#0F172A;--op:#FFFFFF;--ac:#DBEAFE;--oa:#0F172A;--dg:#B45309;--bgd:#0B1220;--fgd:#F1F5F9;--sfd:#111C2E;--mud:#A8B6C8;--bdd:#253449;--prd:#38BDF8;--opd:#08111F;--acd:#0C4A6E;--oad:#E0F2FE;--dgd:#FBBF24}
+  .dir-a .brand,.dir-a h3,.dir-a .rt{font-family:Lexend,'Source Sans 3',system-ui,sans-serif;letter-spacing:-.01em}
+  .dir-a .app,.dir-a .main{font-family:'Source Sans 3',system-ui,sans-serif}
+  .dir-b{--bg:#F0FDFA;--fg:#134E4A;--sf:#FFFFFF;--mu:#475569;--bd:#BFE6DF;--pr:#0F766E;--op:#FFFFFF;--ac:#CCFBF1;--oa:#134E4A;--dg:#B45309;--bgd:#071A18;--fgd:#E6FFFB;--sfd:#0C2422;--mud:#A7C9C4;--bdd:#1E4A45;--prd:#5EEAD4;--opd:#062B27;--acd:#134E4A;--oad:#CCFBF1;--dgd:#FBBF24}
+  .dir-b .brand,.dir-b h3,.dir-b .rt{font-family:'Crimson Pro',Georgia,serif;font-size:17px}
+  .dir-b .app,.dir-b .main{font-family:'Source Sans 3',system-ui,sans-serif}
+  .dir-b .cite{font-family:Georgia,serif;border-left:0;border-top:1px solid var(--bd);background:none;padding:4px 0}
+  .dir-c{--bg:#F8FAFC;--fg:#0F172A;--sf:#FFFFFF;--mu:#475569;--bd:#E4ECFC;--pr:#2563EB;--op:#FFFFFF;--ac:#DBEAFE;--oa:#0F172A;--dg:#B45309;--bgd:#0A0F1C;--fgd:#F8FAFC;--sfd:#111827;--mud:#94A3B8;--bdd:#1E2A44;--prd:#60A5FA;--opd:#0A0F1C;--acd:#1E3A8A;--oad:#DBEAFE;--dgd:#FBBF24}
+  .dir-c .app,.dir-c .main,.dir-c .brand,.dir-c h3,.dir-c .rt{font-family:Inter,system-ui,sans-serif}
+  .dir-c .splitpane{flex:1;min-width:0;padding:9px;border-right:1px solid var(--bd)}
+  .dir-c .field{display:flex;justify-content:space-between;border-bottom:1px solid var(--bd);padding:5px 2px;font-size:9px}
+  .dir-c .field b{font-weight:650}
+</style>
+<div class="dl-wrap">
+  <div class="dl-block dir-a">
+    <div class="dl-label">A · Mesa de trabajo Navy <span>— Lexend + Source Sans 3 · navy/azul · barra lateral + barra superior · densidad media-alta</span></div>
+    <div class="dl-pair">
+      <div>
+        <div class="app">
+          <div class="top"><div class="logo">DL</div><div class="brand">DocLenz</div><div class="sp"></div><div class="tiny">ES ▾</div><div class="tiny">☀</div><div class="av">AL</div></div>
+          <div class="body">
+            <div class="side">
+              <div class="nav"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/></svg>Inicio</div>
+              <div class="nav on"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h5l1.5 2H14v7H2z"/></svg>Biblioteca</div>
+              <div class="nav"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4"/><path d="M10 10l4 4"/></svg>Búsqueda</div>
+              <div class="nav"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4h10M3 8h10M3 12h10"/></svg>Perfiles</div>
+              <div class="nav"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13V8h3v5M7 13V3h3v10M12 13v-6h2v6"/></svg>Evals</div>
+              <div class="nav"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="3"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3"/></svg>Config</div>
+            </div>
+            <div class="main">
+              <h3>Biblioteca</h3><div class="sub">12 documentos · 3 perfiles activos</div>
+              <div class="btn">＋ Subir documento</div>
+              <div class="quota"><div class="fill"></div><div class="mark"></div></div>
+              <div class="qlab"><span>Cuota 62 % · 6,2 GB de 10 GB</span><span>Alerta 85 %</span></div>
+              <table><thead><tr><th>Documento</th><th>Perfil</th><th>Fecha</th></tr></thead><tbody>
+                <tr><td>Factura-014.pdf</td><td><span class="tag">Factura</span></td><td>2024-11-03</td></tr>
+                <tr><td>Contrato-arrendamiento.pdf</td><td><span class="tag">Legal</span></td><td>2024-10-18</td></tr>
+                <tr><td>Acta-reunión.md</td><td><span class="tag">Reunión</span></td><td>2024-10-02</td></tr>
+                <tr><td>Recibo-servicios.txt</td><td><span class="tag">Recibo</span></td><td>2024-09-27</td></tr>
+              </tbody></table>
+            </div>
+          </div>
+        </div>
+        <div class="dl-cap">Biblioteca · tema claro</div>
+      </div>
+      <div>
+        <div class="app dark">
+          <div class="top"><div class="logo">DL</div><div class="brand">DocLenz</div><div class="sp"></div><div class="tiny">EN ▾</div><div class="tiny">☾</div><div class="av">AL</div></div>
+          <div class="body">
+            <div class="side">
+              <div class="nav"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/></svg>Inicio</div>
+              <div class="nav"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h5l1.5 2H14v7H2z"/></svg>Biblioteca</div>
+              <div class="nav on"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4"/><path d="M10 10l4 4"/></svg>Búsqueda</div>
+              <div class="nav"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4h10M3 8h10M3 12h10"/></svg>Perfiles</div>
+              <div class="nav"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13V8h3v5M7 13V3h3v10M12 13v-6h2v6"/></svg>Evals</div>
+              <div class="nav"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="3"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3"/></svg>Config</div>
+            </div>
+            <div class="main">
+              <h3>Búsqueda</h3>
+              <div class="q"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4"/><path d="M10 10l4 4"/></svg>“Suiza Labs”</div>
+              <div class="chips"><span class="chip on">Híbrido</span><span class="chip">Perfil: Factura</span><span class="chip">2024</span><span class="chip">Frase exacta</span></div>
+              <div class="res"><div class="rt">Factura-014.pdf · p. 3</div><div>Proveedor registrado: <mark>Suiza Labs</mark> GmbH, importe 4.280,00 CHF.</div><div class="cite">[Factura-014.pdf, p.3, “…Suiza Labs GmbH…”]</div></div>
+              <div class="res"><div class="rt">Contrato-arrendamiento.pdf · p. 7</div><div>Anexo con referencia a <mark>Suiza Labs</mark> como garante.</div><div class="cite">[Contrato-arrendamiento.pdf, p.7, “…Suiza Labs como garante…”]</div></div>
+              <div class="res"><div class="rt">Acta-reunión.md · p. 1</div><div>Se aprobó la propuesta de <mark>Suiza Labs</mark> por unanimidad.</div><div class="cite">[Acta-reunión.md, p.1, “…Suiza Labs por unanimidad…”]</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="dl-cap">Búsqueda con citas · tema oscuro</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dl-block dir-b">
+    <div class="dl-label">B · Archivo Teal <span>— Crimson Pro (títulos) + Source Sans 3 · teal/ámbar · navegación superior + fichas · carácter de registro</span></div>
+    <div class="dl-pair">
+      <div>
+        <div class="app">
+          <div class="top"><div class="brand">DocLenz</div><div class="sp"></div><div class="tiny">Biblioteca</div><div class="tiny">Búsqueda</div><div class="tiny">Perfiles</div><div class="tiny">Evals</div><div class="tiny">ES ▾</div><div class="av">AL</div></div>
+          <div class="body"><div class="main">
+            <h3>Biblioteca documental</h3><div class="sub">Expediente compartido · 12 piezas · 3 perfiles</div>
+            <div class="btn">＋ Añadir al archivo</div>
+            <div class="quota"><div class="fill"></div><div class="mark"></div></div>
+            <div class="qlab"><span>Cuota 62 % · 6,2 GB de 10 GB</span><span>Alerta 85 % / bloqueo 100 %</span></div>
+            <div class="res"><div class="rt">Factura-014.pdf</div><div>Factura · 3 páginas · 2024-11-03</div><div class="cite">¹ Factura-014.pdf, p.1 — proveedor y total</div></div>
+            <div class="res"><div class="rt">Contrato-arrendamiento.pdf</div><div>Legal · 12 páginas · 2024-10-18</div><div class="cite">² Contrato-arrendamiento.pdf, p.1 — partes y plazo</div></div>
+          </div></div>
+        </div>
+        <div class="dl-cap">Biblioteca · tema claro</div>
+      </div>
+      <div>
+        <div class="app dark">
+          <div class="top"><div class="brand">DocLenz</div><div class="sp"></div><div class="tiny">Biblioteca</div><div class="tiny">Búsqueda</div><div class="tiny">Perfiles</div><div class="tiny">Evals</div><div class="tiny">EN ▾</div><div class="av">AL</div></div>
+          <div class="body"><div class="main">
+            <div class="q"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4"/><path d="M10 10l4 4"/></svg>“Suiza Labs”</div>
+            <div class="chips"><span class="chip on">Todo</span><span class="chip">Facturas</span><span class="chip">Legales</span><span class="chip">Fecha exacta</span><span class="chip">Rango</span></div>
+            <div class="res"><div class="rt">Factura-014.pdf · p. 3</div><div>Proveedor registrado: <mark>Suiza Labs</mark> GmbH, 4.280,00 CHF.</div><div class="cite">¹ Factura-014.pdf, p.3 — «…Suiza Labs GmbH…» · 24 palabras</div></div>
+            <div class="res"><div class="rt">Acta-reunión.md · p. 1</div><div>Se aprobó la propuesta de <mark>Suiza Labs</mark> por unanimidad.</div><div class="cite">² Acta-reunión.md, p.1 — «…Suiza Labs por unanimidad…»</div></div>
+            <div class="res"><div class="rt">Sin más coincidencias en el perfil Legal</div><div class="sub">Prueba con otra frase o amplía el rango de fechas.</div></div>
+          </div></div>
+        </div>
+        <div class="dl-cap">Búsqueda con citas · tema oscuro</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dl-block dir-c">
+    <div class="dl-label">C · Consola Blue <span>— Inter (familia única) · azul/verde · rail de iconos + lista + visor partido · alta densidad</span></div>
+    <div class="dl-pair">
+      <div>
+        <div class="app">
+          <div class="top"><div class="logo">DL</div><div class="brand">DocLenz</div><div class="sp"></div><div class="tiny">ES ▾</div><div class="tiny">☀</div><div class="av">AL</div></div>
+          <div class="body">
+            <div class="rail">
+              <div class="ri on"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/></svg></div>
+              <div class="ri"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h5l1.5 2H14v7H2z"/></svg></div>
+              <div class="ri"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4"/><path d="M10 10l4 4"/></svg></div>
+              <div class="ri"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4h10M3 8h10M3 12h10"/></svg></div>
+              <div class="ri"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13V8h3v5M7 13V3h3v10M12 13v-6h2v6"/></svg></div>
+              <div class="ri"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="3"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3"/></svg></div>
+            </div>
+            <div class="splitpane"><b>Documentos</b><div class="sub">12 · 3 perfiles</div>
+              <div class="tiny" style="width:100%;display:block;margin-bottom:7px">⌕ Filtrar…</div>
+              <div class="nav on">Factura-014.pdf</div><div class="nav">Contrato-arr.pdf</div><div class="nav">Acta-reunión.md</div><div class="nav">Recibo-serv.txt</div><div class="nav">Factura-013.pdf</div>
+            </div>
+            <div class="main" style="padding:9px">
+              <h3 style="font-size:12px">Factura-014.pdf</h3><div class="sub">p. 3 de 3 · extraído con OCR local</div>
+              <div class="field"><span>Proveedor</span><b>Suiza Labs GmbH</b></div>
+              <div class="field"><span>Fecha</span><b>2024-11-03</b></div>
+              <div class="field"><span>Total</span><b>4.280,00 CHF</b></div>
+              <div class="field"><span>Perfil</span><b>Factura</b></div>
+              <div class="quota" style="margin-top:11px"><div class="fill"></div><div class="mark"></div></div>
+              <div class="qlab"><span>Cuota 62 %</span><span>85 % alerta</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="dl-cap">Visor + edición de campos · tema claro</div>
+      </div>
+      <div>
+        <div class="app dark">
+          <div class="top"><div class="logo">DL</div><div class="brand">DocLenz</div><div class="sp"></div><div class="tiny">EN ▾</div><div class="tiny">☾</div><div class="av">AL</div></div>
+          <div class="body">
+            <div class="rail">
+              <div class="ri"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/></svg></div>
+              <div class="ri"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h5l1.5 2H14v7H2z"/></svg></div>
+              <div class="ri on"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4"/><path d="M10 10l4 4"/></svg></div>
+              <div class="ri"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4h10M3 8h10M3 12h10"/></svg></div>
+              <div class="ri"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13V8h3v5M7 13V3h3v10M12 13v-6h2v6"/></svg></div>
+              <div class="ri"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="3"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3"/></svg></div>
+            </div>
+            <div class="main" style="padding:10px">
+              <div class="q"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4"/><path d="M10 10l4 4"/></svg>“Suiza Labs”</div>
+              <div class="chips"><span class="chip on">Híbrido</span><span class="chip">Factura</span><span class="chip">2024</span><span class="chip">“Frase”</span></div>
+              <table><thead><tr><th>Doc</th><th>Pág.</th><th>Fragmento</th></tr></thead><tbody>
+                <tr><td>Factura-014</td><td>3</td><td>…<mark>Suiza Labs</mark> GmbH…</td></tr>
+                <tr><td>Contrato-arr</td><td>7</td><td>…<mark>Suiza Labs</mark> garante…</td></tr>
+                <tr><td>Acta-reunión</td><td>1</td><td>…<mark>Suiza Labs</mark> unanimidad…</td></tr>
+              </tbody></table>
+              <div class="cite">[Factura-014.pdf, p.3, “…Suiza Labs GmbH…”] · Copiar cita</div>
+              <div class="btn g" style="margin-top:9px">Modo local · LLM opcional ⓘ</div>
+            </div>
+          </div>
+        </div>
+        <div class="dl-cap">Búsqueda + citas · tema oscuro</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,59 @@
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:16204) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2604) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ÔØ» ../tests/frontend/t04-evals.test.tsx (0 test)
+ ÔØ» ../tests/frontend/t04-settings.test.tsx (0 test)
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ» Failed Suites 2 ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+
+ FAIL  ../tests/frontend/t04-evals.test.tsx [ ../tests/frontend/t04-evals.test.tsx ]
+Error: Failed to resolve import "../../frontend/src/features/evals/EvalsView" from "../tests/frontend/t04-evals.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: <PROJECT_ROOT>/tests/frontend/t04-evals.test.tsx:65:0
+  34 |  const __vi_import_2__ = await import("@testing-library/user-event");
+  35 |  const __vi_import_3__ = await import("../../frontend/src/shared/i18n/I18nProvider");
+  36 |  const __vi_import_4__ = await import("../../frontend/src/features/evals/EvalsView");
+     |                                       ^
+  37 |  
+  38 |  
+ ÔØ» TransformPluginContext._formatLog node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29250:43
+ ÔØ» TransformPluginContext.error node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29247:14
+
+ Test Files  2 failed (2)
+      Tests  no tests
+   Start at  19:14:40
+   Duration  3.33s (transform 112ms, setup 1.48s, import 0ms, tests 0ms, environment 3.18s)
+
+ ÔØ» normalizeUrl node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27370:18
+ ÔØ» node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27428:32
+ ÔØ» TransformPluginContext.transform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27396:4
+ ÔØ» EnvironmentPluginContainer.transform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29048:14
+ ÔØ» loadAndTransform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:22914:26
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[1/2]ÔÄ»
+
+ FAIL  ../tests/frontend/t04-settings.test.tsx [ ../tests/frontend/t04-settings.test.tsx ]
+Error: Failed to resolve import "../../frontend/src/features/settings/SettingsView" from "../tests/frontend/t04-settings.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: <PROJECT_ROOT>/tests/frontend/t04-settings.test.tsx:59:0
+  33 |  const __vi_import_4__ = await import("../../frontend/src/shared/i18n/I18nProvider");
+  34 |  const __vi_import_5__ = await import("../../frontend/src/shared/theme/ThemeProvider");
+  35 |  const __vi_import_6__ = await import("../../frontend/src/features/settings/SettingsView");
+     |                                       ^
+  36 |  const __vi_import_7__ = await import("../../frontend/src/features/settings/components/PersonalTab");
+  37 |  const __vi_import_8__ = await import("../../frontend/src/features/settings/components/SystemTab");
+ ÔØ» TransformPluginContext._formatLog node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29250:43
+ ÔØ» TransformPluginContext.error node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29247:14
+ ÔØ» normalizeUrl node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27370:18
+ ÔØ» node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27428:32
+ ÔØ» TransformPluginContext.transform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27396:4
+ ÔØ» EnvironmentPluginContainer.transform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29048:14
+ ÔØ» loadAndTransform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:22914:26
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[2/2]ÔÄ»
+
+

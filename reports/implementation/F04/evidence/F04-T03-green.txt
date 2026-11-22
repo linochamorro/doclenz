@@ -1,0 +1,35 @@
+F04-T03 — EVIDENCIA TDD · GREEN
+Fecha: 2026-11-21 · P4 = 0 · Comando: pnpm exec vitest run t03 (desde frontend/)
+
+Tras implementar ProfilesView (+ diálogo accesible), SearchView (+ SearchFilters,
+ResultCard, SafeHighlight, CitationLink), QueryPanel, las rutas en App.tsx, los
+tokens i18n ES/EN y los estilos, las 4 suites cargan y pasan.
+
+Salida REAL (resumen):
+
+  ✓ ../tests/frontend/t03-profiles.test.tsx (5 tests)
+  ✓ ../tests/frontend/t03-query.test.tsx (4 tests)
+  ✓ ../tests/frontend/t03-safe-highlight.test.tsx (3 tests)
+  ✓ ../tests/frontend/t03-search.test.tsx (5 tests)
+
+  Test Files  4 passed (4)
+  Tests       17 passed (17)
+
+Correcciones aplicadas durante GREEN (sin escalar):
+1. `useUpdateProfile(id)` es un hook congelado que liga el id: `mutateAsync`
+   recibe solo el payload. La prueba se ajustó para verificar el id ligado y
+   el payload, en lugar de esperar `(id, payload)`.
+2. `pendingExternal` se integró en la condición del banner de privacidad para
+   que el «Volver a modo local» anule de forma explícita el envío pendiente
+   (exigido por `noUnusedLocals` en typecheck).
+
+Cobertura de los 17 casos nuevos:
+CA-06 (13): edición bloqueada para user con aviso «Solo administración»;
+diálogo accesible con foco, aria-modal y Escape; esquema tipado de 8 tipos con
+aviso de no contaminación entre perfiles; alta; edición; borrado confirmado;
+carga/error/vacío; combinación de filtros; frase entre comillas; paginación
+completa con resumen y última página; navegación por cita con page/chunk;
+resaltado seguro con `<script>`/`onerror`/entidades y caracteres de regex.
+CA-07 (4): modo local por defecto sin consentimiento; banner y confirmación
+explícita antes de enviar; toggle inmediato a local que anula consentimiento;
+respuesta y citas renderizadas como texto sin HTML crudo.

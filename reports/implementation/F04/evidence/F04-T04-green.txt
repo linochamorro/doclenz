@@ -1,0 +1,14 @@
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:3308) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8212) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  2 passed (2)
+      Tests  14 passed (14)
+   Start at  19:16:46
+   Duration  4.84s (transform 609ms, setup 1.50s, import 1.19s, tests 2.02s, environment 2.94s)
+
+

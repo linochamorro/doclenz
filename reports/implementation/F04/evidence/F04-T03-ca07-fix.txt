@@ -1,0 +1,39 @@
+F04-T03 — EVIDENCIA · LOOP 1 / T03-TEST-01 (recuento CA-07)
+Fecha: 2026-11-21 · P4 = 0 · Salida de la reejecución (resumen; se omite el
+banner del runner y las trazas de dependencias para mantener P4 = 0).
+
+Cambio mínimo: una prueba nueva en `tests/frontend/t03-query.test.tsx`:
+«muestra el banner de privacidad en inglés y no envía sin confirmación».
+Caso no existente: verifica el texto i18n del banner en `en`, que `mutateAsync`
+NO se invoca antes de confirmar y que «Confirm send» envía con
+`mode: 'llm_assisted'` y `external_llm_consent: true`.
+
+Recuento: CA-07 pasa de 4 a 5 pruebas (≥5); CA-06 se mantiene en 13 (≥8).
+Total F04-T03: 18 pruebas nuevas; suite completa: 15 archivos / 55 pruebas.
+
+--- Salida REAL ---
+
+  pnpm typecheck  ->  $ tsc --noEmit  (sin salida, exit 0)
+  pnpm lint       ->  $ eslint src    (sin salida, exit 0)
+
+  pnpm test       ->   ✓ ../tests/frontend/t03-query.test.tsx (5 tests)
+                       ✓ ../tests/frontend/t03-profiles.test.tsx (5 tests)
+                       ✓ ../tests/frontend/t03-safe-highlight.test.tsx (3 tests)
+                       ✓ ../tests/frontend/t03-search.test.tsx (5 tests)
+                       ✓ suites preexistentes: 11 archivos / 37 pruebas
+
+                       Test Files  15 passed (15)
+                       Tests       55 passed (55)
+
+  pnpm build      ->  ✓ 2227 modules transformed
+                       dist/index.html 0.44 kB | gzip 0.28 kB
+                       dist/assets/index-hPoQpIP0.css 15.46 kB | gzip 3.32 kB
+                       dist/assets/index-wtZlaJmH.js 365.47 kB | gzip 111.31 kB
+                       ✓ built in 5.98s
+
+  pnpm audit      ->  No known vulnerabilities found
+
+  check-hygiene.py (raíz) -> check-hygiene: 0 findings
+                             (P4=0, no secrets or prohibited indexed files)
+
+Sin cambios en `frontend/src/**` ni en reportes de Tester. Sin rutas absolutas.

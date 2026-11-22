@@ -1,0 +1,238 @@
+/**
+ * DTOs planificados de F02/F03, alineados 1:1 con el contrato de
+ * `docs/sdd/packages/P-04-frontend-ui.md §2`. Se mantienen aquí mientras
+ * el OpenAPI congelado de F01 no incorpora estas rutas.
+ * Los tipos de F01 se reexportan desde `schema.ts` sin modificarlo.
+ */
+
+import type { components } from "./schema";
+
+type Frozen = components["schemas"];
+
+export type ApiError = Frozen["ApiError"];
+export type HealthPayload = Frozen["HealthPayload"];
+export type LoginRequest = Frozen["LoginRequest"];
+export type LoginResponse = Frozen["LoginResponse"];
+export type PreferencesUpdate = Frozen["PreferencesUpdate"];
+export type UserCreate = Frozen["UserCreate"];
+export type UserResponse = Frozen["UserResponse"];
+export type UserUpdate = Frozen["UserUpdate"];
+export type ValidationError = Frozen["ValidationError"];
+export type HTTPValidationError = Frozen["HTTPValidationError"];
+
+/* ---------------------------------- Documentos --------------------------------- */
+
+export interface DocumentSummary {
+  id: string;
+  title: string;
+  profile_id: string;
+  document_date: string | null;
+  status: string;
+  page_count: number;
+  uploaded_by: string;
+  created_at: string;
+}
+
+export interface DocumentList {
+  items: DocumentSummary[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export interface DocumentUploadRequest {
+  file: File;
+  profile_id: string;
+  title?: string;
+  document_date?: string;
+}
+
+export interface DocumentPage {
+  page_number: number;
+  text: string;
+  image_url: string | null;
+}
+
+export interface ExtractedField {
+  name: string;
+  value: string;
+  page: number | null;
+  confidence: number | null;
+}
+
+export interface DocumentDetail extends DocumentSummary {
+  pages: DocumentPage[];
+  fields: ExtractedField[];
+}
+
+export interface DocumentDownload {
+  url: string;
+  filename: string;
+  expires_in: number | null;
+}
+
+export interface FieldPatch {
+  name: string;
+  value: string;
+}
+
+export interface DocumentFieldsPatch {
+  fields: FieldPatch[];
+}
+
+/* ---------------------------------- Perfiles ----------------------------------- */
+
+export interface ProfileFieldRule {
+  name: string;
+  label: string;
+  type: string;
+  required: boolean;
+  pattern: string | null;
+}
+
+export interface Profile {
+  id: string;
+  name: string;
+  description: string | null;
+  rules: ProfileFieldRule[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProfileList {
+  items: Profile[];
+  total: number;
+}
+
+export interface ProfileCreate {
+  name: string;
+  description?: string | null;
+  rules?: ProfileFieldRule[];
+}
+
+export interface ProfileUpdate {
+  name?: string;
+  description?: string | null;
+  rules?: ProfileFieldRule[];
+}
+
+/* -------------------------------- Configuración -------------------------------- */
+
+export interface SystemSettings {
+  storage_path: string;
+  quota_mb: number;
+  llm_enabled: boolean;
+  llm_provider: string | null;
+}
+
+export interface SystemSettingsUpdate {
+  storage_path?: string;
+  quota_mb?: number;
+  llm_enabled?: boolean;
+  llm_provider?: string | null;
+}
+
+export interface BackupRequest {
+  include_documents?: boolean;
+}
+
+export interface BackupResponse {
+  job_id: string;
+  status: string;
+  created_at: string;
+}
+
+/* ---------------------------------- Búsqueda ----------------------------------- */
+
+export type SearchMode = "hybrid" | "lexical" | "semantic";
+
+export interface SearchRequest {
+  query: string;
+  profile_id?: string | null;
+  date_eq?: string | null;
+  date_from?: string | null;
+  date_to?: string | null;
+  phrase?: string | null;
+  mode: SearchMode;
+  page: number;
+  page_size: number;
+}
+
+export interface SearchResult {
+  document_id: string;
+  title: string;
+  page: number;
+  snippet: string;
+  score: number;
+  citation: string;
+}
+
+export interface SearchResponse {
+  items: SearchResult[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+/* ----------------------------------- Consulta ---------------------------------- */
+
+export type QueryMode = "local_extractive" | "llm_assisted";
+
+export interface QueryFilters {
+  profile_id?: string | null;
+  date_eq?: string | null;
+  date_from?: string | null;
+  date_to?: string | null;
+}
+
+export interface QueryRequest {
+  question: string;
+  filters?: QueryFilters | null;
+  mode: QueryMode;
+  external_llm_consent: boolean;
+}
+
+export interface Citation {
+  document_id: string;
+  title: string;
+  page: number;
+  snippet: string;
+  citation: string;
+}
+
+export interface QueryResponse {
+  answer: string;
+  mode_used: QueryMode;
+  provider: string | null;
+  citations: Citation[];
+}
+
+/* ------------------------------------ Evals ------------------------------------ */
+
+export interface EvalsMetrics {
+  ocr_cer: number;
+  ocr_wer: number;
+  extraction_accuracy: number;
+  recall_at_k: number;
+  mrr: number;
+  citation_accuracy: number;
+}
+
+export interface EvalsRun {
+  id: string;
+  status: string;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+  summary: EvalsMetrics | null;
+}
+
+export interface EvalsRunCreate {
+  profile_id?: string | null;
+  suite?: string | null;
+}
+
+export interface EvalsRunList {
+  items: EvalsRun[];
+  total: number;
+}

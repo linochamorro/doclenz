@@ -1,0 +1,37 @@
+F04-T03 — EVIDENCIA INDEPENDIENTE DEL TESTER (reejecución)
+Fecha: 2026-11-21 · P4 = 0 · Rutas relativas · Sin rutas absolutas del host
+
+Comandos reejecutados por el Tester desde <PROJECT_ROOT>/frontend y <PROJECT_ROOT>:
+
+  pnpm typecheck                                    -> exit 0 (tsc --noEmit; 0 errores)
+  pnpm lint                                         -> exit 0 (eslint src; 0 errores)
+  pnpm test                                         -> 15 archivos / 54 pruebas / 0 fallos (vitest 4.1.12)
+  pnpm build                                        -> OK (2227 modulos, 15.46 kB CSS, 365.47 kB JS)
+  pnpm audit                                        -> "No known vulnerabilities found" (0 hallazgos)
+  python tools/scripts/check-hygiene.py             -> 0 findings (P4=0, sin secretos ni archivos indexados prohibidos)
+  git diff --exit-code -- frontend/src/shared/api/schema.ts -> exit 0 (schema.ts sin cambios)
+  grep -E 'linear-gradient|radial-gradient|dangerouslySetInnerHTML' frontend/src -> 0 coincidencias
+  Paridad ES/EN: "en" declarado como Record<TranslationKey,string>; typecheck 0 => paridad forzada por TS
+
+Conteo objetivo de casos de prueba (grep 'it(' en tests/frontend/t03-*.tsx):
+  t03-profiles.test.tsx        5   (CA-06)
+  t03-search.test.tsx          5   (CA-06)
+  t03-safe-highlight.test.tsx  3   (CA-06 / CA-07 compartido)
+  t03-query.test.tsx           4   (CA-07 dedicado)  <-- 4 < 5 requeridas
+  Total nuevas                 17
+
+Cronologia TDD segun evidencias del implementador (revisada, no reejecutable al ser resumenes curados):
+  RED      -> 4 suites sin cargar (imports no resueltos), exit 1, 0 pruebas
+  GREEN    -> 4 suites / 17 pruebas en verde
+  REFACTOR -> 15 archivos / 54 pruebas, checks e higiene en 0
+
+G-5 (reejecucion por busqueda estatica en frontend/src):
+  Sin llamadas LLM reales, sin lectura de claves, sin secretos. Unico "fetch" es el cliente
+  API generico (shared/api/client.ts); "llm_enabled" es solo un campo de health. Sin G-10.
+
+Teardown: 0 puertos propios en 5173/5174/8000/8001/3000; sin escrituras en %TEMP%;
+ningun proceso iniciado por esta verificacion quedo activo (el unico node observado
+es anterior a la corrida y no escucha puertos del proyecto).
+
+Nota: el aviso ExperimentalWarning de localStorage (Node/jsdom) es benigno y conocido
+(INC-06 del reporte del Designer); no se contabiliza como fallo.

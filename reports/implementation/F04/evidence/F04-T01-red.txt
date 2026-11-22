@@ -1,0 +1,316 @@
+$ vitest run
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:17688) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16912) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13024) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14504) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16564) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4168) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ÔØ» ../tests/frontend/api-client.test.ts (0 test)
+ ÔØ» ../tests/frontend/i18n.test.tsx (0 test)
+ ÔØ» ../tests/frontend/App.test.tsx (1 test | 1 failed) 152ms
+     ├ù monta el shell con la marca DocLenz y el proveedor de consultas 149ms
+ ÔØ» ../tests/frontend/theme.test.tsx (2 tests | 2 failed) 60ms
+     ├ù aplica data-theme en html al alternar de light a dark y persiste 52ms
+     ├ù respeta prefers-color-scheme si no hay preferencia guardada 6ms
+ ÔØ» ../tests/frontend/shell.test.tsx (3 tests | 3 failed) 178ms
+     ├ù ofrece un skip-link y un ├írea principal con id main-content 150ms
+     ├ù el bot├│n de men├║ expone aria-expanded y aria-controls y responde al teclado 15ms
+     ├ù muestra las seis secciones de navegaci├│n con sus etiquetas i18n 10ms
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ» Failed Suites 2 ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+
+ FAIL  ../tests/frontend/api-client.test.ts [ ../tests/frontend/api-client.test.ts ]
+Error: Failed to resolve import "../../frontend/src/shared/api/client" from "../tests/frontend/api-client.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: <PROJECT_ROOT>/tests/frontend/api-client.test.ts:10:7
+  6  |    request,
+  7  |    writeSession
+  8  |  } from "../../frontend/src/shared/api/client";
+     |          ^
+  9  |  const SESSION = {
+  10 |    access_token: "tok_test_123",
+ ÔØ» TransformPluginContext._formatLog node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29250:43
+ ÔØ» TransformPluginContext.error node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29247:14
+ ÔØ» normalizeUrl node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27370:18
+ ÔØ» node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27428:32
+ ÔØ» TransformPluginContext.transform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27396:4
+ ÔØ» EnvironmentPluginContainer.transform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29048:14
+ ÔØ» loadAndTransform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:22914:26
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[1/8]ÔÄ»
+
+ FAIL  ../tests/frontend/i18n.test.tsx [ ../tests/frontend/i18n.test.tsx ]
+Error: Failed to resolve import "../../frontend/src/shared/i18n/dictionaries" from "../tests/frontend/i18n.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: <PROJECT_ROOT>/tests/frontend/i18n.test.tsx:6:44
+  4  |  import { beforeEach, describe, expect, it } from "vitest";
+  5  |  import { App } from "../../frontend/src/App";
+  6  |  import { en, es } from "../../frontend/src/shared/i18n/dictionaries";
+     |                          ^
+  7  |  describe("i18n ES/EN del shell", () => {
+  8  |    beforeEach(() => {
+ ÔØ» TransformPluginContext._formatLog node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29250:43
+ ÔØ» TransformPluginContext.error node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29247:14
+ ÔØ» normalizeUrl node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27370:18
+ ÔØ» node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27428:32
+ ÔØ» TransformPluginContext.transform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27396:4
+ ÔØ» EnvironmentPluginContainer.transform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29048:14
+ ÔØ» loadAndTransform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:22914:26
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[2/8]ÔÄ»
+
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ» Failed Tests 6 ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+
+ FAIL  ../tests/frontend/App.test.tsx > App > monta el shell con la marca DocLenz y el proveedor de consultas
+TestingLibraryElementError: Unable to find an accessible element with the role "navigation" and name `/navegaci├│n/i`
+
+Here are the accessible roles:
+
+  main:
+
+  Name "":
+  <main
+    class="min-h-screen px-8 py-12"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "DocLenz":
+  <h1
+    class="text-3xl font-semibold"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <main
+      class="min-h-screen px-8 py-12"
+    >
+      <h1
+        class="text-3xl font-semibold"
+      >
+        DocLenz
+      </h1>
+    </main>
+  </div>
+</body>
+ ÔØ» Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ÔØ» ../tests/frontend/App.test.tsx:15:19
+     13|
+     14|     expect(screen.getByText("DocLenz")).toBeInTheDocument();
+     15|     expect(screen.getByRole("navigation", { name: /navegaci├│n/i })).toÔÇª
+       |                   ^
+     16|   });
+     17| });
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[3/8]ÔÄ»
+
+ FAIL  ../tests/frontend/shell.test.tsx > shell de navegaci├│n accesible > ofrece un skip-link y un ├írea principal con id main-content
+TestingLibraryElementError: Unable to find an accessible element with the role "link" and name `/saltar al contenido/i`
+
+Here are the accessible roles:
+
+  main:
+
+  Name "":
+  <main
+    class="min-h-screen px-8 py-12"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "DocLenz":
+  <h1
+    class="text-3xl font-semibold"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <main
+      class="min-h-screen px-8 py-12"
+    >
+      <h1
+        class="text-3xl font-semibold"
+      >
+        DocLenz
+      </h1>
+    </main>
+  </div>
+</body>
+ ÔØ» Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ÔØ» ../tests/frontend/shell.test.tsx:15:29
+     13|     render(<App />);
+     14|
+     15|     const skipLink = screen.getByRole("link", { name: /saltar al conteÔÇª
+       |                             ^
+     16|     expect(skipLink).toHaveAttribute("href", "#main-content");
+     17|     expect(document.getElementById("main-content")).toBeInTheDocument(ÔÇª
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[4/8]ÔÄ»
+
+ FAIL  ../tests/frontend/shell.test.tsx > shell de navegaci├│n accesible > el bot├│n de men├║ expone aria-expanded y aria-controls y responde al teclado
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name `/abrir men├║/i`
+
+Here are the accessible roles:
+
+  main:
+
+  Name "":
+  <main
+    class="min-h-screen px-8 py-12"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "DocLenz":
+  <h1
+    class="text-3xl font-semibold"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <main
+      class="min-h-screen px-8 py-12"
+    >
+      <h1
+        class="text-3xl font-semibold"
+      >
+        DocLenz
+      </h1>
+    </main>
+  </div>
+</body>
+ ÔØ» Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ÔØ» ../tests/frontend/shell.test.tsx:25:31
+     23|     render(<App />);
+     24|
+     25|     const menuButton = screen.getByRole("button", { name: /abrir men├║/ÔÇª
+       |                               ^
+     26|     expect(menuButton).toHaveAttribute("aria-expanded", "false");
+     27|     expect(menuButton).toHaveAttribute("aria-controls", "app-sidebar");
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[5/8]ÔÄ»
+
+ FAIL  ../tests/frontend/shell.test.tsx > shell de navegaci├│n accesible > muestra las seis secciones de navegaci├│n con sus etiquetas i18n
+TestingLibraryElementError: Unable to find an accessible element with the role "navigation" and name `/navegaci├│n/i`
+
+Here are the accessible roles:
+
+  main:
+
+  Name "":
+  <main
+    class="min-h-screen px-8 py-12"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "DocLenz":
+  <h1
+    class="text-3xl font-semibold"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <main
+      class="min-h-screen px-8 py-12"
+    >
+      <h1
+        class="text-3xl font-semibold"
+      >
+        DocLenz
+      </h1>
+    </main>
+  </div>
+</body>
+ ÔØ» Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ÔØ» ../tests/frontend/shell.test.tsx:39:31
+     37|     render(<App />);
+     38|
+     39|     const navigation = screen.getByRole("navigation", { name: /navegacÔÇª
+       |                               ^
+     40|     const labels = Array.from(navigation.querySelectorAll("a")).map((lÔÇª
+     41|
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[6/8]ÔÄ»
+
+ FAIL  ../tests/frontend/theme.test.tsx > tema claro y oscuro > aplica data-theme en html al alternar de light a dark y persiste
+Error: expect(element).toHaveAttribute("data-theme", "light") // element.getAttribute("data-theme") === "light"
+
+Expected the element to have attribute:
+  data-theme="light"
+Received:
+  null
+ ÔØ» ../tests/frontend/theme.test.tsx:17:38
+     15|     render(<App />);
+     16|
+     17|     expect(document.documentElement).toHaveAttribute("data-theme", "liÔÇª
+       |                                      ^
+     18|     const toggle = screen.getByRole("switch", { name: /tema oscuro/i }ÔÇª
+     19|     expect(toggle).toHaveAttribute("aria-checked", "false");
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[7/8]ÔÄ»
+
+ FAIL  ../tests/frontend/theme.test.tsx > tema claro y oscuro > respeta prefers-color-scheme si no hay preferencia guardada
+Error: expect(element).toHaveAttribute("data-theme", "dark") // element.getAttribute("data-theme") === "dark"
+
+Expected the element to have attribute:
+  data-theme="dark"
+Received:
+  null
+ ÔØ» ../tests/frontend/theme.test.tsx:45:38
+     43|     render(<App />);
+     44|
+     45|     expect(document.documentElement).toHaveAttribute("data-theme", "daÔÇª
+       |                                      ^
+     46|   });
+     47| });
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[8/8]ÔÄ»
+
+
+ Test Files  5 failed | 1 passed (6)
+      Tests  6 failed | 1 passed (7)
+   Start at  18:19:43
+   Duration  3.94s (transform 1.31s, setup 5.68s, import 1.18s, tests 402ms, environment 11.03s)
+
+[ELIFECYCLE] Test failed. See above for more details.
+
+

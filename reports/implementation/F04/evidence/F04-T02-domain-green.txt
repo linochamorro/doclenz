@@ -1,0 +1,13 @@
+$ vitest run t02-domain
+
+ RUN  v4.1.12 <PROJECT_ROOT>
+
+(node:16944) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  18:32:12
+   Duration  2.24s (transform 123ms, setup 504ms, import 157ms, tests 11ms, environment 1.16s)
+
+

@@ -1,0 +1,29 @@
+F04-T04 — evidencia del Auditor: recalculo de contrastes WCAG (Direccion A)
+Fecha: 2026-11-21 · Metodo: formula WCAG 2.x (luminancia relativa sRGB), calculo propio en Python.
+Umbral aplicado: >= 4.5:1 para texto normal (AA). No se uso colorimetro en navegador.
+
+par                        ratio     resultado
+fg/bg light               17.06:1   PASS
+fg/bg dark                17.09:1   PASS
+muted/surface light        7.58:1   PASS
+muted/bg light             7.24:1   PASS
+muted dark                 8.29:1   PASS
+primary-fg light          17.85:1   PASS
+primary-fg dark            8.83:1   PASS
+accent-fg light            5.93:1   PASS
+accent-fg dark             8.83:1   PASS
+accent link light          5.93:1   PASS
+accent link dark           7.97:1   PASS
+mark light                14.63:1   PASS
+mark dark                  8.24:1   PASS
+warning light              5.02:1   PASS
+success light              5.48:1   PASS
+destructive light          4.83:1   PASS
+destructive dark           6.18:1   PASS
+warning dark              10.23:1   PASS
+success dark               8.89:1   PASS
+counter light             15.05:1   PASS
+counter dark              13.36:1   PASS
+
+Resultado: 21/21 pares analizados alcanzan AA para texto normal.
+Nota: los tokens coinciden con docs/architecture/05-ui-design-direction.md y frontend/src/styles.css.

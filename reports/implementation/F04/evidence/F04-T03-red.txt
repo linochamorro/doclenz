@@ -1,0 +1,31 @@
+F04-T03 — EVIDENCIA TDD · RED
+Fecha: 2026-11-21 · P4 = 0 · Comando: pnpm exec vitest run t03 (desde frontend/)
+
+Se escriben primero las 4 suites nuevas (17 pruebas) antes de crear cualquier
+componente de `features/profiles`, `features/search` o `features/query`.
+Las 4 suites fallan en la fase de resolución de imports: los módulos aún no
+existen. Salida REAL (resumen, rutas relativas; se omite el banner del runner
+y las trazas internas de dependencias para mantener P4 = 0):
+
+  ❯ ../tests/frontend/t03-profiles.test.tsx (0 test)
+  ❯ ../tests/frontend/t03-query.test.tsx (0 test)
+  ❯ ../tests/frontend/t03-safe-highlight.test.tsx (0 test)
+  ❯ ../tests/frontend/t03-search.test.tsx (0 test)
+
+  FAIL t03-profiles.test.tsx
+    Error: Failed to resolve import "../../frontend/src/features/profiles/ProfilesView"
+  FAIL t03-query.test.tsx
+    Error: Failed to resolve import "../../frontend/src/features/query/QueryPanel"
+  FAIL t03-safe-highlight.test.tsx
+    Error: Failed to resolve import "../../frontend/src/features/search/components/SafeHighlight"
+  FAIL t03-search.test.tsx
+    Error: Failed to resolve import "../../frontend/src/features/search/SearchView"
+
+  Test Files  4 failed (4)
+  Tests       no tests
+  Exit code: 1
+
+Nota de tooling resuelta en el propio RED: las pruebas viven fuera de
+`frontend/`, por lo que no pueden importar `react-router-dom` directamente; se
+descartó el `MemoryRouter` en las pruebas y `CitationLink` usa un ancla `<a>`
+con `href` relativo al visor. No se amplió G-8 ni se tocó vite.config.ts.

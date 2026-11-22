@@ -1,0 +1,43 @@
+F04-T02 — EVIDENCIA TDD · RED (views/UI)
+Fecha: 2026-11-21 · P4 = 0 · Comando: pnpm test (desde frontend/)
+
+Se escriben primero las 4 suites nuevas (10 pruebas) sin implementar los componentes.
+Resultado REAL: las 4 suites nuevas no cargan (módulos inexistentes); las 7 suites
+preexistentes siguen en verde (27 pruebas). No se usan aserciones de ausencia como PASSED.
+
+--- Salida relevante (rutas relativas, sin rutas absolutas del host) ---
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+ ❯ ../tests/frontend/t02-library.test.tsx (0 test)
+ ❯ ../tests/frontend/t02-viewer.test.tsx (0 test)
+ ❯ ../tests/frontend/t02-team.test.tsx (0 test)
+ ❯ ../tests/frontend/t02-auth.test.tsx (0 test)
+
+ Failed Suites 4
+
+ FAIL  ../tests/frontend/t02-auth.test.tsx
+ Error: Failed to resolve import "../../frontend/src/features/auth/LoginView" from
+ "../tests/frontend/t02-auth.test.tsx". Does the file exist?
+
+ FAIL  ../tests/frontend/t02-library.test.tsx
+ Error: Failed to resolve import "../../frontend/src/features/library/LibraryView" from
+ "../tests/frontend/t02-library.test.tsx". Does the file exist?
+
+ FAIL  ../tests/frontend/t02-team.test.tsx
+ Error: Failed to resolve import "../../frontend/src/features/team/TeamView" from
+ "../tests/frontend/t02-team.test.tsx". Does the file exist?
+
+ FAIL  ../tests/frontend/t02-viewer.test.tsx
+ Error: Failed to resolve import "../../frontend/src/features/viewer/DocumentView" from
+ "../tests/frontend/t02-viewer.test.tsx". Does the file exist?
+
+ Test Files  4 failed | 7 passed (11)
+ Tests       27 passed (27)
+ [ELIFECYCLE] Test failed.
+
+--- Lectura ---
+RED auténtico: fallan exactamente las suites T02 nuevas por ausencia de los módulos
+de vista; ninguna prueba preexistente se ha roto. Ajuste táctico aplicado en el propio
+RED: las prueban no importan `react-router-dom` directamente (Vite no lo resuelve desde
+tests/frontend/, fuera de frontend/); el enrutamiento se concentra en App.tsx, que sí
+resuelve el paquete desde frontend/.

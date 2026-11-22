@@ -1,0 +1,65 @@
+F04-T02 — EVIDENCIA DE REEJECUCIÓN INDEPENDIENTE (Tester)
+Fecha: 2026-11-21 · P4 = 0 · Rol: Tester independiente
+Comandos ejecutados desde frontend/ y desde la raíz del proyecto (rutas relativas).
+Salidas normalizadas: la ruta raíz del host se sustituye por <PROJECT_ROOT>.
+No se escribió nada en %TEMP%.
+
+--- pnpm typecheck (frontend/) ---
+$ tsc --noEmit
+exit 0 — 0 errores
+
+--- pnpm lint (frontend/) ---
+$ eslint src
+exit 0 — 0 errores
+
+--- pnpm test (frontend/) ---
+$ vitest run
+ Test Files  11 passed (11)
+      Tests  37 passed (37)
+   Duration  9.92s
+exit 0 — 0 fallos
+Nota: aparece el aviso ExperimentalWarning de localStorage (Node/jsdom),
+benigno y conocido desde F04-T01; no es un fallo.
+
+--- pnpm build (frontend/) ---
+$ tsc --noEmit && vite build
+✓ 2220 modules transformed
+✓ built in 7.53s
+dist/index.html                0.44 kB
+dist/assets/index-lcz88XPD.css 12.63 kB
+dist/assets/index-BrsQzrSq.js  341.56 kB
+exit 0
+
+--- pnpm audit (frontend/) ---
+No known vulnerabilities found
+exit 0
+
+--- git diff --exit-code -- frontend/src/shared/api/schema.ts (raíz) ---
+(sin salida) · exit 0 — schema.ts congelado intacto
+
+--- python tools/scripts/check-hygiene.py (raíz) ---
+7 hallazgos, todos preexistentes y ajenos a F04:
+  1) backend/app/adapters/storage/local_quota.py: host path
+  2) reports/audits/F02/F02-T01-auditor.md: host path
+  3) reports/implementation/F02/F02-T01-task.md: host path
+  4) reports/implementation/F02/evidence/F02-T01-red-settings-import.txt: host path
+  5) reports/implementation/F02/evidence/F02-T01-red-settings-routes.txt: host path
+  6) reports/implementation/F02/evidence/F02-T01-red-storage.txt: host path
+  7) reports/implementation/F02/evidence/F02-T01-storage-first-green.txt: host path
+check-hygiene: 7 findings · exit 1 (esperado por los 7 preexistentes)
+0 hallazgos nuevos en frontend/, tests/frontend/,
+docs/architecture/05-ui-design-direction.md ni reports/implementation/F04/.
+
+--- Verificación estática ---
+grep -E "linear-gradient|radial-gradient|dangerouslySetInnerHTML" frontend/src
+  -> 0 coincidencias
+Paridad ES/EN: `en: Record<TranslationKey, string>` en
+frontend/src/shared/i18n/dictionaries.ts + tsc --noEmit en 0 -> paridad
+garantizada por el compilador (clave faltante/sobrante sería error).
+
+--- Teardown ---
+Sin procesos ni puertos propios: tras la reejecución no quedan listeners en
+5173/8000/3000/4173/5174. El único proceso node observado pertenece al otro
+harness en paralelo (F02), ajeno a esta verificación. 0 archivos escritos en
+%TEMP% por este rol. El directorio dist/ generado por build está ignorado por
+Git (git status --short no lo lista como cambio versionable).
