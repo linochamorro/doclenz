@@ -1,0 +1,41 @@
+=== VERIFICACION INDEPENDIENTE TESTER — F03-T01 / CA-02 ===
+Fecha: 2026-11-22 · P4 = 0 (sin rutas absolutas de host)
+
+--- Cronologia TDD (evidencia del implementador, revisada) ---
+F03-T01-red.txt: fallo de recoleccion por ModuleNotFoundError: No module named 'app.adapters.embeddings' (exit 4) antes de existir el codigo de producto. Rutas normalizadas a <PROJECT_ROOT>.
+F03-T01-green.txt: 36 passed, 1 warning (aviso preexistente de Starlette/httpx en TestClient), exit 0.
+F03-T01-refactor.txt: ruff 0, mypy --strict 0, suite 251 passed / 3 skipped, uv audit 0, guardia 4/4; el bloque HYGIENE de ese archivo capturo 1 finding sobre el propio archivo en un instante intermedio (EXIT=1), corregido posteriormente — ver F03-T01-tester-hygiene.txt.
+Cronologia RED -> GREEN -> REFACTOR presente y consistente.
+
+--- Desglose aritmetico verificado (coleccion independiente) ---
+Comando: uv run --project backend python -m pytest -c backend/pyproject.toml <archivos> --collect-only -q
+  tests/unit/search/test_rrf.py ................ 8 nodes
+    test_rrf_single_ranking_uses_k60_and_preserves_order, test_rrf_adds_scores_across_channels,
+    test_rrf_tie_break_is_stable_by_document_id, test_rrf_tie_break_uses_page_then_chunk_index,
+    test_rrf_counts_a_repeated_key_only_once_per_ranking, test_rrf_marks_cross_channel_hit_as_hybrid,
+    test_rrf_with_no_rankings_returns_empty_result, test_rrf_rejects_nonpositive_k
+  tests/unit/search/test_filters_and_pagination.py ... 8 nodes
+    test_apply_filters_profile_id, test_apply_filters_date_eq_and_inclusive_ranges,
+    test_phrase_matching_is_literal_case_and_accent_insensitive, test_filters_combine_all_dimensions,
+    test_pagination_returns_every_page_exhaustively, test_pagination_rejects_invalid_page_and_size,
+    test_build_search_page_reports_real_totals, test_format_citation_contains_all_grounding_fields
+  tests/unit/search/test_embeddings.py ..... 3 nodes
+    test_null_embedding_adapter_is_deterministic_and_signalises_no_semantics,
+    test_fastembed_adapter_defers_third_party_import_and_uses_injected_model,
+    test_embedding_factory_respects_configuration_and_model_availability
+Total: 8 + 8 + 3 = 19 recolectadas (coincide con la declaracion del Developer). EXIT=0.
+Umbral CA-02: >= 10 -> 19 >= 10 OK.
+
+--- Ejecucion independiente ---
+Comando: uv run --project backend python -m pytest -c backend/pyproject.toml tests/unit/search/test_rrf.py tests/unit/search/test_filters_and_pagination.py tests/unit/search/test_embeddings.py -q --basetemp tests/.tmp/pytest-f03-t01-tester-ca02
+Resultado: 19 passed, 0 failed · EXIT=0. (19 ejecutadas = 19 recolectadas; sin omissiones.)
+
+--- Sustancia de las aserciones (lectura de pruebas) ---
+RRF puro k=60: score 1/61 y 1/62, aditividad entre canales, desempate document_id/page/chunk, deduplicacion, match_type=hibrido, rankings vacios y k=0 rechazado. Dominio sin FastAPI/SQLAlchemy.
+FastEmbedAdapter: el prefijo del modulo anterior a _ensure_model no contiene "from fastembed"/"import fastembed" (lazy load real); is_loaded=False antes de embed; close() y context manager; MODEL_DIMENSIONS=384; DEFAULT_CACHE_DIR=data/models/embeddings.
+NullEmbeddingAdapter: embed() determinista sin semantica, available()==False; factory devuelve Null si semantic_enabled=False o si available()==False (degradacion limpia).
+
+--- Checks estaticos (invocacion canonica) ---
+uv run ruff check . (cwd=backend/) -> All checks passed! EXIT=0.
+uv run mypy --strict (cwd=backend/) -> Success: no issues found in 54 source files. EXIT=0.
+uv run --project backend ruff check --config backend/pyproject.toml tests/unit/search tests/integration/search -> All checks passed! EXIT=0.

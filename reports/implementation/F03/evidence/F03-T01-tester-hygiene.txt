@@ -1,0 +1,30 @@
+=== VERIFICACION INDEPENDIENTE TESTER — F03-T01 / HIGIENE Y CUADRO COMPLETO ===
+Fecha: 2026-11-22 · P4 = 0 (todas las rutas normalizadas; sin rutas absolutas de host ni /@fs/)
+
+--- Suite completa F00+F01+F02+F03 (invocacion canonica) ---
+Comando: uv run --project backend python -m pytest -c backend/pyproject.toml tests/unit tests/integration -q --basetemp tests/.tmp/pytest-f03-t01-tester
+Resultado: 251 passed, 3 skipped, 1 warning (Starlette/httpx preexistente), 0 failed · EXIT=0.
+Desglose de la entrega F03-T01: 19 unitarias (CA-02) + 17 integracion (CA-03) = 36; el resto corresponde a F00/F01/F02.
+
+--- Auditoria de dependencias ---
+uv audit --project backend -> Resolved 73 packages in 5ms; Found no known vulnerabilities and no adverse project statuses in 72 packages; EXIT=0 (0 CRITICAL / 0 HIGH; solo aviso experimental de uv).
+
+--- Higiene continua (tras cada escritura de evidencia de este Tester) ---
+Tras F03-T01-tester-ca01.txt -> check-hygiene: 0 findings (P4=0) · EXIT=0.
+Tras F03-T01-tester-ca02.txt -> check-hygiene: 0 findings (P4=0) · EXIT=0.
+Tras F03-T01-tester-ca03.txt -> check-hygiene: 0 findings (P4=0) · EXIT=0.
+Estado actual verificado directamente: check-hygiene: 0 findings (P4=0) · EXIT=0.
+Nota: el bloque HYGIENE de F03-T01-refactor.txt del Developer capturo 1 finding sobre ese mismo archivo en un instante intermedio (EXIT=1); el estado actual del repositorio esta en 0 findings, por lo que no es un hallazgo bloqueante (se registra como observacion en el reporte del Tester).
+
+--- Invocaciones listadas en el encargo, ejecutadas desde la raiz (resultado real) ---
+uv run --project backend ruff check .        -> 58 errores, TODOS en .agents/skills/ui-ux-pro-max/scripts/** y tests/{unit,integration}/ingestion/**; NINGUNO en archivos F03; EXIT=1.
+uv run --project backend mypy --strict        -> "Missing target module, package, files, or command"; EXIT=2 (sin objetivo, no analiza codigo).
+uv run --project backend pytest               -> 23 items / 14 errors, todos ModuleNotFoundError: No module named 'app'; EXIT=2. Afecta por igual a pruebas F01, F02 y F03 (pythonpath solo se aplica con -c backend/pyproject.toml).
+uv audit --project backend                    -> limpio, EXIT=0.
+uv run --project backend python tools/scripts/check-hygiene.py -> 0 findings, EXIT=0.
+Equivalentes canonicos, todos en 0: uv run ruff check . (cwd=backend/) EXIT=0; uv run mypy --strict (cwd=backend/) EXIT=0; uv run --project backend python -m pytest -c backend/pyproject.toml tests/unit tests/integration EXIT=0; uv run --project backend ruff check --config backend/pyproject.toml tests/unit/search tests/integration/search EXIT=0.
+Causa: condicion preexistente de tooling/invocacion documentada por el Developer (§4 y §6 de F03-T01-developer.md) y en F01/F02; no introducida por F03 ni atribuible a su codigo. Se registra como OBSERVACION con 7 campos, sin bloquear.
+
+--- Normalizacion P4 y teardown ---
+Sin rutas absolutas del host en estas evidencias (las salidas crudas con rutas de host se sustituyeron por <PROJECT_ROOT> o rutas relativas); sin /@fs/, sin secretos.
+Tras la ejecucion: tests/.tmp/ contiene unicamente los directorios preexistentes F01-T02, F01-T03, F01-T04; sin pytest-f03-t01-tester*, sin search-api-*; 0 procesos/puertos propios activos.

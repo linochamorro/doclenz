@@ -123,3 +123,39 @@ El cierre requiere `check-hygiene.py` con 0 findings, reportes de tarea completo
 ### Evidencia F00-T04
 
 Los comandos, resultados HTTP, pruebas/build y teardown de esta tarea están normalizados en `reports/implementation/F00/evidence/F00-T04-*` y el handoff independiente de Tester. Las rutas del equipo se sustituyen por `<PROJECT_ROOT>` en cualquier salida persistida.
+
+## 5. Búsqueda híbrida y embeddings locales (`F03-T01`)
+
+### 5.1 Provisionamiento del modelo (una vez por checkout, `G-8`)
+
+```powershell
+uv add --project backend fastembed
+uv run --project backend python -c "from fastembed import TextEmbedding; TextEmbedding(model_name='sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2', cache_dir='data/models/embeddings')"
+uv audit --project backend
+```
+
+El modelo queda en `data/models/embeddings/` (ignorado por Git). `FastEmbedAdapter` lo carga de forma perezosa en el primer `embed()` y `NullEmbeddingAdapter` toma el relevo si `semantic_enabled=false` o si el modelo no está disponible. Nombre, licencia (`apache-2.0`), dimensiones (384) y tamaño están registrados en `docs/decisions/ADR-002-local-ocr-and-hybrid-search.md`.
+
+### 5.2 Comandos desde la raíz del proyecto
+
+```powershell
+uv run --project backend python -m pytest -c backend/pyproject.toml tests/unit/search tests/integration/search -q --basetemp tests/.tmp/pytest-f03-t01
+uv run --project backend python -m pytest -c backend/pyproject.toml tests/unit tests/integration -q --basetemp tests/.tmp/pytest-f03-t01-full
+```
+
+Para `ruff` y `mypy`, entrar en `backend/` para que se aplique `backend/pyproject.toml` (ejecutarlos desde la raíz sin `-c` analiza árboles fuera del alcance del backend):
+
+```powershell
+Set-Location backend
+uv run ruff check .
+uv run mypy --strict
+Set-Location ..
+python tools/scripts/check-hygiene.py
+```
+
+### 5.3 Reglas de higiene continua aplicadas en `F03`
+
+- `check-hygiene.py` se ejecuta tras **cada** escritura de evidencia o reporte y debe dar `0 findings`.
+- Cualquier volcado o traceback se normaliza a `<PROJECT_ROOT>` antes de persistirse, incluidas rutas dentro de avisos de dependencias.
+- Los temporales de pytest y las BD SQLite de prueba viven exclusivamente bajo `tests/.tmp/` y se retiran al finalizar; nunca se usa `%TEMP%`.
+- Los desgloses de pruebas por criterio se verifican aritméticamente antes de marcar un criterio como atendido.
