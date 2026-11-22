@@ -1,7 +1,7 @@
 # DocLenz — Roadmap operativo de tareas
 
-**Estado:** `APROBADO POR LINO (G-1 — 2026-11-21) · F00 COMPLETADA · F01 DESPACHADA (P-01 en Codex)`  
-**Actualizado:** 2026-11-21  
+**Estado:** `APROBADO POR LINO (G-1 — 2026-11-21) · F00, F01, F02 y F04 COMPLETADAS · F03 DESPACHADA (P-03 en OpenCode)`  
+**Actualizado:** 2026-11-22  
 **Regla:** este es el único roadmap operativo del proyecto. Las tareas se despachan por fase mediante paquetes `docs/sdd/packages/P-xx.md` previa autorización de Lino (`G-2`). Estrategia de paralelización: máximo **2 harnesses simultáneos** (`F02 Backend || F04 Frontend`, y luego `F03 Backend` tras cerrar `F02` para cero colisión de lockfiles o código).
 
 ---
@@ -42,10 +42,10 @@
 
 | ID | Tarea | Responsable | Riesgo | Estado |
 |---|---|---|:---:|---|
-| `F02-T01` | Almacenamiento local confinado: configuración de ruta, protección anti-path-traversal, cálculo de espacio libre real, alerta 85 %, bloqueo 100 % y respaldo/verificación de integridad | Developer + Auditor | 3 | `PENDIENTE` |
-| `F02-T02` | Ingesta multimodal hasta 50 MB: validación por *magic bytes*, soporte `.pdf`, `.txt`, `.md` y gama amplia de imágenes, límites contra PDF/image bombs y descarga segura del original | Developer + Auditor | 3 | `PENDIENTE` |
-| `F02-T03` | Motor OCR local real (`RapidOCR` ONNX CPU + `PyMuPDF` para PDFs digitales): extracción por página, segmentación en fragmentos con coordenadas/offsets y trazabilidad | Developer | 2 | `PENDIENTE` |
-| `F02-T04` | CRUD de perfiles documentales (5 iniciales + creación ilimitada), motor de extracción/validación condicional por perfil y edición/corrección completa de campos con auditoría de cambios | Developer | 2 | `PENDIENTE` |
+| `F02-T01` | Almacenamiento local confinado: configuración de ruta, protección anti-path-traversal, cálculo de espacio libre real, alerta 85 %, bloqueo 100 % y respaldo/verificación de integridad | Developer + Auditor | 3 | `PASSED (CA-01..03, 2026-11-22; Auditor PRE/POST)` |
+| `F02-T02` | Ingesta multimodal hasta 50 MB: validación por *magic bytes*, soporte `.pdf`, `.txt`, `.md` y gama amplia de imágenes, límites contra PDF/image bombs y descarga segura del original | Developer + Auditor | 3 | `PASSED (CA-04..06, 2026-11-22; Auditor PRE/POST)` |
+| `F02-T03` | Motor OCR local real (`RapidOCR` ONNX CPU + `PyMuPDF` para PDFs digitales): extracción por página, segmentación en fragmentos con coordenadas/offsets y trazabilidad | Developer | 2 | `PASSED (CA-07/08, 2026-11-22; PP-OCRv6_rec_small ES/EN offline; Auditor READY_WITH_CONCERNS)` |
+| `F02-T04` | CRUD de perfiles documentales (5 iniciales + creación ilimitada), motor de extracción/validación condicional por perfil y edición/corrección completa de campos con auditoría de cambios | Developer | 2 | `PASSED (CA-09/10, 2026-11-22; 215/215 backend + 3 skips)` |
 
 ### Fase 3 (`F03` / `P-03`) — Búsqueda híbrida, citas verificables, *Evals* y adaptadores LLM opcionales (Harness 1 — Backend tras `F02`)
 
@@ -64,10 +64,10 @@
 
 | ID | Tarea | Responsable | Riesgo | Estado |
 |---|---|---|:---:|---|
-| `F04-T01` | Descubrimiento visual y aprobación de dirección con Lino (2–3 propuestas renderizadas sobrias sin gradientes, tokens Claro/Oscuro, sistema i18n `ES`/`EN` y shell de navegación) | Designer | 2 | `PENDIENTE` |
-| `F04-T02` | Vistas de autenticación, gestión de equipo (máx. 4) y biblioteca/subida de documentos (hasta 50 MB, barra de cuota, visor con páginas/citas y edición completa de campos) | Designer + Developer | 2 | `PENDIENTE` |
-| `F04-T03` | Vistas de perfiles documentales/reglas (solo edición `admin`), búsqueda híbrida exhaustiva con resaltado de citas y consulta local/LLM opcional con consentimiento y toggle inmediato | Designer | 2 | `PENDIENTE` |
-| `F04-T04` | Panel visual de *Evals*, menú de configuración (personal vs. sistema/almacenamiento/LLM), QA de accesibilidad/teclado/contraste y pruebas de componentes en `tests/frontend/` | Designer + Auditor | 2 | `PENDIENTE` |
+| `F04-T01` | Descubrimiento visual y aprobación de dirección con Lino (2–3 propuestas renderizadas sobrias sin gradientes, tokens Claro/Oscuro, sistema i18n `ES`/`EN` y shell de navegación) | Designer | 2 | `PASSED (CA-01..03, 2026-11-21; Dirección A Mesa de trabajo Navy aprobada)` |
+| `F04-T02` | Vistas de autenticación, gestión de equipo (máx. 4) y biblioteca/subida de documentos (hasta 50 MB, barra de cuota, visor con páginas/citas y edición completa de campos) | Designer + Developer | 2 | `PASSED (CA-04/05, 2026-11-21)` |
+| `F04-T03` | Vistas de perfiles documentales/reglas (solo edición `admin`), búsqueda híbrida exhaustiva con resaltado de citas y consulta local/LLM opcional con consentimiento y toggle inmediato | Designer | 2 | `PASSED (CA-06/07, 2026-11-21; 1 loop resuelto)` |
+| `F04-T04` | Panel visual de *Evals*, menú de configuración (personal vs. sistema/almacenamiento/LLM), QA de accesibilidad/teclado/contraste y pruebas de componentes en `tests/frontend/` | Designer + Auditor | 2 | `PASSED (CA-08..10, 2026-11-22; 69/69 frontend, Auditor READY_WITH_CONCERNS, higiene 0)` |
 
 ---
 
@@ -77,7 +77,8 @@
 
 | ID | Tarea | Responsable | Riesgo | Estado |
 |---|---|---|:---:|---|
-| `F05-T01` | Integración completa `backend/` + `frontend/`, validación de guardia de contratos, pruebas de integración dual (`SQLite` local + verificación de compatibilidad `PostgreSQL + pgvector` en CI) | Developer + Tester | 3 | `PENDIENTE` |
+| `F05-T00` | **Ingesta por lote desde carpeta local (`RF-02b`, solicitado por Lino `2026-11-22`):** endpoint `POST /api/v1/documents/import-folder` (validación segura de ruta/symlinks/cuota/50 MB/magic bytes, OCR + indexación híbrida + resumen `imported`/`skipped`/`failed`) + vista/modal «Importar carpeta» en Biblioteca (`frontend/`) + Auditoría de seguridad de rutas | Developer + Designer + Auditor | 3 | `PENDIENTE` |
+| `F05-T01` | Integración completa `backend/` + `frontend/` (montaje unificado en `main.py`, regeneración única de `openapi-v1.json` + `schema.ts` + guardia SHA-256), pruebas de integración dual (`SQLite` local + verificación de compatibilidad `PostgreSQL + pgvector` en CI) | Developer + Tester | 3 | `PENDIENTE` |
 | `F05-T02` | Gate E2E Human-Like (cero muletas, barrido `continue-on-failure` con Playwright CLI): arranque literal según `README.md`, seed real, archivos realistas, RBAC (`user` borra solo propios), cuotas, ES/EN y Claro/Oscuro + capturas reales `docs/images/` | Tester | 3 | `PENDIENTE` |
 | `F05-T03` | Benchmark medido de rendimiento/recursos y documentación final de matriz mínima/recomendada de hardware | Tester / Developer | 2 | `PENDIENTE` |
 | `F05-T04` | Pausa de pruebas exploratorias de Lino e incorporación TDD de hallazgos si existieran | Lino + equipo | 2 | `PENDIENTE` |

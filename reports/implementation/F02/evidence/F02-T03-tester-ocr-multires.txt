@@ -1,0 +1,4 @@
+font_size=48; canvas=(1600, 260); extracted='Suiza Labs: atencin, nio y factura'
+font_size=80; canvas=(2600, 440); extracted='Suiza Labs: atencin, nio y factura'
+
+exit_code=0

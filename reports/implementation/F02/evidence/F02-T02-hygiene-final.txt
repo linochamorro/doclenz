@@ -1,0 +1,3 @@
+FAIL: reports/implementation/F02/evidence/F02-T02-api-diagnostic-2.txt: host path
+FAIL: reports/implementation/F02/evidence/F02-T02-red-api-behavior.txt: host path
+check-hygiene: 2 findings

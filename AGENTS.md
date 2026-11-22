@@ -51,12 +51,12 @@ Todo agente o harness que trabaje en este proyecto debe leer al inicio:
 | Gate | Estado (`2026-11-21`) | Notas |
 |---|---|---|
 | **G-1 Alcance y SDD** | `APROBADO POR LINO` | SDD, arquitectura y `ADR-001`..`ADR-003` aprobados el `2026-11-21` |
-| **G-2 Apertura de fases** | `FASE 1 (P-01) AUTORIZADA` | `F00` cerrada conforme; `F01` despachada en `Codex`. Al cerrar `F01` se habilitan 2 harnesses en paralelo (`F02 Backend` \|\| `F04 Frontend`) |
+| **G-2 Apertura de fases** | `FASE 3 (P-03) AUTORIZADA EN OPENCODE` | `F00`, `F01`, `F02` y `F04` cerradas conformes; `F03` despachada en `OpenCode` (incluye commits ordenados de `F02`+`F04`). Nuevo requisito `RF-02b` (ingesta por lote desde carpeta) programado en `F05-T00` |
 | **G-3 `.env` y secretos** | `AUTORIZADO LOCAL` | Solo `.env.example` versionable; `.env` local con defaults locales sin claves externas |
-| **G-4 Base de datos** | `AUTORIZADO PARA F01` | SQLite local (`data/`, ignorado por Git) + migraciones Alembic + `seed` idempotente; adaptador Postgres/`pgvector` en CI |
-| **G-5 Servicios externos / APIs LLM** | `PENDIENTE / NO AUTORIZADO` | Adaptadores opcionales detrás de `LlmProviderPort`; prohibido llamadas pagas reales |
-| **G-6 Git / GitHub** | `AUTORIZADO LOCAL` | Commits locales en `main` (incluido commit inicial de `F00`) tras «sin reportes, no hay commit» y `check-hygiene = 0`; **sin `git push`** |
+| **G-4 Base de datos** | `AUTORIZADO LOCAL` | SQLite local (`data/`, ignorado por Git) + migraciones Alembic + `seed` idempotente; adaptador Postgres/`pgvector` en CI |
+| **G-5 Servicios externos / APIs LLM** | `PENDIENTE / NO AUTORIZADO` | Adaptadores opcionales detrás de `LlmProviderPort`; en `F03` se prueban contratos con `httpx.MockTransport` sin llamadas pagas reales |
+| **G-6 Git / GitHub** | `AUTORIZADO LOCAL (SIN PUSH)` | Reanudado: consolidar commits locales de `F02` y `F04` en `main` al inicio de `F03` + commits locales de `F03` tras «sin reportes, no hay commit» y `check-hygiene = 0` |
 | **G-6b Archivos de agentes/IA en GitHub** | `ABIERTO (preconfirmado por Lino)` | Publicar archivos de agentes/SDD/reportes con `P4 = 0` y mención a asistencia IA |
 | **G-7 Docker / herramientas pesadas** | `NO AUTORIZADO` | Descartado por diseño local (`ADR-001`); no instalar ni usar Docker |
-| **G-8 Instalación de dependencias** | `AUTORIZADO PARA F01` | Dependencias núcleo `F01` (`sqlalchemy`, `alembic`, `pwdlib[argon2]`, `pyjwt`, `psycopg[binary]`, `pgvector`, `numpy` + generación tipos TS); aún no OCR/embeddings pesados |
+| **G-8 Instalación de dependencias** | `AUTORIZADO PARA F03 (fastembed)` | Autorizado `fastembed` (ONNX CPU) + modelo multilingüe ligero en `data/models/embeddings/` (ignorado por Git), auditado con `uv audit` |
 | **G-9..G-12** | `PENDIENTES` | Excepciones, aceptación de riesgo, borrado `temporary/` y publicación remota |

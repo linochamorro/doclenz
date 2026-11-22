@@ -1,0 +1,721 @@
+F.FF.....FFF.                                                            [100%]
+================================== FAILURES ===================================
+__________ test_admin_upload_persists_original_and_document_metadata __________
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x0000026FDC0C58B0>, sessions=sessionmaker(class_='Ses...3c391c1ee8b84027a6eced0cbfcea8f0/documents'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_admin_upload_persists_original_and_document_metadata(f02_api) -> None:
+        payload = _pdf_bytes(2)
+        response = _upload(f02_api, content=payload)
+    
+        assert response.status_code == 201
+        body = response.json()
+        assert body["detected_format"] == "pdf"
+>       assert body["size_bytes"] == len(payload)
+E       AssertionError: assert 719 == 676
+E       +  where size_bytes differs from len(payload); binary PDF fixture repr omitted during P4 normalization
+
+tests\integration\ingestion\test_ingestion_api.py:47: AssertionError
+____________ test_upload_rejects_pdf_extension_with_png_signature _____________
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x0000026FDC1EFF80>, sessions=sessionmaker(class_='Ses...502081ecef76498b8c4412e556221bb7/documents'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_upload_rejects_pdf_extension_with_png_signature(f02_api) -> None:
+        response = _upload(f02_api, name="invoice.pdf", content=_png_bytes())
+    
+        assert response.status_code == 415
+>       assert response.json()["detail"]["code"] == "UNSUPPORTED_MEDIA_TYPE"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'detail'
+
+tests\integration\ingestion\test_ingestion_api.py:64: KeyError
+___________________ test_upload_rejects_unknown_media_type ____________________
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x0000026FDC295B50>, sessions=sessionmaker(class_='Ses...af0b70a5d01f4491b561f7a0d1be139e/documents'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_upload_rejects_unknown_media_type(f02_api) -> None:
+        response = _upload(f02_api, name="payload.zip", content=b"PK\x03\x04unsafe")
+    
+        assert response.status_code == 415
+>       assert response.json()["detail"]["code"] == "UNSUPPORTED_MEDIA_TYPE"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'detail'
+
+tests\integration\ingestion\test_ingestion_api.py:71: KeyError
+____________ test_admin_deletes_any_document_and_releases_storage _____________
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x0000026FDD413050>, sessions=sessionmaker(class_='Ses...532f110d1e7f4f4fa4c40c55f5c647af/documents'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_admin_deletes_any_document_and_releases_storage(f02_api) -> None:
+        created = _upload(f02_api, user="user-test")
+        assert created.status_code == 201
+        row = f02_api.sessions().get(Document, created.json()["id"])
+        assert row is not None
+        path = f02_api.storage_root / row.storage_rel_path
+        assert path.is_file()
+    
+        deleted = f02_api.client.delete(
+            f"/api/v1/documents/{row.id}", headers=_headers(f02_api)
+        )
+    
+        assert deleted.status_code == 204
+>       assert not path.exists()
+E       AssertionError: assert not True
+E        +  where True = exists()
+E        +    where exists = WindowsPath('<PROJECT_ROOT>/tests/.tmp/settings-api-532f110d1e7f4f4fa4c40c55f5c647af/documents/4350876b-b8f4-4d1b-b8ae-7ff66ffe2436').exists
+
+tests\integration\ingestion\test_ingestion_api.py:140: AssertionError
+____________ test_user_can_delete_own_document_and_release_storage ____________
+
+self = <sqlalchemy.engine.base.Connection object at 0x0000026FDD4F46E0>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x0000026FDD43C620>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x0000026FDD4F4950>
+statement = 'BEGIN IMMEDIATE', parameters = [()]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            self._log_parameters(
+                effective_parameters, stats, ismulti=context.executemany
+            )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2000: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x0000026FDD43C620>
+cursor = <sqlite3.Cursor object at 0x0000026FDD4EC940>
+statement = 'BEGIN IMMEDIATE', parameters = ()
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x0000026FDD4F4950>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.OperationalError: database is locked
+
+backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py:964: OperationalError
+
+The above exception was the direct cause of the following exception:
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x0000026FDD412DE0>, sessions=sessionmaker(class_='Ses...c916621e5b3142afb5fe9503088e272f/documents'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_user_can_delete_own_document_and_release_storage(f02_api) -> None:
+        created = _upload(f02_api, user="user-test")
+        assert created.status_code == 201
+        row = f02_api.sessions().get(Document, created.json()["id"])
+        assert row is not None
+        path = f02_api.storage_root / row.storage_rel_path
+    
+>       deleted = f02_api.client.delete(
+            f"/api/v1/documents/{row.id}", headers=_headers(f02_api, "user-test")
+        )
+
+tests\integration\ingestion\test_ingestion_api.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+backend\.venv\Lib\site-packages\httpx\_client.py:1251: in delete
+    return self.request(
+backend\.venv\Lib\site-packages\starlette\testclient.py:518: in request
+    return super().request(
+backend\.venv\Lib\site-packages\httpx\_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\httpx\_client.py:928: in send
+    raise exc
+backend\.venv\Lib\site-packages\httpx\_client.py:922: in send
+    response.read()
+backend\.venv\Lib\site-packages\httpx\_models.py:881: in read
+    self._content = b"".join(self.iter_bytes())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\httpx\_models.py:897: in iter_bytes
+    for raw_bytes in self.iter_raw():
+                     ^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\httpx\_models.py:951: in iter_raw
+    for raw_stream_bytes in self.stream:
+                            ^^^^^^^^^^^
+backend\.venv\Lib\site-packages\httpx\_client.py:153: in __iter__
+    for chunk in self._stream:
+                 ^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\starlette\testclient.py:384: in iter_body
+    exit_stack.close()
+<PYTHON_312>\Lib\contextlib.py:618: in close
+    self.__exit__(None, None, None)
+<PYTHON_312>\Lib\contextlib.py:610: in __exit__
+    raise exc_details[1]
+<PYTHON_312>\Lib\contextlib.py:595: in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\starlette\testclient.py:399: in close_app
+    raise exception
+backend\.venv\Lib\site-packages\anyio\from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\starlette\testclient.py:366: in run_app
+    await self.app(scope, receive, send)
+backend\.venv\Lib\site-packages\fastapi\applications.py:1224: in __call__
+    await super().__call__(scope, receive, send)
+backend\.venv\Lib\site-packages\starlette\applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+backend\.venv\Lib\site-packages\starlette\middleware\errors.py:186: in __call__
+    raise exc
+backend\.venv\Lib\site-packages\starlette\middleware\errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+backend\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py:151: in __call__
+    await self.app(scope, receive, send)
+backend\.venv\Lib\site-packages\fastapi\_body_limit.py:80: in __call__
+    await self.app(scope, receive, send)
+backend\.venv\Lib\site-packages\starlette\middleware\base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\main.py:80: in guard_cookie_mutations
+    return await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\starlette\middleware\base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+backend\.venv\Lib\site-packages\starlette\middleware\base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+backend\.venv\Lib\site-packages\starlette\middleware\cors.py:91: in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+backend\.venv\Lib\site-packages\starlette\middleware\cors.py:149: in simple_response
+    await self.app(scope, receive, send)
+backend\.venv\Lib\site-packages\starlette\middleware\exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+backend\.venv\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+backend\.venv\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+backend\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+backend\.venv\Lib\site-packages\starlette\routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+backend\.venv\Lib\site-packages\fastapi\routing.py:2929: in app
+    await route.handle(scope, receive, send)
+backend\.venv\Lib\site-packages\fastapi\routing.py:1916: in handle
+    await self.original_router.handle(scope, receive, send)
+backend\.venv\Lib\site-packages\fastapi\routing.py:3015: in handle
+    await included_router._handle_selected(scope, receive, send)
+backend\.venv\Lib\site-packages\fastapi\routing.py:1945: in _handle_selected
+    await original_route.handle(scope, receive, send)
+backend\.venv\Lib\site-packages\fastapi\routing.py:1373: in handle
+    await effective_context.app(scope, receive, send)
+backend\.venv\Lib\site-packages\fastapi\routing.py:175: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+backend\.venv\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+backend\.venv\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+backend\.venv\Lib\site-packages\fastapi\routing.py:161: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\fastapi\routing.py:528: in app
+    solved_result = await solve_dependencies(
+backend\.venv\Lib\site-packages\fastapi\dependencies\utils.py:768: in solve_dependencies
+    solved = await run_in_threadpool(call, **solved_result.values)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\starlette\concurrency.py:34: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\anyio\to_thread.py:65: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+backend\.venv\Lib\site-packages\anyio\_backends\_asyncio.py:2779: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\anyio\_backends\_asyncio.py:1124: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\core\dependencies.py:77: in current_user
+    user = session.get(User, subject)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py:3709: in get
+    return self._get_impl(
+backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py:3888: in _get_impl
+    return db_load_fn(
+backend\.venv\Lib\site-packages\sqlalchemy\orm\loading.py:697: in load_on_pk_identity
+    session.execute(
+backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py:2373: in execute
+    return self._execute_internal(
+backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py:2261: in _execute_internal
+    conn = self._connection_for_bind(bind)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py:2113: in _connection_for_bind
+    return trans._connection_for_bind(engine, execution_options)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<string>:2: in _connection_for_bind
+    ???
+backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py:137: in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py:1244: in _connection_for_bind
+    transaction = conn.begin()
+                  ^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:895: in begin
+    self._transaction = RootTransaction(self)
+                        ^^^^^^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2710: in __init__
+    self._connection_begin_impl()
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2728: in _connection_begin_impl
+    self.connection._begin_impl(self)
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1139: in _begin_impl
+    self.dispatch.begin(self)
+backend\.venv\Lib\site-packages\sqlalchemy\event\attr.py:516: in __call__
+    fn(*args, **kw)
+backend\app\adapters\db\engine.py:43: in _begin_immediate
+    connection.exec_driver_sql("BEGIN IMMEDIATE")
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1824: in exec_driver_sql
+    ret = self._execute_context(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1891: in _execute_context
+    return self._exec_single_context(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2019: in _exec_single_context
+    self._handle_dbapi_exception(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2381: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2000: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x0000026FDD43C620>
+cursor = <sqlite3.Cursor object at 0x0000026FDD4EC940>
+statement = 'BEGIN IMMEDIATE', parameters = ()
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x0000026FDD4F4950>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) database is locked
+E       [SQL: BEGIN IMMEDIATE]
+E       (Background on this error at: https://sqlalche.me/e/20/e3q8)
+
+backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py:964: OperationalError
+_______________ test_user_cannot_delete_another_users_document ________________
+
+self = <sqlalchemy.engine.base.Connection object at 0x0000026FDC2973E0>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x0000026FDD3BB4A0>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x0000026FDC297410>
+statement = 'BEGIN IMMEDIATE', parameters = [()]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            self._log_parameters(
+                effective_parameters, stats, ismulti=context.executemany
+            )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2000: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x0000026FDD3BB4A0>
+cursor = <sqlite3.Cursor object at 0x0000026FDF25CBC0>
+statement = 'BEGIN IMMEDIATE', parameters = ()
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x0000026FDC297410>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.OperationalError: database is locked
+
+backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py:964: OperationalError
+
+The above exception was the direct cause of the following exception:
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x0000026FDC37B5F0>, sessions=sessionmaker(class_='Ses...debacc89ebc34ed297770be8fd2e4fcb/documents'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_user_cannot_delete_another_users_document(f02_api) -> None:
+        created = _upload(f02_api, user="admin-test")
+        assert created.status_code == 201
+        row = f02_api.sessions().get(Document, created.json()["id"])
+        assert row is not None
+        path = f02_api.storage_root / row.storage_rel_path
+    
+>       denied = f02_api.client.delete(
+            f"/api/v1/documents/{row.id}", headers=_headers(f02_api, "user-test")
+        )
+
+tests\integration\ingestion\test_ingestion_api.py:167: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+backend\.venv\Lib\site-packages\httpx\_client.py:1251: in delete
+    return self.request(
+backend\.venv\Lib\site-packages\starlette\testclient.py:518: in request
+    return super().request(
+backend\.venv\Lib\site-packages\httpx\_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\httpx\_client.py:928: in send
+    raise exc
+backend\.venv\Lib\site-packages\httpx\_client.py:922: in send
+    response.read()
+backend\.venv\Lib\site-packages\httpx\_models.py:881: in read
+    self._content = b"".join(self.iter_bytes())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\httpx\_models.py:897: in iter_bytes
+    for raw_bytes in self.iter_raw():
+                     ^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\httpx\_models.py:951: in iter_raw
+    for raw_stream_bytes in self.stream:
+                            ^^^^^^^^^^^
+backend\.venv\Lib\site-packages\httpx\_client.py:153: in __iter__
+    for chunk in self._stream:
+                 ^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\starlette\testclient.py:384: in iter_body
+    exit_stack.close()
+<PYTHON_312>\Lib\contextlib.py:618: in close
+    self.__exit__(None, None, None)
+<PYTHON_312>\Lib\contextlib.py:610: in __exit__
+    raise exc_details[1]
+<PYTHON_312>\Lib\contextlib.py:595: in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\starlette\testclient.py:399: in close_app
+    raise exception
+backend\.venv\Lib\site-packages\anyio\from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\starlette\testclient.py:366: in run_app
+    await self.app(scope, receive, send)
+backend\.venv\Lib\site-packages\fastapi\applications.py:1224: in __call__
+    await super().__call__(scope, receive, send)
+backend\.venv\Lib\site-packages\starlette\applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+backend\.venv\Lib\site-packages\starlette\middleware\errors.py:186: in __call__
+    raise exc
+backend\.venv\Lib\site-packages\starlette\middleware\errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+backend\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py:151: in __call__
+    await self.app(scope, receive, send)
+backend\.venv\Lib\site-packages\fastapi\_body_limit.py:80: in __call__
+    await self.app(scope, receive, send)
+backend\.venv\Lib\site-packages\starlette\middleware\base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\main.py:80: in guard_cookie_mutations
+    return await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\starlette\middleware\base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+backend\.venv\Lib\site-packages\starlette\middleware\base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+backend\.venv\Lib\site-packages\starlette\middleware\cors.py:91: in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+backend\.venv\Lib\site-packages\starlette\middleware\cors.py:149: in simple_response
+    await self.app(scope, receive, send)
+backend\.venv\Lib\site-packages\starlette\middleware\exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+backend\.venv\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+backend\.venv\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+backend\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+backend\.venv\Lib\site-packages\starlette\routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+backend\.venv\Lib\site-packages\fastapi\routing.py:2929: in app
+    await route.handle(scope, receive, send)
+backend\.venv\Lib\site-packages\fastapi\routing.py:1916: in handle
+    await self.original_router.handle(scope, receive, send)
+backend\.venv\Lib\site-packages\fastapi\routing.py:3015: in handle
+    await included_router._handle_selected(scope, receive, send)
+backend\.venv\Lib\site-packages\fastapi\routing.py:1945: in _handle_selected
+    await original_route.handle(scope, receive, send)
+backend\.venv\Lib\site-packages\fastapi\routing.py:1373: in handle
+    await effective_context.app(scope, receive, send)
+backend\.venv\Lib\site-packages\fastapi\routing.py:175: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+backend\.venv\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+backend\.venv\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+backend\.venv\Lib\site-packages\fastapi\routing.py:161: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\fastapi\routing.py:528: in app
+    solved_result = await solve_dependencies(
+backend\.venv\Lib\site-packages\fastapi\dependencies\utils.py:768: in solve_dependencies
+    solved = await run_in_threadpool(call, **solved_result.values)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\starlette\concurrency.py:34: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\anyio\to_thread.py:65: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+backend\.venv\Lib\site-packages\anyio\_backends\_asyncio.py:2779: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\anyio\_backends\_asyncio.py:1124: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\core\dependencies.py:77: in current_user
+    user = session.get(User, subject)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py:3709: in get
+    return self._get_impl(
+backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py:3888: in _get_impl
+    return db_load_fn(
+backend\.venv\Lib\site-packages\sqlalchemy\orm\loading.py:697: in load_on_pk_identity
+    session.execute(
+backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py:2373: in execute
+    return self._execute_internal(
+backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py:2261: in _execute_internal
+    conn = self._connection_for_bind(bind)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py:2113: in _connection_for_bind
+    return trans._connection_for_bind(engine, execution_options)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<string>:2: in _connection_for_bind
+    ???
+backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py:137: in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py:1244: in _connection_for_bind
+    transaction = conn.begin()
+                  ^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:895: in begin
+    self._transaction = RootTransaction(self)
+                        ^^^^^^^^^^^^^^^^^^^^^
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2710: in __init__
+    self._connection_begin_impl()
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2728: in _connection_begin_impl
+    self.connection._begin_impl(self)
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1139: in _begin_impl
+    self.dispatch.begin(self)
+backend\.venv\Lib\site-packages\sqlalchemy\event\attr.py:516: in __call__
+    fn(*args, **kw)
+backend\app\adapters\db\engine.py:43: in _begin_immediate
+    connection.exec_driver_sql("BEGIN IMMEDIATE")
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1824: in exec_driver_sql
+    ret = self._execute_context(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1891: in _execute_context
+    return self._exec_single_context(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2019: in _exec_single_context
+    self._handle_dbapi_exception(
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2381: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:2000: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x0000026FDD3BB4A0>
+cursor = <sqlite3.Cursor object at 0x0000026FDF25CBC0>
+statement = 'BEGIN IMMEDIATE', parameters = ()
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x0000026FDC297410>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) database is locked
+E       [SQL: BEGIN IMMEDIATE]
+E       (Background on this error at: https://sqlalche.me/e/20/e3q8)
+
+backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py:964: OperationalError
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <PROJECT_ROOT>\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED backend::test_admin_upload_persists_original_and_document_metadata - A...
+FAILED backend::test_upload_rejects_pdf_extension_with_png_signature - KeyErr...
+FAILED backend::test_upload_rejects_unknown_media_type - KeyError: 'detail'
+FAILED backend::test_admin_deletes_any_document_and_releases_storage - Assert...
+FAILED backend::test_user_can_delete_own_document_and_release_storage - sqlal...
+FAILED backend::test_user_cannot_delete_another_users_document - sqlalchemy.e...
+6 failed, 7 passed, 1 deselected, 1 warning in 30.21s
+
+

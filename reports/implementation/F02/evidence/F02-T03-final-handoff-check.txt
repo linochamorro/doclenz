@@ -1,0 +1,9 @@
+Post-report handoff check
+check-hygiene: 0 findings (P4=0)
+F02 implementation/audit files scanned: 155
+Absolute host path matches: 0
+Local model assets ignored by Git: True
+Local dictionary ignored by Git: True
+Duplicate backend/backend exists: False
+Python/uv/pytest processes: 0
+Project test basetemp leftovers: F01-T02, F01-T03, F01-T04

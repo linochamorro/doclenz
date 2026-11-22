@@ -1,0 +1,4 @@
+page_count= 1
+ocr_text= 'Suiza Labs ate ncin, niBo y factura'
+
+exit_code=0

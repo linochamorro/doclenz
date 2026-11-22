@@ -27,7 +27,7 @@ El archivo `openapi-v1.json` contiene exclusivamente operaciones montadas por la
 ## 2. Rutas planificadas para F02/F03 (no exportadas en F01)
 
 Las siguientes capacidades pertenecen al contrato de producto aprobado, pero no están implementadas ni aparecen en el OpenAPI congelado de F01:
-- Ingesta, listado, detalle, descarga y edición de campos de documentos.
+- Ingesta, listado, detalle, descarga y edición de campos de documentos (incluyendo `POST /api/v1/documents/import-folder` para ingesta por lote desde carpeta local — `RF-02b`, programada en `F05-T00`).
 - Gestión y consulta de perfiles documentales y reglas.
 - Búsqueda híbrida y consulta con citas verificables.
 - Evals y configuración del sistema, cuota, almacenamiento, proveedores LLM y respaldos.

@@ -1,0 +1,10 @@
+F02-T03 PP-OCRv6 GREEN — 2026-11-22
+- Real ONNX inference passed exact Spanish OCR: `Suiza Labs: atención, niño y factura` for synthetic PNG and scanned PDF fixtures.
+- Real ONNX inference passed exact English OCR: `Invoice: payment due July 15` for synthetic PNG and scanned PDF fixtures.
+- Tests: 4 passed, 12 deselected for PNG/PDF ES+EN; 1 passed, 16 deselected with socket connect/connect_ex/create_connection/getaddrinfo and urllib urlopen blocked.
+- Provisioner tests: 13 passed; model and dictionary URLs are fixed; SHA-256 is checked before atomic publication and existing assets are re-verified locally.
+- Model: PP-OCRv6_rec_small.onnx, SHA-256 6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884, 21,234,383 bytes, official RapidOCR registry, Apache-2.0 attribution PaddleOCR/Baidu.
+- Dictionary: ppocrv6_dict.txt, SHA-256 b5f2bfe2bdd9448429e3e82b51c789775d9b42f2403d082b00662eb77e401c5d, 74,947 bytes. Official RapidOCR registry lists this resource URL but no dictionary digest/license declaration; RapidOCR license notice excludes dict_url resources from its model declaration. Upstream PaddleOCR repo declares Apache-2.0; retained as attribution, not claimed as a standalone registry license.
+- Existing wheel provides detector PP-OCRv4 and classifier v2; no other models/dependencies/runtime upgrade were downloaded or installed. OCR initialized lazily and used only explicit local v6 recognition paths.
+- Runtime inference passed with all Python socket/DNS connection entry points and urllib downloads blocked; supports offline inference after provisioning.
+- Temporary pytest directories were confined to tests/.tmp.

@@ -1,0 +1,6 @@
+- Tester no dejó procesos pytest/uv activos.
+- Basetemps propios `pytest-f02-t02-tester-final` y `pytest-f02-t02-tester-guard` removidos y verificados bajo `tests/.tmp/`.
+- Los dos basetemps de sesiones previas de Tester (`pytest-f02-t02-tester-focus`, `pytest-f02-t02-tester-remediate`) también se eliminaron.
+- El fixture de integración elimina sus directorios settings API de forma estricta y afirma su inexistencia tras el teardown.
+- No se usó `%TEMP%`; la prueba temporal del multipart requiere `NamedTemporaryFile` con directorio explícito `.incoming` del storage y hace fallar `tempfile.gettempdir()`.
+- Directorios históricos y temporales de ejecución ajenos al Tester permanecen para la limpieza coordinada por Architect.

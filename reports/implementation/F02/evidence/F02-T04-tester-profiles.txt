@@ -1,0 +1,8 @@
+F02-T04 independent Tester — profile API integration suite
+Date: 2026-11-22
+Working directory: backend/
+Command: uv run --project . pytest -c pyproject.toml ../tests/integration/ingestion/test_profiles_api.py --basetemp ../tests/.tmp/f02-t04-tester-profiles
+Result: 13 passed, 0 failed, 1 pre-existing Starlette/httpx deprecation warning, 10.68 s.
+Collected cases cover built-in profiles and admin create, user read-only, CRUD and in-use conflict, field correction audit metadata, profile-scoped extraction/validation, invalid/unknown fields/rules, built-in stable ID, and field-type enforcement.
+No product or test files were modified by Tester. Temporary basetemp was confined to tests/.tmp/f02-t04-tester-profiles.
+Paths in captured console output were normalized to <PROJECT_ROOT>; no secrets or external service calls.

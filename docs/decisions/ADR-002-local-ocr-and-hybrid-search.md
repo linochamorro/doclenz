@@ -23,3 +23,9 @@ DocLenz debe ejecutar OCR local real sobre imágenes y PDFs escaneados, procesar
 
 - **Positivas:** operación 100 % local determinista, sin GPU, sin APIs externas, sin PyTorch pesado y reproducible en Windows/Linux/macOS.
 - **Compromisos:** primera descarga/caché local de modelos ONNX ligeros sujeta a `G-8` y documentada explícitamente en el runbook de desarrollo.
+
+## Addendum `2026-11-22` — Modelo de reconocimiento multilingüe para español/inglés (`G-8` puntual)
+
+- Durante `F02-T03` se comprobó que ni el modelo embebido por defecto (`ch_PP-OCRv4`) ni el primer candidato evaluado (`latin_PP-OCRv3_rec_mobile`) preservaban de forma consistente la `ñ` y tildes en español.
+- Con aprobación puntual de `G-8`, se adoptó el modelo oficial de RapidOCR **`PP-OCRv6_rec_small.onnx`** (`SHA-256: 6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884`) junto con su diccionario oficial correspondiente (`ppocrv6_dict.txt`), reutilizando el wrapper `rapidocr-onnxruntime` ya instalado sin añadir paquetes nuevos.
+- Ambos artefactos residen en `data/models/ocr/` (ignorados por Git bajo `/data/`), se provisionan con verificación de hash y operan 100 % offline en runtime (verificado con red bloqueada sobre PNG y PDF escaneado en ES con tildes/`ñ` y EN). Se conserva la reserva documental de Auditor sobre que el aviso de licencia de modelos de RapidOCR excluye el diccionario individual.

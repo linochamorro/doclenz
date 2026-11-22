@@ -1,0 +1,2 @@
+Comando: `uv run --project backend python -m pytest -c backend/pyproject.toml tests/unit/test_contract_guard.py -q --basetemp tests/.tmp/pytest-f02-t02-tester-guard`
+Resultado: 4 passed, 0 failed.

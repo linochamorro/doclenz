@@ -2,29 +2,34 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-11-21 15:49` |
+| **Última actualización** | `2026-11-22 06:10` |
 | **Estructura del proyecto** | `Canónica completa` |
-| **Fase actual** | `Fase 1 (F01) completada — retorno al CTO para consolidación` |
-| **Única tarea o bloque autorizado** | `Ninguno en curso; F01 cerrada, F02/F04 aún no iniciadas` |
-| **Último dictamen verificado** | `F01-T04 PASSED CA-07/08/09; Tester PASSED; Auditor POST READY_WITH_CONCERNS sin bloqueantes; commit local 01fe9a9` |
-| **Harness en curso** | `Codex` |
-| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: AUTORIZADO LOCAL (commit inicial F00 + commits F01 tras reportes y check-hygiene = 0; sin git push) · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
-| **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-9..G-12` |
+| **Fase actual** | `Fase 3 (F03) — docs/sdd/packages/P-03-search-evals-llm.md` |
+| **Única tarea o bloque autorizado** | `Fase 3 completa (F03-T01..F03-T04) en OpenCode + commits locales ordenados de F02 y F04 al inicio` |
+| **Último dictamen verificado** | `F02 y F04 aprobadas por CTO; Lino aprobó F03 (G-2, G-6 local, G-8 fastembed), incorporó 3 mejoras de proceso y solicitó RF-02b (ingesta por lote desde carpeta, programado en F05-T00)` |
+| **Harness en curso** | `OpenCode` |
+| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: AUTORIZADO LOCAL en main (consolidar commits F02 y F04 al abrir F03-T01 + commits F03; sin git push) · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
+| **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas — contratos mock en F03), G-7 (Docker NO autorizado), G-9..G-12` |
 
 ## 1. Trabajo en curso
-Lino aprobó la apertura de **Fase 1 (`P-01`)** con `G-2`, `G-4` y `G-8 (F01)`. F01-T01..T04 están cerradas localmente; T02 conserva la verificación runtime PostgreSQL condicionada a CI y T03 mantiene el concern de rate limiting antes de acceso no-loopback. F01-T04 congeló OpenAPI/TypeScript con guardia SHA-256, autenticación documentada y puertos tipados. Los reportes independientes están completos; falta el commit local de cierre de T04 tras higiene final. Luego se retorna al CTO para consolidación y despacho de **F02 Backend || F04 Frontend**; aún no se inician.
+Lino aprobó **Fase 3 (`P-03`)** en **`OpenCode`** (`G-2`, `G-6` local, `G-8` `fastembed`), incorporó las 3 mejoras operativas de `F04` (desglose aritmético por criterio, P4 en stack traces e higiene continua tras cada evidencia) y añadió el requisito **`RF-02b`** (ingesta por lote desde carpeta local del sistema, registrado en `spec.md` y programado como `F05-T00` antes de la integración global).
 
 ## 2. Pendientes inmediatos (en orden de prioridad)
-1. Retornar al CTO con `reports/verification/F01-architect.md` para consolidación y eventual despacho paralelo de `F02 Backend` || `F04 Frontend` — Responsable: `Architect (Codex)` → `CTO / Lino`.
+1. Ejecutar paso 0 + commits locales ordenados de `F02` y `F04` + `F03-T01..F03-T04` en `OpenCode` y retornar con `reports/verification/F03-architect.md` — Responsable: `Architect (OpenCode)`.
+2. Confirmar si `RF-02b` (lectura de carpeta local del equipo) estará habilitado para `admin` y `user`, o solo `admin` — Responsable: `Lino` (antes de abrir `F05-T00`).
 
 ## 3. Bloqueos activos
 | ID / Tarea | Causa del bloqueo (`BLOCKED` / `GATE` / `NEEDS_CONTEXT`) | Quién desbloquea | Desde |
 |---|---|---|---|
-| `Ninguno en F01` | `F02 y F04 (paralelas en 2 harnesses) esperan el cierre de contratos congelados en F01` | `Architect (F01) → CTO / Lino` | `2026-11-21` |
+| `Ninguno en F03` | `F05 (incluido RF-02b en F05-T00) espera el cierre de F03 y confirmación de permiso de rol para RF-02b` | `Architect (OpenCode) → CTO / Lino` | `2026-11-22` |
 
 ## 4. Últimos hitos cerrados
 | Fecha | Fase / Tarea | Veredicto | Reporte verificable |
 |---|---|---|---|
+| `2026-11-22` | `Despacho P-03 (F03 en OpenCode) + RF-02b registrado + 3 mejoras proceso` | `APROBADO POR LINO` | `docs/sdd/packages/P-03-search-evals-llm.md`, `docs/sdd/spec.md` |
+| `2026-11-22` | `Ola paralela F02 (Codex) \|\| F04 (OpenCode) + Revisión CTO` | `CONFORME / PASSED` | `reports/verification/F02-architect.md`, `reports/verification/F04-architect.md` |
+| `2026-11-21` | `Despacho paralelo P-02 (F02) || P-04 (F04)` | `APROBADO POR LINO` | `docs/sdd/packages/P-02-ingestion-ocr-profiles.md`, `docs/sdd/packages/P-04-frontend-ui.md` |
+| `2026-11-21` | `Fase 1 (F01-T01..F01-T04) + Revisión CTO` | `CONFORME / PASSED` | `reports/verification/F01-architect.md`, `reports/audits/F01/F01-T04-auditor.md` |
 | `2026-11-21` | `F01-T03 Auth y RBAC` | `PASSED (CA-05/06); Auditor READY_WITH_CONCERNS` | `reports/implementation/F01/F01-T03-architect.md`, `reports/audits/F01/F01-T03-auditor.md` |
 | `2026-11-21` | `F01-T02 Persistencia dual` | `PASSED (CA-03/04); Auditor READY_WITH_CONCERNS` | `reports/implementation/F01/F01-T02-architect.md`, `reports/audits/F01/F01-T02-auditor.md` |
 | `2026-11-21` | `Despacho P-01 (Fase 1)` | `APROBADO POR LINO` | `docs/sdd/packages/P-01-core-contracts.md` |
@@ -35,6 +40,37 @@ Lino aprobó la apertura de **Fase 1 (`P-01`)** con `G-2`, `G-4` y `G-8 (F01)`. 
 | `2026-11-20` | `Preparación inicial CTO` | `LISTO PARA INTAKE` | `AGENTS.md`, `STATE.md`, `.agents/roles/architect.md` |
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
+
+### `2026-11-22` — `Architect (OpenCode / F03)`
+- **Realizado:** Paso 0 de `F03` verificado y registrado en `reports/implementation/F03/F03-T01-task.md`: contratos de `architect`/`developer`/`tester`/`auditor` (actualizados `2026-11-22`) y skills `security-audit`/`root-cause-diagnosis`/`performance-review` accesibles; tres subagentes independientes (Developer, Tester, Auditor) invocados con la ruta exacta del proyecto **solo en memoria** (`P4 = 0` aplica a archivos en disco), sin fallos. Sin `NEEDS_CONTEXT`.
+- **Aplicado desde el inicio:** proactividad obligatoria (agotar equivalentes instalados antes de escalar), desglose aritmético de pruebas por criterio `≥ N`, normalización P4 en stack traces e higiene continua (`uv run --project backend python tools/scripts/check-hygiene.py` = 0 findings) tras cada escritura de evidencia.
+- **Línea base:** 6 commits locales en `main` (último `99de5fd`), sin remoto; `check-hygiene = 0`; pendiente la retirada de los 2 modelos v3 sobrantes y los 2 commits de consolidación `F02`/`F04` al abrir `F03-T01`.
+- **Decisión táctica registrada:** los schemas Pydantic de `F03` se alinean 1:1 con `frontend/src/shared/api/v1-planned-types.ts` (DTO congelado de F04); el grounding rico de citas se conserva en dominio y se serializa en el campo `citation`. Sin tocar `frontend/` ni contratos F01.
+- **Pendiente:** ejecutar `F03-T01..F03-T04`, commits locales limpios por tarea cerrada y retorno en `reports/verification/F03-architect.md`.
+
+### `2026-11-22 06:10` — `CTO (Atenea)`
+- **Realizado:** incorporadas las 3 mejoras operativas de `F04` en Bluemind Lab y en los roles locales de DocLenz (`architect`, `developer`, `tester`); registrado el nuevo requisito `RF-02b` (ingesta por lote desde carpeta local del sistema) en `spec.md`, `04-api-and-component-contract.md` y `tasks.md` (`F05-T00`); redactado `docs/sdd/packages/P-03-search-evals-llm.md` para `OpenCode` y actualizados `AGENTS.md`, `STATE.md` y `PROJECTS.md`.
+- **Decidido / Verificado:** `F03` corre en `OpenCode` con `G-2`, `G-6` local (consolidación ordenada de commits `F02`+`F04` al iniciar `F03-T01`, sin push) y `G-8` (`fastembed` ONNX CPU en `data/models/embeddings/`). `RF-02b` queda ubicado en `F05-T00` para heredar OCR `F02` + indexación híbrida `F03` y auditoría de rutas/symlinks/cuota antes de la unificación `main.py` y Gate E2E Human-Like.
+- **Pendiente al retomar:** Architect en `OpenCode` completa `F03-T01..F03-T04` y retorna con `reports/verification/F03-architect.md`; Lino confirma permiso de rol para `RF-02b` (`admin` + `user` vs solo `admin`) antes de abrir `F05`.
+- **No repetir (caminos descartados):** no hacer llamadas pagas a APIs LLM en `F03` (`G-5`), no tocar `frontend/**` ni `main.py`/`schema.ts` durante `F03`, no omitir normalización P4 en stack traces ni omitir `check-hygiene.py` tras cada evidencia.
+
+### `2026-11-22 05:42` — `CTO (Atenea)`
+- **Realizado:** revisión CTO y consolidación completa de la ola paralela **`F02` (Codex)** || **`F04` (OpenCode)** (`reports/verification/F02-architect.md`, `reports/verification/F04-architect.md`, `F02-T03-architect.md`, `F04-T04-auditor.md`). Verificados: 0 diffs en archivos congelados (`main.py`, `openapi-v1.json`, `contracts-manifest.json`, `schema.ts`), eliminación de `backend/backend/` confirmada, y `check-hygiene.py = 0 (P4 = 0)`. Actualizados `ADR-002` (`PP-OCRv6_rec_small.onnx` con hash oficial), `docs/sdd/tasks.md`, `AGENTS.md`, `STATE.md` y `PROJECTS.md`.
+- **Decidido / Verificado:** **`F02` y `F04` APROBADAS COMO CONFORMES** (`F02`: 215/215 + 3 skips, OCR ES/EN real offline con `PP-OCRv6_rec_small.onnx`, `ruff`/`mypy --strict`/`uv audit` en 0; `F04`: 69/69 frontend, *Mesa de trabajo Navy*, 21/21 pares WCAG AA, 0 gradientes, 0 XSS, `pnpm audit` limpio, `CA-10 PASSED`).
+- **Pendiente al retomar:** aprobación de Lino para abrir `F03` (`P-03`, `G-2`, `G-8` para `fastembed`), consolidar commits locales ordenados (`F02`, `F04`, `F03`) y evaluar los 3 aprendizajes propuestos por `F04`.
+- **No repetir (caminos descartados):** no usar `latin_PP-OCRv3_rec_mobile` (pierde `ñ`/tildes en español); mantener `PP-OCRv6_rec_small.onnx` verificado por hash en `data/models/ocr/`.
+
+### `2026-11-21 17:26` — `CTO (Atenea)`
+- **Realizado:** redactados en paralelo `docs/sdd/packages/P-02-ingestion-ocr-profiles.md` y `docs/sdd/packages/P-04-frontend-ui.md` con contratos DTO alineados 1:1, actualizados `AGENTS.md`, `tasks.md`, `STATE.md` y `PROJECTS.md`, y entregados ambos prompts listos para despachar **2 harnesses en paralelo**.
+- **Decidido / Verificado:** aislamiento físico total (`backend/` vs `frontend/`), `create_f02_app()` para probar toda la superficie HTTP de `F02` sin mutar `main.py` ni romper `test_contract_guard.py` de `F01`, `frontend/src/shared/api/v1-planned-types.ts` sin mutar `schema.ts`, y congelación temporal de `STATE.md`, `tasks.md` y `git commit` hasta la consolidación CTO.
+- **Pendiente al retomar:** recibir retornos `reports/verification/F02-architect.md` y `reports/verification/F04-architect.md` (con elección visual de Lino en `F04-T01`), consolidar commits locales y abrir `F03`.
+- **No repetir (caminos descartados):** no permitir commits concurrentes ni escritura compartida en `STATE.md`/`tasks.md`/`schema.ts` durante el paralelismo.
+
+### `2026-11-21 16:33` — `CTO (Atenea)`
+- **Realizado:** revisión CTO completa de `F01` (`reports/verification/F01-architect.md`, `F01-T01..T04`, `reports/audits/F01/F01-T02..T04-auditor.md`, `contracts-manifest.json`, `frontend/src/shared/api/schema.ts`, `04-api-and-component-contract.md` y log Git `11564c7..99de5fd`).
+- **Decidido / Verificado:** **`F01` APROBADA COMO CONFORME** (`105 passed, 1 skipped PG CI, 0 failed`, `ruff`/`mypy --strict`/`vitest`/`tsc`/`eslint`/`build`/`export --check`/`uv audit`/`pnpm audit`/`check-hygiene` en 0, `P4 = 0`, 6 commits locales limpios en `main`, cero bloqueos falsos en toda la fase). Quedan registradas como recomendaciones `LOW / DEFER` (sin `G-10`): rate limit en login antes de salir de loopback y persistir test negativo de ruta host dentro de `openapi-v1.json`.
+- **Pendiente al retomar:** aprobación de Lino para abrir la ola paralela de 2 harnesses (`F02 Backend` || `F04 Frontend`), definición de los 2 harnesses y modalidad anti-colisión, y redacción de `P-02` + `P-04`.
+- **No repetir (caminos descartados):** no permitir commits Git concurrentes ni escrituras simultáneas en `STATE.md`/`tasks.md`/`schema.ts` cuando corran 2 harnesses en paralelo.
 ### `2026-11-21 15:12` — `Architect (Codex / T3 Code)`
 - **Auditoría PRE T04:** `READY_WITH_CONCERNS`; Developer autorizado. Condiciones: OpenAPI sólo rutas FastAPI reales, aclarar en arquitectura la diferencia entre superficie F01 y rutas futuras, incluir DELETE users implementado, hashes de bytes exactos con pruebas de drift OpenAPI/TS, ports Protocol strict/neutrales y typegen liviano reproducible.
 - **T04 en curso:** creada tarea CA-07/08/09 y se inició Developer tras el pre-review. No se añaden dependencias salvo necesidad aprobada por G-8; rate-limit T03 sigue concern LOW/DEFER con loopback.

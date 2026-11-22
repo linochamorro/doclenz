@@ -1,0 +1,44 @@
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+LlmProvider = Literal["disabled", "gemini", "openai", "deepseek"]
+MAX_QUOTA_MB = ((2**63) - 1) // (1024 * 1024)
+
+
+class StrictSettingsSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class SystemSettingsResponse(StrictSettingsSchema):
+    storage_path: str
+    quota_mb: int
+    semantic_enabled: bool
+    llm_enabled: bool
+    llm_provider: LlmProvider
+    used_bytes: int
+    quota_bytes: int
+    usage_ratio: float
+    warning_active: bool
+    disk_free_bytes: int
+    reserve_bytes: int
+
+
+class SystemSettingsPatch(StrictSettingsSchema):
+    storage_path: str | None = Field(default=None, min_length=1, max_length=1024)
+    quota_mb: int | None = Field(default=None, ge=512, le=MAX_QUOTA_MB)
+    semantic_enabled: bool | None = None
+    llm_enabled: bool | None = None
+    llm_provider: LlmProvider | None = None
+
+
+class BackupResponse(StrictSettingsSchema):
+    backup_id: str
+    artifact_name: str
+    size_bytes: int
+    sha256: str
+    objects_checked: int
+    integrity_verified: bool
+    retained: Literal[True] = True

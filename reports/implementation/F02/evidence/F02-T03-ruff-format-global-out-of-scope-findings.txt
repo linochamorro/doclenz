@@ -1,0 +1,106 @@
+unformatted: File would be reformatted
+   --> backend\app\main.py:194:67
+    |
+193 |                 "description": (
+    -                     "Cookie HttpOnly; SameSite=Lax; Path=/api/v1; "
+    -                     "Secure si la solicitud usa HTTPS."
+194 +                     "Cookie HttpOnly; SameSite=Lax; Path=/api/v1; Secure si la solicitud usa HTTPS."
+195 |                 ),
+    |
+
+unformatted: File would be reformatted
+   --> tests\integration\ingestion\test_settings_api.py:21:35
+    |
+20  | def test_admin_reads_live_system_storage_metrics(f02_api) -> None:
+    -     response = f02_api.client.get(
+    -         "/api/v1/settings/system", headers=_admin_headers(f02_api)
+    -     )
+21  +     response = f02_api.client.get("/api/v1/settings/system", headers=_admin_headers(f02_api))
+22  |
+--------------------------------------------------------------------------------
+33  |
+    -     assert (
+    -         f02_api.client.get("/api/v1/settings/system", headers=headers).status_code
+    -         == 403
+    -     )
+34  +     assert f02_api.client.get("/api/v1/settings/system", headers=headers).status_code == 403
+35  |     assert (
+--------------------------------------------------------------------------------
+42  |     )
+    -     assert (
+    -         f02_api.client.post("/api/v1/settings/backup", headers=headers).status_code
+    -         == 403
+    -     )
+43  +     assert f02_api.client.post("/api/v1/settings/backup", headers=headers).status_code == 403
+44  |
+--------------------------------------------------------------------------------
+136 |
+    -     response = f02_api.client.post(
+    -         "/api/v1/settings/backup", headers=_admin_headers(f02_api)
+    -     )
+137 +     response = f02_api.client.post("/api/v1/settings/backup", headers=_admin_headers(f02_api))
+138 |
+--------------------------------------------------------------------------------
+179 |
+    -     response = f02_api.client.post(
+    -         "/api/v1/settings/backup", headers=_admin_headers(f02_api)
+    -     )
+180 +     response = f02_api.client.post("/api/v1/settings/backup", headers=_admin_headers(f02_api))
+181 |
+    |
+
+unformatted: File would be reformatted
+  --> tests\unit\ingestion\test_hygiene_openapi_regression.py:16:17
+   |
+15 | OPENAPI_PATH = "docs/architecture/openapi-v1.json"
+   - VALID_POINTER = (
+   -     "#" + chr(47) + "components" + chr(47) + "schemas" + chr(47) + "Document"
+   - )
+16 + VALID_POINTER = "#" + chr(47) + "components" + chr(47) + "schemas" + chr(47) + "Document"
+17 | WINDOWS_PATH = "C:" + chr(92) + "Users" + chr(92) + "sample" + chr(92) + "document.pdf"
+--------------------------------------------------------------------------------
+26 | def test_openapi_pointer_exception_still_detects_host_path_in_same_artifact() -> None:
+   -     content = (
+   -         '{"$ref": '
+   -         + repr(VALID_POINTER)
+   -         + ', "description": '
+   -         + repr(WINDOWS_PATH)
+   -         + "}"
+   -     )
+27 +     content = '{"$ref": ' + repr(VALID_POINTER) + ', "description": ' + repr(WINDOWS_PATH) + "}"
+28 |
+   |
+
+unformatted: File would be reformatted
+   --> tests\unit\ingestion\test_storage_adapter.py:103:26
+    |
+102 |     base_usage = warning_threshold - 1
+    -     used_bytes = lambda: (
+    -         base_usage + sum(path.stat().st_size for path in storage_root.iterdir())
+    -     )
+103 +     used_bytes = lambda: base_usage + sum(path.stat().st_size for path in storage_root.iterdir())
+104 |     storage = LocalQuotaStorageAdapter(
+--------------------------------------------------------------------------------
+171 |     used_bytes = lambda: (
+    -         MIN_QUOTA_BYTES
+    -         - 6
+    -         + sum(path.stat().st_size for path in storage_root.iterdir())
+172 +         MIN_QUOTA_BYTES - 6 + sum(path.stat().st_size for path in storage_root.iterdir())
+173 |     )
+--------------------------------------------------------------------------------
+207 |
+    - def test_failed_write_removes_partial_and_releases_quota(
+    -     storage_root: Path, monkeypatch
+    - ) -> None:
+208 + def test_failed_write_removes_partial_and_releases_quota(storage_root: Path, monkeypatch) -> None:
+209 |     storage = LocalQuotaStorageAdapter(
+--------------------------------------------------------------------------------
+238 |     metrics_completed = threading.Event()
+    -     worker = threading.Thread(
+    -         target=lambda: (storage.metrics(), metrics_completed.set())
+    -     )
+239 +     worker = threading.Thread(target=lambda: (storage.metrics(), metrics_completed.set()))
+240 |     worker.start()
+    |
+
+4 files would be reformatted, 43 files already formatted

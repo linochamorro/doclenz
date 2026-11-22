@@ -1,0 +1,305 @@
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\app\modules\auth\bootstrap.py:3:1
+   |
+ 1 |   """Safe, one-time creation of the first local administrator."""
+ 2 |
+ 3 | / from __future__ import annotations
+ 4 | |
+ 5 | | from getpass import getpass
+ 6 | | from pathlib import Path
+ 7 | | from uuid import uuid4
+ 8 | |
+ 9 | | from alembic.config import Config
+10 | | from fastapi import HTTPException
+11 | | from sqlalchemy import select
+12 | | from sqlalchemy.exc import IntegrityError
+13 | | from sqlalchemy.orm import Session, sessionmaker
+14 | |
+15 | | from alembic import command
+16 | | from app.adapters.db.engine import make_engine, make_session_factory
+17 | | from app.adapters.db.models import User
+18 | | from app.core.config import settings
+19 | | from app.core.dependencies import auth_signing_key
+20 | | from app.modules.auth.security import hash_password
+   | |___________________________________________________^
+help: Organize imports
+   |
+8  |
+   - from alembic.config import Config
+   - from fastapi import HTTPException
+   - from sqlalchemy import select
+   - from sqlalchemy.exc import IntegrityError
+   - from sqlalchemy.orm import Session, sessionmaker
+   -
+9  | from alembic import command
+10 + from alembic.config import Config
+11 | from app.adapters.db.engine import make_engine, make_session_factory
+--------------------------------------------------------------------------------
+15 | from app.modules.auth.security import hash_password
+16 + from fastapi import HTTPException
+17 + from sqlalchemy import select
+18 + from sqlalchemy.exc import IntegrityError
+19 + from sqlalchemy.orm import Session, sessionmaker
+20 |
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\app\modules\auth\routes.py:1:1
+   |
+ 1 | / from __future__ import annotations
+ 2 | |
+ 3 | | from datetime import UTC, datetime, timedelta
+ 4 | | from typing import Annotated
+ 5 | | from uuid import uuid4
+ 6 | |
+ 7 | | import jwt
+ 8 | | from fastapi import APIRouter, Depends, HTTPException, Request, Response
+ 9 | | from sqlalchemy import select
+10 | | from sqlalchemy.orm import Session
+11 | |
+12 | | from app.adapters.db.models import User
+13 | | from app.core.config import Settings
+14 | | from app.core.dependencies import (
+15 | |     SESSION_COOKIE,
+16 | |     TOKEN_AUDIENCE,
+17 | |     TOKEN_ISSUER,
+18 | |     auth_signing_key,
+19 | |     current_user,
+20 | |     database_session,
+21 | |     enforce_origin,
+22 | |     request_settings,
+23 | | )
+24 | | from app.modules.auth.schemas import LoginRequest, LoginResponse, PreferencesUpdate, UserResponse
+25 | | from app.modules.auth.security import hash_password, verify_and_update_password
+   | |_______________________________________________________________________________^
+26 |
+27 |   router = APIRouter(prefix="/auth", tags=["auth"])
+   |
+help: Organize imports
+   |
+7  | import jwt
+   - from fastapi import APIRouter, Depends, HTTPException, Request, Response
+   - from sqlalchemy import select
+   - from sqlalchemy.orm import Session
+   -
+8  | from app.adapters.db.models import User
+--------------------------------------------------------------------------------
+21 | from app.modules.auth.security import hash_password, verify_and_update_password
+22 + from fastapi import APIRouter, Depends, HTTPException, Request, Response
+23 + from sqlalchemy import select
+24 + from sqlalchemy.orm import Session
+25 |
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\app\modules\contracts\routes.py:1:1
+   |
+ 1 | / from typing import Annotated
+ 2 | |
+ 3 | | from fastapi import APIRouter, Depends, HTTPException
+ 4 | | from sqlalchemy.orm import Session
+ 5 | |
+ 6 | | from app.adapters.db.models import Document, User
+ 7 | | from app.core.dependencies import current_user, database_session
+ 8 | | from app.domain.rbac import can_delete_document
+   | |_______________________________________________^
+ 9 |
+10 |   router = APIRouter(prefix="/documents", tags=["documents"])
+   |
+help: Organize imports
+  |
+2 |
+  - from fastapi import APIRouter, Depends, HTTPException
+  - from sqlalchemy.orm import Session
+  -
+3 | from app.adapters.db.models import Document, User
+4 | from app.core.dependencies import current_user, database_session
+5 | from app.domain.rbac import can_delete_document
+6 + from fastapi import APIRouter, Depends, HTTPException
+7 + from sqlalchemy.orm import Session
+8 |
+  |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\app\modules\users\routes.py:1:1
+   |
+ 1 | / from __future__ import annotations
+ 2 | |
+ 3 | | from typing import Annotated
+ 4 | | from uuid import uuid4
+ 5 | |
+ 6 | | from fastapi import APIRouter, Depends, HTTPException
+ 7 | | from sqlalchemy import select
+ 8 | | from sqlalchemy.exc import IntegrityError
+ 9 | | from sqlalchemy.orm import Session
+10 | |
+11 | | from app.adapters.db.models import User
+12 | | from app.core.dependencies import database_session, require_admin
+13 | | from app.modules.auth.schemas import UserCreate, UserResponse, UserUpdate
+14 | | from app.modules.auth.security import hash_password
+   | |___________________________________________________^
+15 |
+16 |   router = APIRouter(prefix="/users", tags=["users"])
+   |
+help: Organize imports
+   |
+5  |
+   - from fastapi import APIRouter, Depends, HTTPException
+   - from sqlalchemy import select
+   - from sqlalchemy.exc import IntegrityError
+   - from sqlalchemy.orm import Session
+   -
+6  | from app.adapters.db.models import User
+7  | from app.core.dependencies import database_session, require_admin
+8  | from app.modules.auth.schemas import UserCreate, UserResponse, UserUpdate
+9  | from app.modules.auth.security import hash_password
+10 + from fastapi import APIRouter, Depends, HTTPException
+11 + from sqlalchemy import select
+12 + from sqlalchemy.exc import IntegrityError
+13 + from sqlalchemy.orm import Session
+14 |
+   |
+
+E501 Line too long (110 > 100)
+  --> tests\integration\test_persistence_postgres.py:67:101
+   |
+65 |             stored_vector = chunk.embedding_vector
+66 |             search_vector = chunk.search_vector
+67 |         with pytest.raises(IntegrityError, match="four active accounts maximum"), sessions.begin() as session:
+   |                                                                                                     ^^^^^^^^^^
+68 |             session.add_all(
+69 |                 [
+   |
+
+E501 Line too long (103 > 100)
+  --> tests\integration\test_persistence_postgres.py:80:101
+   |
+78 |                 ]
+79 |             )
+80 |         with pytest.raises(IntegrityError, match="active admin required"), sessions.begin() as session:
+   |                                                                                                     ^^^
+81 |             session.delete(session.get(User, "admin"))
+82 |         with engine.connect() as connection:
+   |
+
+E501 Line too long (140 > 100)
+  --> tests\integration\test_persistence_postgres.py:88:101
+   |
+86 | …
+87 | …
+88 | …_schema.columns WHERE table_name='document_chunks' AND column_name='embedding_vector'"
+   |                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+89 | …
+90 | …
+   |
+
+E501 Line too long (141 > 100)
+  --> tests\integration\test_persistence_postgres.py:93:101
+   |
+91 | …
+92 | …
+93 | …WHERE tablename='document_chunks' AND indexname='ix_document_chunks_search_vector_gin'"
+   |                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+94 | …
+95 | …
+   |
+
+E501 Line too long (110 > 100)
+   --> tests\integration\test_persistence_sqlite.py:156:101
+    |
+154 |         original = connection.execute(
+155 |             text(
+156 |                 "SELECT document_chunk_id FROM document_chunks_fts WHERE document_chunks_fts MATCH 'original'"
+    |                                                                                                     ^^^^^^^^^^
+157 |             )
+158 |         ).scalar_one()
+    |
+
+E501 Line too long (109 > 100)
+   --> tests\integration\test_persistence_sqlite.py:166:101
+    |
+164 |         updated = connection.execute(
+165 |             text(
+166 |                 "SELECT document_chunk_id FROM document_chunks_fts WHERE document_chunks_fts MATCH 'updated'"
+    |                                                                                                     ^^^^^^^^^
+167 |             )
+168 |         ).scalar_one()
+    |
+
+E501 Line too long (101 > 100)
+   --> tests\integration\test_persistence_sqlite.py:171:101
+    |
+169 |         stale_count = connection.execute(
+170 |             text(
+171 |                 "SELECT count(*) FROM document_chunks_fts WHERE document_chunks_fts MATCH 'original'"
+    |                                                                                                     ^
+172 |             )
+173 |         ).scalar_one()
+    |
+
+E501 Line too long (111 > 100)
+   --> tests\integration\test_persistence_sqlite.py:202:101
+    |
+200 |         committed = connection.execute(
+201 |             text(
+202 |                 "SELECT document_chunk_id FROM document_chunks_fts WHERE document_chunks_fts MATCH 'committed'"
+    |                                                                                                     ^^^^^^^^^^^
+203 |             )
+204 |         ).scalar_one()
+    |
+
+E501 Line too long (113 > 100)
+   --> tests\integration\test_persistence_sqlite.py:224:101
+    |
+222 |         restored = connection.execute(
+223 |             text(
+224 |                 "SELECT document_chunk_id FROM document_chunks_fts WHERE document_chunks_fts MATCH 'recoverable'"
+    |                                                                                                     ^^^^^^^^^^^^^
+225 |             )
+226 |         ).scalar_one()
+    |
+
+E501 Line too long (106 > 100)
+   --> tests\integration\test_persistence_sqlite.py:323:101
+    |
+321 |         _insert_user(connection, "user-3", "user3")
+322 |
+323 |     with pytest.raises(IntegrityError, match="four active accounts"), sqlite_engine.begin() as connection:
+    |                                                                                                     ^^^^^^
+324 |         _insert_user(connection, "user-4", "user4")
+    |
+
+E501 Line too long (107 > 100)
+   --> tests\integration\test_persistence_sqlite.py:326:101
+    |
+324 |         _insert_user(connection, "user-4", "user4")
+325 |
+326 |     with pytest.raises(IntegrityError, match="active admin required"), sqlite_engine.begin() as connection:
+    |                                                                                                     ^^^^^^^
+327 |         connection.execute(text("DELETE FROM users WHERE id='admin'"))
+    |
+
+E402 Module level import not at top of file
+  --> tests\unit\test_contract_guard.py:11:1
+   |
+ 9 | sys.path.insert(0, str(PROJECT_ROOT))
+10 |
+11 | from tools.scripts.contract_integrity import verify_contract_hashes
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+12 |
+13 | MANIFEST_PATH = PROJECT_ROOT / "docs" / "architecture" / "contracts-manifest.json"
+   |
+help: Move module level imports to top of file
+
+E402 Module level import not at top of file
+ --> tests\unit\test_openapi_security_contract.py:9:1
+  |
+7 | sys.path.insert(0, str(PROJECT_ROOT / "backend"))
+8 |
+9 | from app.main import app
+  | ^^^^^^^^^^^^^^^^^^^^^^^^
+help: Move module level imports to top of file
+
+Found 17 errors.
+[*] 4 fixable with `--fix`.
+ruff_check_exit_code=1

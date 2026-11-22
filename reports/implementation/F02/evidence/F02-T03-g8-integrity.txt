@@ -1,0 +1,10 @@
+F02-T03 CTO G-8 artifact integrity check
+Model SHA-256: e9d7a33667e8aaa702862975186adf2012e3f390cc0f9422865957125f8071cf
+Dictionary SHA-256: 8e6d4e3629788c35c31f7e530287d6147b549bb7a265bd6708bb281134429e2c
+Model ignored by Git: True
+Dictionary ignored by Git: True
+Duplicate backend/backend present: False
+F02 implementation report files scanned for host paths: 142
+Host-path matches: 0
+Python/uv/pytest processes at scan: 0
+Remaining tests/.tmp directories: F01-T02, F01-T03, F01-T04

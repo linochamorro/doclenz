@@ -1,0 +1,3 @@
+ocr_text= 'Suiza Labs: atencin, nio y factura'
+
+exit_code=0

@@ -1,0 +1,761 @@
+FFFFFFFF                                                                 [100%]
+================================== FAILURES ===================================
+________________ test_admin_reads_live_system_storage_metrics _________________
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x000001D83437F560>, sessions=sessionmaker(class_='Ses...8d4896c0f1804147acd15b2184be9405/documents'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_admin_reads_live_system_storage_metrics(f02_api) -> None:
+        response = f02_api.client.get("/api/v1/settings/system", headers=_admin_headers(f02_api))
+    
+>       assert response.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+..\tests\integration\ingestion\test_settings_api.py:25: AssertionError
+_______________ test_user_cannot_read_or_mutate_system_settings _______________
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x000001D8343D7530>, sessions=sessionmaker(class_='Ses...e81dedcb19af4c1eaad2d614ec836245/documents'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_user_cannot_read_or_mutate_system_settings(f02_api) -> None:
+        headers = _user_headers(f02_api)
+    
+>       assert f02_api.client.get("/api/v1/settings/system", headers=headers).status_code == 403
+E       AssertionError: assert 404 == 403
+E        +  where 404 = <Response [404 Not Found]>.status_code
+E        +    where <Response [404 Not Found]> = get('/api/v1/settings/system', headers={'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLXRlc3QiLCJqdGkiOiIwNzY2NGZjZi1iNzNiLTQ...wMTcxOSwiaXNzIjoiZG9jbGVuei5sb2NhbCIsImF1ZCI6ImRvY2xlbnouYXBpIiwic3YiOjB9.oqvZfsOm-ocwj0iABt71MkgO5KKzGNgV2Frgao5tQkQ'})
+E        +      where get = <starlette.testclient.TestClient object at 0x000001D8343D7530>.get
+E        +        where <starlette.testclient.TestClient object at 0x000001D8343D7530> = F02ApiContext(client=<starlette.testclient.TestClient object at 0x000001D8343D7530>, sessions=sessionmaker(class_='Ses...e81dedcb19af4c1eaad2d614ec836245/documents'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx').client
+
+..\tests\integration\ingestion\test_settings_api.py:36: AssertionError
+________________ test_admin_patch_rejects_quota_below_minimum _________________
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x000001D83445EE10>, sessions=sessionmaker(class_='Ses...e2824b4352eb4ab9a2983070b44436eb/documents'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_admin_patch_rejects_quota_below_minimum(f02_api) -> None:
+        response = f02_api.client.patch(
+            "/api/v1/settings/system",
+            headers=_admin_headers(f02_api),
+            json={"quota_mb": 511},
+        )
+    
+>       assert response.status_code == 422
+E       assert 404 == 422
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+..\tests\integration\ingestion\test_settings_api.py:57: AssertionError
+____________ test_admin_patch_updates_quota_and_valid_storage_path ____________
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x000001D8343D4440>, sessions=sessionmaker(class_='Ses...a5081bd63f3f4a1fab5dd681694157a6/documents'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_admin_patch_updates_quota_and_valid_storage_path(f02_api) -> None:
+        new_root = f02_api.storage_root.parent / "selected-storage"
+        response = f02_api.client.patch(
+            "/api/v1/settings/system",
+            headers=_admin_headers(f02_api),
+            json={"quota_mb": 1024, "storage_path": str(new_root)},
+        )
+    
+>       assert response.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+..\tests\integration\ingestion\test_settings_api.py:69: AssertionError
+_______________ test_admin_patch_rejects_storage_root_traversal _______________
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x000001D834486990>, sessions=sessionmaker(class_='Ses...3f91d4bb654a46be80450788d600ac04/documents'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_admin_patch_rejects_storage_root_traversal(f02_api) -> None:
+        response = f02_api.client.patch(
+            "/api/v1/settings/system",
+            headers=_admin_headers(f02_api),
+            json={"storage_path": "../outside"},
+        )
+    
+>       assert response.status_code == 422
+E       assert 404 == 422
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+..\tests\integration\ingestion\test_settings_api.py:82: AssertionError
+______ test_storage_path_change_requires_existing_objects_to_be_present _______
+
+self = <sqlalchemy.engine.base.Connection object at 0x000001D8344E4860>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000001D8343D5AC0>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000001D8344BC200>
+statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x000001D83434FEF0>
+parameters = [('document-1', 'invoice', 'admin-test', 'Synthetic', 'invoice.pdf', 'application/pdf', ...)]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            self._log_parameters(
+                effective_parameters, stats, ismulti=context.executemany
+            )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2000: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000001D8343D5AC0>
+cursor = <sqlite3.Cursor object at 0x000001D8344B5E40>
+statement = 'INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes,...ocr_status, ocr_engine, page_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING created_at, updated_at'
+parameters = ('document-1', 'invoice', 'admin-test', 'Synthetic', 'invoice.pdf', 'application/pdf', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000001D8344BC200>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.IntegrityError: FOREIGN KEY constraint failed
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:964: IntegrityError
+
+The above exception was the direct cause of the following exception:
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x000001D8344BFB00>, sessions=sessionmaker(class_='Ses...a9c92a6573c647a196801826a935a684/documents'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_storage_path_change_requires_existing_objects_to_be_present(f02_api) -> None:
+        source = f02_api.storage_root / "document-1.pdf"
+        source.parent.mkdir(parents=True, exist_ok=True)
+        content = b"synthetic document"
+        source.write_bytes(content)
+        document = Document(
+            id="document-1",
+            profile_id="invoice",
+            uploaded_by="admin-test",
+            title="Synthetic",
+            original_filename="invoice.pdf",
+            mime_type="application/pdf",
+            detected_format="pdf",
+            size_bytes=len(content),
+            sha256=hashlib.sha256(content).hexdigest(),
+            storage_rel_path="document-1.pdf",
+        )
+>       with f02_api.sessions.begin() as session:
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\integration\ingestion\test_settings_api.py:103: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+<PROJECT_ROOT> in __exit__
+    next(self.gen)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:1819: in _maker_context_manager
+    with self.begin():
+         ^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\engine\util.py:147: in __exit__
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv\Lib\site-packages\sqlalchemy\engine\util.py:145: in __exit__
+    self.commit()
+<string>:2: in commit
+    ???
+.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py:137: in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:1316: in commit
+    self._prepare_impl()
+<string>:2: in _prepare_impl
+    ???
+.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py:137: in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:1290: in _prepare_impl
+    self.session.flush()
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4360: in flush
+    self._flush(objects)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4495: in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4456: in _flush
+    flush_context.execute()
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:465: in execute
+    rec.execute(self)
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:641: in execute
+    util.preloaded.orm_persistence.save_obj(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:94: in save_obj
+    _emit_insert_statements(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:1234: in _emit_insert_statements
+    result = connection.execute(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1464: in execute
+    return meth(
+.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1686: in _execute_clauseelement
+    ret = self._execute_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1891: in _execute_context
+    return self._exec_single_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2019: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2381: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2000: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000001D8343D5AC0>
+cursor = <sqlite3.Cursor object at 0x000001D8344B5E40>
+statement = 'INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes,...ocr_status, ocr_engine, page_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING created_at, updated_at'
+parameters = ('document-1', 'invoice', 'admin-test', 'Synthetic', 'invoice.pdf', 'application/pdf', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000001D8344BC200>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) FOREIGN KEY constraint failed
+E       [SQL: INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes, sha256, storage_rel_path, document_date, ocr_status, ocr_engine, page_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING created_at, updated_at]
+E       [parameters: ('document-1', 'invoice', 'admin-test', 'Synthetic', 'invoice.pdf', 'application/pdf', 'pdf', 18, 'e2639d66c3a747f39489b5842b889a33484ac08b25ed74b71655c569efd93ab7', 'document-1.pdf', None, 'pending', None, None)]
+E       (Background on this error at: http<PROJECT_ROOT>)
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:964: IntegrityError
+____ test_admin_backup_retains_sanitized_zip_with_verified_object_manifest ____
+
+self = <sqlalchemy.engine.base.Connection object at 0x000001D834484C50>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000001D8344C2420>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000001D834484710>
+statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x000001D834484860>
+parameters = [('document-1', 'invoice', 'admin-test', 'Synthetic', 'invoice.pdf', 'application/pdf', ...)]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            self._log_parameters(
+                effective_parameters, stats, ismulti=context.executemany
+            )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2000: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000001D8344C2420>
+cursor = <sqlite3.Cursor object at 0x000001D83630FE40>
+statement = 'INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes,...ocr_status, ocr_engine, page_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING created_at, updated_at'
+parameters = ('document-1', 'invoice', 'admin-test', 'Synthetic', 'invoice.pdf', 'application/pdf', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000001D834484710>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.IntegrityError: FOREIGN KEY constraint failed
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:964: IntegrityError
+
+The above exception was the direct cause of the following exception:
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x000001D8343D5400>, sessions=sessionmaker(class_='Ses...ef3533f61e624824aacd2e83c783f43e/documents'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_admin_backup_retains_sanitized_zip_with_verified_object_manifest(f02_api) -> None:
+        content = b"synthetic document body"
+        f02_api.storage_root.mkdir(parents=True, exist_ok=True)
+        (f02_api.storage_root / "document-1.pdf").write_bytes(content)
+>       with f02_api.sessions.begin() as session:
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\integration\ingestion\test_settings_api.py:121: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+<PROJECT_ROOT> in __exit__
+    next(self.gen)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:1819: in _maker_context_manager
+    with self.begin():
+         ^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\engine\util.py:147: in __exit__
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv\Lib\site-packages\sqlalchemy\engine\util.py:145: in __exit__
+    self.commit()
+<string>:2: in commit
+    ???
+.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py:137: in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:1316: in commit
+    self._prepare_impl()
+<string>:2: in _prepare_impl
+    ???
+.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py:137: in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:1290: in _prepare_impl
+    self.session.flush()
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4360: in flush
+    self._flush(objects)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4495: in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4456: in _flush
+    flush_context.execute()
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:465: in execute
+    rec.execute(self)
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:641: in execute
+    util.preloaded.orm_persistence.save_obj(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:94: in save_obj
+    _emit_insert_statements(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:1234: in _emit_insert_statements
+    result = connection.execute(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1464: in execute
+    return meth(
+.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1686: in _execute_clauseelement
+    ret = self._execute_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1891: in _execute_context
+    return self._exec_single_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2019: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2381: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2000: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000001D8344C2420>
+cursor = <sqlite3.Cursor object at 0x000001D83630FE40>
+statement = 'INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes,...ocr_status, ocr_engine, page_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING created_at, updated_at'
+parameters = ('document-1', 'invoice', 'admin-test', 'Synthetic', 'invoice.pdf', 'application/pdf', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000001D834484710>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) FOREIGN KEY constraint failed
+E       [SQL: INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes, sha256, storage_rel_path, document_date, ocr_status, ocr_engine, page_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING created_at, updated_at]
+E       [parameters: ('document-1', 'invoice', 'admin-test', 'Synthetic', 'invoice.pdf', 'application/pdf', 'pdf', 23, 'd7c199c651b9637658896483cd00236a1f62587f0499077ee145ce992fd5340f', 'document-1.pdf', None, 'pending', None, None)]
+E       (Background on this error at: http<PROJECT_ROOT>)
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:964: IntegrityError
+___________ test_admin_backup_fails_when_object_integrity_is_broken ___________
+
+self = <sqlalchemy.engine.base.Connection object at 0x000001D8344E54C0>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000001D8344C1040>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000001D8344E5C10>
+statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x000001D8344E58B0>
+parameters = [('document-1', 'invoice', 'admin-test', 'Synthetic', 'invoice.pdf', 'application/pdf', ...)]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            self._log_parameters(
+                effective_parameters, stats, ismulti=context.executemany
+            )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2000: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000001D8344C1040>
+cursor = <sqlite3.Cursor object at 0x000001D835CC5940>
+statement = 'INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes,...ocr_status, ocr_engine, page_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING created_at, updated_at'
+parameters = ('document-1', 'invoice', 'admin-test', 'Synthetic', 'invoice.pdf', 'application/pdf', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000001D8344E5C10>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.IntegrityError: FOREIGN KEY constraint failed
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:964: IntegrityError
+
+The above exception was the direct cause of the following exception:
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x000001D8343B36E0>, sessions=sessionmaker(class_='Ses...b018cfc379ac46d7a66f9c9d94d882b5/documents'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_admin_backup_fails_when_object_integrity_is_broken(f02_api) -> None:
+        f02_api.storage_root.mkdir(parents=True, exist_ok=True)
+        (f02_api.storage_root / "document-1.pdf").write_bytes(b"tampered")
+>       with f02_api.sessions.begin() as session:
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\integration\ingestion\test_settings_api.py:164: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+<PROJECT_ROOT> in __exit__
+    next(self.gen)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:1819: in _maker_context_manager
+    with self.begin():
+         ^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\engine\util.py:147: in __exit__
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv\Lib\site-packages\sqlalchemy\engine\util.py:145: in __exit__
+    self.commit()
+<string>:2: in commit
+    ???
+.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py:137: in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:1316: in commit
+    self._prepare_impl()
+<string>:2: in _prepare_impl
+    ???
+.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py:137: in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:1290: in _prepare_impl
+    self.session.flush()
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4360: in flush
+    self._flush(objects)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4495: in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4456: in _flush
+    flush_context.execute()
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:465: in execute
+    rec.execute(self)
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:641: in execute
+    util.preloaded.orm_persistence.save_obj(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:94: in save_obj
+    _emit_insert_statements(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:1234: in _emit_insert_statements
+    result = connection.execute(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1464: in execute
+    return meth(
+.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1686: in _execute_clauseelement
+    ret = self._execute_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1891: in _execute_context
+    return self._exec_single_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2019: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2381: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2000: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000001D8344C1040>
+cursor = <sqlite3.Cursor object at 0x000001D835CC5940>
+statement = 'INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes,...ocr_status, ocr_engine, page_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING created_at, updated_at'
+parameters = ('document-1', 'invoice', 'admin-test', 'Synthetic', 'invoice.pdf', 'application/pdf', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000001D8344E5C10>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) FOREIGN KEY constraint failed
+E       [SQL: INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, mime_type, detected_format, size_bytes, sha256, storage_rel_path, document_date, ocr_status, ocr_engine, page_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING created_at, updated_at]
+E       [parameters: ('document-1', 'invoice', 'admin-test', 'Synthetic', 'invoice.pdf', 'application/pdf', 'pdf', 9, 'cea23dd4b87e8b00d19fb9ccaaef93e97353c7353e2070f3baf05aeb3995dff4', 'document-1.pdf', None, 'pending', None, None)]
+E       (Background on this error at: http<PROJECT_ROOT>)
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:964: IntegrityError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  <PROJECT_ROOT> StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: http<PROJECT_ROOT>
+=========================== short test summary info ===========================
+FAILED ..\tests\integration\ingestion\test_settings_api.py::test_admin_reads_live_system_storage_metrics
+FAILED ..\tests\integration\ingestion\test_settings_api.py::test_user_cannot_read_or_mutate_system_settings
+FAILED ..\tests\integration\ingestion\test_settings_api.py::test_admin_patch_rejects_quota_below_minimum
+FAILED ..\tests\integration\ingestion\test_settings_api.py::test_admin_patch_updates_quota_and_valid_storage_path
+FAILED ..\tests\integration\ingestion\test_settings_api.py::test_admin_patch_rejects_storage_root_traversal
+FAILED ..\tests\integration\ingestion\test_settings_api.py::test_storage_path_change_requires_existing_objects_to_be_present
+FAILED ..\tests\integration\ingestion\test_settings_api.py::test_admin_backup_retains_sanitized_zip_with_verified_object_manifest
+FAILED ..\tests\integration\ingestion\test_settings_api.py::test_admin_backup_fails_when_object_integrity_is_broken
+8 failed, 1 warning in 6.09s
+

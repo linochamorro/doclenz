@@ -1,0 +1,78 @@
+FF                                                                       [100%]
+================================== FAILURES ===================================
+_ test_oversized_stream_is_removed_and_never_published[provision_latin_model-model_path-20971520] _
+
+tmp_path = WindowsPath('<PROJECT_ROOT>/tests/.tmp/F02-T03-provision-red')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000263076D4E90>
+provision = <function provision_latin_model at 0x00000263076C5260>
+target = <function model_path at 0x0000026307633B00>, limit = 20971520
+
+    @pytest.mark.parametrize(
+        ("provision", "target", "limit"),
+        [
+            (provision_latin_model, model_path, 20 * 1024 * 1024),
+            (provision_latin_dictionary, dictionary_path, 64 * 1024),
+        ],
+    )
+    def test_oversized_stream_is_removed_and_never_published(
+        tmp_path, monkeypatch, provision, target, limit
+    ) -> None:
+        class Response(io.BytesIO):
+            def __enter__(self):
+                return self
+    
+            def __exit__(self, *args):
+                self.close()
+    
+        monkeypatch.setattr(
+            "app.adapters.ocr.model_assets.urlopen",
+            lambda *args, **kwargs: Response(b"x" * (limit + 1)),
+        )
+    
+>       with pytest.raises(ModelProvisionError, match="exceeds maximum size"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'exceeds maximum size'
+E         Actual message: 'downloaded Latin OCR model SHA-256 mismatch'
+
+tests\unit\ingestion\test_ocr_model_provision.py:117: AssertionError
+_ test_oversized_stream_is_removed_and_never_published[provision_latin_dictionary-dictionary_path-65536] _
+
+tmp_path = WindowsPath('<PROJECT_ROOT>/tests/.tmp/F02-T03-provision-red')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000263076D5E80>
+provision = <function provision_latin_dictionary at 0x00000263076C5300>
+target = <function dictionary_path at 0x00000263076C4EA0>, limit = 65536
+
+    @pytest.mark.parametrize(
+        ("provision", "target", "limit"),
+        [
+            (provision_latin_model, model_path, 20 * 1024 * 1024),
+            (provision_latin_dictionary, dictionary_path, 64 * 1024),
+        ],
+    )
+    def test_oversized_stream_is_removed_and_never_published(
+        tmp_path, monkeypatch, provision, target, limit
+    ) -> None:
+        class Response(io.BytesIO):
+            def __enter__(self):
+                return self
+    
+            def __exit__(self, *args):
+                self.close()
+    
+        monkeypatch.setattr(
+            "app.adapters.ocr.model_assets.urlopen",
+            lambda *args, **kwargs: Response(b"x" * (limit + 1)),
+        )
+    
+>       with pytest.raises(ModelProvisionError, match="exceeds maximum size"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'exceeds maximum size'
+E         Actual message: 'downloaded Latin OCR dictionary SHA-256 mismatch'
+
+tests\unit\ingestion\test_ocr_model_provision.py:117: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/unit/ingestion/test_ocr_model_provision.py::test_oversized_stream_is_removed_and_never_published[provision_latin_model-model_path-20971520]
+FAILED tests/unit/ingestion/test_ocr_model_provision.py::test_oversized_stream_is_removed_and_never_published[provision_latin_dictionary-dictionary_path-65536]
+2 failed, 8 deselected in 0.44s

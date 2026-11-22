@@ -1,0 +1,606 @@
+FFFFFFFFsFFFFFFFFF                                                       [100%]
+================================== FAILURES ===================================
+_____________ test_store_read_delete_are_confined_and_round_trip ______________
+
+storage_root = WindowsPath('<PROJECT_ROOT>')
+
+    def test_store_read_delete_are_confined_and_round_trip(storage_root: Path) -> None:
+>       storage = LocalQuotaStorageAdapter(storage_root, quota_bytes=MIN_QUOTA_BYTES)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\ingestion\test_storage_adapter.py:23: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <app.adapters.storage.local_quota.LocalQuotaStorageAdapter object at 0x000001ED633BACC0>
+storage_path = WindowsPath('<PROJECT_ROOT>')
+quota_bytes = 536870912, reserve_bytes = 2147483648, disk_usage = None
+used_bytes_provider = None
+
+    def __init__(
+        self,
+        storage_path: str | Path,
+        *,
+        quota_bytes: int,
+        reserve_bytes: int = RESERVE_BYTES,
+        disk_usage=None,
+        used_bytes_provider=None,
+    ) -> None:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\adapters\storage\local_quota.py:42: NotImplementedError
+_______________ test_rejects_unsafe_object_keys[../outside.txt] _______________
+
+storage_root = WindowsPath('<PROJECT_ROOT>')
+object_key = '../outside.txt'
+
+    @pytest.mark.parametrize(
+        "object_key",
+        [
+            "../outside.txt",
+            "nested/file.txt",
+            "..",
+            ".",
+            "C:" + chr(92) + "outside.txt",
+            chr(92) * 2 + "server" + chr(92) + "share" + chr(92) + "x",
+        ],
+    )
+    def test_rejects_unsafe_object_keys(storage_root: Path, object_key: str) -> None:
+>       storage = LocalQuotaStorageAdapter(storage_root, quota_bytes=MIN_QUOTA_BYTES)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\ingestion\test_storage_adapter.py:47: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <app.adapters.storage.local_quota.LocalQuotaStorageAdapter object at 0x000001ED633BB830>
+storage_path = WindowsPath('<PROJECT_ROOT>')
+quota_bytes = 536870912, reserve_bytes = 2147483648, disk_usage = None
+used_bytes_provider = None
+
+    def __init__(
+        self,
+        storage_path: str | Path,
+        *,
+        quota_bytes: int,
+        reserve_bytes: int = RESERVE_BYTES,
+        disk_usage=None,
+        used_bytes_provider=None,
+    ) -> None:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\adapters\storage\local_quota.py:42: NotImplementedError
+______________ test_rejects_unsafe_object_keys[nested/file.txt] _______________
+
+storage_root = WindowsPath('<PROJECT_ROOT>')
+object_key = 'nested/file.txt'
+
+    @pytest.mark.parametrize(
+        "object_key",
+        [
+            "../outside.txt",
+            "nested/file.txt",
+            "..",
+            ".",
+            "C:" + chr(92) + "outside.txt",
+            chr(92) * 2 + "server" + chr(92) + "share" + chr(92) + "x",
+        ],
+    )
+    def test_rejects_unsafe_object_keys(storage_root: Path, object_key: str) -> None:
+>       storage = LocalQuotaStorageAdapter(storage_root, quota_bytes=MIN_QUOTA_BYTES)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\ingestion\test_storage_adapter.py:47: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <app.adapters.storage.local_quota.LocalQuotaStorageAdapter object at 0x000001ED633BB980>
+storage_path = WindowsPath('<PROJECT_ROOT>')
+quota_bytes = 536870912, reserve_bytes = 2147483648, disk_usage = None
+used_bytes_provider = None
+
+    def __init__(
+        self,
+        storage_path: str | Path,
+        *,
+        quota_bytes: int,
+        reserve_bytes: int = RESERVE_BYTES,
+        disk_usage=None,
+        used_bytes_provider=None,
+    ) -> None:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\adapters\storage\local_quota.py:42: NotImplementedError
+_____________________ test_rejects_unsafe_object_keys[..] _____________________
+
+storage_root = WindowsPath('<PROJECT_ROOT>')
+object_key = '..'
+
+    @pytest.mark.parametrize(
+        "object_key",
+        [
+            "../outside.txt",
+            "nested/file.txt",
+            "..",
+            ".",
+            "C:" + chr(92) + "outside.txt",
+            chr(92) * 2 + "server" + chr(92) + "share" + chr(92) + "x",
+        ],
+    )
+    def test_rejects_unsafe_object_keys(storage_root: Path, object_key: str) -> None:
+>       storage = LocalQuotaStorageAdapter(storage_root, quota_bytes=MIN_QUOTA_BYTES)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\ingestion\test_storage_adapter.py:47: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <app.adapters.storage.local_quota.LocalQuotaStorageAdapter object at 0x000001ED633CC6B0>
+storage_path = WindowsPath('<PROJECT_ROOT>')
+quota_bytes = 536870912, reserve_bytes = 2147483648, disk_usage = None
+used_bytes_provider = None
+
+    def __init__(
+        self,
+        storage_path: str | Path,
+        *,
+        quota_bytes: int,
+        reserve_bytes: int = RESERVE_BYTES,
+        disk_usage=None,
+        used_bytes_provider=None,
+    ) -> None:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\adapters\storage\local_quota.py:42: NotImplementedError
+_____________________ test_rejects_unsafe_object_keys[.] ______________________
+
+storage_root = WindowsPath('<PROJECT_ROOT>')
+object_key = '.'
+
+    @pytest.mark.parametrize(
+        "object_key",
+        [
+            "../outside.txt",
+            "nested/file.txt",
+            "..",
+            ".",
+            "C:" + chr(92) + "outside.txt",
+            chr(92) * 2 + "server" + chr(92) + "share" + chr(92) + "x",
+        ],
+    )
+    def test_rejects_unsafe_object_keys(storage_root: Path, object_key: str) -> None:
+>       storage = LocalQuotaStorageAdapter(storage_root, quota_bytes=MIN_QUOTA_BYTES)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\ingestion\test_storage_adapter.py:47: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <app.adapters.storage.local_quota.LocalQuotaStorageAdapter object at 0x000001ED633CC410>
+storage_path = WindowsPath('<PROJECT_ROOT>')
+quota_bytes = 536870912, reserve_bytes = 2147483648, disk_usage = None
+used_bytes_provider = None
+
+    def __init__(
+        self,
+        storage_path: str | Path,
+        *,
+        quota_bytes: int,
+        reserve_bytes: int = RESERVE_BYTES,
+        disk_usage=None,
+        used_bytes_provider=None,
+    ) -> None:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\adapters\storage\local_quota.py:42: NotImplementedError
+______________ test_rejects_unsafe_object_keys[<PROJECT_ROOT> _______________
+
+storage_root = WindowsPath('<PROJECT_ROOT>')
+object_key = '<PROJECT_ROOT>'
+
+    @pytest.mark.parametrize(
+        "object_key",
+        [
+            "../outside.txt",
+            "nested/file.txt",
+            "..",
+            ".",
+            "C:" + chr(92) + "outside.txt",
+            chr(92) * 2 + "server" + chr(92) + "share" + chr(92) + "x",
+        ],
+    )
+    def test_rejects_unsafe_object_keys(storage_root: Path, object_key: str) -> None:
+>       storage = LocalQuotaStorageAdapter(storage_root, quota_bytes=MIN_QUOTA_BYTES)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\ingestion\test_storage_adapter.py:47: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <app.adapters.storage.local_quota.LocalQuotaStorageAdapter object at 0x000001ED633CCF80>
+storage_path = WindowsPath('<PROJECT_ROOT>')
+quota_bytes = 536870912, reserve_bytes = 2147483648, disk_usage = None
+used_bytes_provider = None
+
+    def __init__(
+        self,
+        storage_path: str | Path,
+        *,
+        quota_bytes: int,
+        reserve_bytes: int = RESERVE_BYTES,
+        disk_usage=None,
+        used_bytes_provider=None,
+    ) -> None:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\adapters\storage\local_quota.py:42: NotImplementedError
+____________ test_rejects_unsafe_object_keys[\\\\server\\share\\x] ____________
+
+storage_root = WindowsPath('<PROJECT_ROOT>')
+object_key = '\\\\server\\share\\x'
+
+    @pytest.mark.parametrize(
+        "object_key",
+        [
+            "../outside.txt",
+            "nested/file.txt",
+            "..",
+            ".",
+            "C:" + chr(92) + "outside.txt",
+            chr(92) * 2 + "server" + chr(92) + "share" + chr(92) + "x",
+        ],
+    )
+    def test_rejects_unsafe_object_keys(storage_root: Path, object_key: str) -> None:
+>       storage = LocalQuotaStorageAdapter(storage_root, quota_bytes=MIN_QUOTA_BYTES)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\ingestion\test_storage_adapter.py:47: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <app.adapters.storage.local_quota.LocalQuotaStorageAdapter object at 0x000001ED633CD700>
+storage_path = WindowsPath('<PROJECT_ROOT>')
+quota_bytes = 536870912, reserve_bytes = 2147483648, disk_usage = None
+used_bytes_provider = None
+
+    def __init__(
+        self,
+        storage_path: str | Path,
+        *,
+        quota_bytes: int,
+        reserve_bytes: int = RESERVE_BYTES,
+        disk_usage=None,
+        used_bytes_provider=None,
+    ) -> None:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\adapters\storage\local_quota.py:42: NotImplementedError
+_____________________ test_rejects_object_symlink_escape ______________________
+
+storage_root = WindowsPath('<PROJECT_ROOT>')
+
+    def test_rejects_object_symlink_escape(storage_root: Path) -> None:
+>       storage = LocalQuotaStorageAdapter(storage_root, quota_bytes=MIN_QUOTA_BYTES)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\ingestion\test_storage_adapter.py:54: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <app.adapters.storage.local_quota.LocalQuotaStorageAdapter object at 0x000001ED633CF020>
+storage_path = WindowsPath('<PROJECT_ROOT>')
+quota_bytes = 536870912, reserve_bytes = 2147483648, disk_usage = None
+used_bytes_provider = None
+
+    def __init__(
+        self,
+        storage_path: str | Path,
+        *,
+        quota_bytes: int,
+        reserve_bytes: int = RESERVE_BYTES,
+        disk_usage=None,
+        used_bytes_provider=None,
+    ) -> None:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\adapters\storage\local_quota.py:42: NotImplementedError
+_______________________ test_quota_minimum_is_enforced ________________________
+
+storage_root = WindowsPath('<PROJECT_ROOT>')
+
+    def test_quota_minimum_is_enforced(storage_root: Path) -> None:
+        with pytest.raises(ValueError):
+>           LocalQuotaStorageAdapter(storage_root, quota_bytes=MIN_QUOTA_BYTES - 1)
+
+..\tests\unit\ingestion\test_storage_adapter.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <app.adapters.storage.local_quota.LocalQuotaStorageAdapter object at 0x000001ED633CF170>
+storage_path = WindowsPath('<PROJECT_ROOT>')
+quota_bytes = 536870911, reserve_bytes = 2147483648, disk_usage = None
+used_bytes_provider = None
+
+    def __init__(
+        self,
+        storage_path: str | Path,
+        *,
+        quota_bytes: int,
+        reserve_bytes: int = RESERVE_BYTES,
+        disk_usage=None,
+        used_bytes_provider=None,
+    ) -> None:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\adapters\storage\local_quota.py:42: NotImplementedError
+________________ test_warning_activates_at_exactly_85_percent _________________
+
+storage_root = WindowsPath('<PROJECT_ROOT>')
+
+    def test_warning_activates_at_exactly_85_percent(storage_root: Path) -> None:
+>       storage = LocalQuotaStorageAdapter(storage_root, quota_bytes=100, reserve_bytes=0)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\ingestion\test_storage_adapter.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <app.adapters.storage.local_quota.LocalQuotaStorageAdapter object at 0x000001ED633CE840>
+storage_path = WindowsPath('<PROJECT_ROOT>')
+quota_bytes = 100, reserve_bytes = 0, disk_usage = None
+used_bytes_provider = None
+
+    def __init__(
+        self,
+        storage_path: str | Path,
+        *,
+        quota_bytes: int,
+        reserve_bytes: int = RESERVE_BYTES,
+        disk_usage=None,
+        used_bytes_provider=None,
+    ) -> None:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\adapters\storage\local_quota.py:42: NotImplementedError
+___________ test_quota_rejects_write_that_would_exceed_100_percent ____________
+
+storage_root = WindowsPath('<PROJECT_ROOT>')
+
+    def test_quota_rejects_write_that_would_exceed_100_percent(storage_root: Path) -> None:
+>       storage = LocalQuotaStorageAdapter(storage_root, quota_bytes=100, reserve_bytes=0)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\ingestion\test_storage_adapter.py:106: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <app.adapters.storage.local_quota.LocalQuotaStorageAdapter object at 0x000001ED6349D160>
+storage_path = WindowsPath('<PROJECT_ROOT>')
+quota_bytes = 100, reserve_bytes = 0, disk_usage = None
+used_bytes_provider = None
+
+    def __init__(
+        self,
+        storage_path: str | Path,
+        *,
+        quota_bytes: int,
+        reserve_bytes: int = RESERVE_BYTES,
+        disk_usage=None,
+        used_bytes_provider=None,
+    ) -> None:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\adapters\storage\local_quota.py:42: NotImplementedError
+____________ test_exact_100_percent_is_full_but_does_not_overflow _____________
+
+storage_root = WindowsPath('<PROJECT_ROOT>')
+
+    def test_exact_100_percent_is_full_but_does_not_overflow(storage_root: Path) -> None:
+>       storage = LocalQuotaStorageAdapter(storage_root, quota_bytes=100, reserve_bytes=0)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\ingestion\test_storage_adapter.py:114: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <app.adapters.storage.local_quota.LocalQuotaStorageAdapter object at 0x000001ED6349DD90>
+storage_path = WindowsPath('<PROJECT_ROOT>')
+quota_bytes = 100, reserve_bytes = 0, disk_usage = None
+used_bytes_provider = None
+
+    def __init__(
+        self,
+        storage_path: str | Path,
+        *,
+        quota_bytes: int,
+        reserve_bytes: int = RESERVE_BYTES,
+        disk_usage=None,
+        used_bytes_provider=None,
+    ) -> None:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\adapters\storage\local_quota.py:42: NotImplementedError
+_____________ test_disk_reserve_is_checked_against_target_volume ______________
+
+storage_root = WindowsPath('<PROJECT_ROOT>')
+
+    def test_disk_reserve_is_checked_against_target_volume(storage_root: Path) -> None:
+>       storage = LocalQuotaStorageAdapter(
+            storage_root,
+            quota_bytes=MIN_QUOTA_BYTES,
+            reserve_bytes=RESERVE_BYTES,
+            disk_usage=_disk_usage(RESERVE_BYTES + 1),
+        )
+
+..\tests\unit\ingestion\test_storage_adapter.py:124: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <app.adapters.storage.local_quota.LocalQuotaStorageAdapter object at 0x000001ED633CFC50>
+storage_path = WindowsPath('<PROJECT_ROOT>')
+quota_bytes = 536870912, reserve_bytes = 2147483648
+disk_usage = <function _disk_usage.<locals>.<lambda> at 0x000001ED63413740>
+used_bytes_provider = None
+
+    def __init__(
+        self,
+        storage_path: str | Path,
+        *,
+        quota_bytes: int,
+        reserve_bytes: int = RESERVE_BYTES,
+        disk_usage=None,
+        used_bytes_provider=None,
+    ) -> None:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\adapters\storage\local_quota.py:42: NotImplementedError
+__________________ test_space_measurement_errors_fail_closed __________________
+
+storage_root = WindowsPath('<PROJECT_ROOT>')
+
+    def test_space_measurement_errors_fail_closed(storage_root: Path) -> None:
+        def fail(_path: Path):
+            raise OSError("measurement unavailable")
+    
+>       storage = LocalQuotaStorageAdapter(
+            storage_root,
+            quota_bytes=MIN_QUOTA_BYTES,
+            reserve_bytes=RESERVE_BYTES,
+            disk_usage=fail,
+        )
+
+..\tests\unit\ingestion\test_storage_adapter.py:139: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <app.adapters.storage.local_quota.LocalQuotaStorageAdapter object at 0x000001ED633CD5E0>
+storage_path = WindowsPath('<PROJECT_ROOT>')
+quota_bytes = 536870912, reserve_bytes = 2147483648
+disk_usage = <function test_space_measurement_errors_fail_closed.<locals>.fail at 0x000001ED63413880>
+used_bytes_provider = None
+
+    def __init__(
+        self,
+        storage_path: str | Path,
+        *,
+        quota_bytes: int,
+        reserve_bytes: int = RESERVE_BYTES,
+        disk_usage=None,
+        used_bytes_provider=None,
+    ) -> None:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\adapters\storage\local_quota.py:42: NotImplementedError
+_____________ test_concurrent_stores_do_not_overbook_shared_quota _____________
+
+storage_root = WindowsPath('<PROJECT_ROOT>')
+
+    def test_concurrent_stores_do_not_overbook_shared_quota(storage_root: Path) -> None:
+        barrier = threading.Barrier(3)
+        outcomes: list[str] = []
+        storages = [
+>           LocalQuotaStorageAdapter(storage_root, quota_bytes=10, reserve_bytes=0),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            LocalQuotaStorageAdapter(storage_root, quota_bytes=10, reserve_bytes=0),
+        ]
+
+..\tests\unit\ingestion\test_storage_adapter.py:154: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <app.adapters.storage.local_quota.LocalQuotaStorageAdapter object at 0x000001ED633CD6D0>
+storage_path = WindowsPath('<PROJECT_ROOT>')
+quota_bytes = 10, reserve_bytes = 0, disk_usage = None
+used_bytes_provider = None
+
+    def __init__(
+        self,
+        storage_path: str | Path,
+        *,
+        quota_bytes: int,
+        reserve_bytes: int = RESERVE_BYTES,
+        disk_usage=None,
+        used_bytes_provider=None,
+    ) -> None:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\adapters\storage\local_quota.py:42: NotImplementedError
+____________ test_failed_write_removes_partial_and_releases_quota _____________
+
+storage_root = WindowsPath('<PROJECT_ROOT>')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001ED633CCBF0>
+
+    def test_failed_write_removes_partial_and_releases_quota(storage_root: Path, monkeypatch) -> None:
+>       storage = LocalQuotaStorageAdapter(storage_root, quota_bytes=100, reserve_bytes=0)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\ingestion\test_storage_adapter.py:178: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <app.adapters.storage.local_quota.LocalQuotaStorageAdapter object at 0x000001ED633CD250>
+storage_path = WindowsPath('<PROJECT_ROOT>')
+quota_bytes = 100, reserve_bytes = 0, disk_usage = None
+used_bytes_provider = None
+
+    def __init__(
+        self,
+        storage_path: str | Path,
+        *,
+        quota_bytes: int,
+        reserve_bytes: int = RESERVE_BYTES,
+        disk_usage=None,
+        used_bytes_provider=None,
+    ) -> None:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\adapters\storage\local_quota.py:42: NotImplementedError
+__________ test_metrics_fail_closed_when_directory_contains_symlink ___________
+
+storage_root = WindowsPath('<PROJECT_ROOT>')
+
+    def test_metrics_fail_closed_when_directory_contains_symlink(storage_root: Path) -> None:
+>       storage = LocalQuotaStorageAdapter(storage_root, quota_bytes=MIN_QUOTA_BYTES)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\tests\unit\ingestion\test_storage_adapter.py:191: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <app.adapters.storage.local_quota.LocalQuotaStorageAdapter object at 0x000001ED633BB7D0>
+storage_path = WindowsPath('<PROJECT_ROOT>')
+quota_bytes = 536870912, reserve_bytes = 2147483648, disk_usage = None
+used_bytes_provider = None
+
+    def __init__(
+        self,
+        storage_path: str | Path,
+        *,
+        quota_bytes: int,
+        reserve_bytes: int = RESERVE_BYTES,
+        disk_usage=None,
+        used_bytes_provider=None,
+    ) -> None:
+>       raise NotImplementedError
+E       NotImplementedError
+
+app\adapters\storage\local_quota.py:42: NotImplementedError
+=========================== short test summary info ===========================
+FAILED ..\tests\unit\ingestion\test_storage_adapter.py::test_store_read_delete_are_confined_and_round_trip
+FAILED ..\tests\unit\ingestion\test_storage_adapter.py::test_rejects_unsafe_object_keys[../outside.txt]
+FAILED ..\tests\unit\ingestion\test_storage_adapter.py::test_rejects_unsafe_object_keys[nested/file.txt]
+FAILED ..\tests\unit\ingestion\test_storage_adapter.py::test_rejects_unsafe_object_keys[..]
+FAILED ..\tests\unit\ingestion\test_storage_adapter.py::test_rejects_unsafe_object_keys[.]
+FAILED ..\tests\unit\ingestion\test_storage_adapter.py::test_rejects_unsafe_object_keys[<PROJECT_ROOT>
+FAILED ..\tests\unit\ingestion\test_storage_adapter.py::test_rejects_unsafe_object_keys[\\\\server\\share\\x]
+FAILED ..\tests\unit\ingestion\test_storage_adapter.py::test_rejects_object_symlink_escape
+FAILED ..\tests\unit\ingestion\test_storage_adapter.py::test_quota_minimum_is_enforced
+FAILED ..\tests\unit\ingestion\test_storage_adapter.py::test_warning_activates_at_exactly_85_percent
+FAILED ..\tests\unit\ingestion\test_storage_adapter.py::test_quota_rejects_write_that_would_exceed_100_percent
+FAILED ..\tests\unit\ingestion\test_storage_adapter.py::test_exact_100_percent_is_full_but_does_not_overflow
+FAILED ..\tests\unit\ingestion\test_storage_adapter.py::test_disk_reserve_is_checked_against_target_volume
+FAILED ..\tests\unit\ingestion\test_storage_adapter.py::test_space_measurement_errors_fail_closed
+FAILED ..\tests\unit\ingestion\test_storage_adapter.py::test_concurrent_stores_do_not_overbook_shared_quota
+FAILED ..\tests\unit\ingestion\test_storage_adapter.py::test_failed_write_removes_partial_and_releases_quota
+FAILED ..\tests\unit\ingestion\test_storage_adapter.py::test_metrics_fail_closed_when_directory_contains_symlink
+17 failed, 1 skipped in 0.39s
+

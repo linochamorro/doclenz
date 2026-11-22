@@ -1,0 +1,27 @@
+
+=================================== ERRORS ====================================
+__ ERROR collecting tests/unit/ingestion/test_hygiene_openapi_regression.py ___
+ImportError while importing test module '<PROJECT_ROOT>\tests\unit\ingestion\test_hygiene_openapi_regression.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+<PYTHON_RUNTIME>\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\tests\unit\ingestion\test_hygiene_openapi_regression.py:9: in <module>
+    from check_hygiene import find_content_issues
+E   ModuleNotFoundError: No module named 'check_hygiene'
+________ ERROR collecting tests/unit/ingestion/test_storage_adapter.py ________
+ImportError while importing test module '<PROJECT_ROOT>\tests\unit\ingestion\test_storage_adapter.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+<PYTHON_RUNTIME>\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\tests\unit\ingestion\test_storage_adapter.py:9: in <module>
+    from app.adapters.storage.local_quota import (
+E   ModuleNotFoundError: No module named 'app.adapters.storage.local_quota'
+=========================== short test summary info ===========================
+ERROR ..\tests\unit\ingestion\test_hygiene_openapi_regression.py
+ERROR ..\tests\unit\ingestion\test_storage_adapter.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!
+2 errors in 0.30s

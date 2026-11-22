@@ -1,0 +1,17 @@
+
+=================================== ERRORS ====================================
+______ ERROR collecting tests/unit/ingestion/test_ocr_model_provision.py ______
+ImportError while importing test module '<PROJECT_ROOT>\tests\unit\ingestion\test_ocr_model_provision.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+<PYTHON_RUNTIME>\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\unit\ingestion\test_ocr_model_provision.py:7: in <module>
+    from app.adapters.ocr.model_assets import (
+E   ModuleNotFoundError: No module named 'app.adapters.ocr.model_assets'
+=========================== short test summary info ===========================
+ERROR tests/unit/ingestion/test_ocr_model_provision.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.51s
+

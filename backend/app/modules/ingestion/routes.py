@@ -1,0 +1,424 @@
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable, Sequence
+from datetime import date
+from pathlib import PurePosixPath
+from typing import Annotated
+from urllib.parse import quote
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import Response, StreamingResponse
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import FormData, UploadFile
+from starlette.formparsers import MultiPartException
+
+from app.adapters.db.models import (
+    Document,
+    DocumentChunk,
+    DocumentFieldValue,
+    DocumentPage,
+    DocumentProfile,
+    SystemSettings,
+    User,
+)
+from app.adapters.ocr.local_ocr import LocalOcrAdapter, chunk_page_text
+from app.adapters.storage.local_quota import (
+    DiskReserveProtected,
+    LocalQuotaStorageAdapter,
+    StoragePathError,
+    StorageQuotaExceeded,
+)
+from app.core.config import Settings
+from app.core.dependencies import current_user, database_session, request_settings
+from app.modules.ingestion.multipart import ConfinedMultiPartParser, FilePartTooLarge
+from app.modules.ingestion.schemas import (
+    DocumentChunkResponse,
+    DocumentDetailResponse,
+    DocumentFieldResponse,
+    DocumentPageResponse,
+)
+from app.modules.ingestion.validation import (
+    MAX_DOCUMENT_BYTES,
+    DetectedDocument,
+    DocumentValidationError,
+    validate_staged_upload,
+)
+from app.modules.profiles.routes import patch_document_fields
+from app.modules.profiles.schemas import DocumentFieldsPatch
+from app.modules.settings.routes import _load_system_settings, _storage_adapter
+from app.ports import OcrPage
+
+ingestion_router = APIRouter(prefix="/documents", tags=["documents"])
+
+
+def _safe_original_filename(filename: str | None) -> str:
+    candidate = PurePosixPath((filename or "document").replace("\\", "/")).name
+    candidate = "".join(character for character in candidate if ord(character) >= 32)
+    candidate = candidate.strip(" .") or "document"
+    return candidate[:512]
+
+
+def _detail(document: Document, user: User, session: Session) -> DocumentDetailResponse:
+    pages = session.scalars(
+        select(DocumentPage)
+        .where(DocumentPage.document_id == document.id)
+        .order_by(DocumentPage.page_number)
+    ).all()
+    chunks = session.scalars(
+        select(DocumentChunk)
+        .where(DocumentChunk.document_id == document.id)
+        .order_by(DocumentChunk.page_number, DocumentChunk.chunk_index)
+    ).all()
+    field_values = session.scalars(
+        select(DocumentFieldValue)
+        .where(DocumentFieldValue.document_id == document.id)
+        .order_by(DocumentFieldValue.field_key)
+    ).all()
+    return DocumentDetailResponse(
+        id=document.id,
+        profile_id=document.profile_id,
+        uploaded_by=document.uploaded_by,
+        can_delete=user.role == "admin" or document.uploaded_by == user.id,
+        title=document.title,
+        original_filename=document.original_filename,
+        mime_type=document.mime_type,
+        detected_format=document.detected_format,
+        size_bytes=document.size_bytes,
+        document_date=document.document_date,
+        ocr_status=document.ocr_status,
+        ocr_engine=document.ocr_engine,
+        page_count=document.page_count,
+        pages=[
+            DocumentPageResponse(
+                page_number=page.page_number,
+                extracted_text=page.extracted_text,
+            )
+            for page in pages
+        ],
+        chunks=[
+            DocumentChunkResponse(
+                page_number=chunk.page_number,
+                chunk_index=chunk.chunk_index,
+                content=chunk.content,
+                char_start=chunk.char_start,
+                char_end=chunk.char_end,
+            )
+            for chunk in chunks
+        ],
+        fields=[
+            DocumentFieldResponse(
+                key=value.field_key,
+                extracted_value=value.extracted_value,
+                corrected_value=value.corrected_value,
+                is_manually_edited=value.is_manually_edited,
+                validation_status=value.validation_status,
+                validation_errors=value.validation_errors_json or [],
+            )
+            for value in field_values
+        ],
+        created_at=document.created_at,
+        updated_at=document.updated_at,
+    )
+
+
+def _form_text(form: FormData, field_name: str, *, max_length: int) -> str | None:
+    values = form.getlist(field_name)
+    if not values:
+        return None
+    if len(values) != 1 or not isinstance(values[0], str):
+        raise HTTPException(status_code=422, detail={"code": "INVALID_FORM_FIELD"})
+    value = values[0]
+    if len(value) > max_length:
+        raise HTTPException(status_code=422, detail={"code": "INVALID_FORM_FIELD"})
+    return value
+
+
+@ingestion_router.post("", response_model=DocumentDetailResponse, status_code=201)
+async def upload_document(
+    request: Request,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+) -> DocumentDetailResponse:
+    row: SystemSettings = _load_system_settings(session, app_settings)
+    try:
+        storage = _storage_adapter(row)
+        staging_directory = storage.incoming_directory()
+    except (StoragePathError, ValueError) as error:
+        raise HTTPException(status_code=503, detail={"code": "STORAGE_UNAVAILABLE"}) from error
+
+    reservation_id = uuid4().hex
+    parser = ConfinedMultiPartParser(
+        request.headers,
+        request.stream(),
+        storage=storage,
+        staging_directory=staging_directory,
+        reservation_id=reservation_id,
+    )
+    form: FormData | None = None
+    stored = None
+    try:
+        form = await parser.parse()
+        if set(form.keys()) - {"file", "profile_id", "title", "document_date"}:
+            raise HTTPException(status_code=422, detail={"code": "INVALID_FORM_FIELD"})
+        file_values = form.getlist("file")
+        if len(file_values) != 1 or not isinstance(file_values[0], UploadFile):
+            raise HTTPException(status_code=422, detail={"code": "INVALID_FILE_FIELD"})
+        upload = file_values[0]
+        profile_id = _form_text(form, "profile_id", max_length=100)
+        if not profile_id:
+            raise HTTPException(status_code=422, detail={"code": "INVALID_FORM_FIELD"})
+        title = _form_text(form, "title", max_length=300)
+        date_text = _form_text(form, "document_date", max_length=10)
+        try:
+            document_date = date.fromisoformat(date_text) if date_text else None
+        except ValueError as error:
+            raise HTTPException(
+                status_code=422, detail={"code": "INVALID_DOCUMENT_DATE"}
+            ) from error
+        from app.modules.profiles.routes import (
+            ensure_base_profiles,
+            extract_profile_values,
+            validation_by_key,
+        )
+
+        ensure_base_profiles(session)
+        profile = session.scalar(
+            select(DocumentProfile)
+            .options(selectinload(DocumentProfile.fields))
+            .where(DocumentProfile.id == profile_id)
+        )
+        if profile is None:
+            raise HTTPException(status_code=422, detail={"code": "PROFILE_NOT_FOUND"})
+        staged_paths = parser.staged_files
+        if len(staged_paths) != 1:
+            raise HTTPException(status_code=422, detail={"code": "INVALID_FILE_FIELD"})
+        staged_path = staged_paths[0]
+        if upload.size is None or upload.size < 1 or upload.size > MAX_DOCUMENT_BYTES:
+            raise HTTPException(status_code=422, detail={"code": "INVALID_UPLOAD"})
+        upload.file.flush()
+        upload.file.close()
+        detected: DetectedDocument = validate_staged_upload(
+            staged_path, upload.filename or "document"
+        )
+        document_id = str(uuid4())
+        stored = storage.publish_incoming_file(
+            staged_path,
+            document_id,
+            expected_size=upload.size,
+            media_type=detected.media_type,
+            reservation_id=reservation_id,
+        )
+        parser.release_promoted_file(staged_path)
+        original_filename = _safe_original_filename(upload.filename)
+        ocr_adapter = LocalOcrAdapter()
+        ocr_pages: Sequence[OcrPage] = ()
+        ocr_error = False
+        try:
+            file_content = await run_in_threadpool(storage.read, stored.object_key)
+            ocr_pages = await run_in_threadpool(
+                ocr_adapter.extract_text, file_content, detected.media_type
+            )
+        except Exception:
+            # Keep the original document available even if local OCR/model execution fails.
+            ocr_error = True
+        document = Document(
+            id=document_id,
+            profile_id=profile_id,
+            uploaded_by=user.id,
+            title=(title or PurePosixPath(original_filename).stem or original_filename)[:300],
+            original_filename=original_filename,
+            mime_type=detected.media_type,
+            detected_format=detected.detected_format,
+            size_bytes=stored.size_bytes,
+            sha256=parser.digest.hexdigest(),
+            storage_rel_path=stored.object_key,
+            document_date=document_date,
+            ocr_status="failed" if ocr_error else "ready",
+            ocr_engine=("RapidOCR ONNX CPU" if ocr_adapter.ocr_used else "PyMuPDF/UTF-8"),
+            page_count=len(ocr_pages) if ocr_pages else detected.page_count,
+        )
+        try:
+            session.add(document)
+            full_text = "\n".join(page.text for page in ocr_pages)
+            extracted_values = extract_profile_values(profile, full_text)
+            validation_errors = validation_by_key(profile, extracted_values)
+            for profile_field in profile.fields:
+                field_errors = validation_errors.get(profile_field.key, ())
+                session.add(
+                    DocumentFieldValue(
+                        id=str(uuid4()),
+                        document_id=document_id,
+                        field_key=profile_field.key,
+                        extracted_value=extracted_values.get(profile_field.key),
+                        validation_status="invalid" if field_errors else "valid",
+                        validation_errors_json=list(field_errors),
+                    )
+                )
+            for page in ocr_pages:
+                session.add(
+                    DocumentPage(
+                        id=str(uuid4()),
+                        document_id=document_id,
+                        page_number=page.page_number,
+                        extracted_text=page.text,
+                    )
+                )
+                for chunk_index, (content, char_start, char_end) in enumerate(
+                    chunk_page_text(page.text)
+                ):
+                    session.add(
+                        DocumentChunk(
+                            id=str(uuid4()),
+                            document_id=document_id,
+                            page_number=page.page_number,
+                            chunk_index=chunk_index,
+                            content=content,
+                            char_start=char_start,
+                            char_end=char_end,
+                        )
+                    )
+            session.commit()
+            session.refresh(document)
+        except Exception as error:
+            session.rollback()
+            storage.delete(stored.object_key)
+            raise HTTPException(
+                status_code=500, detail={"code": "DOCUMENT_PERSISTENCE_FAILED"}
+            ) from error
+        return _detail(document, user, session)
+    except FilePartTooLarge as error:
+        raise HTTPException(status_code=413, detail={"code": "FILE_TOO_LARGE"}) from error
+    except StorageQuotaExceeded as error:
+        raise HTTPException(status_code=413, detail={"code": "STORAGE_QUOTA_EXCEEDED"}) from error
+    except DiskReserveProtected as error:
+        raise HTTPException(status_code=413, detail={"code": "DISK_RESERVE_PROTECTED"}) from error
+    except DocumentValidationError as error:
+        raise HTTPException(status_code=error.status_code, detail={"code": error.code}) from error
+    except MultiPartException as error:
+        raise HTTPException(status_code=422, detail={"code": "INVALID_MULTIPART"}) from error
+    except StoragePathError as error:
+        raise HTTPException(status_code=503, detail={"code": "STORAGE_UNAVAILABLE"}) from error
+    finally:
+        try:
+            if form is not None:
+                await form.close()
+        finally:
+            try:
+                parser.cleanup_staged_files()
+            finally:
+                storage.release_incoming_reservation(reservation_id)
+
+
+@ingestion_router.get("/{document_id}", response_model=DocumentDetailResponse)
+def get_document(
+    document_id: str,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(database_session)],
+) -> DocumentDetailResponse:
+    document = session.get(Document, document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND"})
+    return _detail(document, user, session)
+
+
+@ingestion_router.get("/{document_id}/download")
+def download_document(
+    document_id: str,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+) -> StreamingResponse:
+    document = session.get(Document, document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND"})
+    row = _load_system_settings(session, app_settings)
+    storage: LocalQuotaStorageAdapter = _storage_adapter(row)
+    try:
+        iterator = storage.iter_read(document.storage_rel_path)
+        next_chunk = next(iterator, None)
+    except (FileNotFoundError, OSError, StoragePathError) as error:
+        raise HTTPException(status_code=404, detail={"code": "DOCUMENT_FILE_NOT_FOUND"}) from error
+    filename = document.original_filename
+    fallback = re.sub(r"[^A-Za-z0-9._ -]", "_", filename).strip(" .") or "document"
+    disposition = (
+        f"attachment; filename=\"{fallback}\"; filename*=UTF-8''{quote(filename, safe='')}"
+    )
+
+    def body() -> Iterable[bytes]:
+        try:
+            if next_chunk:
+                yield next_chunk
+            yield from iterator
+        finally:
+            iterator.close()
+
+    return StreamingResponse(
+        body(),
+        media_type=document.mime_type,
+        headers={
+            "Content-Disposition": disposition,
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@ingestion_router.delete("/{document_id}", status_code=204)
+def delete_document(
+    document_id: str,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+) -> Response:
+    document = session.get(Document, document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND"})
+    if user.role != "admin" and document.uploaded_by != user.id:
+        raise HTTPException(status_code=403, detail={"code": "FORBIDDEN"})
+
+    row = _load_system_settings(session, app_settings)
+    storage: LocalQuotaStorageAdapter = _storage_adapter(row)
+    try:
+        original = storage.read(document.storage_rel_path)
+    except (FileNotFoundError, OSError, StoragePathError) as error:
+        raise HTTPException(
+            status_code=409, detail={"code": "DOCUMENT_FILE_UNAVAILABLE"}
+        ) from error
+    key = document.storage_rel_path
+    deleted = False
+    try:
+        deleted = storage.delete(key)
+        session.delete(document)
+        session.commit()
+    except Exception as error:
+        recovery_errors: list[Exception] = []
+        try:
+            session.rollback()
+        except Exception as rollback_error:
+            recovery_errors.append(rollback_error)
+        if deleted:
+            try:
+                storage.store(original, document.mime_type, key)
+            except Exception as recovery_error:
+                recovery_errors.append(recovery_error)
+        if recovery_errors:
+            raise HTTPException(
+                status_code=500,
+                detail={"code": "DOCUMENT_DELETE_RECOVERY_FAILED"},
+            ) from ExceptionGroup("Document deletion recovery failed", recovery_errors)
+        raise HTTPException(status_code=500, detail={"code": "DOCUMENT_DELETE_FAILED"}) from error
+    return Response(status_code=204)
+
+
+@ingestion_router.patch("/{document_id}/fields", response_model=DocumentDetailResponse)
+def patch_document_field_values(
+    document_id: str,
+    payload: DocumentFieldsPatch,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(database_session)],
+) -> DocumentDetailResponse:
+    return patch_document_fields(document_id, payload, user, session)

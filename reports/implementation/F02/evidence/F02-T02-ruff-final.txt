@@ -1,0 +1,419 @@
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\app\modules\ingestion\routes.py:1:1
+   |
+ 1 | / from __future__ import annotations
+ 2 | |
+ 3 | | import hashlib
+ 4 | | import re
+ 5 | | from collections.abc import Iterable
+ 6 | | from datetime import date
+ 7 | | from pathlib import PurePosixPath
+ 8 | | from typing import Annotated
+ 9 | | from urllib.parse import quote
+10 | | from uuid import uuid4
+11 | |
+12 | | from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+13 | | from fastapi.responses import Response, StreamingResponse
+14 | | from sqlalchemy import select
+15 | | from sqlalchemy.orm import Session
+16 | |
+17 | | from app.adapters.db.models import (
+18 | |     Document,
+19 | |     DocumentChunk,
+20 | |     DocumentPage,
+21 | |     DocumentProfile,
+22 | |     SystemSettings,
+23 | |     User,
+24 | | )
+25 | | from app.adapters.storage.local_quota import (
+26 | |     DiskReserveProtected,
+27 | |     LocalQuotaStorageAdapter,
+28 | |     StorageObjectTooLarge,
+29 | |     StoragePathError,
+30 | |     StorageQuotaExceeded,
+31 | | )
+32 | | from app.core.dependencies import current_user, database_session, request_settings
+33 | | from app.core.config import Settings
+34 | | from app.modules.ingestion.schemas import (
+35 | |     DocumentChunkResponse,
+36 | |     DocumentDetailResponse,
+37 | |     DocumentFieldResponse,
+38 | |     DocumentPageResponse,
+39 | | )
+40 | | from app.modules.ingestion.validation import (
+41 | |     MAX_DOCUMENT_BYTES,
+42 | |     DetectedDocument,
+43 | |     DocumentValidationError,
+44 | |     validate_staged_upload,
+45 | | )
+46 | | from app.modules.settings.routes import _load_system_settings, _storage_adapter
+   | |_______________________________________________________________________________^
+47 |
+48 |   ingestion_router = APIRouter(prefix="/documents", tags=["documents"])
+   |
+help: Organize imports
+   |
+31 | )
+32 + from app.core.config import Settings
+33 | from app.core.dependencies import current_user, database_session, request_settings
+   - from app.core.config import Settings
+34 | from app.modules.ingestion.schemas import (
+   |
+
+F401 [*] `app.modules.ingestion.schemas.DocumentFieldResponse` imported but unused
+  --> backend\app\modules\ingestion\routes.py:37:5
+   |
+35 |     DocumentChunkResponse,
+36 |     DocumentDetailResponse,
+37 |     DocumentFieldResponse,
+   |     ^^^^^^^^^^^^^^^^^^^^^
+38 |     DocumentPageResponse,
+39 | )
+   |
+help: Remove unused import: `app.modules.ingestion.schemas.DocumentFieldResponse`
+   |
+36 |     DocumentDetailResponse,
+   -     DocumentFieldResponse,
+37 |     DocumentPageResponse,
+   |
+
+E501 Line too long (103 > 100)
+   --> backend\app\modules\ingestion\routes.py:192:101
+    |
+190 |         session.rollback()
+191 |         storage.delete(stored.object_key)
+192 |         raise HTTPException(status_code=500, detail={"code": "DOCUMENT_PERSISTENCE_FAILED"}) from error
+    |                                                                                                     ^^^
+193 |     return _detail(document, user, session)
+    |
+
+E501 Line too long (101 > 100)
+   --> backend\app\modules\ingestion\routes.py:267:101
+    |
+265 |         original = storage.read(document.storage_rel_path)
+266 |     except (FileNotFoundError, OSError, StoragePathError) as error:
+267 |         raise HTTPException(status_code=409, detail={"code": "DOCUMENT_FILE_UNAVAILABLE"}) from error
+    |                                                                                                     ^
+268 |     key = document.storage_rel_path
+269 |     try:
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> tests\integration\ingestion\test_ingestion_api.py:1:1
+   |
+ 1 | / from __future__ import annotations
+ 2 | |
+ 3 | | import io
+ 4 | | import hashlib
+ 5 | | from pathlib import Path
+ 6 | |
+ 7 | | import pymupdf
+ 8 | | from app.adapters.db.models import Document
+ 9 | | from PIL import Image
+10 | | from sqlalchemy import select
+   | |_____________________________^
+help: Organize imports
+  |
+2 |
+3 + import hashlib
+4 | import io
+  - import hashlib
+5 | from pathlib import Path
+  |
+
+F401 [*] `sqlalchemy.select` imported but unused
+  --> tests\integration\ingestion\test_ingestion_api.py:10:24
+   |
+ 8 | from app.adapters.db.models import Document
+ 9 | from PIL import Image
+10 | from sqlalchemy import select
+   |                        ^^^^^^
+help: Remove unused import: `sqlalchemy.select`
+   |
+9  | from PIL import Image
+   - from sqlalchemy import select
+10 |
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> tests\unit\ingestion\multipart_probe.py:1:1
+  |
+1 | / from fastapi import FastAPI, File, UploadFile
+2 | | from fastapi.testclient import TestClient
+3 | | import pymupdf
+  | |______________^
+4 |
+5 |   app = FastAPI()
+  |
+help: Organize imports
+  |
+1 + import pymupdf
+2 | from fastapi import FastAPI, File, UploadFile
+3 | from fastapi.testclient import TestClient
+  - import pymupdf
+4 |
+  |
+
+B008 Do not perform function call `File` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+ --> tests\unit\ingestion\multipart_probe.py:7:35
+  |
+5 | app = FastAPI()
+6 | @app.post("/echo")
+7 | async def echo(file: UploadFile = File()):
+  |                                   ^^^^^^
+8 |     payload = await file.read()
+9 |     return {"size": len(payload), "crlf": payload.count(b"\r\n"), "lf": payload.count(b"\n"), "head": payload[:24].hex(), "tail": paylo…
+  |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> tests\unit\ingestion\test_document_validation.py:1:1
+   |
+ 1 | / from __future__ import annotations
+ 2 | |
+ 3 | | from pathlib import Path
+ 4 | |
+ 5 | | import pymupdf
+ 6 | | import pytest
+ 7 | | from PIL import Image
+ 8 | | from app.adapters.storage.local_quota import LocalQuotaStorageAdapter
+ 9 | |
+10 | | from app.modules.ingestion.validation import (
+11 | |     MAX_DOCUMENT_BYTES,
+12 | |     MAX_IMAGE_PIXELS,
+13 | |     DocumentValidationError,
+14 | |     validate_staged_upload,
+15 | | )
+   | |_^
+help: Organize imports
+   |
+6  | import pytest
+   - from PIL import Image
+7  | from app.adapters.storage.local_quota import LocalQuotaStorageAdapter
+   -
+8  | from app.modules.ingestion.validation import (
+--------------------------------------------------------------------------------
+13 | )
+14 + from PIL import Image
+15 |
+   |
+
+Found 9 errors.
+[*] 6 fixable with `--fix`.
+
+unformatted: File would be reformatted
+   --> backend\app\adapters\storage\local_quota.py:295:24
+    |
+294 |         flags = (
+    -             os.O_WRONLY
+    -             | os.O_APPEND
+    -             | getattr(os, "O_NOFOLLOW", 0)
+    -             | getattr(os, "O_BINARY", 0)
+295 +             os.O_WRONLY | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+296 |         )
+--------------------------------------------------------------------------------
+351 |                     if used + size > self.quota_bytes:
+    -                         raise StorageQuotaExceeded(
+    -                             "La operación supera la cuota de almacenamiento"
+    -                         )
+352 +                         raise StorageQuotaExceeded("La operación supera la cuota de almacenamiento")
+353 |                     if self._disk_free_bytes() - len(chunk) < self.reserve_bytes:
+--------------------------------------------------------------------------------
+361 |                     temp_path,
+    -                     os.O_WRONLY
+    -                     | getattr(os, "O_NOFOLLOW", 0)
+    -                     | getattr(os, "O_BINARY", 0),
+362 +                     os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0),
+363 |                 )
+--------------------------------------------------------------------------------
+396 |             raise TypeError("El contenido debe ser bytes")
+    -         return self.store_stream(
+    -             (content,), media_type, object_key, max_bytes=max(len(content), 1)
+    -         )
+397 +         return self.store_stream((content,), media_type, object_key, max_bytes=max(len(content), 1))
+398 |
+    |
+
+unformatted: File would be reformatted
+  --> backend\app\modules\ingestion\app_factory.py:20:72
+   |
+19 |         modules = {
+   -             getattr(getattr(route, "endpoint", None), "__module__", "")
+   -             for route in child_routes
+20 +             getattr(getattr(route, "endpoint", None), "__module__", "") for route in child_routes
+21 |         }
+   |
+
+unformatted: File would be reformatted
+   --> backend\app\modules\ingestion\routes.py:154:29
+    |
+153 |     except StorageQuotaExceeded as error:
+    -         raise HTTPException(
+    -             status_code=413, detail={"code": "STORAGE_QUOTA_EXCEEDED"}
+    -         ) from error
+154 +         raise HTTPException(status_code=413, detail={"code": "STORAGE_QUOTA_EXCEEDED"}) from error
+155 |     except DiskReserveProtected as error:
+    -         raise HTTPException(
+    -             status_code=413, detail={"code": "DISK_RESERVE_PROTECTED"}
+    -         ) from error
+156 +         raise HTTPException(status_code=413, detail={"code": "DISK_RESERVE_PROTECTED"}) from error
+157 |     except DocumentValidationError as error:
+    -         raise HTTPException(
+    -             status_code=error.status_code, detail={"code": error.code}
+    -         ) from error
+158 +         raise HTTPException(status_code=error.status_code, detail={"code": error.code}) from error
+159 |     except StoragePathError as error:
+--------------------------------------------------------------------------------
+185 |         storage.delete(stored.object_key)
+    -         raise HTTPException(status_code=500, detail={"code": "DOCUMENT_PERSISTENCE_FAILED"}) from error
+186 +         raise HTTPException(
+187 +             status_code=500, detail={"code": "DOCUMENT_PERSISTENCE_FAILED"}
+188 +         ) from error
+189 |     return _detail(document, user, session)
+--------------------------------------------------------------------------------
+223 |     disposition = (
+    -         f'attachment; filename="{fallback}"; filename*=UTF-8\'\'{quote(filename, safe="")}'
+224 +         f"attachment; filename=\"{fallback}\"; filename*=UTF-8''{quote(filename, safe='')}"
+225 |     )
+--------------------------------------------------------------------------------
+262 |     except (FileNotFoundError, OSError, StoragePathError) as error:
+    -         raise HTTPException(status_code=409, detail={"code": "DOCUMENT_FILE_UNAVAILABLE"}) from error
+263 +         raise HTTPException(
+264 +             status_code=409, detail={"code": "DOCUMENT_FILE_UNAVAILABLE"}
+265 +         ) from error
+266 |     key = document.storage_rel_path
+    |
+
+unformatted: File would be reformatted
+   --> backend\app\modules\ingestion\validation.py:80:60
+    |
+79  | def _validate_image(path: Path, detected_format: str) -> None:
+    -     expected_format = {"jpeg": "JPEG", "tiff": "TIFF"}.get(
+    -         detected_format, detected_format.upper()
+    -     )
+80  +     expected_format = {"jpeg": "JPEG", "tiff": "TIFF"}.get(detected_format, detected_format.upper())
+81  |     try:
+--------------------------------------------------------------------------------
+95  |         raise
+    -     except (OSError, ValueError, Image.DecompressionBombError, Image.DecompressionBombWarning,
+    -             UnidentifiedImageError) as error:
+96  +     except (
+97  +         OSError,
+98  +         ValueError,
+99  +         Image.DecompressionBombError,
+100 +         Image.DecompressionBombWarning,
+101 +         UnidentifiedImageError,
+102 +     ) as error:
+103 |         raise DocumentValidationError("INVALID_IMAGE") from error
+    |
+
+unformatted: File would be reformatted
+   --> tests\integration\ingestion\test_ingestion_api.py:32:13
+    |
+31  |
+    - def _upload(api, *, name: str = "lease.pdf", content: bytes | None = None, profile: str = "invoice", user: str = "admin-test"):
+32  + def _upload(
+33  +     api,
+34  +     *,
+35  +     name: str = "lease.pdf",
+36  +     content: bytes | None = None,
+37  +     profile: str = "invoice",
+38  +     user: str = "admin-test",
+39  + ):
+40  |     return api.client.post(
+41  |         "/api/v1/documents",
+42  |         headers=_headers(api, user),
+43  |         data={"profile_id": profile, "title": "Lease"},
+    -         files={"file": (name, content if content is not None else _pdf_bytes(), "application/octet-stream")},
+44  +         files={
+45  +             "file": (
+46  +                 name,
+47  +                 content if content is not None else _pdf_bytes(),
+48  +                 "application/octet-stream",
+49  +             )
+50  +         },
+51  |     )
+--------------------------------------------------------------------------------
+94  | def test_user_can_upload_shared_document(f02_api) -> None:
+    -     response = _upload(f02_api, name="note.txt", content=b"Suiza Labs\n", user="user-test")
+95  +     response = _upload(
+96  +         f02_api, name="note.txt", content=b"Suiza Labs\n", user="user-test"
+97  +     )
+98  |
+--------------------------------------------------------------------------------
+137 |     response = f02_api.client.get(
+    -         f"/api/v1/documents/{created.json()['id']}", headers=_headers(f02_api, "user-test")
+138 +         f"/api/v1/documents/{created.json()['id']}",
+139 +         headers=_headers(f02_api, "user-test"),
+140 |     )
+--------------------------------------------------------------------------------
+194 |
+    -     monkeypatch.setattr(ingestion_routes.LocalQuotaStorageAdapter, "delete", observe_delete)
+195 +     monkeypatch.setattr(
+196 +         ingestion_routes.LocalQuotaStorageAdapter, "delete", observe_delete
+197 +     )
+198 |     assert _route_group_index(f02_api.client.app, "app.modules.ingestion.routes") < (
+--------------------------------------------------------------------------------
+291 |
+    -     assert response.status_code == 404
+292 +     assert response.status_code == 404
+    |
+
+unformatted: File would be reformatted
+  --> tests\unit\ingestion\multipart_probe.py:6:1
+   |
+5  | app = FastAPI()
+6  +
+7  +
+8  | @app.post("/echo")
+9  | async def echo(file: UploadFile = File()):
+10 |     payload = await file.read()
+   -     return {"size": len(payload), "crlf": payload.count(b"\r\n"), "lf": payload.count(b"\n"), "head": payload[:24].hex(), "tail": payload[-48:].hex()}
+11 +     return {
+12 +         "size": len(payload),
+13 +         "crlf": payload.count(b"\r\n"),
+14 +         "lf": payload.count(b"\n"),
+15 +         "head": payload[:24].hex(),
+16 +         "tail": payload[-48:].hex(),
+17 +     }
+18 +
+19 +
+20 | doc = pymupdf.open()
+   - doc.new_page(); doc.new_page()
+21 + doc.new_page()
+22 + doc.new_page()
+23 | payload = doc.tobytes()
+   - print("source", len(payload), payload.count(b"\r\n"), payload.count(b"\n"), payload[:24].hex(), payload[-48:].hex())
+   - response = TestClient(app).post("/echo", data={"profile_id":"invoice", "title":"Lease"}, files={"file": ("lease.pdf", payload, "application/octet-stream")})
+   - print("server", response.json())
+24 + print(
+25 +     "source",
+26 +     len(payload),
+27 +     payload.count(b"\r\n"),
+28 +     payload.count(b"\n"),
+29 +     payload[:24].hex(),
+30 +     payload[-48:].hex(),
+31 + )
+32 + response = TestClient(app).post(
+33 +     "/echo",
+34 +     data={"profile_id": "invoice", "title": "Lease"},
+35 +     files={"file": ("lease.pdf", payload, "application/octet-stream")},
+36 + )
+37 + print("server", response.json())
+   |
+
+unformatted: File would be reformatted
+   --> tests\unit\ingestion\test_document_validation.py:132:52
+    |
+131 |     with pytest.raises(DocumentValidationError, match="INVALID_IMAGE"):
+    -         validate_staged_upload(source, source.name)
+132 +         validate_staged_upload(source, source.name)
+133 |
+134 |
+    - def test_stream_storage_preserves_pdf_bytes_through_read_only_validator(tmp_path: Path) -> None:
+135 + def test_stream_storage_preserves_pdf_bytes_through_read_only_validator(
+136 +     tmp_path: Path,
+137 + ) -> None:
+138 |     source = tmp_path / "stream.pdf"
+    |
+
+7 files would be reformatted, 6 files already formatted

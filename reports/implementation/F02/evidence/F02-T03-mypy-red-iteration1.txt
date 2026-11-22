@@ -1,0 +1,10 @@
+backend\app\adapters\ocr\local_ocr.py:64: error: Skipping analyzing "rapidocr_onnxruntime": module is installed, but missing library stubs or py.typed marker  [import-untyped]
+backend\app\adapters\ocr\local_ocr.py:64: note: See https://mypy.readthedocs.io/en/stable/running_mypy.html#missing-imports
+backend\app\adapters\ocr\local_ocr.py:110: error: Call to untyped function "Document" in typed context  [no-untyped-call]
+backend\app\adapters\ocr\local_ocr.py:119: error: Need type annotation for "page"  [var-annotated]
+backend\app\adapters\ocr\local_ocr.py:119: error: Argument 1 to "enumerate" has incompatible type "Document"; expected "Iterable[Never]"  [arg-type]
+backend\app\adapters\ocr\local_ocr.py:123: error: Call to untyped function "Matrix" in typed context  [no-untyped-call]
+backend\app\adapters\ocr\local_ocr.py:131: error: Call to untyped function "close" in typed context  [no-untyped-call]
+backend\app\modules\ingestion\routes.py:188: error: Incompatible types in assignment (expression has type "Sequence[OcrPage]", variable has type "tuple[()]")  [assignment]
+backend\app\modules\ingestion\routes.py:212: error: Need type annotation for "page"  [var-annotated]
+Found 8 errors in 2 files (checked 39 source files)

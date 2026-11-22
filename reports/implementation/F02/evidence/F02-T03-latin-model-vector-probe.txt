@@ -1,0 +1,10 @@
+font_size=48; vector_text_has_diacritics=True; image=(3600, 720)
+use_det=True; recognized=Suiza Labs: atenci\xf3n, nino y factura
+use_det=False; recognized=
+font_size=72; vector_text_has_diacritics=True; image=(3600, 720)
+use_det=True; recognized=Suiza | a Labs: atenci\xf3n, nino y factura
+use_det=False; recognized=saae  
+font_size=96; vector_text_has_diacritics=True; image=(3600, 720)
+use_det=True; recognized=Suiza | Labs: atenci\xf3n, | nino |  y factura
+use_det=False; recognized=suta tern. roytetra 
+

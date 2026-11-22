@@ -1,0 +1,9 @@
+o in vocab=True
+\xf3 in vocab=True
+\xf1 in vocab=True
+n in vocab=True
+font glyph o: bbox=(0, 34, 46, 79), mask=(2, 0, 44, 45)
+font glyph \xf3: bbox=(0, 22, 40, 78), mask=(0, 0, 40, 56)
+font glyph \xf1: bbox=(0, 22, 40, 78), mask=(0, 0, 40, 56)
+font glyph n: bbox=(0, 34, 48, 78), mask=(6, 0, 42, 44)
+

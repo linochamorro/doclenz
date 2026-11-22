@@ -35,7 +35,7 @@ Instalación local con autenticación desde el inicio y documentos compartidos p
 
 | Módulo / Acción | `admin` | `user` |
 |---|:---:|:---:|
-| Subir documentos y asignar perfil documental | Sí | **Sí** |
+| Subir documentos y asignar perfil documental (individual o lote desde carpeta local `RF-02b`) | Sí | **Sí** |
 | Ver documentos compartidos, visor de páginas y citas | Sí | **Sí** |
 | Descargar archivo original | Sí | **Sí** |
 | Completar y corregir campos extraídos | Sí | **Sí** |
@@ -63,6 +63,12 @@ Instalación local con autenticación desde el inicio y documentos compartidos p
   - Imágenes: `.png`, `.jpg`/`.jpeg`, `.webp`, `.bmp`, `.tif`/`.tiff`, `.gif` (primer frame) y `.heic`/`.heif` (si el decodificador nativo está disponible en el entorno; de lo contrario, respuesta `415` explicando formatos activos).
 - Límite máximo por archivo: **50 MB** por defecto (validado tanto por tamaño real en streaming como por firma de *magic bytes*, nunca solo por extensión).
 - Al subir un documento, el usuario asigna un perfil/tipo documental y opcionalmente metadatos iniciales (título, fecha del documento, etiquetas).
+
+### RF-02b — Ingesta por lote desde carpeta local del sistema (*Batch Folder Import*, agregado por Lino `2026-11-22`)
+- Además de la subida individual o múltiple desde el selector de archivos, el sistema debe permitir indicar la ruta de una **carpeta local del equipo** y procesar automáticamente por lote todos los documentos e imágenes compatibles contenidos en ella (con opción `recursive: boolean`, por defecto `false` y profundidad máxima acotada).
+- **Seguridad y aislamiento de rutas:** validar que el directorio existe y es legible, rechazar rutas críticas del sistema operativo (p. ej. `Windows`, `System32`, `/etc`, `/proc`, raíz de disco), prohibir seguir *symlinks* que apunten fuera de la carpeta raíz seleccionada y aplicar a cada archivo encontrado las mismas validaciones de `RF-02` (*magic bytes*, límite ≤ 50 MB, anti-PDF/image-bombs y control estricto de cuota/reserva 2 GB).
+- **Tolerancia a fallos y trazabilidad:** procesar en modo `continue-on-error` (si un archivo falla o excede tamaño/formato, continúa con los válidos; si se alcanza el 100 % de cuota, detiene el lote limpiamente sin corromper los ya importados) y devolver un resumen estructurado por archivo (`imported[]`, `skipped[]`, `failed[]` con código de motivo). Cada documento importado conserva `uploaded_by = current_user.id`.
+- **Permisos de rol (aprobado por Lino `2026-11-22`):** disponible tanto para **`admin` como para `user`** (cada documento importado queda atribuido a `uploaded_by = current_user.id`, respetando que `user` solo puede eliminar los documentos propios).
 
 ### RF-03 — OCR local real y extracción de texto con trazabilidad
 - PDFs digitales: extracción directa de texto por página (`PyMuPDF`), aplicando OCR automático sobre páginas sin capa de texto o con baja densidad textual.

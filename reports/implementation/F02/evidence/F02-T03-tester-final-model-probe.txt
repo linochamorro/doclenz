@@ -1,0 +1,8 @@
+model_sha256= e9d7a33667e8aaa702862975186adf2012e3f390cc0f9422865957125f8071cf
+dictionary_sha256= 8e6d4e3629788c35c31f7e530287d6147b549bb7a265bd6708bb281134429e2c
+model_and_dictionary_verified_offline=True
+png_es_page_count=1; extracted='Suiza Labs: atencin, nio y factura'
+png_en_page_count=1; extracted='Invoice: payment due July 15'
+scanned_pdf_page_count=1; extracted='Suiza Labs: atencin, nio y factura'
+
+exit_code=0

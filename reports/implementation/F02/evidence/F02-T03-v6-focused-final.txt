@@ -1,0 +1,4 @@
+F02-T03 v6 focal test run — 2026-11-22
+Command: python -m pytest tests/unit/ingestion tests/integration/ingestion -q --basetemp tests/.tmp/f02-t03-v6-focused-final2
+Result: 97 passed, 2 skipped, 0 failed, 1 pre-existing StarletteDeprecationWarning; elapsed 65.23 s.
+P4: output sanitized; no absolute host path persisted.

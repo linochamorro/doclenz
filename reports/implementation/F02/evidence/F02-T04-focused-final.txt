@@ -1,0 +1,8 @@
+F02-T04 suite focal Developer
+
+Suite de tests/unit/ingestion y tests/integration/ingestion: 110 passed, 2 skipped, 0 failed; una advertencia preexistente Starlette/httpx; 77.41 s.
+Ruff check en módulos F02 de ingesta/perfiles y pruebas de ingesta: 0 hallazgos.
+Ruff format --check: 18 archivos focales con formato correcto.
+mypy --strict app: éxito en 44 archivos.
+
+Ejecución con cwd backend y basetemp bajo tests/.tmp. Esta verificación es Developer; la regresión global F00+F01+F02 y dictamen CA-09 corresponden al Tester independiente.

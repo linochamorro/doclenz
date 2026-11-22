@@ -1,0 +1,7 @@
+F02-T04 GREEN — CRUD, RBAC, extracción/validación y PATCH
+
+13 pruebas de integración HTTP pasaron, 0 fallos y una advertencia preexistente de Starlette/httpx.
+
+Cobertura: cinco perfiles base idempotentes; creación personalizada ilimitada por admin; lectura user y 403 en mutaciones; edición y eliminación permitida de perfil personalizado vacío; 409 PROFILE_IN_USE; protección contra borrado de perfiles base y conservación de su slug/id al editar nombres; reglas inválidas, claves y tipos rechazados; extracción aislada al perfil; correcciones persistidas con updated_by/updated_at y validación actualizada.
+
+Las corridas usaron basetemp dentro de tests/.tmp. Sin rutas absolutas del host.

@@ -1,0 +1,233 @@
+unformatted: File would be reformatted
+   --> backend\app\adapters\ocr\model_assets.py:41:31
+    |
+40  | RAPIDOCR_LICENSE_URL = "https://rapidai.github.io/RapidOCRDocs/main/en/model_licenses/"
+    - RAPIDOCR_MODEL_REGISTRY_URL = "https://github.com/RapidAI/RapidOCR/blob/main/python/rapidocr/default_models.yaml"
+41  + RAPIDOCR_MODEL_REGISTRY_URL = (
+42  +     "https://github.com/RapidAI/RapidOCR/blob/main/python/rapidocr/default_models.yaml"
+43  + )
+44  | _DOWNLOAD_TIMEOUT_SECONDS = 60
+--------------------------------------------------------------------------------
+194 | if __name__ == "__main__":
+    -     main()
+195 +     main()
+    |
+
+unformatted: File would be reformatted
+   --> tests\integration\ingestion\test_ingestion_api.py:71:73
+    |
+70  |     for route in app.routes:
+    -         if getattr(route, "path", None) == path and "DELETE" in getattr(route, "methods", set()):
+71  +         if getattr(route, "path", None) == path and "DELETE" in getattr(
+72  +             route, "methods", set()
+73  +         ):
+74  |             return route.endpoint
+--------------------------------------------------------------------------------
+86  |     assert row is not None
+    -     settings_response = f02_api.client.get("/api/v1/settings/system", headers=_headers(f02_api))
+87  +     settings_response = f02_api.client.get(
+88  +         "/api/v1/settings/system", headers=_headers(f02_api)
+89  +     )
+90  |     assert Path(settings_response.json()["storage_path"]) == f02_api.storage_root
+--------------------------------------------------------------------------------
+100 | def test_user_can_upload_shared_document(f02_api) -> None:
+    -     response = _upload(f02_api, name="note.txt", content=b"Suiza Labs\n", user="user-test")
+101 +     response = _upload(
+102 +         f02_api, name="note.txt", content=b"Suiza Labs\n", user="user-test"
+103 +     )
+104 |
+--------------------------------------------------------------------------------
+108 |
+    - def test_large_multipart_upload_stages_only_under_storage_root(f02_api, monkeypatch) -> None:
+109 + def test_large_multipart_upload_stages_only_under_storage_root(
+110 +     f02_api, monkeypatch
+111 + ) -> None:
+112 |     original_factory = multipart.NamedTemporaryFile
+--------------------------------------------------------------------------------
+244 |
+    -     monkeypatch.setattr(ingestion_routes.LocalQuotaStorageAdapter, "delete", observe_delete)
+245 +     monkeypatch.setattr(
+246 +         ingestion_routes.LocalQuotaStorageAdapter, "delete", observe_delete
+247 +     )
+248 |     first_delete = _first_matching_delete_endpoint(
+--------------------------------------------------------------------------------
+252 |
+    -     deleted = f02_api.client.delete(f"/api/v1/documents/{row.id}", headers=_headers(f02_api))
+253 +     deleted = f02_api.client.delete(
+254 +         f"/api/v1/documents/{row.id}", headers=_headers(f02_api)
+255 +     )
+256 |
+--------------------------------------------------------------------------------
+300 |
+    -     response = f02_api.client.delete(f"/api/v1/documents/{row.id}", headers=_headers(f02_api))
+301 +     response = f02_api.client.delete(
+302 +         f"/api/v1/documents/{row.id}", headers=_headers(f02_api)
+303 +     )
+304 |
+--------------------------------------------------------------------------------
+316 |
+    - def test_delete_commit_and_storage_recovery_failure_is_reported(f02_api, monkeypatch) -> None:
+317 + def test_delete_commit_and_storage_recovery_failure_is_reported(
+318 +     f02_api, monkeypatch
+319 + ) -> None:
+320 |     from sqlalchemy.orm import Session
+--------------------------------------------------------------------------------
+343 |
+    -     response = f02_api.client.delete(f"/api/v1/documents/{row.id}", headers=_headers(f02_api))
+344 +     response = f02_api.client.delete(
+345 +         f"/api/v1/documents/{row.id}", headers=_headers(f02_api)
+346 +     )
+347 |
+--------------------------------------------------------------------------------
+414 | def test_delete_unknown_document_returns_not_found(f02_api) -> None:
+    -     response = f02_api.client.delete("/api/v1/documents/missing", headers=_headers(f02_api))
+415 +     response = f02_api.client.delete(
+416 +         "/api/v1/documents/missing", headers=_headers(f02_api)
+417 +     )
+418 |
+    |
+
+unformatted: File would be reformatted
+   --> tests\integration\ingestion\test_settings_api.py:21:35
+    |
+20  | def test_admin_reads_live_system_storage_metrics(f02_api) -> None:
+    -     response = f02_api.client.get("/api/v1/settings/system", headers=_admin_headers(f02_api))
+21  +     response = f02_api.client.get(
+22  +         "/api/v1/settings/system", headers=_admin_headers(f02_api)
+23  +     )
+24  |
+--------------------------------------------------------------------------------
+35  |
+    -     assert f02_api.client.get("/api/v1/settings/system", headers=headers).status_code == 403
+36  |     assert (
+37  +         f02_api.client.get("/api/v1/settings/system", headers=headers).status_code
+38  +         == 403
+39  +     )
+40  +     assert (
+41  |         f02_api.client.patch(
+--------------------------------------------------------------------------------
+47  |     )
+    -     assert f02_api.client.post("/api/v1/settings/backup", headers=headers).status_code == 403
+48  +     assert (
+49  +         f02_api.client.post("/api/v1/settings/backup", headers=headers).status_code
+50  +         == 403
+51  +     )
+52  |
+--------------------------------------------------------------------------------
+144 |
+    -     response = f02_api.client.post("/api/v1/settings/backup", headers=_admin_headers(f02_api))
+145 +     response = f02_api.client.post(
+146 +         "/api/v1/settings/backup", headers=_admin_headers(f02_api)
+147 +     )
+148 |
+--------------------------------------------------------------------------------
+189 |
+    -     response = f02_api.client.post("/api/v1/settings/backup", headers=_admin_headers(f02_api))
+190 +     response = f02_api.client.post(
+191 +         "/api/v1/settings/backup", headers=_admin_headers(f02_api)
+192 +     )
+193 |
+    |
+
+unformatted: File would be reformatted
+  --> tests\unit\ingestion\test_hygiene_openapi_regression.py:16:17
+   |
+15 | OPENAPI_PATH = "docs/architecture/openapi-v1.json"
+   - VALID_POINTER = "#" + chr(47) + "components" + chr(47) + "schemas" + chr(47) + "Document"
+16 + VALID_POINTER = (
+17 +     "#" + chr(47) + "components" + chr(47) + "schemas" + chr(47) + "Document"
+18 + )
+19 | WINDOWS_PATH = "C:" + chr(92) + "Users" + chr(92) + "sample" + chr(92) + "document.pdf"
+--------------------------------------------------------------------------------
+28 | def test_openapi_pointer_exception_still_detects_host_path_in_same_artifact() -> None:
+   -     content = '{"$ref": ' + repr(VALID_POINTER) + ', "description": ' + repr(WINDOWS_PATH) + "}"
+29 +     content = (
+30 +         '{"$ref": '
+31 +         + repr(VALID_POINTER)
+32 +         + ', "description": '
+33 +         + repr(WINDOWS_PATH)
+34 +         + "}"
+35 +     )
+36 |
+   |
+
+unformatted: File would be reformatted
+   --> tests\unit\ingestion\test_ocr_adapter.py:60:80
+    |
+59  |     adapter = LocalOcrAdapter()
+    -     assert adapter.extract_text(b"Suiza Labs: nino", "text/plain")[0].text == ("Suiza Labs: nino")
+60  +     assert adapter.extract_text(b"Suiza Labs: nino", "text/plain")[0].text == (
+61  +         "Suiza Labs: nino"
+62  +     )
+63  |     assert (
+    -         "# Contrato" in adapter.extract_text(b"# Contrato\nVigencia: 2026", "text/markdown")[0].text
+64  +         "# Contrato"
+65  +         in adapter.extract_text(b"# Contrato\nVigencia: 2026", "text/markdown")[0].text
+66  |     )
+--------------------------------------------------------------------------------
+119 |     def chunk(kind: bytes, payload: bytes) -> bytes:
+    -         return pack(">I", len(payload)) + kind + payload + pack(">I", zlib.crc32(kind + payload))
+120 +         return (
+121 +             pack(">I", len(payload))
+122 +             + kind
+123 +             + payload
+124 +             + pack(">I", zlib.crc32(kind + payload))
+125 +         )
+126 |
+    |
+
+unformatted: File would be reformatted
+   --> tests\unit\ingestion\test_ocr_model_provision.py:67:22
+    |
+66  |
+    -     assert calls == ["https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv4/rec/latin_PP-OCRv3_rec_mobile.onnx"]
+67  +     assert calls == [
+68  +         "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv4/rec/latin_PP-OCRv3_rec_mobile.onnx"
+69  +     ]
+70  |     assert result == model_path(tmp_path)
+--------------------------------------------------------------------------------
+95  | def test_model_hash_constant_matches_approved_rapidocr_registry() -> None:
+    -     assert LATIN_MODEL_SHA256 == "e9d7a33667e8aaa702862975186adf2012e3f390cc0f9422865957125f8071cf"
+96  +     assert (
+97  +         LATIN_MODEL_SHA256
+98  +         == "e9d7a33667e8aaa702862975186adf2012e3f390cc0f9422865957125f8071cf"
+99  +     )
+100 |
+--------------------------------------------------------------------------------
+136 | def test_dictionary_hash_constant_matches_pinned_official_download() -> None:
+    -     assert LATIN_DICTIONARY_SHA256 == "8e6d4e3629788c35c31f7e530287d6147b549bb7a265bd6708bb281134429e2c"
+137 +     assert (
+138 +         LATIN_DICTIONARY_SHA256
+139 +         == "8e6d4e3629788c35c31f7e530287d6147b549bb7a265bd6708bb281134429e2c"
+140 +     )
+141 |
+    |
+
+unformatted: File would be reformatted
+   --> tests\unit\ingestion\test_storage_adapter.py:176:16
+    |
+175 |     def used_bytes() -> int:
+    -         return MIN_QUOTA_BYTES - 6 + sum(path.stat().st_size for path in storage_root.iterdir())
+176 +         return (
+177 +             MIN_QUOTA_BYTES
+178 +             - 6
+179 +             + sum(path.stat().st_size for path in storage_root.iterdir())
+180 +         )
+181 |
+--------------------------------------------------------------------------------
+215 |
+    - def test_failed_write_removes_partial_and_releases_quota(storage_root: Path, monkeypatch) -> None:
+216 + def test_failed_write_removes_partial_and_releases_quota(
+217 +     storage_root: Path, monkeypatch
+218 + ) -> None:
+219 |     storage = LocalQuotaStorageAdapter(
+--------------------------------------------------------------------------------
+248 |     metrics_completed = threading.Event()
+    -     worker = threading.Thread(target=lambda: (storage.metrics(), metrics_completed.set()))
+249 +     worker = threading.Thread(
+250 +         target=lambda: (storage.metrics(), metrics_completed.set())
+251 +     )
+252 |     worker.start()
+    |
+
+7 files would be reformatted, 10 files already formatted

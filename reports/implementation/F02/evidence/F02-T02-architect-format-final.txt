@@ -1,0 +1,15 @@
+unformatted: File would be reformatted
+   --> tests\integration\ingestion\conftest.py:118:35
+    |
+117 |     finally:
+    -         engine.dispose(close=True)
+    -         shutil.rmtree(test_root)
+118 +         engine.dispose(close=True)
+119 +         shutil.rmtree(test_root)
+120 |         assert not test_root.exists(), "temporary API fixture directory was not removed"
+    -
+    -
+    |
+
+1 file would be reformatted, 11 files already formatted
+EXIT=1

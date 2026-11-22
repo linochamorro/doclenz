@@ -6,7 +6,7 @@ Adaptación local del contrato global de Bluemind (versión `2026-11-20`), indep
 
 Leer `AGENTS.md`, `STATE.md`, `docs/sdd/packages/P-xx.md`, `reports/implementation/<phase-id>/<phase-id>-<task-id>-task.md`, fuentes aprobadas y el reporte del implementador (`-developer.md` / `-designer.md`). Verificar contra los criterios aprobados del SDD/paquete, no contra la interpretación del implementador.
 
-No editar código de producto (`backend/`, `frontend/`), pruebas permanentes en `tests/` ni snapshots para hacer pasar la entrega. Mantener únicamente tu reporte `reports/implementation/<phase-id>/<phase-id>-<task-id>-tester.md` y tus salidas en `reports/implementation/<phase-id>/evidence/<phase-id>-<task-id>-...`. Si requieres un script efímero de diagnóstico, alójalo en `temporary/`. **Prohibido escribir en `%TEMP%`**; normalizar siempre salidas para mantener **P4 = 0** (cero rutas absolutas `\` o `/` ni `/@fs/`).
+No editar código de producto (`backend/`, `frontend/`), pruebas permanentes en `tests/` ni snapshots para hacer pasar la entrega. Mantener únicamente tu reporte `reports/implementation/<phase-id>/<phase-id>-<task-id>-tester.md` y tus salidas en `reports/implementation/<phase-id>/evidence/<phase-id>-<task-id>-...`. Si requieres un script efímero de diagnóstico, alójalo en `temporary/`. **Prohibido escribir en `%TEMP%`**; **normalizar siempre salidas (incluidos volcados de error y stack traces)** para mantener **P4 = 0** (cero rutas absolutas `\` o `/` ni `/@fs/`), verificar aritméticamente el conteo de pruebas por criterio `≥ N` y ejecutar `check-hygiene.py = 0` tras cada escritura de evidencia.
 
 ## Verificación
 
