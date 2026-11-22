@@ -236,3 +236,28 @@ export interface EvalsRunList {
   items: EvalsRun[];
   total: number;
 }
+
+/* ------------------------ RF-02b: importación por carpeta ---------------------- */
+
+/** Cuerpo de `POST /api/v1/documents/import-folder`. */
+export interface ImportFolderRequest {
+  folder_path: string;
+  profile_id: string;
+  recursive?: boolean;
+}
+
+/** Un elemento omitido o fallido del resumen; `detail` nunca se muestra en UI. */
+export interface ImportFolderIssue {
+  name: string;
+  reason: string;
+  detail?: string;
+}
+
+/** Resumen cerrado devuelto por el endpoint de importación por lote. */
+export interface ImportFolderSummary {
+  imported: number;
+  total_found: number;
+  imported_documents: string[];
+  skipped: ImportFolderIssue[];
+  failed: ImportFolderIssue[];
+}

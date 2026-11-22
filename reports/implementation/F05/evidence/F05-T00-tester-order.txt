@@ -1,0 +1,46 @@
+FUENTE: Tester independiente - aislamiento estado global OCR (orden canonico e invertido)
+workdir <PROJECT_ROOT>/backend; P4=0; sin Docker/LLM reales/red/%TEMP%
+===== [1] ORDEN CANONICO (unit -> integration -> evals) =====
+CMD: uv run python -m pytest ../tests/unit ../tests/integration ../tests/evals -q
+EXIT=0
+........................................................................ [ 19%]
+ss...................................................................... [ 39%]
+........................................................................ [ 58%]
+........................................................................ [ 78%]
+.......................................s................................ [ 97%]
+........                                                                 [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  <PROJECT_ROOT>/backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/integration/ingestion/test_folder_import_api.py::test_cookie_write_requires_allowed_origin
+tests/integration/ingestion/test_folder_import_api.py::test_cookie_write_requires_allowed_origin
+  <PROJECT_ROOT>/backend\.venv\Lib\site-packages\starlette\testclient.py:518: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return super().request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+365 passed, 3 skipped, 3 warnings in 268.35s (0:04:28)
+
+===== [2] ORDEN INVERTIDO (evals -> integration -> unit) =====
+CMD: uv run python -m pytest ../tests/evals ../tests/integration ../tests/unit -q
+EXIT=0
+........................................................................ [ 19%]
+........................................................................ [ 39%]
+......s................................................................. [ 58%]
+................ss...................................................... [ 78%]
+........................................................................ [ 97%]
+........                                                                 [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  <PROJECT_ROOT>/backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/integration/ingestion/test_folder_import_api.py::test_cookie_write_requires_allowed_origin
+tests/integration/ingestion/test_folder_import_api.py::test_cookie_write_requires_allowed_origin
+  <PROJECT_ROOT>/backend\.venv\Lib\site-packages\starlette\testclient.py:518: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return super().request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+365 passed, 3 skipped, 3 warnings in 268.05s (0:04:28)
+

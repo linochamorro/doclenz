@@ -1,0 +1,9 @@
+FUENTE: Tester independiente - checks estaticos backend (workdir <PROJECT_ROOT>/backend)
+===== RUFF : uv run ruff check . =====
+EXIT=0
+All checks passed!
+
+===== MYPY : uv run mypy --strict =====
+EXIT=0
+Success: no issues found in 74 source files
+

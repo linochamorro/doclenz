@@ -51,6 +51,22 @@ class _PdfDocument(Protocol):
     def __iter__(self) -> Iterator[_PdfPage]: ...
 
 
+SUPPORTED_EXTENSIONS = frozenset(
+    {
+        ".pdf",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".webp",
+        ".bmp",
+        ".tif",
+        ".tiff",
+        ".gif",
+        ".txt",
+        ".md",
+    }
+)
+
 _EXTENSIONS: dict[str, tuple[str, str]] = {
     ".pdf": ("pdf", "application/pdf"),
     ".png": ("png", "image/png"),

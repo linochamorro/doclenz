@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import io
+import os
 import socket
+import subprocess
 import sys
 import zlib
+from pathlib import Path
 from struct import pack
 
 import pymupdf
@@ -65,9 +68,34 @@ def _language_fixture_png(text: str) -> bytes:
 
 
 def test_ocr_import_does_not_load_rapidocr_model() -> None:
-    assert "rapidocr_onnxruntime" not in sys.modules
-    adapter = LocalOcrAdapter()
-    assert adapter.engine_loaded is False
+    # Se comprueba en un intérprete limpio: el estado global de un proceso no
+    # debe condicionar el resultado según el orden de ejecución de las pruebas.
+    code = (
+        "import sys; from app.adapters.ocr.local_ocr import LocalOcrAdapter; "
+        "assert 'rapidocr_onnxruntime' not in sys.modules; "
+        "assert LocalOcrAdapter().engine_loaded is False"
+    )
+    environment = os.environ.copy()
+    environment["PYTHONPATH"] = str(Path(__file__).resolve().parents[3] / "backend")
+    completed = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=Path(__file__).resolve().parents[3],
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+
+
+def test_fresh_adapters_do_not_inherit_ocr_state() -> None:
+    first = LocalOcrAdapter()
+    second = LocalOcrAdapter()
+    assert first.engine_loaded is False and first.ocr_used is False
+    second._engine_loaded = True
+    second._used_ocr = True
+    assert first.engine_loaded is False and first.ocr_used is False
+    assert second.engine_loaded is True and second.ocr_used is True
 
 
 def test_pdf_digital_extracts_multiple_pages_without_ocr() -> None:

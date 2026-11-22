@@ -26,6 +26,7 @@ class F02ApiContext:
     client: TestClient
     sessions: sessionmaker
     storage_root: Path
+    folder_root: Path
     signing_key: str
 
     def auth(self, user_id: str) -> dict[str, str]:
@@ -51,6 +52,8 @@ def f02_api() -> Iterator[F02ApiContext]:
     test_root = PROJECT_ROOT / "tests" / ".tmp" / f"settings-api-{uuid4().hex}"
     test_root.mkdir(parents=True)
     storage_root = test_root / "documents"
+    folder_root = test_root / "scan"
+    folder_root.mkdir()
     database_file = test_root / "metadata.sqlite3"
     database_url = f"sqlite:///{database_file.as_posix()}"
     engine = make_engine(database_url)
@@ -128,10 +131,16 @@ def f02_api() -> Iterator[F02ApiContext]:
         ),
         session_factory=sessions,
     )
+    from app.modules.ingestion.path_policy import FolderPathPolicy
+
+    app.state.import_folder_policy = FolderPathPolicy(
+        allowed_roots=(test_root.resolve(strict=True),)
+    )
     context = F02ApiContext(
         client=TestClient(app),
         sessions=sessions,
         storage_root=storage_root,
+        folder_root=folder_root,
         signing_key=_TEST_SIGNING_KEY,
     )
     try:

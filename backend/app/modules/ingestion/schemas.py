@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from enum import StrEnum
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.modules.ingestion.path_policy import MAX_FOLDER_PATH_LENGTH
 
 
 class DocumentPageResponse(BaseModel):
@@ -47,3 +50,51 @@ class DocumentDetailResponse(BaseModel):
     fields: list[DocumentFieldResponse]
     created_at: datetime | None = None
     updated_at: datetime | None = None
+
+
+class FolderImportReason(StrEnum):
+    """Códigos estables del resumen de importación por lote (PRE-07)."""
+
+    UNSUPPORTED_EXTENSION = "UNSUPPORTED_EXTENSION"
+    DEPTH_EXCEEDED = "DEPTH_EXCEEDED"
+    NOT_A_REGULAR_FILE = "NOT_A_REGULAR_FILE"
+    FOLDER_UNREADABLE = "FOLDER_UNREADABLE"
+    UNREADABLE_FILE = "UNREADABLE_FILE"
+    FILE_TOO_LARGE = "FILE_TOO_LARGE"
+    UNSUPPORTED_MEDIA_TYPE = "UNSUPPORTED_MEDIA_TYPE"
+    INVALID_UPLOAD = "INVALID_UPLOAD"
+    PATH_OUTSIDE_ROOT = "PATH_OUTSIDE_ROOT"
+    SYMLINK_ESCAPE = "SYMLINK_ESCAPE"
+    QUOTA_EXCEEDED = "QUOTA_EXCEEDED"
+    DISK_RESERVE_PROTECTED = "DISK_RESERVE_PROTECTED"
+    OCR_FAILED = "OCR_FAILED"
+    PERSISTENCE_FAILED = "PERSISTENCE_FAILED"
+    TOO_MANY_FILES = "TOO_MANY_FILES"
+    BATCH_TOO_LARGE = "BATCH_TOO_LARGE"
+    BATCH_TIME_BUDGET_EXCEEDED = "BATCH_TIME_BUDGET_EXCEEDED"
+
+
+class FolderImportRequest(BaseModel):
+    """DTO de entrada: sin campos de identidad (anti mass-assignment, PRE-06)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    folder_path: str = Field(min_length=1, max_length=MAX_FOLDER_PATH_LENGTH)
+    profile_id: str = Field(min_length=1, max_length=100)
+    recursive: bool = False
+
+
+class FolderImportItem(BaseModel):
+    """Entrada del resumen: solo basename y código estable, nunca ruta ni str(exc)."""
+
+    name: str
+    reason: FolderImportReason
+    detail: str | None = None
+
+
+class FolderImportResponse(BaseModel):
+    imported: int
+    total_found: int
+    imported_documents: list[str]
+    skipped: list[FolderImportItem]
+    failed: list[FolderImportItem]

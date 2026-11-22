@@ -1,0 +1,73 @@
+===== pnpm typecheck =====
+$ tsc --noEmit
+EXIT_CODE=0
+
+===== pnpm lint =====
+$ eslint src
+EXIT_CODE=0
+
+===== pnpm test =====
+$ vitest run
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:5592) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9284) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11672) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4040) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:5920) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17764) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:5680) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13068) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16528) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1508) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18252) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:12948) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4088) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:12556) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13040) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:6736) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:6328) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8328) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  18 passed (18)
+      Tests  79 passed (79)
+   Start at  10:03:55
+   Duration  16.48s (transform 8.79s, setup 15.98s, import 17.36s, tests 17.67s, environment 40.99s)
+EXIT_CODE=0
+
+===== pnpm build =====
+$ tsc --noEmit && vite build
+vite v7.3.8 building client environment for production...
+transforming...
+Ô£ô 2233 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.44 kB Ôöé gzip:   0.28 kB
+dist/assets/index-UdOeaY-k.css   19.40 kB Ôöé gzip:   3.86 kB
+dist/assets/index-BJkbRe-C.js   394.55 kB Ôöé gzip: 117.44 kB
+Ô£ô built in 23.44s
+EXIT_CODE=0
+
+===== pnpm audit =====
+No known vulnerabilities found
+EXIT_CODE=0
+

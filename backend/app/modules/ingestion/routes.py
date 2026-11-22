@@ -29,17 +29,35 @@ from app.adapters.ocr.local_ocr import LocalOcrAdapter, chunk_page_text
 from app.adapters.storage.local_quota import (
     DiskReserveProtected,
     LocalQuotaStorageAdapter,
+    StorageMetricsError,
     StoragePathError,
     StorageQuotaExceeded,
 )
 from app.core.config import Settings
-from app.core.dependencies import current_user, database_session, request_settings
+from app.core.dependencies import (
+    current_user,
+    database_session,
+    request_settings,
+    require_cookie_write_origin,
+)
+from app.modules.ingestion.folder_import import (
+    FolderImportInputError,
+    ImportLimits,
+    run_folder_import,
+)
 from app.modules.ingestion.multipart import ConfinedMultiPartParser, FilePartTooLarge
+from app.modules.ingestion.path_policy import (
+    FolderPathError,
+    FolderPathPolicy,
+    default_folder_policy,
+)
 from app.modules.ingestion.schemas import (
     DocumentChunkResponse,
     DocumentDetailResponse,
     DocumentFieldResponse,
     DocumentPageResponse,
+    FolderImportRequest,
+    FolderImportResponse,
 )
 from app.modules.ingestion.validation import (
     MAX_DOCUMENT_BYTES,
@@ -312,6 +330,50 @@ async def upload_document(
                 parser.cleanup_staged_files()
             finally:
                 storage.release_incoming_reservation(reservation_id)
+
+
+@ingestion_router.post("/import-folder", response_model=FolderImportResponse)
+def import_folder(
+    request: Request,
+    payload: FolderImportRequest,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+) -> FolderImportResponse:
+    """Importa por lote una carpeta local; permitido para `admin` y `user`."""
+    require_cookie_write_origin(request, app_settings)
+    row = _load_system_settings(session, app_settings)
+    try:
+        storage = _storage_adapter(row)
+    except (StoragePathError, ValueError) as error:
+        raise HTTPException(status_code=503, detail={"code": "STORAGE_UNAVAILABLE"}) from error
+
+    policy: FolderPathPolicy | None = getattr(request.app.state, "import_folder_policy", None)
+    limits: ImportLimits | None = getattr(request.app.state, "import_limits", None)
+    try:
+        return run_folder_import(
+            session=session,
+            user=user,
+            storage=storage,
+            policy=policy if policy is not None else default_folder_policy(),
+            payload=payload,
+            limits=limits,
+        )
+    except FolderImportInputError as error:
+        raise HTTPException(status_code=422, detail={"code": error.code}) from error
+    except FolderPathError as error:
+        status = (
+            403
+            if error.code in {"SYMLINK_ESCAPE", "PROTECTED_PATH", "PATH_OUTSIDE_ALLOWED_ROOT"}
+            else 422
+        )
+        raise HTTPException(status_code=status, detail={"code": error.code}) from error
+    except StorageQuotaExceeded as error:
+        raise HTTPException(status_code=413, detail={"code": "QUOTA_EXCEEDED"}) from error
+    except DiskReserveProtected as error:
+        raise HTTPException(status_code=413, detail={"code": "DISK_RESERVE_PROTECTED"}) from error
+    except (StoragePathError, StorageMetricsError) as error:
+        raise HTTPException(status_code=503, detail={"code": "STORAGE_UNAVAILABLE"}) from error
 
 
 @ingestion_router.get("/{document_id}", response_model=DocumentDetailResponse)

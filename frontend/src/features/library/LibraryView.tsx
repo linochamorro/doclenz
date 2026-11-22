@@ -4,15 +4,26 @@ import { useState } from "react";
 
 import {
   useDocuments,
+  useImportFolder,
   useProfiles,
   useSystemSettings,
   useUploadDocument,
 } from "../../shared/api/hooks";
-import type { SystemSettings } from "../../shared/api/v1-planned-types";
+import type {
+  ImportFolderRequest,
+  SystemSettings,
+} from "../../shared/api/v1-planned-types";
 import { quotaLevel } from "../../shared/domain/quotas";
+import { canImportFolder } from "../../shared/domain/rbac";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
+import { useAuth } from "../auth/AuthProvider";
 import { DropZone } from "./components/DropZone";
+import { IMPORT_NETWORK_ERROR_KEY } from "./importFolder";
+import {
+  ImportFolderDialog,
+  type ImportFolderState,
+} from "./components/ImportFolderDialog";
 import { QuotaBar } from "./components/QuotaBar";
 
 const DEFAULT_QUOTA_MB = 512;
@@ -20,14 +31,19 @@ const PAGE_SIZE = 10;
 
 export function LibraryView() {
   const { t } = useI18n();
+  const { user } = useAuth();
   const [page, setPage] = useState(1);
   const [profileId, setProfileId] = useState("");
   const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importState, setImportState] = useState<ImportFolderState>({ kind: "idle" });
 
   const documentsQuery = useDocuments({ page, page_size: PAGE_SIZE });
   const settingsQuery = useSystemSettings();
   const profilesQuery = useProfiles();
   const upload = useUploadDocument();
+  const importFolder = useImportFolder();
+  const importAllowed = canImportFolder(user);
 
   const settings = settingsQuery.data as (SystemSettings & { used_mb?: number }) | undefined;
   const quotaMb = settings?.quota_mb && settings.quota_mb > 0 ? settings.quota_mb : DEFAULT_QUOTA_MB;
@@ -49,6 +65,27 @@ export function LibraryView() {
     void upload
       .mutateAsync({ file, profile_id: selectedProfile, title: file.name })
       .catch(() => setErrorKey("state.error.title"));
+  }
+
+  function openImport() {
+    setImportState({ kind: "idle" });
+    setImportOpen(true);
+  }
+
+  function closeImport() {
+    setImportOpen(false);
+    setImportState({ kind: "idle" });
+  }
+
+  async function handleImport(payload: ImportFolderRequest) {
+    setImportState({ kind: "loading" });
+    try {
+      const summary = await importFolder.mutateAsync(payload);
+      setImportState({ kind: "success", summary });
+    } catch {
+      // El error del servidor nunca se muestra: solo un mensaje i18n estable.
+      setImportState({ kind: "error", messageKey: IMPORT_NETWORK_ERROR_KEY });
+    }
   }
 
   if (documentsQuery.isPending) {
@@ -74,9 +111,16 @@ export function LibraryView() {
 
   return (
     <section className="view">
-      <header className="view-header">
-        <h1>{t("view.library.title")}</h1>
-        <p className="view-subtitle">{t("view.library.subtitle")}</p>
+      <header className="view-header library-header">
+        <div>
+          <h1>{t("view.library.title")}</h1>
+          <p className="view-subtitle">{t("view.library.subtitle")}</p>
+        </div>
+        {importAllowed ? (
+          <button type="button" className="button-secondary" onClick={openImport}>
+            {t("library.importFolder.action")}
+          </button>
+        ) : null}
       </header>
 
       <div className="library-grid">
@@ -172,6 +216,16 @@ export function LibraryView() {
             {t("library.pagination.next")}
           </button>
         </nav>
+      ) : null}
+
+      {importOpen ? (
+        <ImportFolderDialog
+          profiles={profiles}
+          defaultProfileId={selectedProfile}
+          state={importState}
+          onImport={(payload) => void handleImport(payload)}
+          onClose={closeImport}
+        />
       ) : null}
     </section>
   );

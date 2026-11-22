@@ -41,6 +41,7 @@ export const endpoints = {
   document: (id: string) => route("documents", id),
   documentDownload: (id: string) => route("documents", id, "download"),
   documentFields: (id: string) => route("documents", id, "fields"),
+  importFolder: () => route("documents", "import-folder"),
 
   profiles: () => route("profiles"),
   profile: (id: string) => route("profiles", id),

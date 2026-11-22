@@ -1,0 +1,44 @@
+/**
+ * Utilidades puras del modal «Importar carpeta» (RF-02b).
+ *
+ * El backend devuelve nombres saneados y códigos `reason` estables (Auditoría
+ * PRE-07). Esta capa añade defensa en profundidad: nunca muestra rutas del
+ * servidor ni `detail`/`str(exc)`, y traduce cada código a una clave i18n.
+ */
+
+import type { TranslationKey } from "../../shared/i18n/dictionaries";
+
+const REASON_KEYS: Record<string, TranslationKey> = {
+  FILE_TOO_LARGE: "library.importFolder.reason.FILE_TOO_LARGE",
+  UNSUPPORTED_MEDIA_TYPE: "library.importFolder.reason.UNSUPPORTED_MEDIA_TYPE",
+  PATH_OUTSIDE_ROOT: "library.importFolder.reason.PATH_OUTSIDE_ROOT",
+  SYMLINK_ESCAPE: "library.importFolder.reason.SYMLINK_ESCAPE",
+  QUOTA_EXCEEDED: "library.importFolder.reason.QUOTA_EXCEEDED",
+  OCR_FAILED: "library.importFolder.reason.OCR_FAILED",
+  INVALID_PATH: "library.importFolder.reason.INVALID_PATH",
+  DIRECTORY_NOT_FOUND: "library.importFolder.reason.DIRECTORY_NOT_FOUND",
+  TOO_MANY_FILES: "library.importFolder.reason.TOO_MANY_FILES",
+  DEPTH_EXCEEDED: "library.importFolder.reason.DEPTH_EXCEEDED",
+  DISK_RESERVE_PROTECTED: "library.importFolder.reason.DISK_RESERVE_PROTECTED",
+};
+
+const UNKNOWN_REASON_KEY: TranslationKey = "library.importFolder.reason.UNKNOWN";
+const PATH_SEPARATORS = /[\\/]/;
+const MAX_NAME_LENGTH = 120;
+
+/** Único mensaje de error expuesto en la UI; el servidor nunca se muestra. */
+export const IMPORT_NETWORK_ERROR_KEY: TranslationKey = "library.importFolder.error.network";
+
+/** Traduce un código `reason` del resumen a una clave del diccionario tipado. */
+export function reasonTranslationKey(reason: string): TranslationKey {
+  return REASON_KEYS[reason] ?? UNKNOWN_REASON_KEY;
+}
+
+/** Devuelve solo el nombre de archivo, sin componentes de ruta del servidor. */
+export function safeDisplayName(name: string): string {
+  const base = name.split(PATH_SEPARATORS).pop() ?? "";
+  const trimmed = base.trim();
+  return trimmed.length > MAX_NAME_LENGTH
+    ? `${trimmed.slice(0, MAX_NAME_LENGTH - 1)}…`
+    : trimmed;
+}

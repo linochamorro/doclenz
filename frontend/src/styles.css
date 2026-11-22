@@ -640,6 +640,14 @@ mark {
   margin-bottom: 20px;
 }
 
+.library-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .quota-heading {
   display: flex;
   flex-wrap: wrap;
@@ -1324,6 +1332,49 @@ mark {
 .dialog h3 {
   margin-bottom: 8px;
   font-size: 18px;
+}
+
+/* F05-T00: modal «Importar carpeta» (RF-02b) · superficies planas, 0 gradientes */
+.import-folder-dialog {
+  width: min(100%, 520px);
+  max-height: min(90vh, 760px);
+  overflow-y: auto;
+}
+
+.import-folder-dialog > p {
+  margin: 0 0 16px;
+  color: var(--color-muted-foreground);
+}
+
+.import-summary {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+}
+
+.import-count {
+  margin: 6px 0 0;
+  color: var(--color-foreground);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.import-issues {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+}
+
+.import-issues li {
+  margin-top: 4px;
+}
+
+.issue-name {
+  color: var(--color-foreground);
+  font-family: var(--font-mono);
 }
 
 @media (min-width: 768px) {

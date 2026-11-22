@@ -23,6 +23,8 @@ import type {
   EvalsRun,
   EvalsRunCreate,
   EvalsRunList,
+  ImportFolderRequest,
+  ImportFolderSummary,
   LoginRequest,
   LoginResponse,
   Profile,
@@ -208,6 +210,24 @@ export function useDeleteDocument(): UseMutationResult<void, Error, string> {
   const queryClient = useQueryClient();
   return useMutation<void, Error, string>({
     mutationFn: (id) => request<void>("DELETE", endpoints.document(id)),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: keys.documents });
+    },
+  });
+}
+
+/**
+ * RF-02b: importación por lote desde una carpeta. Disponible para `admin` y
+ * `user` (decisión de Lino 2026-11-22): no se añade ninguna ruta de administración.
+ */
+export function useImportFolder(): UseMutationResult<
+  ImportFolderSummary,
+  Error,
+  ImportFolderRequest
+> {
+  const queryClient = useQueryClient();
+  return useMutation<ImportFolderSummary, Error, ImportFolderRequest>({
+    mutationFn: (payload) => request<ImportFolderSummary>("POST", endpoints.importFolder(), payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: keys.documents });
     },

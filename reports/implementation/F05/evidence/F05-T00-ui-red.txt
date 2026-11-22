@@ -1,0 +1,37 @@
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:5888) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ÔØ» ../tests/frontend/f05-t00-import-folder.test.tsx (0 test)
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ» Failed Suites 1 ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+
+ FAIL  ../tests/frontend/f05-t00-import-folder.test.tsx [ ../tests/frontend/f05-t00-import-folder.test.tsx ]
+Error: Failed to resolve import "../../frontend/src/features/library/importFolder" from "../tests/frontend/f05-t00-import-folder.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: <PROJECT_ROOT>/tests/frontend/f05-t00-import-folder.test.tsx:17:0
+  29 |  const __vi_import_3__ = await import("node:path");
+  30 |  const __vi_import_4__ = await import("../../frontend/src/shared/domain/rbac");
+  31 |  const __vi_import_5__ = await import("../../frontend/src/features/library/importFolder");
+     |                                       ^
+  32 |  const __vi_import_6__ = await import("../../frontend/src/shared/i18n/dictionaries");
+  33 |  const __vi_import_7__ = await import("../../frontend/src/shared/i18n/I18nProvider");
+ ÔØ» TransformPluginContext._formatLog node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29250:43
+ ÔØ» TransformPluginContext.error node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29247:14
+ ÔØ» normalizeUrl node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27370:18
+ ÔØ» node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27428:32
+ ÔØ» TransformPluginContext.transform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27396:4
+ ÔØ» EnvironmentPluginContainer.transform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29048:14
+ ÔØ» loadAndTransform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:22914:26
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[1/1]ÔÄ»
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  09:58:26
+   Duration  2.09s (transform 62ms, setup 470ms, import 0ms, tests 0ms, environment 1.13s)
+
+
+

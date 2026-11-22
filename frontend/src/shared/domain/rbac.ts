@@ -48,6 +48,15 @@ export function canManageSystem(user: CurrentUser | null): boolean {
   return isAdmin(user);
 }
 
+/**
+ * RF-02b (decisión de Lino 2026-11-22): la importación por carpeta está
+ * disponible para `admin` y `user`. Solo una sesión anónima la ve bloqueada;
+ * no se introduce ninguna ruta ni control exclusivo de administrador.
+ */
+export function canImportFolder(user: CurrentUser | null): boolean {
+  return user !== null && (user.role === "admin" || user.role === "user");
+}
+
 export function canAddTeamMember(user: CurrentUser | null, activeCount: number): boolean {
   return isAdmin(user) && activeCount < MAX_TEAM_MEMBERS;
 }

@@ -16,6 +16,11 @@ vi.mock("../../frontend/src/shared/api/hooks", () => ({
   useSystemSettings: () => ({ data: { quota_mb: 512 } }),
   useProfiles: () => ({ data: { items: [{ id: "p1", name: "General" }] } }),
   useUploadDocument: () => ({ mutateAsync: mocks.upload, isPending: false }),
+  useImportFolder: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
+
+vi.mock("../../frontend/src/features/auth/AuthProvider", () => ({
+  useAuth: () => ({ user: { id: "u1", role: "admin" } }),
 }));
 
 import { LibraryView } from "../../frontend/src/features/library/LibraryView";

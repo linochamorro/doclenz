@@ -1,6 +1,6 @@
 # DocLenz — Roadmap operativo de tareas
 
-**Estado:** `APROBADO POR LINO (G-1 — 2026-11-21) · F00, F01, F02, F03 y F04 COMPLETADAS CONFORME · F05 PENDIENTE (integración y RF-02b)`  
+**Estado:** `APROBADO POR LINO (G-1 — 2026-11-21) · F00..F04 COMPLETADAS · F05 BLOQUE 1 DESPACHADO (P-05a en OpenCode)`  
 **Actualizado:** 2026-11-22  
 **Regla:** este es el único roadmap operativo del proyecto. Las tareas se despachan por fase mediante paquetes `docs/sdd/packages/P-xx.md` previa autorización de Lino (`G-2`). Estrategia de paralelización: máximo **2 harnesses simultáneos** (`F02 Backend || F04 Frontend`, y luego `F03 Backend` tras cerrar `F02` para cero colisión de lockfiles o código).
 

@@ -2,30 +2,32 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-11-22 06:10` |
+| **Última actualización** | `2026-11-22 09:19` |
 | **Estructura del proyecto** | `Canónica completa` |
-| **Fase actual** | `F03 COMPLETADA CONFORME — retorno al CTO; siguiente: F05 (integración y RF-02b)` |
-| **Única tarea o bloque autorizado** | `Ninguna en F03: T01..T04 PASSED por Tester independiente; Auditor READY_WITH_CONCERNS; pendiente decisión de Lino sobre permiso de rol para RF-02b antes de F05-T00` |
-| **Último dictamen verificado** | `F03 PASSED (CA-01..CA-10) con 332 passed / 3 skipped / 0 failed, contract guard 4/4, ruff/mypy/uv audit/higiene 0 y 0 llamadas LLM reales; retorno en reports/verification/F03-architect.md` |
+| **Fase actual** | `Fase Final Bloque 1 (P-05a) — docs/sdd/packages/P-05a-integration-batch-e2e.md` |
+| **Única tarea o bloque autorizado** | `F05-T00 (RF-02b) a F05-T03 (integración, Gate E2E Human-Like intenso y benchmark) en OpenCode — detener antes de F05-T04 (pruebas exploratorias de Lino)` |
+| **Último dictamen verificado** | `F03 aprobada por CTO; Lino autorizó P-05a exigiendo Gate E2E Human-Like intenso (errores humanos frecuentes) y README.md en tono humano natural (voz de Lino)` |
 | **Harness en curso** | `OpenCode` |
-| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: AUTORIZADO LOCAL en main — 11 commits limpios (6 iniciales + F02 + F04 + 4 de F03), verificado check-hygiene=0 antes de cada uno; SIN git push ni remoto · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
-| **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas — contratos mock en F03), G-7 (Docker NO autorizado), G-9..G-12` |
+| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: AUTORIZADO LOCAL en main (commits limpios por tarea; SIN git push ni remoto hasta G-12) · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0; README en tono natural del autor)` |
+| **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-10, G-11 (borrado temporary/ en P-05b), G-12 (publicación GitHub doclenz en P-05b)` |
 
 ## 1. Trabajo en curso
-Lino aprobó **Fase 3 (`P-03`)** en **`OpenCode`** (`G-2`, `G-6` local, `G-8` `fastembed`), incorporó las 3 mejoras operativas de `F04` (desglose aritmético por criterio, P4 en stack traces e higiene continua tras cada evidencia) y añadió el requisito **`RF-02b`** (ingesta por lote desde carpeta local del sistema, registrado en `spec.md` y programado como `F05-T00` antes de la integración global).
+Lino autorizó el **Bloque 1 de Fase Final (`P-05a`: `F05-T00` a `F05-T03`)** en `OpenCode` con dos requisitos expresos: (1) **Gate E2E Human-Like intenso** probando todos los módulos y simulando los errores más frecuentes de usuarios reales, y (2) **`README.md` redactado con tono natural en la voz de Lino** (sin frases robóticas de proceso/gates internos). Al cerrar `F05-T03`, Architect retorna para iniciar la pausa obligatoria de pruebas exploratorias de Lino (`F05-T04`).
 
 ## 2. Pendientes inmediatos (en orden de prioridad)
-1. Ejecutar paso 0 + commits locales ordenados de `F02` y `F04` + `F03-T01..F03-T04` en `OpenCode` y retornar con `reports/verification/F03-architect.md` — Responsable: `Architect (OpenCode)`.
-2. Confirmar si `RF-02b` (lectura de carpeta local del equipo) estará habilitado para `admin` y `user`, o solo `admin` — Responsable: `Lino` (antes de abrir `F05-T00`).
+1. Ejecutar `F05-T00` (`RF-02b` `admin`/`user` + Auditor PRE/POST + aislamiento estado global OCR), `F05-T01` (integración `main.py` + OpenAPI/TS final + a11y + CI), `F05-T02` (`README.md` natural + Gate E2E Human-Like intenso ≥ 20 escenarios + capturas reales Claro/Oscuro) y `F05-T03` (benchmark real) — Responsable: `Architect (OpenCode)`.
+2. Retornar con `reports/verification/F05a-architect.md` y guía de arranque para las pruebas exploratorias manuales de Lino (`F05-T04`) — Responsable: `Architect (OpenCode)` → `CTO / Lino`.
 
 ## 3. Bloqueos activos
 | ID / Tarea | Causa del bloqueo (`BLOCKED` / `GATE` / `NEEDS_CONTEXT`) | Quién desbloquea | Desde |
 |---|---|---|---|
-| `Ninguno en F03` | `F05 (incluido RF-02b en F05-T00) espera el cierre de F03 y confirmación de permiso de rol para RF-02b` | `Architect (OpenCode) → CTO / Lino` | `2026-11-22` |
+| `P-05b (F05-T05/T06)` | `GATE (espera cierre P-05a, pruebas exploratorias de Lino F05-T04, G-11 y G-12)` | `Lino` | `2026-11-22` |
 
 ## 4. Últimos hitos cerrados
 | Fecha | Fase / Tarea | Veredicto | Reporte verificable |
 |---|---|---|---|
+| `2026-11-22` | `Despacho P-05a (F05 Bloque 1 en OpenCode)` | `APROBADO POR LINO` | `docs/sdd/packages/P-05a-integration-batch-e2e.md` |
+| `2026-11-22` | `Fase 3 (F03-T01..F03-T04) + Revisión CTO` | `CONFORME / PASSED` | `reports/verification/F03-architect.md`, `reports/audits/F03/F03-T04-auditor.md` |
 | `2026-11-22` | `Despacho P-03 (F03 en OpenCode) + RF-02b registrado + 3 mejoras proceso` | `APROBADO POR LINO` | `docs/sdd/packages/P-03-search-evals-llm.md`, `docs/sdd/spec.md` |
 | `2026-11-22` | `Ola paralela F02 (Codex) \|\| F04 (OpenCode) + Revisión CTO` | `CONFORME / PASSED` | `reports/verification/F02-architect.md`, `reports/verification/F04-architect.md` |
 | `2026-11-21` | `Despacho paralelo P-02 (F02) || P-04 (F04)` | `APROBADO POR LINO` | `docs/sdd/packages/P-02-ingestion-ocr-profiles.md`, `docs/sdd/packages/P-04-frontend-ui.md` |
@@ -40,6 +42,24 @@ Lino aprobó **Fase 3 (`P-03`)** en **`OpenCode`** (`G-2`, `G-6` local, `G-8` `f
 | `2026-11-20` | `Preparación inicial CTO` | `LISTO PARA INTAKE` | `AGENTS.md`, `STATE.md`, `.agents/roles/architect.md` |
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
+
+### `2026-11-22` — `Architect (OpenCode / P-05a, Paso 0)`
+- **Paso 0 verificado** y registrado en `reports/implementation/F05/F05-T00-task.md`: cinco contratos de rol y skills `security-audit`, `browser-qa`, `impeccable`, `performance-review`, `root-cause-diagnosis` accesibles; cuatro subagentes independientes (Developer, Designer, Tester, Auditor) invocados con la ruta exacta del proyecto **solo en memoria** (`P4 = 0` en disco), sin fallos. Sin `NEEDS_CONTEXT`.
+- **Entorno E2E confirmado sin instalar nada:** `playwright.exe` 1.63.0, `msedge.exe`, `chrome.exe` y caché `ms-playwright` presentes (G-8 acotado).
+- **Línea base:** 12 commits limpios hasta `ecd7feb` y `check-hygiene = 0`; sin Docker, LLM reales, push ni borrado de `temporary/`.
+- **En curso:** Auditor PRE (riesgo 3) antes de implementar `RF-02b`; después Developer + Designer, Tester y Auditor POST. Detención obligatoria al cerrar `F05-T03` para la pausa exploratoria `F05-T04`.
+
+### `2026-11-22 09:19` — `CTO (Atenea)`
+- **Realizado:** redactado `docs/sdd/packages/P-05a-integration-batch-e2e.md` para `OpenCode`; incorporadas de forma global en Bluemind Lab (`METHODOLOGY.md`, `PROJECT_STRUCTURE.md`, `readme-github.md`, `MEMORY.md`) las dos nuevas instrucciones de Lino: (1) Gate E2E Human-Like intensivo simulando los errores humanos más frecuentes, y (2) `README.md` redactado con tono humano natural en la voz de Lino sin lenguaje robótico de gobierno/gates internos. Actualizados `AGENTS.md`, `tasks.md`, `STATE.md` y `PROJECTS.md`.
+- **Decidido / Verificado:** `P-05a` cubre `F05-T00` (`RF-02b` `admin`/`user`, Auditor PRE/POST, aislamiento estado OCR `F02`), `F05-T01` (montaje unificado `main.py`, OpenAPI/TS final + guardia SHA-256, descarga autenticada, a11y `F04`, CI dual), `F05-T02` (`README.md` natural + ≥ 20 escenarios E2E Human-Like intensos `continue-on-failure` + capturas reales Claro/Oscuro) y `F05-T03` (benchmark real).
+- **Pendiente al retomar:** Architect entrega `reports/verification/F05a-architect.md` y pausa para pruebas exploratorias manuales de Lino (`F05-T04`).
+- **No repetir (caminos descartados):** no redactar `README.md` con frases robóticas internas («pendiente de autorización de humano», «Gate G-xx»), no reducir E2E a flujos felices ni iniciar `F05-T05`/`G-11`/`G-12` antes de pruebas de Lino.
+
+### `2026-11-22 09:06` — `CTO (Atenea)`
+- **Realizado:** revisión CTO completa de `F03` (`reports/verification/F03-architect.md`, `reports/audits/F03/F03-T04-auditor.md`, `docs/sdd/tasks.md`, `git log` de 12 commits hasta `ecd7feb`, `git status` limpio y `check-hygiene.py = 0`).
+- **Decidido / Verificado:** **`F03` APROBADA COMO CONFORME** (`332 passed / 3 skipped / 0 failed` backend + `69/69` frontend, `ruff`/`mypy --strict` 72 archivos/`uv audit` 72 paquetes/`pnpm audit`/`check-hygiene` en 0, `test_contract_guard` 4/4, modelos v3 sobrantes retirados, `paraphrase-multilingual-MiniLM-L12-v2` en `data/models/embeddings/` ignorado por Git, 0 llamadas LLM reales). Aclarado que el permiso de `RF-02b` ya fue aprobado por Lino (`admin` y `user`, registrado en `spec.md`).
+- **Pendiente al retomar:** aprobación de Lino para despachar **Fase Final Bloque 1 (`P-05a`: `F05-T00..F05-T03`)**, incluyendo `RF-02b`, aislamiento del estado global OCR de `F02`, integración unificada en `main.py` + OpenAPI v1 final, Gate E2E Human-Like sin muletas con capturas reales Claro/Oscuro y benchmark, antes de la pausa de pruebas exploratorias de Lino (`F05-T04`).
+- **No repetir (caminos descartados):** no saltarse la pausa de pruebas exploratorias de Lino (`F05-T04`) ni ejecutar `G-11`/`G-12` antes de aceptación humana y auditoría final `F05-T05`.
 
 ### `2026-11-22` — `Architect (OpenCode / cierre de F03)`
 - **F03-T04 `PASSED` por Tester independiente:** CA-08 (26 = 18 + 8 ≥ 12), CA-09 (Auditor `READY_WITH_CONCERNS` sin bloqueantes) y CA-10 (DoD completo). 0 llamadas LLM reales: `httpx.MockTransport` con inspección del payload, consentimiento obligatorio y citas revalidadas; modo local intacto.

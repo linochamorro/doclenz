@@ -51,12 +51,12 @@ Todo agente o harness que trabaje en este proyecto debe leer al inicio:
 | Gate | Estado (`2026-11-21`) | Notas |
 |---|---|---|
 | **G-1 Alcance y SDD** | `APROBADO POR LINO` | SDD, arquitectura y `ADR-001`..`ADR-003` aprobados el `2026-11-21` |
-| **G-2 Apertura de fases** | `FASE 3 (P-03) AUTORIZADA EN OPENCODE` | `F00`, `F01`, `F02` y `F04` cerradas conformes; `F03` despachada en `OpenCode` (incluye commits ordenados de `F02`+`F04`). Nuevo requisito `RF-02b` (ingesta por lote desde carpeta) programado en `F05-T00` |
+| **G-2 Apertura de fases** | `FASE FINAL BLOQUE 1 (P-05a) AUTORIZADA EN OPENCODE` | `F05-T00` (`RF-02b` `admin` y `user`) a `F05-T03` (integración, Gate E2E Human-Like intenso y benchmark) autorizadas; detener antes de `F05-T04` (pruebas exploratorias de Lino) |
 | **G-3 `.env` y secretos** | `AUTORIZADO LOCAL` | Solo `.env.example` versionable; `.env` local con defaults locales sin claves externas |
 | **G-4 Base de datos** | `AUTORIZADO LOCAL` | SQLite local (`data/`, ignorado por Git) + migraciones Alembic + `seed` idempotente; adaptador Postgres/`pgvector` en CI |
-| **G-5 Servicios externos / APIs LLM** | `PENDIENTE / NO AUTORIZADO` | Adaptadores opcionales detrás de `LlmProviderPort`; en `F03` se prueban contratos con `httpx.MockTransport` sin llamadas pagas reales |
-| **G-6 Git / GitHub** | `AUTORIZADO LOCAL (SIN PUSH)` | Reanudado: consolidar commits locales de `F02` y `F04` en `main` al inicio de `F03` + commits locales de `F03` tras «sin reportes, no hay commit» y `check-hygiene = 0` |
-| **G-6b Archivos de agentes/IA en GitHub** | `ABIERTO (preconfirmado por Lino)` | Publicar archivos de agentes/SDD/reportes con `P4 = 0` y mención a asistencia IA |
+| **G-5 Servicios externos / APIs LLM** | `PENDIENTE / NO AUTORIZADO` | Adaptadores opcionales detrás de `LlmProviderPort`; 0 llamadas pagas reales |
+| **G-6 Git / GitHub** | `AUTORIZADO LOCAL (SIN PUSH)` | Commits locales en `main` tras «sin reportes, no hay commit» y `check-hygiene = 0`; sin remoto ni `git push` hasta `G-12` |
+| **G-6b Archivos de agentes/IA en GitHub** | `ABIERTO (preconfirmado por Lino)` | Publicar archivos de agentes/SDD/reportes con `P4 = 0`; `README.md` redactado con tono humano natural en voz de Lino |
 | **G-7 Docker / herramientas pesadas** | `NO AUTORIZADO` | Descartado por diseño local (`ADR-001`); no instalar ni usar Docker |
-| **G-8 Instalación de dependencias** | `AUTORIZADO PARA F03 (fastembed)` | Autorizado `fastembed` (ONNX CPU) + modelo multilingüe ligero en `data/models/embeddings/` (ignorado por Git), auditado con `uv audit` |
+| **G-8 Instalación de dependencias** | `AUTORIZADO ACOTADO PARA F05 (Playwright)` | Autorizado `playwright`/`@playwright/test` solo si falta para `F05-T02` (reutilizando navegador local cuando sea posible, auditado con `uv audit`/`pnpm audit`) |
 | **G-9..G-12** | `PENDIENTES` | Excepciones, aceptación de riesgo, borrado `temporary/` y publicación remota |

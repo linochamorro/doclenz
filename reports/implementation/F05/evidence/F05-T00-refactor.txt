@@ -1,0 +1,30 @@
+REFACTOR — F05-T00 (preservador; BASELINE -> REFACTOR -> VERIFY)
+================================================================
+Fecha: 2026-11-22 · workdir: <PROJECT_ROOT>/backend · P4 = 0.
+
+Cambios de simplificación/consolidación sin alterar el contrato HTTP:
+1. `FolderImportReason` es un único enum cerrado reutilizado por `skipped` y
+   `failed`: evita dos enums paralelos y garantiza que todo `reason` serializado
+   pertenezca al conjunto estable (PRE-07).
+2. `_safe_name()` centraliza el basename sanitizado de entradas; el mismo helper
+   alimenta `imported`/`skipped`/`failed`, de modo que ninguna ruta puede filtrarse.
+3. `BatchBudget` concentra los tres límites (archivos, bytes agregados, tiempo)
+   y es inyectable (`now`) para probar el presupuesto sin esperas reales (PRE-03).
+4. `run_folder_import()` crea un adaptador de almacenamiento por lote con
+   `used_bytes_provider` = `base_used + publicados`: una sola pasada de
+   `_used_bytes()` en lugar de una por documento (evita O(n^2), PRE-05).
+5. El estado OCR se reduce a dos piezas: motor compartido con `_engine_lock` para
+   inicializar y `_inference_lock` para inferir; `_used_ocr`/`_engine_loaded` son
+   por instancia (PRE-08).
+6. Las pruebas de enlace usan symlink con fallback a junction de Windows, de modo
+   que los negatives de PRE-02 se ejecutan de verdad en este entorno (0 skips en
+   la suite focalizada).
+
+VERIFY:
+- Corrida focalizada: 50 passed, 0 failed, 0 skipped (F05-T00-green.txt).
+- Canónico: 365 passed / 3 skipped / 0 failed (F05-T00-order.txt [1]).
+- Invertido: 365 passed / 3 skipped / 0 failed (F05-T00-order.txt [2]).
+- ruff 0, mypy --strict 0 en 74 archivos, uv audit 0, check-hygiene 0
+  (F05-T00-backend-checks.txt).
+- Contrato HTTP sin cambios: `{folder_path, profile_id, recursive?}` ->
+  `{imported, total_found, imported_documents, skipped, failed}`.

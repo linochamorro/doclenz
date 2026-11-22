@@ -58,13 +58,18 @@ class LocalOcrAdapter:
 
     _shared_engine: Any | None = None
     _engine_lock = threading.Lock()
+    # La inferencia ONNX se serializa: el motor compartido no es reentrante.
+    _inference_lock = threading.RLock()
 
     def __init__(self) -> None:
         self._used_ocr = False
+        # Estado por instancia: un adapter nuevo nunca hereda el motor cargado
+        # por otro documento o por otra prueba (aislamiento F02/PRE-08).
+        self._engine_loaded = False
 
     @property
     def engine_loaded(self) -> bool:
-        return self._shared_engine is not None
+        return self._engine_loaded
 
     @property
     def ocr_used(self) -> bool:
@@ -81,6 +86,7 @@ class LocalOcrAdapter:
                     type(self)._shared_engine = RapidOCR(
                         rec_model_path=str(model), rec_keys_path=str(dictionary)
                     )
+        self._engine_loaded = True
         return self._shared_engine
 
     def _recognize(self, image: Image.Image) -> str:
@@ -88,7 +94,8 @@ class LocalOcrAdapter:
         if image.width < 1 or image.height < 1 or image.width * image.height > _MAX_RENDER_PIXELS:
             raise ValueError("image exceeds OCR pixel limit")
         image = image.convert("RGB")
-        result, _ = self._rapidocr()(image)
+        with type(self)._inference_lock:
+            result, _ = self._rapidocr()(image)
         if not result:
             return ""
         lines: list[str] = []
