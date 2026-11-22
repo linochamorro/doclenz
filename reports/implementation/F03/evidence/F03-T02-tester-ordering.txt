@@ -1,0 +1,34 @@
+Incidencia de orden de recolección — verificación independiente del Tester
+========================================================================
+Fecha: 2026-11-22 · Workdir: backend/ · P4 = 0 (rutas relativas / <PROJECT_ROOT>)
+
+A) Orden no canónico:
+   uv run python -m pytest ../tests -q
+   2 failed, 273 passed, 3 skipped, 1 warning in 108.93s  (exit 1)
+   FAILED ../tests/unit/ingestion/test_ocr_adapter.py::test_ocr_import_does_not_load_rapidocr_model
+     assert 'rapidocr_onnxruntime' not in sys.modules
+   FAILED ../tests/unit/ingestion/test_pdf_digital_extracts_multiple_pages_without_ocr
+     assert adapter.engine_loaded is False  ( True is False )
+
+B) Mismo orden, excluyendo los 3 archivos nuevos de F03-T02:
+   uv run python -m pytest ../tests -q --ignore=../tests/unit/search/test_citations.py --ignore=../tests/unit/search/test_citation_grounding.py --ignore=../tests/integration/search/test_query_api.py
+   2 failed, 249 passed, 3 skipped, 1 warning in 124.02s  (exit 1)
+   → reaparecen los MISMOS 2 fallos sin código ni pruebas de F03-T02.
+     (249 = 254 de la línea base previa a T02 menos 2 fallos y 3 skips.)
+
+C) Módulo aislado:
+   uv run python -m pytest ../tests/unit/ingestion/test_ocr_adapter.py -q
+   17 passed in 16.86s  (exit 0)
+
+D) Orden canónico (ver reruns): 275 passed, 3 skipped, 0 failed  (exit 0).
+
+VALORACIÓN DEL TESTER: OBSERVACIÓN NO BLOQUEANTE, ajena a F03-T02.
+- Causa: estado global compartido de F02 (sys.modules con rapidocr_onnxruntime y
+  LocalOcrAdapter._shared_engine) cargado por los tests de integración antes que las
+  dos pruebas unitarias que afirman un estado inicial "sin motor cargado".
+- No bloquea CA-10: la suite canónica definida en el paquete (unit → integration)
+  está en verde (275/3 skipped/0 failed) y el contract guard 4/4.
+- Recomendación al Architect (sin ejecutar aquí): abrir tarea de mantenimiento F02
+  para hacer independientes esas 2 pruebas (fixture que reinicie sys.modules y
+  _shared_engine), de modo que 'pytest ../tests -q' no produzca un rojo falso.
+  No se modifica nada de F02 en esta tarea.

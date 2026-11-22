@@ -41,6 +41,14 @@ Lino aprobó **Fase 3 (`P-03`)** en **`OpenCode`** (`G-2`, `G-6` local, `G-8` `f
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
 
+### `2026-11-22` — `Architect (OpenCode / F03-T01)`
+- **Consolidación Git completada:** retirados los 2 modelos v3 sobrantes (`data/models/ocr/`); commits locales `e56f10a feat: complete F02 ingestion, OCR and profiles` y `4799b79 feat: complete F04 React frontend UI`, en `main`, con `check-hygiene = 0` previo y sin `git push`/remoto.
+- **F03-T01 `PASSED` por Tester independiente:** CA-01 (2 commits, modelos v6, 4 contratos congelados intactos), CA-02 (RRF k=60 + FastEmbed lazy-load 384 dims + NullEmbeddingAdapter; 19 pruebas ≥ 10), CA-03 (POST `/api/v1/search` 1:1 con `v1-planned-types.ts`; 17 pruebas ≥ 10). Suite `251 passed, 3 skipped, 0 failed`; ruff/mypy --strict/uv audit/hygiene en 0; contract guard 4/4.
+- **Decisión registrada:** schemas F03 1:1 con el DTO de F04; grounding rico serializado en `citation` (sin tocar `frontend/`).
+- **Modelo embeddings (G-8):** `paraphrase-multilingual-MiniLM-L12-v2` vía fastembed 0.9.1, 384 dims, apache-2.0, ~224 MiB en `data/models/embeddings/` (ignorado por Git), documentado en ADR-002 y runbook. Sin Docker ni PyTorch/CUDA.
+- **OBS-01 de tooling:** ruff/mypy/pytest deben ejecutarse con workdir `backend/` o `-c backend/pyproject.toml`; los comandos sueltos desde la raíz fallan por condiciones preexistentes ajenas a F03. Aplicado en T02 en adelante.
+- **Commit de cierre T01:** `fa1d6e1 feat: add local hybrid RRF search with embeddings fallback` (35 archivos), sin push. En curso: `F03-T02` (citas y consulta extractiva).
+
 ### `2026-11-22` — `Architect (OpenCode / F03)`
 - **Realizado:** Paso 0 de `F03` verificado y registrado en `reports/implementation/F03/F03-T01-task.md`: contratos de `architect`/`developer`/`tester`/`auditor` (actualizados `2026-11-22`) y skills `security-audit`/`root-cause-diagnosis`/`performance-review` accesibles; tres subagentes independientes (Developer, Tester, Auditor) invocados con la ruta exacta del proyecto **solo en memoria** (`P4 = 0` aplica a archivos en disco), sin fallos. Sin `NEEDS_CONTEXT`.
 - **Aplicado desde el inicio:** proactividad obligatoria (agotar equivalentes instalados antes de escalar), desglose aritmético de pruebas por criterio `≥ N`, normalización P4 en stack traces e higiene continua (`uv run --project backend python tools/scripts/check-hygiene.py` = 0 findings) tras cada escritura de evidencia.
