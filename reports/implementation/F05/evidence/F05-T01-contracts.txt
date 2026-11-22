@@ -1,0 +1,31 @@
+[1] Regeneracion unica (export-contracts.py)
+<PROJECT_ROOT>\backend\.venv\Lib\site-packages\fastapi\openapi\utils.py:295: UserWarning: Duplicate Operation ID delete_document_api_v1_documents__document_id__delete for function delete_document at <PROJECT_ROOT>\backend\app\modules\ingestion\routes.py
+  warnings.warn(message, stacklevel=1)
+Contratos exportados y hashes validados
+EXIT1=0
+
+[2] Verificacion sin drift (export-contracts.py --check)
+<PROJECT_ROOT>\backend\.venv\Lib\site-packages\fastapi\openapi\utils.py:295: UserWarning: Duplicate Operation ID delete_document_api_v1_documents__document_id__delete for function delete_document at <PROJECT_ROOT>\backend\app\modules\ingestion\routes.py
+  warnings.warn(message, stacklevel=1)
+Contratos sincronizados y hashes válidos
+EXIT2=0
+
+[3] Guardia de contratos (test_contract_guard.py)
+....                                                                     [100%]
+4 passed in 0.05s
+EXIT3=0
+
+[4] SHA-256 final de los tres artefactos
+docs/architecture/openapi-v1.json: 9ba88bdb9c4970734173fdc112dde9a23438b9aca2a20e51a3b703ba2f697567
+frontend/src/shared/api/schema.ts: ebdc36ff65b36ddeb6a194e9aac42ad5f27fb02e86e5de0b3b124e64c4c2f745
+docs/architecture/contracts-manifest.json: 30927b4d739e1e783d01395ac01c23c5034032eb74c4d9f37161c15dd13f072d
+EXIT4=0
+
+[5] Verificacion final tras todas las escrituras
+export-contracts --check: <PROJECT_ROOT>\backend\.venv\Lib\site-packages\fastapi\openapi\utils.py:295: UserWarning: Duplicate Operation ID delete_document_api_v1_documents__document_id__delete for function delete_document at <PROJECT_ROOT>\backend\app\modules\ingestion\routes.py |   warnings.warn(message, stacklevel=1) | Contratos sincronizados y hashes válidos
+EXIT_A=0
+test_contract_guard: ....                                                                     [100%] | 4 passed in 0.05s
+EXIT_B=0
+check-hygiene: check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+EXIT_C=0
+

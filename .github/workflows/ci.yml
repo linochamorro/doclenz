@@ -10,8 +10,25 @@ permissions:
   contents: read
 
 jobs:
-  quality-sqlite:
-    name: Backend and frontend (SQLite defaults)
+  check-hygiene:
+    name: Higiene del repositorio (P4 = 0)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Check repository hygiene
+        run: uv run --project backend python tools/scripts/check-hygiene.py
+
+  sqlite:
+    name: Backend sobre SQLite local (sin Docker)
     runs-on: ubuntu-latest
     env:
       DOCLENZ_DB_BACKEND: sqlite
@@ -19,19 +36,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 12
-          run_install: false
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 26
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
 
       - name: Set up uv and Python
         uses: astral-sh/setup-uv@v6
@@ -43,32 +47,19 @@ jobs:
       - name: Install backend dependencies
         run: uv sync --project backend --locked
 
-      - name: Install frontend dependencies
-        run: pnpm --dir frontend install --frozen-lockfile
-
-      - name: Check repository hygiene
-        run: uv run --project backend python tools/scripts/check-hygiene.py
-
       - name: Backend lint and types
         run: |
           uv run --project backend ruff check backend/app tools/scripts tests/unit tests/integration
           uv run --project backend mypy backend/app tools/scripts
 
+      - name: Contracts are in sync
+        run: uv run --project backend python tools/scripts/export-contracts.py --check
+
       - name: Backend tests (SQLite)
         run: uv run --project backend pytest --config-file backend/pyproject.toml tests/unit tests/integration/test_persistence_sqlite.py --basetemp tests/.tmp/ci-sqlite -q
 
-      - name: Frontend typecheck and lint
-        run: |
-          pnpm --dir frontend typecheck
-          pnpm --dir frontend lint
-
-      - name: Frontend tests and build
-        run: |
-          pnpm --dir frontend test
-          pnpm --dir frontend build
-
-  postgres-pgvector-service:
-    name: PostgreSQL 16 with pgvector service
+  pgvector:
+    name: PostgreSQL 16 con pgvector (adaptador)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -110,3 +101,36 @@ jobs:
         env:
           DOCLENZ_DB_URL: postgresql+psycopg://doclenz:ci-test-only@localhost:5432/doclenz
         run: uv run --project backend pytest --config-file backend/pyproject.toml tests/integration/test_persistence_postgres.py --basetemp tests/.tmp/ci-postgres -q
+
+  frontend:
+    name: Frontend (typecheck, lint, pruebas y build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+          run_install: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        run: pnpm --dir frontend install --frozen-lockfile
+
+      - name: Frontend typecheck and lint
+        run: |
+          pnpm --dir frontend typecheck
+          pnpm --dir frontend lint
+
+      - name: Frontend tests and build
+        run: |
+          pnpm --dir frontend test
+          pnpm --dir frontend build

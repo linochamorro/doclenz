@@ -1,6 +1,6 @@
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from typing import Any, Literal, TypedDict
+from typing import TYPE_CHECKING, Any, Literal, TypedDict
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -203,4 +203,33 @@ def create_app(
     return application
 
 
-app = create_app()
+def _build_full_app() -> FastAPI:
+    """Compone la API v1 completa reutilizando los factories de F02 y F03.
+
+    La importación es diferida para romper el ciclo
+    ``app.main`` → ``app.modules.search.app_factory`` → ``app.main.create_app``:
+    ``create_app`` ya está definida cuando ``__getattr__`` invoca esta función.
+    """
+    from app.modules.search.app_factory import create_f03_app
+
+    return create_f03_app()
+
+
+if TYPE_CHECKING:  # pragma: no cover -- solo para el analizador de tipos
+    app: FastAPI
+
+
+def __getattr__(name: str) -> Any:
+    """Construye la app global bajo demanda, cuando todos los módulos ya cargaron.
+
+    Los factories de F02/F03 importan ``create_app`` desde este módulo; si la app
+    se construyera al importar ``app.main`` y el punto de entrada fuera
+    ``app.modules.ingestion.app_factory``, el ciclo dejaría ``create_f02_app`` a
+    medio definir. Diferir la construcción hasta el primer acceso a ``app``
+    garantiza una única app real sin duplicar la lógica de los factories.
+    """
+    if name != "app":
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    application = _build_full_app()
+    globals()["app"] = application
+    return application

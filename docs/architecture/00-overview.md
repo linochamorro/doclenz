@@ -74,3 +74,10 @@
 | **Mínimo soportado** | 2 núcleos x64 | 4 GB | 2 GB (más cuota configurada) | Ninguno requerido |
 | **Recomendado** | 4+ núcleos x64 | 8–16 GB | 10+ GB SSD | Ninguno requerido |
 | **Equipo de desarrollo/prueba** | Ryzen 5 3500U (4C/8T) | 9.9 GB | > 800 GB en volumen de datos | Sin CUDA, sin Docker (`G-7` cerrado) |
+
+## 4. Integración global de la API v1 (`F05-T01`)
+
+- `backend/app/main.py` expone una sola app real con **toda** la API v1: `health`, `auth`, `users`, `documents` + `import-folder` (`RF-02b`), `profiles`, `settings`, `search`, `query` y `evals`. La composición reutiliza `create_f02_app()` y `create_f03_app()` sin duplicar la lógica de los routers.
+- La app se construye bajo demanda mediante `__getattr__` (PEP 562) y se cachea en el módulo. Esto rompe el ciclo de importación entre `app.main` y los factories (que importan `create_app`), y garantiza una única instancia para Uvicorn, la exportación de contratos y las pruebas.
+- Los artefactos `docs/architecture/openapi-v1.json`, `frontend/src/shared/api/schema.ts` y `docs/architecture/contracts-manifest.json` se generan **exclusivamente** con `tools/scripts/export-contracts.py`; nunca se editan a mano. Su integridad se comprueba con `export-contracts.py --check` y `test_contract_guard.py` (hashes SHA-256 del manifiesto).
+- `.github/workflows/ci.yml` ejecuta cuatro jobs independientes: `check-hygiene`, `sqlite`, `pgvector` (servicio `pgvector/pgvector:pg16`) y `frontend`.

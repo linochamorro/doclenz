@@ -159,3 +159,42 @@ python tools/scripts/check-hygiene.py
 - Cualquier volcado o traceback se normaliza a `<PROJECT_ROOT>` antes de persistirse, incluidas rutas dentro de avisos de dependencias.
 - Los temporales de pytest y las BD SQLite de prueba viven exclusivamente bajo `tests/.tmp/` y se retiran al finalizar; nunca se usa `%TEMP%`.
 - Los desgloses de pruebas por criterio se verifican aritméticamente antes de marcar un criterio como atendido.
+
+## 6. Integración global y contratos unificados (`F05-T01`)
+
+### 6.1 Contratos generados (una sola fuente de verdad)
+
+Desde la raíz del proyecto, tras cualquier cambio en routers o esquemas:
+
+```powershell
+uv run --project backend python tools/scripts/export-contracts.py
+uv run --project backend python tools/scripts/export-contracts.py --check
+Set-Location backend
+uv run python -m pytest ../tests/unit/test_contract_guard.py -q
+Set-Location ..
+python tools/scripts/check-hygiene.py
+```
+
+`export-contracts.py` reescribe `docs/architecture/openapi-v1.json`, `frontend/src/shared/api/schema.ts` y `docs/architecture/contracts-manifest.json`. No editar estos tres archivos a mano: el manifiesto fija sus hashes SHA-256 y la guardia falla con cualquier desviación.
+
+### 6.2 Regresión de integración (orden canónico e invertido)
+
+```powershell
+Set-Location backend
+uv run python -m pytest ../tests/unit ../tests/integration ../tests/evals -q
+uv run python -m pytest ../tests/evals ../tests/integration ../tests/unit -q
+Set-Location ..
+python tools/scripts/check-hygiene.py
+```
+
+El orden invertido detecta dependencias ocultas del estado global (en particular el motor OCR de F02). `backend/app/main.py` compone la app completa reutilizando los factories de F02 y F03 y la expone de forma diferida para evitar ciclos de importación.
+
+### 6.3 Validación de la sintaxis del CI
+
+`js-yaml` no siempre está resoluble desde el entorno local; cuando falte, usar un parser YAML ya instalado (p. ej. `PyYAML`, presente en el venv de `backend/`) sin instalar dependencias nuevas:
+
+```powershell
+uv run --project backend python -c "import yaml,pathlib; d=yaml.safe_load(pathlib.Path('.github/workflows/ci.yml').read_text(encoding='utf-8')); assert set(d['jobs']) >= {'check-hygiene','sqlite','pgvector','frontend'}; print('YAML OK')"
+```
+
+El job `pgvector` debe usar la imagen `pgvector/pgvector:pg16`; los jobs `check-hygiene`, `sqlite` y `frontend` son obligatorios.

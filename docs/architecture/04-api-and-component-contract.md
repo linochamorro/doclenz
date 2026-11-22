@@ -51,3 +51,17 @@ Los puertos son `Protocol` tipados y neutrales a FastAPI, SQLAlchemy y SDKs exte
 - **Estados obligatorios en toda vista:** normal, vacío (*empty state* accionable), carga (*loading*), error claro y control visual de permisos (`admin` vs. `user` reflejado en botones, reforzado siempre en backend).
 - **Accesibilidad:** navegación completa por teclado, foco visible, etiquetas ARIA en formularios, tablas, modales y visor de citas.
 - **Seguridad en frontend:** renderizado seguro de `.md` y fragmentos resaltados (sin `dangerouslySetInnerHTML` sin sanitización estricta) y banner/modal explícito antes de usar un proveedor LLM externo.
+
+## 5. Contratos de UI consolidados en `F05-T01` (CA-05 / CA-06)
+
+### 5.1 Cliente HTTP y catálogo de rutas
+
+- `frontend/src/shared/api/client.ts` es el **único** punto de acceso HTTP: `request<T>()` antepone `API_BASE = "/api/v1"`, adjunta `Authorization: Bearer <access_token>` desde la sesión almacenada y limpia la sesión ante `401`. Los 25 hooks de `hooks.ts` consumen exclusivamente `request` y las rutas relativas de `endpoints.ts`; **no existe mock ni respuesta simulada en código de producto**.
+- `endpoints.documentDownload(id)` resuelve a `documents/{id}/download` relativo a `/api/v1`, coherente con el router integrado de documentos.
+- **Descarga autenticada (`INFO-01`):** `requestBlob(path)` reutiliza el Bearer y la semántica de error de `request`, devuelve `{ blob, filename, contentType }` y mapea `401 → unauthorized` (con limpieza de sesión) y `403 → forbidden`. `filenameFromContentDisposition()` prioriza `filename*=UTF-8''…` sobre `filename="…"` y `sanitizeFilename()` elimina separadores de ruta y caracteres de control; `saveBlobAs()` dispara la descarga mediante URL objeto y la revoca. El visor ya no usa `<a href download>`, sino un botón con estados normal, carga (`Descargando…`, `aria-busy`) y error i18n.
+
+### 5.2 Accesibilidad diferida de `F04`
+
+- `frontend/src/shared/a11y/useFocusTrap.ts` centraliza el confinamiento de foco de los **cinco** diálogos `aria-modal` del producto: confirmación de borrado del visor (`DocumentView`), editor y confirmación de borrado de perfiles (`ProfilesView`), respaldo (`SystemTab`) e importación por lote (`ImportFolderDialog`). El hook atrapa `Tab`/`Shift+Tab`, cierra con `Escape` y restaura el foco al disparador; conserva `aria-modal`, `aria-labelledby` y `role`.
+- `frontend/src/shared/a11y/useMediaQuery.ts` detecta el breakpoint `max-width: 767px`. `Sidebar` marca el `<aside>` con `inert` **solo** cuando está en móvil y cerrado; en escritorio (donde siempre es visible) nunca se marca. Con `inert`, los `NavLink` del drawer oculto salen del orden de tabulación y del árbol de accesibilidad sin alterar la animación CSS.
+- Idiomas `es`/`en` y temas Claro/Oscuro permanecen intactos: las cuatro cadenas nuevas de descarga se añadieron a ambos diccionarios tipados con paridad de claves. Cero gradientes (Dirección A · Mesa de trabajo Navy).

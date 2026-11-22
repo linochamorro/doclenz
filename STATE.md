@@ -43,6 +43,12 @@ Lino autorizó el **Bloque 1 de Fase Final (`P-05a`: `F05-T00` a `F05-T03`)** en
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
 
+### `2026-11-22` — `Architect (OpenCode / cierre F05-T00)`
+- **F05-T00 `PASSED`** (CA-01..04). Auditor PRE `READY_WITH_CONCERNS` con 10 condiciones `REMEDIATE` (3 HIGH); Auditor POST **10/10 atendidos**, 0 rutas equivalentes, 0 bloqueantes. Tester verificó aritmética por re-collect: CA-02 32 ≥ 14, CA-03 10 ≥ 6 frontend, y el aislamiento OCR con suite backend en **orden canónico e invertido** (365/3 skipped/0 en ambos; alcance literal 334/3 en ambos). Desaparecieron los 2 fallos históricos de orden de F02.
+- **Seguimientos no bloqueantes** incorporados a T02: `POST-01` (timeout OCR cooperativo, `LOW/DEFER` → caso intensivo en E2E) y `POST-02` (i18n de códigos, `INFO/DEFER`). Sin `RIESGO ACEPTADO` ni `G-10`.
+- Checks: ruff 0, mypy --strict 0 (74 archivos), pnpm checks 0, contratos y `main.py` sin diff, higiene 0 tras cada escritura, teardown 0.
+- **Commit:** `36ef6b5 feat: add safe folder batch import with audited path policy` (48 archivos), sin push. En curso: `F05-T01` integración global.
+
 ### `2026-11-22` — `Architect (OpenCode / P-05a, Paso 0)`
 - **Paso 0 verificado** y registrado en `reports/implementation/F05/F05-T00-task.md`: cinco contratos de rol y skills `security-audit`, `browser-qa`, `impeccable`, `performance-review`, `root-cause-diagnosis` accesibles; cuatro subagentes independientes (Developer, Designer, Tester, Auditor) invocados con la ruta exacta del proyecto **solo en memoria** (`P4 = 0` en disco), sin fallos. Sin `NEEDS_CONTEXT`.
 - **Entorno E2E confirmado sin instalar nada:** `playwright.exe` 1.63.0, `msedge.exe`, `chrome.exe` y caché `ms-playwright` presentes (G-8 acotado).

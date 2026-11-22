@@ -1,0 +1,6 @@
+Validador: PyYAML 6.0.4 ya instalado en el venv de backend (js-yaml no resoluble en el entorno; sin instalar nada nuevo).
+YAML parse: OK (PyYAML 6.0.4)
+required jobs: check-hygiene, frontend, pgvector, sqlite
+pgvector service image: pgvector/pgvector:pg16
+triggers: [True]
+EXIT=0

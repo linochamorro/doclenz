@@ -6,14 +6,9 @@
  * saneados y razones traducidas: nunca rutas del servidor ni `detail`/`str(exc)`.
  */
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type KeyboardEvent,
-} from "react";
+import { useRef, useState, type FormEvent } from "react";
 
+import { useFocusTrap } from "../../../shared/a11y/useFocusTrap";
 import type {
   ImportFolderIssue,
   ImportFolderRequest,
@@ -38,9 +33,6 @@ interface ImportFolderDialogProps {
   onImport: (payload: ImportFolderRequest) => void;
   onClose: () => void;
 }
-
-const FOCUSABLE =
-  'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
 function IssueList({
   issues,
@@ -80,35 +72,14 @@ export function ImportFolderDialog({
   const dialogRef = useRef<HTMLDivElement>(null);
   const pathRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    pathRef.current?.focus();
-  }, []);
+  useFocusTrap({
+    active: true,
+    containerRef: dialogRef,
+    onClose,
+    initialFocusRef: pathRef,
+  });
 
   const busy = state.kind === "loading";
-
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      onClose();
-      return;
-    }
-    if (event.key !== "Tab") {
-      return;
-    }
-    const focusables = dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE);
-    if (!focusables || focusables.length === 0) {
-      return;
-    }
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -128,7 +99,6 @@ export function ImportFolderDialog({
         aria-describedby="import-folder-description"
         tabIndex={-1}
         ref={dialogRef}
-        onKeyDown={handleKeyDown}
       >
         <h2 id="import-folder-title">{t("library.importFolder.title")}</h2>
         <p id="import-folder-description" className="cell-secondary">

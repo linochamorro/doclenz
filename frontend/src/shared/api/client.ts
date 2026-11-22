@@ -134,3 +134,93 @@ export async function request<T>(
 
   return (await response.json()) as T;
 }
+
+/* ------------------------------ Descarga (INFO-01) ----------------------------- */
+
+export interface BlobResponse {
+  blob: Blob;
+  filename: string | null;
+  contentType: string | null;
+}
+
+/** Normaliza el nombre para el atributo `download`: nunca separadores de ruta. */
+export function sanitizeFilename(name: string): string {
+  const printable = Array.from(name)
+    .filter((char) => {
+      const code = char.charCodeAt(0);
+      return code > 31 && code !== 127;
+    })
+    .join("");
+  const cleaned = printable.replace(/[\\/]/g, "_").replace(/^\.+/, "").trim();
+  return cleaned.length > 0 ? cleaned : "document";
+}
+
+/**
+ * Prioriza `filename*=UTF-8''…` (RFC 5987) y cae a `filename="…"`.
+ * El backend emite ambos en `Content-Disposition`.
+ */
+export function filenameFromContentDisposition(header: string | null): string | null {
+  if (!header) {
+    return null;
+  }
+  const extended = /(?:^|;)\s*filename\*\s*=\s*(?:UTF-8'')?([^;]+)/i.exec(header);
+  if (extended?.[1]) {
+    const raw = extended[1].trim().replace(/^"|"$/g, "");
+    try {
+      return sanitizeFilename(decodeURIComponent(raw));
+    } catch {
+      // Cabecera mal formada: se intenta con el valor ASCII.
+    }
+  }
+  const plain = /(?:^|;)\s*filename\s*=\s*(?:"([^"]*)"|([^;]+))/i.exec(header);
+  const raw = plain?.[1] ?? plain?.[2];
+  return raw ? sanitizeFilename(raw.trim()) : null;
+}
+
+/**
+ * Descarga binaria con el mismo Bearer y la misma semántica de error que
+ * `request`. No parsea JSON: el cuerpo es el documento original.
+ */
+export async function requestBlob(path: string, signal?: AbortSignal): Promise<BlobResponse> {
+  const headers = new Headers();
+  const token = readAccessToken();
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  const init: RequestInit = { method: "GET", headers };
+  if (signal) {
+    init.signal = signal;
+  }
+
+  const response = await fetch(`${API_BASE}${path}`, init);
+  if (response.status === 401) {
+    clearSession();
+    throw new ApiError(401, "unauthorized", "Unauthorized");
+  }
+  if (!response.ok) {
+    throw new ApiError(
+      response.status,
+      response.status === 403 ? "forbidden" : `http_${response.status}`,
+    );
+  }
+
+  return {
+    blob: await response.blob(),
+    filename: filenameFromContentDisposition(response.headers.get("Content-Disposition")),
+    contentType: response.headers.get("Content-Type"),
+  };
+}
+
+/** Dispara la descarga del Blob con un nombre saneado y libera la URL objeto. */
+export function saveBlobAs(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = sanitizeFilename(filename);
+  anchor.rel = "noopener";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}

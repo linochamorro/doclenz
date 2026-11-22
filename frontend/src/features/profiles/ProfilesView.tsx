@@ -1,7 +1,8 @@
 /** Perfiles documentales y reglas: solo el administrador puede editar. */
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
+import { useFocusTrap } from "../../shared/a11y/useFocusTrap";
 import {
   useCreateProfile,
   useDeleteProfile,
@@ -83,15 +84,12 @@ function ProfileDialog({ profile, canEdit, saving, onSave, onClose }: ProfileDia
   );
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    dialogRef.current?.focus();
-  }, []);
-
-  function handleKeys(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape") {
-      onClose();
-    }
-  }
+  useFocusTrap({
+    active: true,
+    containerRef: dialogRef,
+    onClose,
+    initialFocus: "container",
+  });
 
   function changeRule(index: number, patch: Partial<RuleDraft>) {
     setDraft((current) => ({
@@ -130,7 +128,6 @@ function ProfileDialog({ profile, canEdit, saving, onSave, onClose }: ProfileDia
         aria-labelledby="profile-dialog-title"
         tabIndex={-1}
         ref={dialogRef}
-        onKeyDown={handleKeys}
       >
         <h2 id="profile-dialog-title">
           {profile ? t("profiles.edit") : t("profiles.new")}
@@ -282,6 +279,13 @@ export function ProfilesView() {
 
   const [editing, setEditing] = useState<Profile | null | undefined>(undefined);
   const [deleting, setDeleting] = useState<Profile | null>(null);
+  const deleteDialogRef = useRef<HTMLDivElement>(null);
+
+  useFocusTrap({
+    active: deleting !== null,
+    containerRef: deleteDialogRef,
+    onClose: () => setDeleting(null),
+  });
 
   const canEdit = canEditProfiles(user);
   const updateProfile = useUpdateProfile(editing?.id ?? "");
@@ -404,6 +408,8 @@ export function ProfilesView() {
             aria-modal="true"
             aria-labelledby="profile-delete-title"
             aria-describedby="profile-delete-description"
+            tabIndex={-1}
+            ref={deleteDialogRef}
           >
             <h2 id="profile-delete-title">{t("profiles.delete.title")}</h2>
             <p id="profile-delete-description">{t("profiles.delete.description")}</p>

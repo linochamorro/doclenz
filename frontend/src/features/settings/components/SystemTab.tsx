@@ -4,8 +4,9 @@
  * y respaldo con confirmación explícita.
  */
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import { useFocusTrap } from "../../../shared/a11y/useFocusTrap";
 import { useBackup, useSystemSettings, useUpdateSystemSettings } from "../../../shared/api/hooks";
 import type {
   BackupResponse,
@@ -63,6 +64,7 @@ export function SystemTab({ usedMb = 0 }: { usedMb?: number }) {
   const [saved, setSaved] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [backupResult, setBackupResult] = useState<BackupResponse | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const settings = settingsQuery.data;
 
@@ -73,6 +75,12 @@ export function SystemTab({ usedMb = 0 }: { usedMb?: number }) {
     setStoragePath(settings.storage_path);
     setQuotaInput(String(settings.quota_mb));
   }, [settings]);
+
+  useFocusTrap({
+    active: confirmOpen,
+    containerRef: dialogRef,
+    onClose: () => setConfirmOpen(false),
+  });
 
   if (settingsQuery.isPending) {
     return (
@@ -235,6 +243,8 @@ export function SystemTab({ usedMb = 0 }: { usedMb?: number }) {
               role="dialog"
               aria-modal="true"
               aria-labelledby="settings-backup-dialog-title"
+              tabIndex={-1}
+              ref={dialogRef}
             >
               <h3 id="settings-backup-dialog-title">
                 {t("settings.system.backup.confirmTitle")}

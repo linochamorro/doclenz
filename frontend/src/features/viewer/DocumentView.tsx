@@ -1,8 +1,14 @@
 /** Visor de páginas/fragmentos, edición de campos y borrado conforme a RBAC. */
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { API_BASE } from "../../shared/api/client";
+import { useFocusTrap } from "../../shared/a11y/useFocusTrap";
+import {
+  ApiError,
+  requestBlob,
+  sanitizeFilename,
+  saveBlobAs,
+} from "../../shared/api/client";
 import { endpoints } from "../../shared/api/endpoints";
 import {
   useDeleteDocument,
@@ -43,6 +49,8 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<TranslationKey | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<TranslationKey | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -53,11 +61,12 @@ export function DocumentView({ documentId }: DocumentViewProps) {
     setSelectedPage(detail.pages[0]?.page_number ?? 1);
   }, [detail]);
 
-  useEffect(() => {
-    if (confirmOpen) {
-      dialogRef.current?.focus();
-    }
-  }, [confirmOpen]);
+  useFocusTrap({
+    active: confirmOpen,
+    containerRef: dialogRef,
+    onClose: () => setConfirmOpen(false),
+    initialFocus: "container",
+  });
 
   if (documentQuery.isPending) {
     return (
@@ -88,9 +97,22 @@ export function DocumentView({ documentId }: DocumentViewProps) {
     : [];
   const canDelete = canDeleteDocument(user, detail);
 
-  function handleDialogKeys(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape") {
-      setConfirmOpen(false);
+  async function handleDownload() {
+    setDownloading(true);
+    setDownloadError(null);
+    try {
+      const { blob, filename } = await requestBlob(endpoints.documentDownload(id));
+      saveBlobAs(blob, filename ?? sanitizeFilename(detail?.title ?? "document"));
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        setDownloadError("viewer.download.expired");
+      } else if (error instanceof ApiError && error.status === 403) {
+        setDownloadError("viewer.download.forbidden");
+      } else {
+        setDownloadError("viewer.download.error");
+      }
+    } finally {
+      setDownloading(false);
     }
   }
 
@@ -115,13 +137,22 @@ export function DocumentView({ documentId }: DocumentViewProps) {
           <p className="view-subtitle">{t("viewer.title")}</p>
         </div>
         <div className="document-actions">
-          <a
+          <button
             className="button-secondary"
-            href={`${API_BASE}${endpoints.documentDownload(id)}`}
-            download
+            type="button"
+            disabled={downloading}
+            aria-busy={downloading}
+            onClick={() => {
+              void handleDownload();
+            }}
           >
-            {t("viewer.download")}
-          </a>
+            {downloading ? t("viewer.downloading") : t("viewer.download")}
+          </button>
+          {downloadError ? (
+            <span className="form-error" role="alert">
+              {t(downloadError)}
+            </span>
+          ) : null}
           {canDelete ? (
             <button
               className="button-danger"
@@ -227,7 +258,6 @@ export function DocumentView({ documentId }: DocumentViewProps) {
             aria-describedby="viewer-delete-description"
             tabIndex={-1}
             ref={dialogRef}
-            onKeyDown={handleDialogKeys}
           >
             <h2 id="viewer-delete-title">{t("viewer.delete.title")}</h2>
             <p id="viewer-delete-description">{t("viewer.delete.description")}</p>
