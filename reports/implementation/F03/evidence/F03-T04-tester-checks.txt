@@ -1,0 +1,56 @@
+EVIDENCIA TESTER F03-T04 — Lint, tipado, dependencias, higiene, Git y teardown (CA-10)
+Fecha: 2026-11-22 · P4 = 0 (rutas normalizadas a <PROJECT_ROOT>).
+Sin secretos reales, sin rutas de host, sin Git de escritura, sin Docker, sin llamadas LLM reales.
+
+---
+[1] LINT (workdir <PROJECT_ROOT>/backend): uv run ruff check .
+    EXIT=0 · All checks passed!
+
+[2] TIPADO (workdir <PROJECT_ROOT>/backend): uv run mypy --strict
+    EXIT=0 · Success: no issues found in 72 source files
+
+[3] DEPENDENCIAS (workdir <PROJECT_ROOT>): uv audit --project backend
+    EXIT=0 · Resolved 73 packages · Found no known vulnerabilities and no adverse project statuses in 72 packages
+    (aviso experimental de uv, no hallazgo). 0 CRITICAL / 0 HIGH / 0 de cualquier severidad; sin dictamen pendiente.
+
+[4] HIGIENE (workdir <PROJECT_ROOT>): uv run --project backend python tools/scripts/check-hygiene.py
+    EXIT=0 · check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+    Reejecutado tras CADA escritura de evidencia del Tester (3/3 hasta este punto) y tras el reporte final.
+
+[5] GIT — solo lectura (workdir <PROJECT_ROOT>): git log --oneline -n 12
+    4bb0052 feat: add local eval corpus, real metrics and evals API
+    e201ad7 feat: add verified citations and deterministic local query
+    fa1d6e1 feat: add local hybrid RRF search with embeddings fallback
+    4799b79 feat: complete F04 React frontend UI
+    e56f10a feat: complete F02 ingestion, OCR and profiles
+    99de5fd docs: record F01 phase handoff
+    01fe9a9 feat: freeze F01 API contracts
+    e04e2ec feat: add local authentication and RBAC
+    6ffae36 feat: add dual persistence adapters
+    0db00ad feat: add document domain policies
+    11564c7 chore: establish DocLenz F00 foundation
+    -> 6 iniciales + 5 esperados (e56f10a, 4799b79, fa1d6e1, e201ad7, 4bb0052) = 11 commits. CUMPLE.
+    git remote -v -> sin salida (sin remoto, sin push). CUMPLE.
+
+[6] CONTRATOS CONGELADOS — solo lectura (workdir <PROJECT_ROOT>):
+    git diff --exit-code HEAD -- backend/app/main.py docs/architecture/openapi-v1.json docs/architecture/contracts-manifest.json frontend/src/shared/api/schema.ts
+      -> EXIT=0
+    git diff --exit-code 01fe9a9 HEAD -- <los mismos 4 archivos>
+      -> EXIT=0
+    -> main.py y contratos F01 sin diff en árbol, índice ni HEAD, e inalterados desde 01fe9a9. CUMPLE.
+
+[7] ESTADO DEL ÁRBOL (git status --short, resumen):
+    M  STATE.md ; M  docs/sdd/tasks.md  (actualizados al cierre de F03; el Tester NO los edita)
+    M  backend/app/modules/search/{app_factory,query_routes,query_service}.py  (ámbito F03-T04)
+    M  tests/integration/search/{conftest,test_query_api}.py  (ámbito F03-T04)
+    ?? backend/app/adapters/llm/ ; ?? tests/{unit/search/test_llm_adapters.py,integration/search/test_query_llm_api.py}
+    ?? reports/audits/F03/ ; ?? reports/implementation/F03/F03-T04-* (propios del cierre en curso)
+    Sin modificaciones en frontend/, main.py ni contratos congelados.
+
+[8] TEARDOWN:
+    - Puertos 8000/5173/5432/6333/8080 en escucha: 0 (ninguno propio).
+    - Procesos python.exe / pythonw.exe / uv.exe residuales: 0.
+    - tests/.tmp (BD SQLite aislada): 0 archivos tras la suite.
+    - Archivos propios en %TEMP%: 0 (toda la evidencia se escribió bajo reports/implementation/F03/evidence/).
+    - Sin Docker, sin servicios externos, sin sockets reales en las pruebas (G-5 intacto).
+    TEARDOWN = 0. CUMPLE.

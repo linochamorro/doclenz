@@ -11,6 +11,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
+import httpx
 import jwt
 import numpy as np
 import pytest
@@ -156,6 +157,22 @@ class F03ApiContext:
             settings_row = session.get(SystemSettings, "default")
             assert settings_row is not None
             settings_row.semantic_enabled = value
+
+    def set_llm(
+        self,
+        *,
+        enabled: bool,
+        provider: str,
+        transport: httpx.BaseTransport | None = None,
+        api_key: str | None = None,
+    ) -> None:
+        with self.sessions.begin() as session:
+            settings_row = session.get(SystemSettings, "default")
+            assert settings_row is not None
+            settings_row.llm_enabled = enabled
+            settings_row.llm_provider = provider
+        self.client.app.state.llm_transport = transport
+        self.client.app.state.llm_api_key = api_key
 
 
 def _create_fts5(engine: object) -> None:

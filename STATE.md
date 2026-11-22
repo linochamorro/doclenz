@@ -4,11 +4,11 @@
 |---|---|
 | **Última actualización** | `2026-11-22 06:10` |
 | **Estructura del proyecto** | `Canónica completa` |
-| **Fase actual** | `Fase 3 (F03) — docs/sdd/packages/P-03-search-evals-llm.md` |
-| **Única tarea o bloque autorizado** | `Fase 3 completa (F03-T01..F03-T04) en OpenCode + commits locales ordenados de F02 y F04 al inicio` |
-| **Último dictamen verificado** | `F02 y F04 aprobadas por CTO; Lino aprobó F03 (G-2, G-6 local, G-8 fastembed), incorporó 3 mejoras de proceso y solicitó RF-02b (ingesta por lote desde carpeta, programado en F05-T00)` |
+| **Fase actual** | `F03 COMPLETADA CONFORME — retorno al CTO; siguiente: F05 (integración y RF-02b)` |
+| **Única tarea o bloque autorizado** | `Ninguna en F03: T01..T04 PASSED por Tester independiente; Auditor READY_WITH_CONCERNS; pendiente decisión de Lino sobre permiso de rol para RF-02b antes de F05-T00` |
+| **Último dictamen verificado** | `F03 PASSED (CA-01..CA-10) con 332 passed / 3 skipped / 0 failed, contract guard 4/4, ruff/mypy/uv audit/higiene 0 y 0 llamadas LLM reales; retorno en reports/verification/F03-architect.md` |
 | **Harness en curso** | `OpenCode` |
-| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: AUTORIZADO LOCAL en main (consolidar commits F02 y F04 al abrir F03-T01 + commits F03; sin git push) · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
+| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: AUTORIZADO LOCAL en main — 11 commits limpios (6 iniciales + F02 + F04 + 4 de F03), verificado check-hygiene=0 antes de cada uno; SIN git push ni remoto · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
 | **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas — contratos mock en F03), G-7 (Docker NO autorizado), G-9..G-12` |
 
 ## 1. Trabajo en curso
@@ -40,6 +40,23 @@ Lino aprobó **Fase 3 (`P-03`)** en **`OpenCode`** (`G-2`, `G-6` local, `G-8` `f
 | `2026-11-20` | `Preparación inicial CTO` | `LISTO PARA INTAKE` | `AGENTS.md`, `STATE.md`, `.agents/roles/architect.md` |
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
+
+### `2026-11-22` — `Architect (OpenCode / cierre de F03)`
+- **F03-T04 `PASSED` por Tester independiente:** CA-08 (26 = 18 + 8 ≥ 12), CA-09 (Auditor `READY_WITH_CONCERNS` sin bloqueantes) y CA-10 (DoD completo). 0 llamadas LLM reales: `httpx.MockTransport` con inspección del payload, consentimiento obligatorio y citas revalidadas; modo local intacto.
+- **DoD verificado:** ruff 0 · mypy --strict 0 (72 archivos) · suite 332 passed / 3 skipped / 0 failed · contract guard 4/4 · uv audit 0 · check-hygiene 0 findings · teardown 0 · 11 commits locales sin push · contratos congelados sin diff · `tasks.md` y `STATE.md` actualizados.
+- **Cierre de fase:** F03 queda `COMPLETADA CONFORME / PASSED`; retorno al CTO en `reports/verification/F03-architect.md`. Observaciones para el CTO: (1) aislamiento de estado global de OCR en F02 (recomendación de tarea, no bloqueante), (2) prompt injection residual `LOW/DEFER` sin `G-10`, (3) higiene continua demostrada al corregir una ruta mal calificada en este propio STATE. Sin `RIESGO ACEPTADO`.
+- **Pendiente externo:** decisión de Lino sobre permisos de rol para `RF-02b` antes de abrir `F05-T00`. No se inició F05.
+
+### `2026-11-22` — `Architect (OpenCode / F03-T04, en cierre)`
+- Los adaptadores `LlmProviderPort` (`disabled`, `gemini`, `openai`, `deepseek`) están implementados con `httpx.MockTransport` inyectable y timeout de 5 s; payload construido solo con fragmentos recuperados, consentimiento obligatorio y citas revalidadas contra BD. Modo `local_extractive` intacto. **CA-08: 26 = 18 unitarias + 8 integración ≥ 12**, 0 fallos; suite canónica 332 passed / 3 skipped; contract guard 4/4; ruff/mypy --strict/uv audit/higiene en 0. **0 llamadas reales** (`G-5` intacto).
+- **Auditor `READY_WITH_CONCERNS`** en `reports/audits/F03/F03-T04-auditor.md`: sin hallazgos bloqueantes; único `LOW` (prompt injection residual, recomendación `DEFER`), seis `INFO` de controles verificados. Sin `RIESGO ACEPTADO` ni `G-10`. `uv audit` 0 vulnerabilidades; higiene 0 en 6 ejecuciones.
+- `docs/sdd/tasks.md` actualizado: T01..T03 `PASSED` con sus commits, T04 `EN CIERRE`. Pendiente: dictamen final de Tester para CA-08/CA-10, cierre de `F03-T04`, commit y retorno en `reports/verification/F03-architect.md`.
+
+### `2026-11-22` — `Architect (OpenCode / F03-T03)`
+- **F03-T03 `PASSED` por Tester independiente:** CA-06 (21 = 11 + 10 ≥ 8) y CA-07 (10 ≥ 6). Corpus sintético en `tests/evals/` (ES con tildes/`ñ` y EN, sin datos privados), CER/WER con OCR real `PP-OCRv6_rec_small` (0 mocks), precisión/recall, Recall@K/MRR y Citation Grounding Accuracy; persistencia real en `eval_runs`/`eval_case_results`; `POST /api/v1/evals/runs` solo admin (403 a user), lectura admin/user.
+- **Corrida real reproducible:** 18 casos, CER 0, WER 0, extracción 0.880952, Recall@K 0.95, MRR 1.0, citas 0.633333. El Tester verificó caso por caso que 5/5 citas válidas se aceptan y 3/3 manipuladas se rechazan: el valor refleja el ground truth, no un bug.
+- Suite unit+integration 275/3 skipped/0; evals 31/0; contract guard 4/4; ruff/mypy --strict/uv audit/higiene 0; teardown 0.
+- **Commit:** `4bb0052 feat: add local eval corpus, real metrics and evals API` (33 archivos), sin push. En curso: `F03-T04` (adaptadores LLM con `httpx.MockTransport` y Auditor).
 
 ### `2026-11-22` — `Architect (OpenCode / F03-T02)`
 - **F03-T02 `PASSED` por Tester independiente:** CA-04 (17 = 7 unitarias + 10 integración ≥ 8) y CA-05 (7 negativas ≥ 4). Consulta `POST /api/v1/query` en modo `local_extractive` determinista, sin red/LLM, `provider=null`; citas validadas contra `DocumentChunk` reales (8 campos de grounding); `llm_assisted` devuelve `422` hasta F03-T04. DTO 1:1 con `v1-planned-types.ts`.

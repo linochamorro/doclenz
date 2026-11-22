@@ -1,6 +1,6 @@
 # DocLenz — Roadmap operativo de tareas
 
-**Estado:** `APROBADO POR LINO (G-1 — 2026-11-21) · F00, F01, F02 y F04 COMPLETADAS · F03 DESPACHADA (P-03 en OpenCode)`  
+**Estado:** `APROBADO POR LINO (G-1 — 2026-11-21) · F00, F01, F02, F03 y F04 COMPLETADAS CONFORME · F05 PENDIENTE (integración y RF-02b)`  
 **Actualizado:** 2026-11-22  
 **Regla:** este es el único roadmap operativo del proyecto. Las tareas se despachan por fase mediante paquetes `docs/sdd/packages/P-xx.md` previa autorización de Lino (`G-2`). Estrategia de paralelización: máximo **2 harnesses simultáneos** (`F02 Backend || F04 Frontend`, y luego `F03 Backend` tras cerrar `F02` para cero colisión de lockfiles o código).
 
@@ -53,10 +53,10 @@
 
 | ID | Tarea | Responsable | Riesgo | Estado |
 |---|---|---|:---:|---|
-| `F03-T01` | Indexación y búsqueda híbrida RRF 100 % local: léxica exacta/BM25 + embeddings locales CPU (`fastembed` con fallback solo-léxico), filtros por perfil/fecha/rango y paginación exhaustiva de resultados | Developer | 2 | `PENDIENTE` |
-| `F03-T02` | Motor de citas verificables y consulta extractiva determinista local: trazabilidad exacta `[documento, página, fragmento]` y verificación de grounding | Developer | 2 | `PENDIENTE` |
-| `F03-T03` | Suite y API del panel de *Evals*: corpus sintético multipropósito y métricas reproducibles de OCR (CER/WER), extracción, recuperación (`Recall@K`, `MRR`) y exactitud de citas | Developer | 2 | `PENDIENTE` |
-| `F03-T04` | Adaptadores opcionales `LlmProviderPort` (Gemini, OpenAI, DeepSeek + `disabled`), política estricta de envío solo-fragmentos, consentimiento explícito y pruebas de contrato sin llamadas pagas (`G-5`) | Developer + Auditor | 2 | `PENDIENTE` |
+| `F03-T01` | Indexación y búsqueda híbrida RRF 100 % local: léxica exacta/BM25 + embeddings locales CPU (`fastembed` con fallback solo-léxico), filtros por perfil/fecha/rango y paginación exhaustiva de resultados | Developer | 2 | `PASSED (CA-01/02/03, 2026-11-22; 19+17 pruebas; commit fa1d6e1)` |
+| `F03-T02` | Motor de citas verificables y consulta extractiva determinista local: trazabilidad exacta `[documento, página, fragmento]` y verificación de grounding | Developer | 2 | `PASSED (CA-04/05, 2026-11-22; 17+7 pruebas; commit e201ad7)` |
+| `F03-T03` | Suite y API del panel de *Evals*: corpus sintético multipropósito y métricas reproducibles de OCR (CER/WER), extracción, recuperación (`Recall@K`, `MRR`) y exactitud de citas | Developer | 2 | `PASSED (CA-06/07, 2026-11-22; 21+10 pruebas; commit 4bb0052)` |
+| `F03-T04` | Adaptadores opcionales `LlmProviderPort` (Gemini, OpenAI, DeepSeek + `disabled`), política estricta de envío solo-fragmentos, consentimiento explícito y pruebas de contrato sin llamadas pagas (`G-5`) | Developer + Auditor | 2 | `PASSED (CA-08/09/10, 2026-11-22; 26 ≥ 12; Auditor READY_WITH_CONCERNS sin bloqueantes; DoD 332/3 skipped/0)` |
 
 ### Fase 4 (`F04` / `P-04`) — Frontend React/TS, dirección visual sobria, ES/EN y Claro/Oscuro (Harness 2 — Frontend, en paralelo con `F02`/`F03`)
 

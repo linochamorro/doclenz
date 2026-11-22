@@ -19,6 +19,8 @@ def create_f03_app(
     settings_override: Settings | None = None,
     session_factory: sessionmaker[Session] | None = None,
     embedding_adapter: EmbeddingPort | None = None,
+    llm_transport: object | None = None,
+    llm_api_key: str | None = None,
 ) -> FastAPI:
     """Combina `create_f02_app()` con el router de búsqueda de F03."""
 
@@ -29,6 +31,8 @@ def create_f03_app(
     application.state.search_embedding_adapter = (
         embedding_adapter if embedding_adapter is not None else FastEmbedAdapter()
     )
+    application.state.llm_transport = llm_transport
+    application.state.llm_api_key = llm_api_key
     application.include_router(search_router, prefix="/api/v1")
     application.include_router(query_router, prefix="/api/v1")
     application.include_router(evals_router, prefix="/api/v1")

@@ -156,4 +156,4 @@ def test_query_llm_assisted_mode_returns_clear_error(f03_api: F03ApiContext) -> 
     )
 
     assert response.status_code == 422
-    assert response.json()["error"]["code"] == "LLM_ASSISTED_NOT_AVAILABLE"
+    assert response.json()["error"]["code"] == "LLM_DISABLED"

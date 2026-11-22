@@ -15,10 +15,12 @@ from sqlalchemy.orm import Session
 from app.adapters.db.models import Document, DocumentChunk
 from app.adapters.db.types import VECTOR_DIMENSIONS
 from app.adapters.db.vectors import cosine_similarity
+from app.adapters.llm.errors import LlmAdapterError
 from app.domain.citations import (
     AuthoritativeChunk,
     GroundedCitation,
     QueryMode,
+    build_citation,
     filter_grounded_citations,
     synthesize_extractive_answer,
 )
@@ -32,7 +34,7 @@ from app.domain.search import (
 )
 from app.modules.search.schemas import QueryFilters
 from app.modules.search.service import SearchValidationError, build_filters
-from app.ports import EmbeddingPort
+from app.ports import EmbeddingPort, LlmProviderPort, RetrievedPassage
 
 _QUERY_LEXICAL_SQL = text(
     "SELECT c.id, c.document_id, d.title, d.profile_id, d.document_date, "
@@ -246,6 +248,32 @@ def _citation_from_hit(hit: EnrichedSearchHit) -> GroundedCitation:
     )
 
 
+def _passages_and_grounding(
+    hits: Sequence[EnrichedSearchHit],
+    authoritative: dict[tuple[str, int, int], AuthoritativeChunk],
+) -> tuple[list[RetrievedPassage], dict[tuple[str, int, str], GroundedCitation]]:
+    """Prepara el payload mínimo del LLM y el mapa inverso de citas autoritativas."""
+
+    passages: list[RetrievedPassage] = []
+    grounding: dict[tuple[str, int, str], GroundedCitation] = {}
+    for hit in hits:
+        real = authoritative.get((hit.document_id, hit.page_number, hit.chunk_index))
+        if real is None:
+            continue
+        passages.append(
+            RetrievedPassage(
+                document_id=hit.document_id,
+                page_number=hit.page_number,
+                text=real.content,
+            )
+        )
+        grounding.setdefault(
+            (hit.document_id, hit.page_number, real.content),
+            build_citation(real, hit.score),
+        )
+    return passages, grounding
+
+
 def _query_filters(filters: QueryFilters | None) -> SearchFilters:
     if filters is None:
         return build_filters(
@@ -267,11 +295,19 @@ def run_query(
     question: str,
     filters: QueryFilters | None,
     mode: QueryMode,
+    llm_adapter: LlmProviderPort | None = None,
+    external_llm_consent: bool = False,
+    llm_enabled: bool = False,
 ) -> QueryResult:
     """Recupera fragmentos, valida cada cita contra BD y sintetiza la respuesta."""
 
     if mode == "llm_assisted":
-        raise QueryProcessingError("LLM_ASSISTED_NOT_AVAILABLE")
+        if not llm_enabled:
+            raise QueryProcessingError("LLM_DISABLED")
+        if not external_llm_consent:
+            raise QueryProcessingError("EXTERNAL_CONSENT_REQUIRED")
+        if llm_adapter is None:
+            raise QueryProcessingError("LLM_DISABLED")
 
     try:
         search_filters = _query_filters(filters)
@@ -285,6 +321,30 @@ def run_query(
     hits = reciprocal_rank_fusion(rankings)
 
     authoritative = _authoritative(session)
+    if mode == "llm_assisted":
+        assert llm_adapter is not None  # garantizado por la guarda de entrada
+        passages, grounding = _passages_and_grounding(hits, authoritative)
+        try:
+            response = llm_adapter.generate(
+                prompt=question,
+                passages=passages,
+                external_llm_consent=external_llm_consent,
+            )
+        except LlmAdapterError as error:
+            raise QueryProcessingError(error.code) from error
+        candidates = [
+            grounding[(hit.document_id, hit.page_number, hit.snippet)]
+            for hit in response.citations
+            if (hit.document_id, hit.page_number, hit.snippet) in grounding
+        ]
+        citations = filter_grounded_citations(candidates, authoritative)
+        return QueryResult(
+            answer=response.text,
+            mode_used=mode,
+            provider=response.provider,
+            citations=tuple(citations),
+        )
+
     citations = filter_grounded_citations(
         [_citation_from_hit(hit) for hit in hits], authoritative
     )

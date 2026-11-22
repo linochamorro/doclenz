@@ -1,0 +1,39 @@
+CMD unit: uv run python -m pytest ../tests/unit/search/test_llm_adapters.py --collect-only -q
+tests/unit/search/test_llm_adapters.py::test_disabled_adapter_always_reports_llm_disabled
+tests/unit/search/test_llm_adapters.py::test_consent_is_required_before_any_request[gemini]
+tests/unit/search/test_llm_adapters.py::test_consent_is_required_before_any_request[openai]
+tests/unit/search/test_llm_adapters.py::test_consent_is_required_before_any_request[deepseek]
+tests/unit/search/test_llm_adapters.py::test_factory_returns_disabled_by_default
+tests/unit/search/test_llm_adapters.py::test_factory_honours_disabled_when_llm_is_off
+tests/unit/search/test_llm_adapters.py::test_gemini_sends_only_retrieved_passages
+tests/unit/search/test_llm_adapters.py::test_openai_sends_only_retrieved_passages
+tests/unit/search/test_llm_adapters.py::test_deepseek_sends_only_retrieved_passages
+tests/unit/search/test_llm_adapters.py::test_provider_citations_are_validated_against_passages
+tests/unit/search/test_llm_adapters.py::test_orphan_citations_are_filtered_out
+tests/unit/search/test_llm_adapters.py::test_citation_from_another_document_is_rejected
+tests/unit/search/test_llm_adapters.py::test_tampered_snippet_is_filtered_by_grounding
+tests/unit/search/test_llm_adapters.py::test_http_4xx_does_not_leak_the_provider_body
+tests/unit/search/test_llm_adapters.py::test_http_5xx_is_mapped_to_a_clear_error
+tests/unit/search/test_llm_adapters.py::test_timeout_is_mapped_without_host_details
+tests/unit/search/test_llm_adapters.py::test_malformed_response_is_rejected
+tests/unit/search/test_llm_adapters.py::test_empty_passages_still_build_a_valid_request
+
+18 tests collected in 0.24s
+
+CMD integration: uv run python -m pytest ../tests/integration/search/test_query_llm_api.py --collect-only -q
+tests/integration/search/test_query_llm_api.py::test_llm_assisted_blocked_when_llm_disabled
+tests/integration/search/test_query_llm_api.py::test_llm_assisted_blocked_without_external_consent
+tests/integration/search/test_query_llm_api.py::test_llm_assisted_returns_mode_provider_and_verified_citations
+tests/integration/search/test_query_llm_api.py::test_llm_assisted_sends_only_retrieved_passages
+tests/integration/search/test_query_llm_api.py::test_llm_assisted_filters_orphan_citations
+tests/integration/search/test_query_llm_api.py::test_local_mode_is_unchanged_when_llm_is_enabled
+tests/integration/search/test_query_llm_api.py::test_llm_http_error_is_reported_without_upstream_details
+tests/integration/search/test_query_llm_api.py::test_llm_timeout_is_reported_clearly
+
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  <PROJECT_ROOT>/backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+8 tests collected in 0.02s
