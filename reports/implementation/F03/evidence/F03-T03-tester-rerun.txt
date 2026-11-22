@@ -1,0 +1,42 @@
+=== Corrida real independiente del harness de Evals (Tester) ===
+Comando (workdir backend/): uv run python ../tests/evals/run_evals.py
+Resultado: RUN_EXIT=0
+
+=== DocLenz evals: correlativa synthetic-evals-v1 ===
+corpus_fingerprint=0f9b4ef21eef960c09a4f488a647afe5b5f2907a544d99cfdcec7c687c17a9fd
+cases=18
+ocr_engine_loaded=True ocr_used=True
+--- ocr ---
+  ocr:ocr-es-01 [es]: cer=0.0000, wer=0.0000
+  ocr:ocr-es-02 [es]: cer=0.0000, wer=0.0000
+  ocr:ocr-es-03 [es]: cer=0.0000, wer=0.0000
+  ocr:ocr-en-01 [en]: cer=0.0000, wer=0.0000
+--- extraction ---
+  extraction:inv-es-01 [invoice]: f1=1.0000, precision=1.0000, recall=1.0000
+  extraction:inv-en-01 [invoice]: f1=0.6667, precision=1.0000, recall=0.5000
+  extraction:note-es-01 [note]: f1=1.0000, precision=1.0000, recall=1.0000
+  extraction:rec-es-01 [receipt]: f1=1.0000, precision=1.0000, recall=1.0000
+  extraction:legal-es-01 [legal]: f1=1.0000, precision=1.0000, recall=1.0000
+  extraction:legal-en-01 [legal]: f1=0.5000, precision=1.0000, recall=0.3333
+  extraction:app-es-01 [appointment]: f1=1.0000, precision=1.0000, recall=1.0000
+--- retrieval ---
+  retrieval:ret-lex-01 [lexical]: mrr=1.0000, recall_at_k=0.7500
+  retrieval:ret-date-eq-01 [date]: mrr=1.0000, recall_at_k=1.0000
+  retrieval:ret-date-range-01 [date]: mrr=1.0000, recall_at_k=1.0000
+  retrieval:ret-sem-es-01 [semantic]: mrr=1.0000, recall_at_k=1.0000
+  retrieval:ret-sem-en-01 [semantic]: mrr=1.0000, recall_at_k=1.0000
+--- citation ---
+  citation:cit-es-01 [cit-es-01]: accuracy=0.6000
+  citation:cit-en-01 [cit-en-01]: accuracy=0.6667
+--- summary ---
+  ocr_cer=0.000000
+  ocr_wer=0.000000
+  extraction_accuracy=0.880952
+  recall_at_k=0.950000
+  mrr=1.000000
+  citation_accuracy=0.633333
+citation_expected_accuracy=0.633333
+
+Reproducibilidad: huella y seis métricas idénticas a las declaradas por el
+Developer y a la segunda ejecución (test_harness_summary_is_reproducible_across_runs,
+31/31 en verde). Sin rutas absolutas del host en esta evidencia (P4=0).

@@ -41,6 +41,12 @@ Lino aprobó **Fase 3 (`P-03`)** en **`OpenCode`** (`G-2`, `G-6` local, `G-8` `f
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
 
+### `2026-11-22` — `Architect (OpenCode / F03-T02)`
+- **F03-T02 `PASSED` por Tester independiente:** CA-04 (17 = 7 unitarias + 10 integración ≥ 8) y CA-05 (7 negativas ≥ 4). Consulta `POST /api/v1/query` en modo `local_extractive` determinista, sin red/LLM, `provider=null`; citas validadas contra `DocumentChunk` reales (8 campos de grounding); `llm_assisted` devuelve `422` hasta F03-T04. DTO 1:1 con `v1-planned-types.ts`.
+- **Suite canónica:** 275 passed, 3 skipped, 0 failed; contract guard 4/4; ruff/mypy --strict/uv audit/higiene en 0; teardown 0. Aritmética verificada por re-collect del Tester.
+- **Observación no bloqueante (F02):** el orden no canónico de pytest expone 2 fallos de estado global de OCR que reproducen idénticamente sin los archivos de F03-T02; el orden canónico está en verde. Se recomienda tarea de aislamiento en F02; no bloquea CA-10 ni se modifica F02.
+- **Commit:** `e201ad7 feat: add verified citations and deterministic local query` (22 archivos), sin push. En curso: `F03-T03` (corpus evals y API).
+
 ### `2026-11-22` — `Architect (OpenCode / F03-T01)`
 - **Consolidación Git completada:** retirados los 2 modelos v3 sobrantes (`data/models/ocr/`); commits locales `e56f10a feat: complete F02 ingestion, OCR and profiles` y `4799b79 feat: complete F04 React frontend UI`, en `main`, con `check-hygiene = 0` previo y sin `git push`/remoto.
 - **F03-T01 `PASSED` por Tester independiente:** CA-01 (2 commits, modelos v6, 4 contratos congelados intactos), CA-02 (RRF k=60 + FastEmbed lazy-load 384 dims + NullEmbeddingAdapter; 19 pruebas ≥ 10), CA-03 (POST `/api/v1/search` 1:1 con `v1-planned-types.ts`; 17 pruebas ≥ 10). Suite `251 passed, 3 skipped, 0 failed`; ruff/mypy --strict/uv audit/hygiene en 0; contract guard 4/4.

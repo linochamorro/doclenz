@@ -1,0 +1,5 @@
+=== ruff check . (workdir backend/) ===
+All checks passed!
+=== mypy --strict (workdir backend/) ===
+Success: no issues found in 64 source files
+

@@ -1,0 +1,16 @@
+=== Re-collect aritmético independiente del Tester (workdir backend/) ===
+Comando: uv run python -m pytest ../tests/evals --collect-only -q
+
+Conteo por archivo:
+tests/evals/test_eval_harness.py = 10
+tests/evals/test_eval_metrics.py = 11
+tests/evals/test_evals_api.py = 10
+TOTAL = 31
+
+Desglose aritmético por criterio:
+CA-06 = test_eval_metrics.py(11) + test_eval_harness.py(10) = 21 >= 8  -> SATISFECHO
+CA-07 = test_evals_api.py(10) = 10 >= 6                              -> SATISFECHO
+Total F03-T03 = 21 + 10 = 31 recolectadas.
+
+Nota P4: la única línea de warning del collector contenía una ruta absoluta
+del host; se normaliza como <PROJECT_ROOT> y no se transcribe literalmente.

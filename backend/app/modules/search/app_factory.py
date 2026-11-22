@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.adapters.embeddings import FastEmbedAdapter
 from app.core.config import Settings
+from app.modules.evals import evals_router
 from app.modules.ingestion.app_factory import create_f02_app
 from app.modules.search.query_routes import query_router
 from app.modules.search.routes import search_router
@@ -30,4 +31,5 @@ def create_f03_app(
     )
     application.include_router(search_router, prefix="/api/v1")
     application.include_router(query_router, prefix="/api/v1")
+    application.include_router(evals_router, prefix="/api/v1")
     return application
