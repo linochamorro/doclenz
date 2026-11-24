@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from alembic import command
 from app.adapters.db.engine import make_engine, make_session_factory
 from app.adapters.db.models import User
+from app.adapters.db.sqlite_url import alembic_url, normalize_sqlite_url
 from app.core.config import settings
 from app.core.dependencies import auth_signing_key
 from app.modules.auth.security import hash_password
@@ -67,9 +68,10 @@ def main() -> int:
         )
         return 2
 
+    normalized_url = normalize_sqlite_url(settings.db_url)
     backend_root = Path(__file__).resolve().parents[3]
     alembic_config = Config(str(backend_root / "alembic.ini"))
-    alembic_config.set_main_option("sqlalchemy.url", settings.db_url.replace("%", "%%"))
+    alembic_config.set_main_option("sqlalchemy.url", alembic_url(normalized_url))
     command.upgrade(alembic_config, "head")
 
     username = input("Admin username: ").strip()
@@ -81,7 +83,7 @@ def main() -> int:
         print("Passwords do not match.")
         return 2
 
-    engine = make_engine(settings.db_url)
+    engine = make_engine(normalized_url)
     try:
         bootstrap_admin(
             make_session_factory(engine),

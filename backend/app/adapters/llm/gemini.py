@@ -14,8 +14,7 @@ class GeminiAdapter(BaseHttpLlmAdapter):
 
     provider = "gemini"
     default_base_url = (
-        "https://generativelanguage.googleapis.com/v1beta/models/"
-        "gemini-2.0-flash:generateContent"
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
     )
     model = "gemini-2.0-flash"
 

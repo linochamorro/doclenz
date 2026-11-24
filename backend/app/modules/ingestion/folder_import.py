@@ -16,15 +16,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from uuid import uuid4
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
 from app.adapters.db.models import (
     Document,
     DocumentChunk,
-    DocumentFieldValue,
     DocumentPage,
-    DocumentProfile,
     User,
 )
 from app.adapters.ocr.local_ocr import LocalOcrAdapter, chunk_page_text
@@ -37,7 +34,9 @@ from app.adapters.storage.local_quota import (
     _is_reparse_point,
     _path_is_within,
 )
+from app.domain.receipts import ReceiptData, ReceiptRejection
 from app.modules.ingestion.path_policy import FolderPathPolicy, resolve_import_root
+from app.modules.ingestion.receipt_pipeline import extract_and_classify
 from app.modules.ingestion.schemas import (
     FolderImportItem,
     FolderImportReason,
@@ -51,7 +50,8 @@ from app.modules.ingestion.validation import (
     DocumentValidationError,
     validate_staged_upload,
 )
-from app.ports import OcrPage
+from app.modules.receipts.service import persist_receipt
+from app.ports import OcrPage, OcrPort
 
 MAX_IMPORT_FILES = 200
 MAX_IMPORT_BATCH_BYTES = 512 * 1024 * 1024
@@ -70,6 +70,14 @@ class FolderImportInputError(ValueError):
 
 class ImportLimitExceeded(Exception):
     """Límite de enumeración agotado; lleva el código estable del motivo."""
+
+    def __init__(self, code: FolderImportReason) -> None:
+        super().__init__(code.value)
+        self.code = code
+
+
+class FolderReceiptRejection(Exception):
+    """Rechazo de comprobante en lote, con código estable del resumen."""
 
     def __init__(self, code: FolderImportReason) -> None:
         super().__init__(code.value)
@@ -202,16 +210,12 @@ def enumerate_candidates(
                 stack.append((real, next_level))
                 continue
             if not stat.S_ISREG(metadata.st_mode):
-                response.skipped.append(
-                    _item(entry.name, FolderImportReason.NOT_A_REGULAR_FILE)
-                )
+                response.skipped.append(_item(entry.name, FolderImportReason.NOT_A_REGULAR_FILE))
                 continue
 
             response.total_found += 1
             if Path(entry.name).suffix.casefold() not in SUPPORTED_EXTENSIONS:
-                response.skipped.append(
-                    _item(entry.name, FolderImportReason.UNSUPPORTED_EXTENSION)
-                )
+                response.skipped.append(_item(entry.name, FolderImportReason.UNSUPPORTED_EXTENSION))
                 continue
             if metadata.st_size < 1:
                 response.failed.append(_item(entry.name, FolderImportReason.INVALID_UPLOAD))
@@ -236,14 +240,11 @@ def run_folder_import(
     payload: FolderImportRequest,
     limits: ImportLimits | None = None,
     now: Callable[[], float] | None = None,
+    ocr_adapter: OcrPort | None = None,
 ) -> FolderImportResponse:
     """Importa una carpeta completa y devuelve el resumen ``continue-on-error``."""
-    from app.modules.profiles.routes import (
-        ensure_base_profiles,
-        extract_profile_values,
-        validation_by_key,
-    )
 
+    ocr = ocr_adapter if ocr_adapter is not None else LocalOcrAdapter()
     response = FolderImportResponse(
         imported=0,
         total_found=0,
@@ -252,15 +253,6 @@ def run_folder_import(
         failed=[],
     )
     root = resolve_import_root(payload.folder_path, policy)
-
-    ensure_base_profiles(session)
-    profile = session.scalar(
-        select(DocumentProfile)
-        .options(selectinload(DocumentProfile.fields))
-        .where(DocumentProfile.id == payload.profile_id)
-    )
-    if profile is None:
-        raise FolderImportInputError("PROFILE_NOT_FOUND")
 
     base_used = storage.metrics().used_bytes
     published: list[int] = [0]
@@ -280,6 +272,8 @@ def run_folder_import(
         """Importa un archivo; devuelve ``True`` si el lote debe detenerse."""
         digest = hashlib.sha256()
         detected: DetectedDocument | None = None
+        classified: ReceiptData | None = None
+        pages: list[OcrPage] = []
 
         def staged_chunks() -> Iterator[bytes]:
             for piece in _read_confined(candidate.path, _READ_CHUNK_BYTES):
@@ -287,8 +281,23 @@ def run_folder_import(
                 yield piece
 
         def validate(temp_path: Path) -> None:
-            nonlocal detected
+            """Valida, hace OCR y clasifica antes de publicar (PRE-04)."""
+
+            nonlocal detected, classified, pages
             detected = validate_staged_upload(temp_path, candidate.name)
+            content = temp_path.read_bytes()
+            try:
+                extracted, classified = extract_and_classify(ocr, content, detected.media_type)
+                pages = list(extracted)
+            except ReceiptRejection as error:
+                code = (
+                    FolderImportReason.NOT_A_RECEIPT
+                    if error.code == "NOT_A_RECEIPT"
+                    else FolderImportReason.UNREADABLE_RECEIPT
+                )
+                raise FolderReceiptRejection(code) from error
+            except Exception as error:
+                raise FolderReceiptRejection(FolderImportReason.UNREADABLE_RECEIPT) from error
 
         object_key = uuid4().hex
         try:
@@ -303,12 +312,13 @@ def run_folder_import(
             response.failed.append(_item(candidate.name, FolderImportReason.QUOTA_EXCEEDED))
             return True
         except DiskReserveProtected:
-            response.failed.append(
-                _item(candidate.name, FolderImportReason.DISK_RESERVE_PROTECTED)
-            )
+            response.failed.append(_item(candidate.name, FolderImportReason.DISK_RESERVE_PROTECTED))
             return True
         except StorageObjectTooLarge:
             response.failed.append(_item(candidate.name, FolderImportReason.FILE_TOO_LARGE))
+            return False
+        except FolderReceiptRejection as error:
+            response.failed.append(_item(candidate.name, error.code))
             return False
         except DocumentValidationError as error:
             reason = {
@@ -322,26 +332,15 @@ def run_folder_import(
             return False
 
         detected_document = detected
-        if detected_document is None:
+        receipt_data = classified
+        if detected_document is None or receipt_data is None:
             response.failed.append(_item(candidate.name, FolderImportReason.INVALID_UPLOAD))
-            return False
-
-        # Instancia nueva por documento: `_used_ocr` nunca se interpola entre documentos.
-        ocr_adapter = LocalOcrAdapter()
-        try:
-            file_content = batch_storage.read(stored.object_key)
-            ocr_pages: list[OcrPage] = list(
-                ocr_adapter.extract_text(file_content, detected_document.media_type)
-            )
-        except Exception:
-            batch_storage.delete(stored.object_key)
-            response.failed.append(_item(candidate.name, FolderImportReason.OCR_FAILED))
             return False
 
         document_id = str(uuid4())
         document = Document(
             id=document_id,
-            profile_id=profile.id,
+            profile_id=receipt_data.receipt_type,
             uploaded_by=user.id,
             title=(Path(candidate.name).stem or candidate.name)[:300],
             original_filename=candidate.name,
@@ -350,29 +349,24 @@ def run_folder_import(
             size_bytes=stored.size_bytes,
             sha256=digest.hexdigest(),
             storage_rel_path=stored.object_key,
-            document_date=None,
+            document_date=receipt_data.issue_date,
             ocr_status="ready",
-            ocr_engine=("RapidOCR ONNX CPU" if ocr_adapter.ocr_used else "PyMuPDF/UTF-8"),
-            page_count=len(ocr_pages) if ocr_pages else detected_document.page_count,
+            ocr_engine=(
+                "RapidOCR ONNX CPU" if getattr(ocr, "ocr_used", False) else "PyMuPDF/UTF-8"
+            ),
+            page_count=len(pages) if pages else detected_document.page_count,
         )
         try:
             session.add(document)
-            full_text = "\n".join(page.text for page in ocr_pages)
-            extracted_values = extract_profile_values(profile, full_text)
-            validation_errors = validation_by_key(profile, extracted_values)
-            for profile_field in profile.fields:
-                field_errors = validation_errors.get(profile_field.key, ())
-                session.add(
-                    DocumentFieldValue(
-                        id=str(uuid4()),
-                        document_id=document_id,
-                        field_key=profile_field.key,
-                        extracted_value=extracted_values.get(profile_field.key),
-                        validation_status="invalid" if field_errors else "valid",
-                        validation_errors_json=list(field_errors),
-                    )
-                )
-            for page in ocr_pages:
+            session.flush()
+            persist_receipt(
+                session,
+                document,
+                receipt_data,
+                user_id=user.id,
+                title=(Path(candidate.name).stem or candidate.name)[:300],
+            )
+            for page in pages:
                 session.add(
                     DocumentPage(
                         id=str(uuid4()),

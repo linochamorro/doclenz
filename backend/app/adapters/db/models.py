@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
@@ -12,9 +13,11 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -149,6 +152,95 @@ class Document(Base):
     pages: Mapped[list[DocumentPage]] = relationship(
         back_populates="document", cascade="all, delete-orphan"
     )
+    receipt: Mapped[Receipt | None] = relationship(
+        back_populates="document", cascade="all, delete-orphan", uselist=False
+    )
+
+
+class Receipt(Base):
+    """Cabecera SUNAT de un comprobante (1:1 con ``documents``)."""
+
+    __tablename__ = "receipts"
+    __table_args__ = (
+        CheckConstraint("receipt_type IN ('boleta', 'factura')", name="ck_receipts_type"),
+        Index("ix_receipts_type_date", "receipt_type", "issue_date"),
+        Index("ix_receipts_issuer_ruc", "issuer_ruc"),
+        Index("ix_receipts_number", "receipt_number"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    document_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("documents.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    receipt_type: Mapped[str] = mapped_column(String(16), nullable=False)
+    series: Mapped[str | None] = mapped_column(String(16))
+    correlative: Mapped[str | None] = mapped_column(String(32))
+    receipt_number: Mapped[str | None] = mapped_column(String(64))
+    issue_date: Mapped[date | None] = mapped_column(Date)
+    issue_time: Mapped[str | None] = mapped_column(String(16))
+    due_date: Mapped[date | None] = mapped_column(Date)
+    currency: Mapped[str] = mapped_column(
+        String(8), nullable=False, default="PEN", server_default="PEN"
+    )
+    payment_method: Mapped[str | None] = mapped_column(String(64))
+    issuer_ruc: Mapped[str | None] = mapped_column(String(16))
+    issuer_name: Mapped[str | None] = mapped_column(String(300))
+    issuer_address: Mapped[str | None] = mapped_column(Text)
+    customer_doc_type: Mapped[str | None] = mapped_column(String(16))
+    customer_doc_number: Mapped[str | None] = mapped_column(String(32))
+    customer_name: Mapped[str | None] = mapped_column(String(300))
+    customer_address: Mapped[str | None] = mapped_column(Text)
+    subtotal: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    tax_igv: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    discount_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    other_charges: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    total_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    extraction_confidence: Mapped[float | None] = mapped_column(Float)
+    is_manually_edited: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    validation_warnings_json: Mapped[list[str] | None] = mapped_column(JSON)
+    updated_by: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+    document: Mapped[Document] = relationship(back_populates="receipt")
+    items: Mapped[list[ReceiptItem]] = relationship(
+        back_populates="receipt", cascade="all, delete-orphan", order_by="ReceiptItem.line_number"
+    )
+
+
+class ReceiptItem(Base):
+    """Línea de compra de un comprobante (1:N con ``receipts``)."""
+
+    __tablename__ = "receipt_items"
+    __table_args__ = (
+        CheckConstraint("line_number >= 1", name="ck_receipt_items_line_number"),
+        CheckConstraint("length(description) > 0", name="ck_receipt_items_description"),
+        UniqueConstraint("receipt_id", "line_number", name="uq_receipt_items_number"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    receipt_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("receipts.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    line_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    quantity: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))
+    unit: Mapped[str | None] = mapped_column(String(32))
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    unit_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    line_total: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    receipt: Mapped[Receipt] = relationship(back_populates="items")
 
 
 class DocumentPage(Base):

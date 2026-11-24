@@ -19,20 +19,11 @@ from app.domain.rbac import can_add_account, can_add_active_users, can_delete_do
 from app.domain.validation import validate_profile_values
 
 
-def test_base_catalog_contains_five_profiles() -> None:
-    assert len(BASE_PROFILES) == 5
+def test_base_catalog_contains_exactly_two_profiles() -> None:
+    assert len(BASE_PROFILES) == 2
 
 
-@pytest.mark.parametrize(
-    "slug",
-    [
-        "general-note",
-        "invoice-receipt",
-        "utility-rent-receipt",
-        "legal-contract",
-        "record-appointment",
-    ],
-)
+@pytest.mark.parametrize("slug", ["boleta", "factura"])
 def test_base_catalog_has_approved_slugs(slug: str) -> None:
     assert slug in {profile.slug for profile in BASE_PROFILES}
 
@@ -129,13 +120,14 @@ def test_peruvian_dni_validator_requires_eight_digits() -> None:
     assert "identity" in validate_profile_values((field,), {"identity": "1234567A"})
 
 
-def test_invoice_rules_do_not_leak_into_legal_profile() -> None:
-    invoice = next(profile for profile in BASE_PROFILES if profile.slug == "invoice-receipt")
-    legal = next(profile for profile in BASE_PROFILES if profile.slug == "legal-contract")
-    values = {"currency": "PEN"}
+def test_receipt_rules_are_scoped_per_profile() -> None:
+    factura = next(profile for profile in BASE_PROFILES if profile.slug == "factura")
+    boleta = next(profile for profile in BASE_PROFILES if profile.slug == "boleta")
+    empty: dict[str, object] = {}
+    complete = {"issue_date": "2026-05-14", "total_amount": 100}
 
-    assert "supplier_tax_id" in validate_profile_values(invoice.fields, values, invoice.rules)
-    assert validate_profile_values(legal.fields, values, legal.rules) == {}
+    assert "issuer_ruc" in validate_profile_values(factura.fields, empty, factura.rules)
+    assert validate_profile_values(boleta.fields, complete, boleta.rules) == {}
 
 
 def test_quota_rejects_below_512_mib() -> None:

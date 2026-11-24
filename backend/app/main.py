@@ -52,8 +52,16 @@ def create_app(
     @application.exception_handler(HTTPException)
     async def http_error(_: Request, error: HTTPException) -> JSONResponse:
         detail = error.detail
-        code = detail.get("code", "HTTP_ERROR") if isinstance(detail, dict) else "HTTP_ERROR"
-        return JSONResponse(status_code=error.status_code, content={"error": {"code": code}})
+        if not isinstance(detail, dict):
+            return JSONResponse(
+                status_code=error.status_code, content={"error": {"code": "HTTP_ERROR"}}
+            )
+        code = detail.get("code", "HTTP_ERROR")
+        payload: dict[str, object] = {"code": code}
+        message = detail.get("message")
+        if isinstance(message, dict):
+            payload["message"] = message
+        return JSONResponse(status_code=error.status_code, content={"error": payload})
 
     @application.middleware("http")
     async def guard_cookie_mutations(
@@ -191,8 +199,7 @@ def create_app(
         if isinstance(login_success, dict):
             login_success.setdefault("headers", {})["Set-Cookie"] = {
                 "description": (
-                    "Cookie HttpOnly; SameSite=Lax; Path=/api/v1; "
-                    "Secure si la solicitud usa HTTPS."
+                    "Cookie HttpOnly; SameSite=Lax; Path=/api/v1; Secure si la solicitud usa HTTPS."
                 ),
                 "schema": {"type": "string"},
             }

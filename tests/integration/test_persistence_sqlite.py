@@ -58,7 +58,7 @@ def _insert_document(connection: Connection, doc_id: str, checksum: str) -> None
         text(
             "INSERT INTO documents (id, profile_id, uploaded_by, title, original_filename, "
             "mime_type, detected_format, size_bytes, sha256, storage_rel_path) "
-            "VALUES (:id, 'general-note', 'admin', 'Title', 'note.md', 'text/markdown', "
+            "VALUES (:id, 'boleta', 'admin', 'Title', 'note.md', 'text/markdown', "
             "'md', 1, :sha256, :path)"
         ),
         {"id": doc_id, "sha256": checksum, "path": f"objects/{doc_id}.md"},
@@ -238,7 +238,7 @@ def test_vector_storage_round_trips_float32_and_cosine_search(
         session.add(
             Document(
                 id="doc-4",
-                profile_id="general-note",
+                profile_id="boleta",
                 uploaded_by="admin",
                 title="Title",
                 original_filename="note.md",
@@ -295,7 +295,7 @@ def test_seed_is_idempotent_for_admin_user_profiles_and_settings(
         )
         assert (
             session.execute(text("SELECT count(*) FROM document_profiles")).scalar_one()
-            == 5
+            == 2
         )
         assert (
             session.execute(text("SELECT count(*) FROM system_settings")).scalar_one()

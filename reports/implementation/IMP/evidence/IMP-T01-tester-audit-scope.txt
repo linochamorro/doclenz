@@ -1,0 +1,43 @@
+=== IMP-T01 TESTER — CA-01 (AUDITOR) Y ALCANCE/GATES ===
+
+--- CA-01: informe del Auditor (reports/audits/IMP/IMP-T01-auditor.md) ---
+- Revision PRE (2026-11-23): conclusion READY_WITH_CONCERNS.
+  10 condiciones: 0 CRITICAL, 5 HIGH (PRE-01..05), 3 MEDIUM (PRE-06..08),
+  1 LOW (PRE-09), 1 INFO (PRE-10 DEFER) = 9 REMEDIATE + 1 DEFER.
+- Revision POST (2026-11-23): conclusion READY_WITH_CONCERNS.
+  PRE-01..PRE-09 = 9/9 ATENDIDO. PRE-10 DEFER sin cambios.
+  Hallazgos nuevos: POST-01 (MEDIUM/REMEDIATE), POST-02 (INFO/DEFER).
+  0 CRITICAL, 0 HIGH.
+- Addendum de cierre: POST-01 = RESUELTO (document.profile_id se sincroniza con
+  payload.receipt_type en apply_receipt_patch; 3 passed de reejecucion del Auditor,
+  suite 412 passed/3 skipped en ambos ordenes). Conclusion final READY_WITH_CONCERNS.
+  Sin hallazgos bloqueantes.
+- 0 PROPONER_G10. 0 RIESGO ACEPTADO. Sin G-10.
+Verificacion propia: el addendum de cierre existe y concuerda con el addendum
+POST-01 del Developer y con la prueba de regresion presente en la suite (1 passed).
+Resultado CA-01: SATISFECHO.
+
+--- ALCANCE Y GATES TRANSVERSALES (verificacion propia, solo lectura) ---
+- Contratos congelados sin modificacion: docs/architecture/openapi-v1.json,
+  docs/architecture/contracts-manifest.json, frontend/src/shared/api/schema.ts
+  NO aparecen en `git status --short`. Sin drift por parte de IMP-T01.
+- frontend/ NO aparece en `git status --short` (intacto).
+- temporary/: directorio presente, 0 archivos en disco y 0 archivos versionados
+  (`git ls-files temporary` = 0). Sin G-11, sin borrado por este Tester.
+- `git remote -v` = vacio -> 0 push posible. No se ejecuto ningun comando Git de
+  escritura; `git log --oneline -3` sigue en e08c036 (sin commits nuevos).
+- LLM: .env.example LLM_ENABLED=false; app/core/config.py default=False.
+  0 llamadas reales a proveedores LLM en la ejecucion (modo local/MockTransport
+  segun diseno verificado en fases anteriores).
+- Sin Docker, sin secretos reales, sin %TEMP%, sin rutas del host en evidencias
+  propias (verificacion con check-hygiene tras cada escritura: 0 findings).
+- Procesos propios: ningun servidor/puerto iniciado por este Tester (solo pytest,
+  ruff, mypy, uv audit y check-hygiene, todos finalizados). Teardown limpio.
+
+--- HALLAZGO DE GATE (unico) ---
+El comando contractual `uv run ruff check .` devuelve 1 error E501 en
+alembic/versions/c1d2e3f4a5b6_receipts_and_receipt_catalog.py:74 (101 > 100).
+No es un fallo funcional ni de los criterios CA-01..CA-04, pero incumple un gate
+obligatorio de tooling incluido en la verificacion de esta tarea. El Developer
+reporto `ruff check app` (alcance parcial) y no cubrio el directorio alembic/.
+Detalle en IMP-T01-tester-suites.txt. Registrado como TES-01 en el reporte.

@@ -73,7 +73,7 @@ def test_missing_folder_and_plain_file_are_rejected(tmp_path: Path) -> None:
         resolve_import_root(str(tmp_path / "absent"), _policy(tmp_path))
     assert missing.value.code == "FOLDER_NOT_FOUND"
 
-    plain_file = tmp_path / "plain.txt"
+    plain_file = tmp_path / "plain.pdf"
     plain_file.write_bytes(b"x")
     with pytest.raises(FolderPathError) as plain:
         resolve_import_root(str(plain_file), _policy(tmp_path))
@@ -140,13 +140,13 @@ def test_external_symlink_and_intermediate_link_are_rejected(tmp_path: Path) -> 
 def test_enumerator_skips_unsupported_extensions_and_counts_total(tmp_path: Path) -> None:
     root = tmp_path / "scan"
     root.mkdir()
-    (root / "a.txt").write_bytes(b"hello")
+    (root / "a.pdf").write_bytes(b"hello")
     (root / "b.pdf").write_bytes(b"not-a-real-pdf")
     (root / "c.exe").write_bytes(b"binary")
 
     candidates, response = _enumerate(root)
 
-    assert [candidate.name for candidate in candidates] == ["a.txt", "b.pdf"]
+    assert [candidate.name for candidate in candidates] == ["a.pdf", "b.pdf"]
     assert response.total_found == 3
     assert [(item.name, item.reason) for item in response.skipped] == [
         ("c.exe", FolderImportReason.UNSUPPORTED_EXTENSION)
@@ -156,14 +156,14 @@ def test_enumerator_skips_unsupported_extensions_and_counts_total(tmp_path: Path
 def test_non_recursive_ignores_subdirectories(tmp_path: Path) -> None:
     root = tmp_path / "scan"
     root.mkdir()
-    (root / "top.txt").write_bytes(b"top")
+    (root / "top.pdf").write_bytes(b"top")
     nested = root / "nested"
     nested.mkdir()
-    (nested / "deep.txt").write_bytes(b"deep")
+    (nested / "deep.pdf").write_bytes(b"deep")
 
     candidates, response = _enumerate(root)
 
-    assert [candidate.name for candidate in candidates] == ["top.txt"]
+    assert [candidate.name for candidate in candidates] == ["top.pdf"]
     assert response.total_found == 1
 
 
@@ -174,12 +174,12 @@ def test_recursive_enforces_maximum_depth(tmp_path: Path) -> None:
     for level in range(1, 7):
         current = current / f"d{level}"
         current.mkdir()
-        (current / f"file{level}.txt").write_bytes(b"x")
+        (current / f"file{level}.pdf").write_bytes(b"x")
 
     candidates, response = _enumerate(root, recursive=True, limits=ImportLimits(max_depth=5))
 
     assert [candidate.name for candidate in candidates] == [
-        f"file{level}.txt" for level in range(1, 6)
+        f"file{level}.pdf" for level in range(1, 6)
     ]
     assert ("d6", FolderImportReason.DEPTH_EXCEEDED) in [
         (item.name, item.reason) for item in response.skipped
@@ -190,25 +190,25 @@ def test_max_files_limit_stops_enumeration_cleanly(tmp_path: Path) -> None:
     root = tmp_path / "scan"
     root.mkdir()
     for index in range(4):
-        (root / f"f{index}.txt").write_bytes(b"x")
+        (root / f"f{index}.pdf").write_bytes(b"x")
 
     candidates, response = _enumerate(root, limits=ImportLimits(max_files=2))
 
-    assert [candidate.name for candidate in candidates] == ["f0.txt", "f1.txt"]
+    assert [candidate.name for candidate in candidates] == ["f0.pdf", "f1.pdf"]
     assert [(item.name, item.reason) for item in response.failed] == [
-        ("f2.txt", FolderImportReason.TOO_MANY_FILES)
+        ("f2.pdf", FolderImportReason.TOO_MANY_FILES)
     ]
 
 
 def test_batch_bytes_limit_stops_enumeration_cleanly(tmp_path: Path) -> None:
     root = tmp_path / "scan"
     root.mkdir()
-    (root / "a.txt").write_bytes(b"xxx")
-    (root / "b.txt").write_bytes(b"xxx")
+    (root / "a.pdf").write_bytes(b"xxx")
+    (root / "b.pdf").write_bytes(b"xxx")
 
     candidates, response = _enumerate(root, limits=ImportLimits(max_batch_bytes=4))
 
-    assert [candidate.name for candidate in candidates] == ["a.txt"]
+    assert [candidate.name for candidate in candidates] == ["a.pdf"]
     assert response.failed[0].reason == FolderImportReason.BATCH_TOO_LARGE
 
 
@@ -217,12 +217,12 @@ def test_internal_symlink_entry_is_allowed(tmp_path: Path) -> None:
     root.mkdir()
     real = root / "real"
     real.mkdir()
-    (real / "real.txt").write_bytes(b"x")
+    (real / "real.pdf").write_bytes(b"x")
     link = root / "linked"
     try:
         _make_directory_link(link, real)
         candidates, response = _enumerate(root, recursive=True)
-        assert "real.txt" in [candidate.name for candidate in candidates]
+        assert "real.pdf" in [candidate.name for candidate in candidates]
         assert response.failed == []
     finally:
         if link.is_symlink() or link.is_junction():
@@ -234,7 +234,7 @@ def test_external_symlink_entry_is_failed(tmp_path: Path) -> None:
     root.mkdir()
     outside = tmp_path / "outside"
     outside.mkdir()
-    (outside / "secret.txt").write_bytes(b"x")
+    (outside / "secret.pdf").write_bytes(b"x")
     link = root / "escape"
     try:
         _make_directory_link(link, outside)

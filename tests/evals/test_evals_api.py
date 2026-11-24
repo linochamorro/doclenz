@@ -31,7 +31,9 @@ def test_get_runs_is_empty_for_admin(eval_api: EvalApiContext) -> None:
 
 def test_admin_can_create_run_and_summary_has_six_metrics(eval_api: EvalApiContext) -> None:
     response = eval_api.client.post(
-        "/api/v1/evals/runs", headers=eval_api.auth(), json={"suite": "synthetic-evals-v1"}
+        "/api/v1/evals/runs",
+        headers=eval_api.auth(),
+        json={"suite": "synthetic-receipts-evals-v1"},
     )
 
     assert response.status_code == 201
@@ -62,6 +64,7 @@ def test_created_run_persists_case_results(eval_api: EvalApiContext) -> None:
     expected_cases = (
         len(CORPUS.ocr_samples)
         + len(CORPUS.extraction_samples)
+        + len(CORPUS.receipt_samples)
         + len(CORPUS.retrieval_samples)
         + len(CORPUS.citation_samples)
     )

@@ -55,6 +55,16 @@ def corpus_fingerprint(dataset: SyntheticDataset | None = None) -> str:
             [item.case_id, item.profile_id, item.text, item.expected_fields]
             for item in active.extraction_samples
         ],
+        "receipts": [
+            [
+                item.case_id,
+                item.text,
+                item.expected_outcome,
+                item.expected_fields,
+                item.expected_items,
+            ]
+            for item in active.receipt_samples
+        ],
         "retrieval": [
             [
                 item.case_id,

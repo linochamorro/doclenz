@@ -2,16 +2,16 @@
 
 Vigente: 2026-11-21 · Proyecto de portafolio (`T2` — Webapp fullstack). Idioma: español, tratamiento «tú».
 
-## 1. Propósito y decisiones aprobadas (`G-1` — 2026-11-21)
+## 1. Propósito y decisiones aprobadas (`G-1` — 2026-11-21 · actualizado `P-05-IMP` — 2026-11-23)
 
-**DocLenz** es una aplicación local multipropósito para un equipo pequeño (1 `admin` + hasta 3 `users`) que permite almacenar, organizar, leer mediante OCR local real, corregir campos estructurados, buscar con recuperación híbrida y consultar documentos de distintos rubros con citas verificables y panel de *Evals*:
+**DocLenz** es una aplicación local especializada en **comprobantes de pago y compra (Boletas de Venta y Facturas — estándar Perú / SUNAT)** para un equipo pequeño (1 `admin` + hasta 3 `users`) que permite recepcionar comprobantes en PDF o imagen (individualmente o por lote desde carpeta local), clasificar automáticamente boleta/factura rechazando no-comprobantes o archivos ilegibles, extraer y guardar en base de datos toda su información estructurada (cabecera, emisor, cliente, montos e ítems), editarla en el visor, buscar con recuperación híbrida y citas verificables, consultar localmente (o con LLM opcional apagado) y evaluar precisión en *Evals*:
 
 - **Local primero y sin Docker (`ADR-001`):** persistencia dual *Ports & Adapters* — `SQLite + FTS5 + índice vectorial local` por defecto en local sin Docker ni GPU, y adaptador `PostgreSQL + pgvector` verificado automáticamente en GitHub Actions Linux CI.
-- **Ingesta multimodal y OCR local (`ADR-002`):** `.pdf` (digital y escaneado), `.txt`, `.md` y amplia gama de imágenes hasta **50 MB** (validados por *magic bytes*), con `PyMuPDF` + `RapidOCR` (ONNX CPU, ES/EN) y embeddings locales `fastembed` (ONNX CPU, fallback solo-léxico), corriendo en Python **3.12** aislado con `uv` (`backend/`) y React + TypeScript + Vite + Tailwind (`frontend/`).
-- **Perfiles extensibles y permisos claros:** 5 perfiles base editables + creación ilimitada por `admin`; campos siempre corregibles; validaciones específicas solo en su perfil; documentos compartidos donde `user` solo puede eliminar los documentos que él mismo subió.
-- **Búsqueda híbrida con citas y *Evals*:** filtros por perfil, fecha exacta, rango y frases exactas mostrando todas las coincidencias pertinentes con citas `[documento, página, fragmento]` y suite de *Evals* (OCR, extracción, recuperación y grounding de citas).
+- **Recepción exclusiva de comprobantes y OCR local (`ADR-002`):** solo `.pdf` (digital/escaneado) e imágenes hasta **50 MB** (validados por *magic bytes*; `.txt` y `.md` rechazados), con `PyMuPDF` + `RapidOCR` (`PP-OCRv6_rec_small.onnx` CPU ES/EN) y embeddings locales `fastembed`, corriendo en Python **3.12** aislado con `uv` (`backend/`) y React + TypeScript + Vite + Tailwind (`frontend/`).
+- **Clasificación automática, extracción estructurada y permisos claros:** detección automática `boleta`/`factura`, rechazo diferenciado (`NOT_A_RECEIPT` / `UNREADABLE_RECEIPT`), persistencia estructurada en `receipts` + `receipt_items` siempre editable por el equipo; sin menú libre de `Perfiles`; comprobantes compartidos donde `user` solo elimina los propios.
+- **Búsqueda híbrida con citas y *Evals*:** filtros por tipo (`Boleta`/`Factura`), fecha exacta, rango y texto/RUC/emisor/frases mostrando todas las coincidencias pertinentes con citas `[comprobante, página, fragmento]` y suite de *Evals* de comprobantes.
 - **LLM opcional y privacidad (`ADR-003`):** adaptadores `Gemini`, `OpenAI` y `DeepSeek` detrás de `LlmProviderPort`, desactivados por defecto (`LLM_ENABLED=false`), enviando solo fragmentos recuperados con consentimiento explícito y toggle inmediato a modo local (`G-5`).
-- **UX sobria y configurable:** interfaz profesional **sin gradientes**, temas Claro/Oscuro, idiomas `ES`/`EN`, ruta de almacenamiento y cuota configurables (mín. 512 MB, reserva obligatoria 2 GB libres en disco, alerta 85 %, bloqueo 100 %).
+- **UX sobria, Login dedicado y navegación clara:** Dirección A · Mesa de trabajo Navy **sin gradientes**, temas Claro/Oscuro WCAG AA, página `/login` sin sidebar al entrar sin sesión, header con `[👤 Login]` / `[👤 Nombre del usuario]` + menú/logout, selector `Español / English` en el **footer global**, ruta de almacenamiento y cuota configurables (mín. 512 MB, reserva 2 GB, alerta 85 %, bloqueo 100 %).
 
 ## 2. Lectura obligatoria al iniciar sesión
 
@@ -51,7 +51,7 @@ Todo agente o harness que trabaje en este proyecto debe leer al inicio:
 | Gate | Estado (`2026-11-21`) | Notas |
 |---|---|---|
 | **G-1 Alcance y SDD** | `APROBADO POR LINO` | SDD, arquitectura y `ADR-001`..`ADR-003` aprobados el `2026-11-21` |
-| **G-2 Apertura de fases** | `FASE FINAL BLOQUE 1 (P-05a) AUTORIZADA EN OPENCODE` | `F05-T00` (`RF-02b` `admin` y `user`) a `F05-T03` (integración, Gate E2E Human-Like intenso y benchmark) autorizadas; detener antes de `F05-T04` (pruebas exploratorias de Lino) |
+| **G-2 Apertura de fases** | `BLOQUE DE MEJORA P-05-IMP AUTORIZADO EN OPENCODE (2026-11-23)` | `IMP-T01`..`IMP-T04` autorizadas (fix `F05-T04-B01`, Login/UX header/footer, especialización Boletas y Facturas SUNAT con tabla de ítems, E2E Human-Like intenso y capturas/README); detener al cerrar `IMP-T04` para Ronda 2 exploratoria de Lino antes de `P-05b` |
 | **G-3 `.env` y secretos** | `AUTORIZADO LOCAL` | Solo `.env.example` versionable; `.env` local con defaults locales sin claves externas |
 | **G-4 Base de datos** | `AUTORIZADO LOCAL` | SQLite local (`data/`, ignorado por Git) + migraciones Alembic + `seed` idempotente; adaptador Postgres/`pgvector` en CI |
 | **G-5 Servicios externos / APIs LLM** | `PENDIENTE / NO AUTORIZADO` | Adaptadores opcionales detrás de `LlmProviderPort`; 0 llamadas pagas reales |

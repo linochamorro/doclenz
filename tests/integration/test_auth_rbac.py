@@ -372,7 +372,7 @@ def test_admin_deletes_user_by_revoking_access_and_preserving_documents(
         session.add(
             Document(
                 id="user-document",
-                profile_id="general-note",
+                profile_id="boleta",
                 uploaded_by="user",
                 title="Synthetic user document",
                 original_filename="user.md",
@@ -404,7 +404,7 @@ def test_user_cannot_delete_document_uploaded_by_another_user(
         session.add(
             Document(
                 id="admin-document",
-                profile_id="general-note",
+                profile_id="boleta",
                 uploaded_by="admin",
                 title="Synthetic document",
                 original_filename="synthetic.md",

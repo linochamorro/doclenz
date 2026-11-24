@@ -7,6 +7,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.modules.ingestion.path_policy import MAX_FOLDER_PATH_LENGTH
+from app.modules.receipts.schemas import ReceiptResponse
 
 
 class DocumentPageResponse(BaseModel):
@@ -39,6 +40,7 @@ class DocumentSummaryResponse(BaseModel):
     status: str
     page_count: int = 0
     uploaded_by: str
+    receipt: ReceiptResponse | None = None
     created_at: datetime | None = None
 
 
@@ -66,6 +68,7 @@ class DocumentDetailResponse(BaseModel):
     pages: list[DocumentPageResponse]
     chunks: list[DocumentChunkResponse]
     fields: list[DocumentFieldResponse]
+    receipt: ReceiptResponse | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
 
@@ -90,6 +93,8 @@ class FolderImportReason(StrEnum):
     TOO_MANY_FILES = "TOO_MANY_FILES"
     BATCH_TOO_LARGE = "BATCH_TOO_LARGE"
     BATCH_TIME_BUDGET_EXCEEDED = "BATCH_TIME_BUDGET_EXCEEDED"
+    NOT_A_RECEIPT = "NOT_A_RECEIPT"
+    UNREADABLE_RECEIPT = "UNREADABLE_RECEIPT"
 
 
 class FolderImportRequest(BaseModel):
@@ -98,7 +103,7 @@ class FolderImportRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     folder_path: str = Field(min_length=1, max_length=MAX_FOLDER_PATH_LENGTH)
-    profile_id: str = Field(min_length=1, max_length=100)
+    profile_id: str | None = Field(default=None, max_length=100)
     recursive: bool = False
 
 

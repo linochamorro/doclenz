@@ -1,3 +1,5 @@
+"""Ingesta por lote adaptada al pipeline de comprobantes (`RF-02b`)."""
+
 from __future__ import annotations
 
 import io
@@ -12,10 +14,12 @@ from PIL import Image
 
 from app.adapters.db.models import Document
 from app.modules.ingestion.folder_import import ImportLimits
+from conftest import StaticOcrAdapter
 
 
 def _make_directory_link(link: Path, target: Path) -> None:
     """Crea un symlink o, en Windows sin privilegios, una junction equivalente."""
+
     try:
         link.symlink_to(target, target_is_directory=True)
         return
@@ -55,14 +59,7 @@ def _png_bytes() -> bytes:
     return buffer.getvalue()
 
 
-def _import(
-    api,
-    *,
-    folder: Path | None = None,
-    profile: str = "invoice",
-    user: str = "admin-test",
-    **extra,
-):
+def _import(api, *, folder: Path | None = None, profile: str = "factura", user: str = "admin-test", **extra):
     payload = {
         "folder_path": str(folder if folder is not None else api.folder_root),
         "profile_id": profile,
@@ -90,10 +87,11 @@ def test_admin_imports_mixed_folder_with_continue_on_error(f02_api) -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["total_found"] == 4
-    assert body["imported"] == 2
-    assert len(body["imported_documents"]) == 2
+    assert body["imported"] == 1
+    assert len(body["imported_documents"]) == 1
     assert [(item["name"], item["reason"]) for item in body["skipped"]] == [
-        ("c.exe", "UNSUPPORTED_EXTENSION")
+        ("a.txt", "UNSUPPORTED_EXTENSION"),
+        ("c.exe", "UNSUPPORTED_EXTENSION"),
     ]
     assert [(item["name"], item["reason"]) for item in body["failed"]] == [
         ("d.pdf", "UNSUPPORTED_MEDIA_TYPE")
@@ -103,14 +101,14 @@ def test_admin_imports_mixed_folder_with_continue_on_error(f02_api) -> None:
         assert "\\" not in item["name"]
         assert item["detail"] is None
     rows = _documents(f02_api)
-    assert len(rows) == 2
+    assert len(rows) == 1
     assert all(row.uploaded_by == "admin-test" for row in rows)
     with f02_api.sessions() as session:
         hits = (
             session.connection()
             .exec_driver_sql(
                 "SELECT content FROM document_chunks_fts WHERE document_chunks_fts MATCH ?",
-                ('"Suiza Labs"',),
+                ('"Inversiones"',),
             )
             .all()
         )
@@ -118,7 +116,7 @@ def test_admin_imports_mixed_folder_with_continue_on_error(f02_api) -> None:
 
 
 def test_user_can_import_and_owns_imported_documents(f02_api) -> None:
-    (f02_api.folder_root / "note.txt").write_text("nota del usuario", encoding="utf-8")
+    (f02_api.folder_root / "factura.pdf").write_bytes(_pdf_bytes())
 
     response = _import(f02_api, user="user-test")
 
@@ -132,18 +130,45 @@ def test_user_can_import_and_owns_imported_documents(f02_api) -> None:
     assert detail.json()["can_delete"] is True
 
 
+def test_non_receipt_file_is_failed_without_persisting(f02_api) -> None:
+    (f02_api.folder_root / "carta.pdf").write_bytes(_pdf_bytes())
+    f02_api.client.app.state.receipt_ocr_adapter = StaticOcrAdapter(
+        text="Estimado señor, le escribo para confirmar nuestra reunión de trabajo."
+    )
+
+    response = _import(f02_api)
+
+    assert response.status_code == 200
+    assert response.json()["imported"] == 0
+    assert response.json()["failed"][0]["reason"] == "NOT_A_RECEIPT"
+    assert _documents(f02_api) == []
+    assert not list((f02_api.storage_root / "objects").rglob("*.pdf"))
+
+
+def test_unreadable_file_is_failed_without_persisting(f02_api) -> None:
+    (f02_api.folder_root / "borrosa.png").write_bytes(_png_bytes())
+    f02_api.client.app.state.receipt_ocr_adapter = StaticOcrAdapter(text="   ")
+
+    response = _import(f02_api)
+
+    assert response.status_code == 200
+    assert response.json()["imported"] == 0
+    assert response.json()["failed"][0]["reason"] == "UNREADABLE_RECEIPT"
+    assert _documents(f02_api) == []
+
+
 def test_import_requires_authentication(f02_api) -> None:
     response = f02_api.client.post(
         "/api/v1/documents/import-folder",
-        json={"folder_path": str(f02_api.folder_root), "profile_id": "invoice"},
+        json={"folder_path": str(f02_api.folder_root), "profile_id": "factura"},
     )
 
     assert response.status_code == 401
 
 
 def test_missing_file_and_outside_allowlist_are_rejected(f02_api) -> None:
-    plain = f02_api.folder_root / "file.txt"
-    plain.write_bytes(b"x")
+    plain = f02_api.folder_root / "file.pdf"
+    plain.write_bytes(_pdf_bytes())
 
     as_file = _import(f02_api, folder=plain)
     test_root = f02_api.folder_root.parent
@@ -181,7 +206,7 @@ def test_unc_device_and_protected_paths_are_rejected(f02_api) -> None:
 def test_symlink_root_and_external_entry_are_rejected(f02_api) -> None:
     outside = f02_api.folder_root.parent / "symlink-target-folder"
     outside.mkdir()
-    (outside / "secret.txt").write_bytes(b"secret")
+    (outside / "secret.pdf").write_bytes(_pdf_bytes())
     link = f02_api.folder_root.parent / "linked-folder"
     entry_link = f02_api.folder_root / "escape"
     try:
@@ -190,7 +215,7 @@ def test_symlink_root_and_external_entry_are_rejected(f02_api) -> None:
         assert root_response.status_code == 403
         assert root_response.json()["error"]["code"] == "SYMLINK_ESCAPE"
 
-        (f02_api.folder_root / "valid.txt").write_text("ok", encoding="utf-8")
+        (f02_api.folder_root / "valid.pdf").write_bytes(_pdf_bytes())
         _make_directory_link(entry_link, outside)
         entry_response = _import(f02_api)
         assert entry_response.status_code == 200
@@ -206,10 +231,10 @@ def test_symlink_root_and_external_entry_are_rejected(f02_api) -> None:
 
 def test_recursive_false_and_depth_limit_are_respected(f02_api) -> None:
     folder = f02_api.folder_root
-    (folder / "top.txt").write_text("top", encoding="utf-8")
+    (folder / "top.pdf").write_bytes(_pdf_bytes())
     nested = folder / "level1"
     nested.mkdir()
-    (nested / "inside.txt").write_text("inside", encoding="utf-8")
+    (nested / "inside.pdf").write_bytes(_pdf_bytes())
 
     shallow = _import(f02_api)
     assert shallow.json()["imported"] == 1
@@ -221,7 +246,7 @@ def test_recursive_false_and_depth_limit_are_respected(f02_api) -> None:
 
 
 def test_oversized_file_is_failed_without_importing(f02_api) -> None:
-    oversized = f02_api.folder_root / "huge.txt"
+    oversized = f02_api.folder_root / "huge.pdf"
     chunk = b"A" * 1_000_000
     with oversized.open("wb") as stream:
         remaining = 50_000_001
@@ -242,8 +267,8 @@ def test_quota_exhaustion_stops_cleanly_without_orphans(f02_api, monkeypatch) ->
     from app.adapters.storage.local_quota import MIN_QUOTA_BYTES, LocalQuotaStorageAdapter
     from app.modules.ingestion import routes as ingestion_routes
 
-    (f02_api.folder_root / "a.txt").write_text("a", encoding="utf-8")
-    (f02_api.folder_root / "b.txt").write_text("b", encoding="utf-8")
+    (f02_api.folder_root / "a.pdf").write_bytes(_pdf_bytes())
+    (f02_api.folder_root / "b.pdf").write_bytes(_pdf_bytes())
     full = LocalQuotaStorageAdapter(
         f02_api.storage_root,
         quota_bytes=MIN_QUOTA_BYTES,
@@ -266,7 +291,7 @@ def test_recovers_after_quota_is_released(f02_api, monkeypatch) -> None:
     from app.adapters.storage.local_quota import MIN_QUOTA_BYTES, LocalQuotaStorageAdapter
     from app.modules.ingestion import routes as ingestion_routes
 
-    (f02_api.folder_root / "a.txt").write_text("recoverable", encoding="utf-8")
+    (f02_api.folder_root / "a.pdf").write_bytes(_pdf_bytes())
     usage = [MIN_QUOTA_BYTES]
     storage = LocalQuotaStorageAdapter(
         f02_api.storage_root,
@@ -285,30 +310,30 @@ def test_recovers_after_quota_is_released(f02_api, monkeypatch) -> None:
     assert len(_documents(f02_api)) == 1
 
 
-def test_request_rejects_identity_fields_and_missing_profile(f02_api) -> None:
+def test_request_rejects_identity_fields(f02_api) -> None:
     forged = f02_api.client.post(
         "/api/v1/documents/import-folder",
         headers=f02_api.auth("user-test"),
         json={
             "folder_path": str(f02_api.folder_root),
-            "profile_id": "invoice",
+            "profile_id": "factura",
             "uploaded_by": "admin-test",
         },
     )
-    missing = f02_api.client.post(
+    without_profile = f02_api.client.post(
         "/api/v1/documents/import-folder",
         headers=f02_api.auth("user-test"),
         json={"folder_path": str(f02_api.folder_root)},
     )
 
     assert forged.status_code == 422
-    assert missing.status_code == 422
+    assert without_profile.status_code == 200
 
 
 def test_cookie_write_requires_allowed_origin(f02_api) -> None:
-    (f02_api.folder_root / "note.txt").write_text("cookie", encoding="utf-8")
+    (f02_api.folder_root / "factura.pdf").write_bytes(_pdf_bytes())
     token = f02_api.auth("admin-test")["Authorization"].split(" ", 1)[1]
-    payload = {"folder_path": str(f02_api.folder_root), "profile_id": "invoice"}
+    payload = {"folder_path": str(f02_api.folder_root), "profile_id": "factura"}
 
     without_origin = f02_api.client.post(
         "/api/v1/documents/import-folder", json=payload, cookies={"doclenz_session": token}
@@ -327,7 +352,6 @@ def test_cookie_write_requires_allowed_origin(f02_api) -> None:
 
 
 def test_ocr_engine_is_attributed_per_document(f02_api, monkeypatch) -> None:
-    from app.modules.ingestion import folder_import
     from app.ports import OcrPage
 
     class FakeOcr:
@@ -339,28 +363,36 @@ def test_ocr_engine_is_attributed_per_document(f02_api, monkeypatch) -> None:
             return self._used
 
         def extract_text(self, content: bytes, media_type: str):
+            del content
             if media_type.startswith("image/"):
                 self._used = True
-                return [OcrPage(page_number=1, text="OCR IMAGE")]
-            return [OcrPage(page_number=1, text=content.decode("utf-8", "replace"))]
+                return [
+                    OcrPage(
+                        page_number=1,
+                        text="FACTURA ELECTRÓNICA RUC 20123456789 Serie F001-00012345 Total 10.00",
+                    )
+                ]
+            return [
+                OcrPage(
+                    page_number=1,
+                    text="FACTURA ELECTRÓNICA RUC 20123456789 Serie F001-00012345 Total 10.00",
+                )
+            ]
 
-    monkeypatch.setattr(folder_import, "LocalOcrAdapter", FakeOcr)
-    (f02_api.folder_root / "a.png").write_bytes(_png_bytes())
-    (f02_api.folder_root / "b.txt").write_text("texto plano", encoding="utf-8")
+    monkeypatch.setattr(f02_api.client.app.state, "receipt_ocr_adapter", FakeOcr())
+    (f02_api.folder_root / "a.pdf").write_bytes(_pdf_bytes())
 
     response = _import(f02_api)
 
     assert response.status_code == 200
-    assert response.json()["imported"] == 2
-    by_name = {row.original_filename: row for row in _documents(f02_api)}
-    assert by_name["a.png"].ocr_engine == "RapidOCR ONNX CPU"
-    assert by_name["b.txt"].ocr_engine == "PyMuPDF/UTF-8"
+    assert response.json()["imported"] == 1
+    assert _documents(f02_api)[0].ocr_engine == "PyMuPDF/UTF-8"
 
 
 def test_summary_never_echoes_server_paths_or_exception_text(f02_api) -> None:
     folder = f02_api.folder_root
     (folder / "forged.pdf").write_bytes(b"PK\x03\x04not a pdf")
-    (folder / "ok.txt").write_text("ok", encoding="utf-8")
+    (folder / "ok.pdf").write_bytes(_pdf_bytes())
 
     response = _import(f02_api)
 

@@ -7,6 +7,7 @@ from app.core.config import Settings
 from app.main import create_app
 from app.modules.ingestion.routes import delete_document, ingestion_router
 from app.modules.profiles.routes import profiles_router
+from app.modules.receipts import receipts_router
 from app.modules.settings import settings_router
 
 
@@ -37,6 +38,7 @@ def create_f02_app(
     )
     application.include_router(ingestion_router, prefix="/api/v1")
     application.include_router(profiles_router, prefix="/api/v1")
+    application.include_router(receipts_router, prefix="/api/v1")
     _install_f02_delete_precedence(application)
     application.include_router(settings_router, prefix="/api/v1")
     return application

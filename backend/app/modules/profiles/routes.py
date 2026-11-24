@@ -1,4 +1,8 @@
-"""Profile CRUD and profile-scoped document-field correction endpoints."""
+"""Perfiles fijos de solo lectura y corrección de campos heredados.
+
+El catálogo contiene exactamente ``boleta`` y ``factura``; la creación,
+edición y borrado de perfiles están deshabilitados (PRE-05).
+"""
 
 from __future__ import annotations
 
@@ -9,7 +13,6 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.adapters.db.models import (
@@ -20,60 +23,28 @@ from app.adapters.db.models import (
 from app.adapters.db.models import (
     DocumentProfile as PersistedProfile,
 )
-from app.adapters.db.models import (
-    ProfileField as PersistedField,
-)
-from app.core.dependencies import current_user, database_session, require_admin
-from app.domain.profiles import BASE_PROFILES, FieldType, ProfileField, ProfileRule
+from app.adapters.db.profile_catalog import reconcile_profile_catalog
+from app.core.dependencies import current_user, database_session
+from app.domain.profiles import FieldType, ProfileField, ProfileRule
 from app.domain.validation import validate_profile_values
 from app.modules.ingestion.schemas import DocumentDetailResponse
 from app.modules.profiles.schemas import (
     DocumentFieldsPatch,
-    ProfileCreate,
-    ProfileFieldInput,
     ProfileFieldResponse,
     ProfileResponse,
-    ProfileRuleInput,
-    ProfileUpdate,
 )
 
 profiles_router = APIRouter(prefix="/profiles", tags=["profiles"])
 
 
 def ensure_base_profiles(session: Session) -> None:
-    """Insert missing built-in profiles and fields without overwriting user data."""
-    existing = set(session.scalars(select(PersistedProfile.slug)).all())
-    for profile in BASE_PROFILES:
-        if profile.slug in existing:
-            continue
-        persisted = PersistedProfile(
-            id=profile.slug,
-            slug=profile.slug,
-            name_es=profile.name_es,
-            name_en=profile.name_en,
-            is_system_default=True,
-        )
-        required_keys = {key for rule in profile.rules for key in rule.fields}
-        for order, definition in enumerate(profile.fields):
-            persisted.fields.append(
-                PersistedField(
-                    id=str(uuid4()),
-                    key=definition.key,
-                    label_es=definition.label_es or definition.label,
-                    label_en=definition.label_en or definition.label,
-                    field_type=definition.field_type.value,
-                    required=definition.required,
-                    general_validator=definition.general_validator,
-                    profile_rule_json={"required_by_profile": definition.key in required_keys},
-                    display_order=order,
-                )
-            )
-        session.add(persisted)
-    if len(existing) < len(BASE_PROFILES):
+    """Garantiza el catálogo fijo de dos perfiles, reasignando documentos legacy."""
+
+    if reconcile_profile_catalog(session):
         session.commit()
 
 
-def _profile_field_response(field: PersistedField) -> ProfileFieldResponse:
+def _profile_field_response(field: Any) -> ProfileFieldResponse:
     metadata = field.profile_rule_json or {}
     return ProfileFieldResponse(
         key=field.key,
@@ -99,47 +70,6 @@ def _profile_response(profile: PersistedProfile) -> ProfileResponse:
     )
 
 
-def _validated_fields(
-    field_inputs: list[ProfileFieldInput],
-    rules_payload: list[Any],
-) -> tuple[list[PersistedField], set[str]]:
-    keys = [field.key for field in field_inputs]
-    if len(keys) != len(set(keys)):
-        raise HTTPException(status_code=422, detail={"code": "DUPLICATE_PROFILE_FIELD"})
-    available = set(keys)
-    required_keys: set[str] = set()
-    for rule in rules_payload:
-        if rule.kind != "required_fields" or not set(rule.fields).issubset(available):
-            raise HTTPException(status_code=422, detail={"code": "INVALID_PROFILE_RULE"})
-        required_keys.update(rule.fields)
-    fields = []
-    for order, field in enumerate(field_inputs):
-        try:
-            FieldType(field.field_type)
-        except ValueError as error:
-            raise HTTPException(status_code=422, detail={"code": "INVALID_FIELD_TYPE"}) from error
-        if field.field_type == "enum" and not field.allowed_values:
-            raise HTTPException(status_code=422, detail={"code": "ENUM_VALUES_REQUIRED"})
-        fields.append(
-            PersistedField(
-                id=str(uuid4()),
-                key=field.key,
-                label_es=field.label_es,
-                label_en=field.label_en,
-                field_type=field.field_type,
-                required=field.required,
-                general_validator=field.general_validator,
-                profile_rule_json={
-                    "required_by_profile": field.key in required_keys,
-                    "identity_doc_type": field.identity_doc_type,
-                    "allowed_values": field.allowed_values,
-                },
-                display_order=order,
-            )
-        )
-    return fields, required_keys
-
-
 def profile_definitions(profile: PersistedProfile) -> tuple[list[ProfileField], list[ProfileRule]]:
     field_defs: list[ProfileField] = []
     for field in profile.fields:
@@ -163,7 +93,8 @@ def profile_definitions(profile: PersistedProfile) -> tuple[list[ProfileField], 
 
 
 def extract_profile_values(profile: PersistedProfile, text: str) -> dict[str, str]:
-    """Extract simple label-prefixed lines without applying another profile's rules."""
+    """Extracción heredada por etiquetas, conservada para campos históricos."""
+
     values: dict[str, str] = {}
     for field in profile.fields:
         labels = (field.label_es, field.label_en, field.key.replace("_", " "))
@@ -225,134 +156,25 @@ def get_profile(
     return _profile_response(profile)
 
 
-@profiles_router.post("", response_model=ProfileResponse, status_code=201)
-def create_profile(
-    payload: ProfileCreate,
-    _: Annotated[User, Depends(require_admin)],
-    session: Annotated[Session, Depends(database_session)],
-) -> ProfileResponse:
-    from app.domain.profiles import _slugify
-
-    try:
-        slug = _slugify(payload.name_en)
-    except ValueError as error:
-        raise HTTPException(status_code=422, detail={"code": "INVALID_PROFILE_NAME"}) from error
-    fields, _required_keys = _validated_fields(payload.fields, payload.rules)
-    profile = PersistedProfile(
-        id=str(uuid4()),
-        slug=slug,
-        name_es=payload.name_es,
-        name_en=payload.name_en,
-        description=payload.description,
-        is_system_default=False,
-        fields=fields,
-    )
-    session.add(profile)
-    try:
-        session.commit()
-    except IntegrityError as error:
-        session.rollback()
-        raise HTTPException(status_code=409, detail={"code": "PROFILE_EXISTS"}) from error
-    session.refresh(profile)
-    return _profile_response(profile)
+def _profile_mutation_disabled() -> HTTPException:
+    return HTTPException(status_code=403, detail={"code": "PROFILE_MUTATION_DISABLED"})
 
 
-@profiles_router.patch("/{profile_id}", response_model=ProfileResponse)
-def update_profile(
-    profile_id: str,
-    payload: ProfileUpdate,
-    _: Annotated[User, Depends(require_admin)],
-    session: Annotated[Session, Depends(database_session)],
-) -> ProfileResponse:
-    profile = session.scalar(
-        select(PersistedProfile)
-        .options(selectinload(PersistedProfile.fields))
-        .where((PersistedProfile.id == profile_id) | (PersistedProfile.slug == profile_id))
-    )
-    if profile is None:
-        raise HTTPException(status_code=404, detail={"code": "PROFILE_NOT_FOUND"})
-    updates = payload.model_dump(exclude_unset=True)
-    if not updates:
-        raise HTTPException(status_code=422, detail={"code": "EMPTY_UPDATE"})
-    if "fields" in updates and updates["fields"] is not None:
-        field_inputs = [ProfileFieldInput.model_validate(item) for item in updates["fields"]]
-        if payload.rules is None:
-            required_keys = [
-                field.key
-                for field in profile.fields
-                if field.required
-                or bool((field.profile_rule_json or {}).get("required_by_profile"))
-            ]
-            rule_inputs = (
-                [ProfileRuleInput(kind="required_fields", fields=required_keys)]
-                if required_keys
-                else []
-            )
-        else:
-            rule_inputs = payload.rules
-        profile.fields = _validated_fields(field_inputs, rule_inputs)[0]
-    elif "rules" in updates and payload.rules is not None:
-        field_inputs = [
-            ProfileFieldInput(
-                key=field.key,
-                label_es=field.label_es,
-                label_en=field.label_en,
-                field_type=field.field_type,
-                required=field.required,
-                general_validator=field.general_validator,
-                identity_doc_type=(field.profile_rule_json or {}).get("identity_doc_type"),
-                allowed_values=(field.profile_rule_json or {}).get("allowed_values", []),
-            )
-            for field in profile.fields
-        ]
-        profile.fields = _validated_fields(field_inputs, payload.rules)[0]
-    if updates.get("name_en") is not None and not profile.is_system_default:
-        from app.domain.profiles import _slugify
-
-        try:
-            profile.slug = _slugify(updates["name_en"])
-        except ValueError as error:
-            raise HTTPException(status_code=422, detail={"code": "INVALID_PROFILE_NAME"}) from error
-    for field in ("name_es", "name_en", "description"):
-        if field in updates:
-            setattr(profile, field, updates[field])
-    try:
-        session.commit()
-    except IntegrityError as error:
-        session.rollback()
-        raise HTTPException(status_code=409, detail={"code": "PROFILE_EXISTS"}) from error
-    session.refresh(profile)
-    profile = session.scalar(
-        select(PersistedProfile)
-        .options(selectinload(PersistedProfile.fields))
-        .where(PersistedProfile.id == profile.id)
-    )
-    assert profile is not None
-    return _profile_response(profile)
+@profiles_router.post("", status_code=403, include_in_schema=False)
+def create_profile_disabled(_: Annotated[User, Depends(current_user)]) -> None:
+    raise _profile_mutation_disabled()
 
 
-@profiles_router.delete("/{profile_id}", status_code=204)
-def delete_profile(
-    profile_id: str,
-    _: Annotated[User, Depends(require_admin)],
-    session: Annotated[Session, Depends(database_session)],
-) -> None:
-    profile = session.scalar(
-        select(PersistedProfile).where(
-            (PersistedProfile.id == profile_id) | (PersistedProfile.slug == profile_id)
-        )
-    )
-    if profile is None:
-        raise HTTPException(status_code=404, detail={"code": "PROFILE_NOT_FOUND"})
-    if profile.is_system_default:
-        raise HTTPException(status_code=409, detail={"code": "SYSTEM_PROFILE_PROTECTED"})
-    count = session.scalar(
-        select(func.count()).select_from(Document).where(Document.profile_id == profile.id)
-    )
-    if count:
-        raise HTTPException(status_code=409, detail={"code": "PROFILE_IN_USE"})
-    session.delete(profile)
-    session.commit()
+@profiles_router.patch("/{profile_id}", status_code=403, include_in_schema=False)
+def update_profile_disabled(profile_id: str, _: Annotated[User, Depends(current_user)]) -> None:
+    del profile_id
+    raise _profile_mutation_disabled()
+
+
+@profiles_router.delete("/{profile_id}", status_code=403, include_in_schema=False)
+def delete_profile_disabled(profile_id: str, _: Annotated[User, Depends(current_user)]) -> None:
+    del profile_id
+    raise _profile_mutation_disabled()
 
 
 def patch_document_fields(

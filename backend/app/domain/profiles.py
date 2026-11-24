@@ -56,21 +56,20 @@ class DocumentProfile:
     is_system_default: bool = False
 
 
-_INVOICE_FIELDS = (
+_RECEIPT_FIELDS = (
     ProfileField(
-        "supplier_name",
-        "Supplier",
-        FieldType.TEXT,
-        label_es="Proveedor",
-        label_en="Supplier",
-        general_validator="name",
+        "issuer_ruc",
+        "Issuer RUC",
+        FieldType.IDENTITY_DOC,
+        label_es="RUC del emisor",
+        label_en="Issuer RUC",
     ),
     ProfileField(
-        "supplier_tax_id",
-        "Tax identity",
-        FieldType.IDENTITY_DOC,
-        label_es="Documento de identidad fiscal",
-        label_en="Tax identity",
+        "issuer_name",
+        "Issuer",
+        FieldType.TEXT,
+        label_es="Razón social del emisor",
+        label_en="Issuer name",
     ),
     ProfileField(
         "issue_date",
@@ -79,76 +78,42 @@ _INVOICE_FIELDS = (
         label_es="Fecha de emisión",
         label_en="Issue date",
     ),
-    ProfileField("total", "Total", FieldType.CURRENCY, label_es="Total", label_en="Total"),
+    ProfileField("total_amount", "Total", FieldType.CURRENCY, label_es="Total", label_en="Total"),
 )
 BASE_PROFILES: tuple[DocumentProfile, ...] = (
     DocumentProfile(
-        "general-note",
-        "General / Nota / Apunte",
-        "General / Note",
-        (ProfileField("title", "Title", FieldType.TEXT, label_es="Título", label_en="Title"),),
+        "boleta",
+        "Boleta de Venta",
+        "Sales Receipt",
+        _RECEIPT_FIELDS,
+        (ProfileRule("required_fields", ("issue_date", "total_amount")),),
         is_system_default=True,
     ),
     DocumentProfile(
-        "invoice-receipt",
-        "Factura / Comprobante",
-        "Invoice / Receipt",
-        _INVOICE_FIELDS,
-        (ProfileRule("required_fields", ("supplier_tax_id", "issue_date", "total")),),
-        True,
-    ),
-    DocumentProfile(
-        "utility-rent-receipt",
-        "Recibo de servicio / Alquiler",
-        "Utility / Rent receipt",
-        (
-            ProfileField(
-                "provider", "Provider", FieldType.TEXT, label_es="Proveedor", label_en="Provider"
-            ),
-            ProfileField("period", "Period", FieldType.DATE, label_es="Periodo", label_en="Period"),
-            ProfileField("total", "Total", FieldType.CURRENCY, label_es="Total", label_en="Total"),
-        ),
-        is_system_default=True,
-    ),
-    DocumentProfile(
-        "legal-contract",
-        "Documento legal / Contrato",
-        "Legal document / Contract",
-        (
-            ProfileField("title", "Title", FieldType.TEXT, label_es="Título", label_en="Title"),
-            ProfileField(
-                "effective_date",
-                "Effective date",
-                FieldType.DATE,
-                label_es="Fecha de vigencia",
-                label_en="Effective date",
-            ),
-            ProfileField(
-                "parties", "Parties", FieldType.TEXT, label_es="Partes", label_en="Parties"
-            ),
-        ),
-        is_system_default=True,
-    ),
-    DocumentProfile(
-        "record-appointment",
-        "Historia / Registro / Cita",
-        "Record / Appointment",
-        (
-            ProfileField(
-                "person",
-                "Person",
-                FieldType.TEXT,
-                label_es="Persona",
-                label_en="Person",
-                general_validator="name",
-            ),
-            ProfileField("date", "Date", FieldType.DATE, label_es="Fecha", label_en="Date"),
-            ProfileField("time", "Time", FieldType.TIME, label_es="Hora", label_en="Time"),
-            ProfileField("notes", "Notes", FieldType.TEXT, label_es="Notas", label_en="Notes"),
-        ),
+        "factura",
+        "Factura",
+        "Invoice",
+        _RECEIPT_FIELDS,
+        (ProfileRule("required_fields", ("issuer_ruc", "issue_date", "total_amount")),),
         is_system_default=True,
     ),
 )
+
+RECEIPT_PROFILE_SLUGS: tuple[str, ...] = tuple(profile.slug for profile in BASE_PROFILES)
+LEGACY_PROFILE_SLUGS: tuple[str, ...] = (
+    "general-note",
+    "invoice-receipt",
+    "utility-rent-receipt",
+    "legal-contract",
+    "record-appointment",
+)
+LEGACY_PROFILE_MAPPING: dict[str, str] = {
+    "general-note": "boleta",
+    "invoice-receipt": "factura",
+    "utility-rent-receipt": "factura",
+    "legal-contract": "boleta",
+    "record-appointment": "boleta",
+}
 
 
 def _slugify(value: str) -> str:

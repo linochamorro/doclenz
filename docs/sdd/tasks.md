@@ -1,7 +1,7 @@
 # DocLenz — Roadmap operativo de tareas
 
-**Estado:** `APROBADO POR LINO (G-1 — 2026-11-21) · F00..F04 y P-05a (F05-T00..T03) COMPLETADAS CONFORME · PAUSA EN F05-T04 (pruebas exploratorias de Lino) · P-05b PENDIENTE`  
-**Actualizado:** 2026-11-22  
+**Estado:** `APROBADO POR LINO (G-1 — 2026-11-21) · F00..F04 y P-05a COMPLETADAS CONFORME · BLOQUE DE MEJORA P-05-IMP (IMP-T01..IMP-T04) AUTORIZADO EN OPENCODE (2026-11-23) · P-05b PENDIENTE`  
+**Actualizado:** 2026-11-23  
 **Regla:** este es el único roadmap operativo del proyecto. Las tareas se despachan por fase mediante paquetes `docs/sdd/packages/P-xx.md` previa autorización de Lino (`G-2`). Estrategia de paralelización: máximo **2 harnesses simultáneos** (`F02 Backend || F04 Frontend`, y luego `F03 Backend` tras cerrar `F02` para cero colisión de lockfiles o código).
 
 ---
@@ -81,6 +81,10 @@
 | `F05-T01` | Integración completa `backend/` + `frontend/` (montaje unificado en `main.py`, regeneración única de `openapi-v1.json` + `schema.ts` + guardia SHA-256), pruebas de integración dual (`SQLite` local + verificación de compatibilidad `PostgreSQL + pgvector` en CI) | Developer + Tester | 3 | `PASSED (CA-05/06/07, 2026-11-22; 367 backend + 92 frontend; guardia 4/4; INFO-01 en vivo 9/9; commit 9e4d3bf)` |
 | `F05-T02` | Gate E2E Human-Like (cero muletas, barrido `continue-on-failure` con Playwright CLI): arranque literal según `README.md`, seed real, archivos realistas, RBAC (`user` borra solo propios), cuotas, ES/EN y Claro/Oscuro + capturas reales `docs/images/` | Tester | 3 | `PASSED (CA-08/09/10, 2026-11-22; 43/43 escenarios reales sin muletas; 14/14 capturas; commit cd1a780)` |
 | `F05-T03` | Benchmark medido de rendimiento/recursos y documentación final de matriz mínima/recomendada de hardware | Tester / Developer | 2 | `PASSED (CA-11/12, 2026-11-22; 11 mediciones/59 repeticiones; DoD en 0; cierre en F05a-architect.md)` |
-| `F05-T04` | Pausa de pruebas exploratorias de Lino e incorporación TDD de hallazgos si existieran | Lino + equipo | 2 | `PENDIENTE` |
-| `F05-T05` | Auditoría final de seguridad, dependencias (`CRITICAL`/`HIGH`), higiene `check:hygiene = 0`, P4 = 0, historial Git y `G-6b` | Auditor | 3 | `PENDIENTE` |
-| `F05-T06` | Borrado físico verificado de `temporary/` (`G-11`), reejecución de build + `tests/`, `README.md` según estándar oficial (destacando asistencia de IA) y publicación en GitHub `doclenz` (`G-12`) | Architect + Tester | 3 | `PENDIENTE` |
+| `F05-T04` | Pausa de pruebas exploratorias de Lino (Ronda 1 completada `2026-11-23`: detectó `F05-T04-B01` y motivó bloque de mejora `P-05-IMP`) | Lino + equipo | 2 | `COMPLETADA RONDA 1 → P-05-IMP` |
+| `IMP-T01` | **Backend (`P-05-IMP`):** fix `F05-T04-B01` (`bootstrap`/`alembic` desde `backend/`), migración `receipts` + `receipt_items` (SQLite + PG), restricción PDF/imágenes (rechazar `.txt`/`.md`), clasificador/extractor Boleta/Factura SUNAT Perú, rechazo diferenciado `NOT_A_RECEIPT` / `UNREADABLE_RECEIPT`, lote `RF-02b`, búsqueda, `PATCH /api/v1/documents/{id}/receipt`, `GET /api/v1/receipts/summary` y Evals de comprobantes | Developer + Auditor | 3 | `PENDIENTE (AUTORIZADO OPENCODE)` |
+| `IMP-T02` | **Contratos + Frontend Auth/Shell (`P-05-IMP`):** regenerar OpenAPI/TS + guardia SHA-256; fix `AuthProvider` (`401`), `/login` dedicada sin sidebar, header `[👤 Login]` / `[👤 Nombre]` + menú/logout, `Footer` global con `Español / English`, retirar `/profiles`, Inicio con resumen real de comprobantes | Developer + Designer | 2 | `PENDIENTE (AUTORIZADO OPENCODE)` |
+| `IMP-T03` | **Frontend Comprobantes (`P-05-IMP`):** Biblioteca de boletas/facturas + subida sin perfil manual + modal Importar carpeta con mensajes claros (`NOT_A_RECEIPT`/`UNREADABLE_RECEIPT`), Visor con ficha estructurada + tabla editable de ítems, Búsqueda/Consulta/Evals adaptados, WCAG AA Claro/Oscuro y ES/EN | Designer + Developer | 2 | `PENDIENTE (AUTORIZADO OPENCODE)` |
+| `IMP-T04` | **E2E Human-Like intenso + Capturas + README (`P-05-IMP`):** batería E2E real cubriendo Login/header/footer/boletas/facturas/rechazos/ítems/lote/RBAC, nuevas capturas Claro/Oscuro (`docs/images/`), actualizar `README.md` (voz natural de Lino) y benchmark + pausa exploratoria Ronda 2 de Lino | Tester + Developer | 3 | `PENDIENTE (AUTORIZADO OPENCODE)` |
+| `F05-T05` | Auditoría final de seguridad, dependencias (`CRITICAL`/`HIGH`), higiene `check:hygiene = 0`, P4 = 0, historial Git y `G-6b` (`P-05b`) | Auditor | 3 | `PENDIENTE` |
+| `F05-T06` | Borrado físico verificado de `temporary/` (`G-11`), reejecución de build + `tests/`, `README.md` final + `LICENSE` MIT + badge CI y publicación en GitHub `doclenz` (`G-12`) (`P-05b`) | Architect + Tester | 3 | `PENDIENTE` |

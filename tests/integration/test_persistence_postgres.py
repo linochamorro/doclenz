@@ -38,7 +38,7 @@ def test_postgres_migrations_pgvector_fts_and_seed() -> None:
             session.add(
                 Document(
                     id="ci-vector-doc",
-                    profile_id="general-note",
+                    profile_id="boleta",
                     uploaded_by="admin",
                     title="CI vector",
                     original_filename="ci.md",

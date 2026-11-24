@@ -122,9 +122,7 @@ def precision_recall(
     expected_set = {_normalize_field(item) for item in expected}
     true_positive = len(predicted_set & expected_set)
     precision = (
-        true_positive / len(predicted_set)
-        if predicted_set
-        else (1.0 if not expected_set else 0.0)
+        true_positive / len(predicted_set) if predicted_set else (1.0 if not expected_set else 0.0)
     )
     recall = true_positive / len(expected_set) if expected_set else 1.0
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0

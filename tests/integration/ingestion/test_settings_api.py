@@ -89,7 +89,7 @@ def test_storage_path_change_requires_existing_objects_to_be_present(f02_api) ->
     source.write_bytes(content)
     document = Document(
         id="document-1",
-        profile_id="invoice",
+        profile_id="factura",
         uploaded_by="admin-test",
         title="Synthetic",
         original_filename="invoice.pdf",
@@ -123,7 +123,7 @@ def test_admin_backup_retains_sanitized_zip_with_verified_object_manifest(
         session.add(
             Document(
                 id="document-1",
-                profile_id="invoice",
+                profile_id="factura",
                 uploaded_by="admin-test",
                 title="Synthetic",
                 original_filename="invoice.pdf",
@@ -166,7 +166,7 @@ def test_admin_backup_fails_when_object_integrity_is_broken(f02_api) -> None:
         session.add(
             Document(
                 id="document-1",
-                profile_id="invoice",
+                profile_id="factura",
                 uploaded_by="admin-test",
                 title="Synthetic",
                 original_filename="invoice.pdf",

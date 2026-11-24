@@ -14,11 +14,36 @@ from pydantic import SecretStr
 from sqlalchemy.orm import sessionmaker
 
 from app.adapters.db.engine import make_engine, make_session_factory
-from app.adapters.db.models import Base, DocumentProfile, SystemSettings, User
+from app.adapters.db.models import Base, DocumentProfile, ProfileField, SystemSettings, User
 from app.core.config import Settings
+from app.ports import OcrPage
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 _TEST_SIGNING_KEY = "synthetic-f02-key-" + "x" * 40
+_SYNTHETIC_RECEIPT = """\
+FACTURA ELECTRÓNICA
+RUC: 20123456789
+RAZÓN SOCIAL: Inversiones Ñandú S.A.C.
+Fecha de emisión: 2026-05-14
+Serie F001-00012345
+Subtotal: 100.00
+IGV: 18.00
+Total: 118.00
+1 UNI Servicio de consultoría 100.00 100.00
+"""
+
+
+class StaticOcrAdapter:
+    """OCR determinista de prueba: evita depender del modelo ONNX en la API."""
+
+    def __init__(self, text: str = _SYNTHETIC_RECEIPT, pages: int = 1) -> None:
+        self.text = text
+        self.pages = pages
+        self.ocr_used = False
+
+    def extract_text(self, content: bytes, media_type: str) -> list[OcrPage]:
+        del content, media_type
+        return [OcrPage(page_number=number, text=self.text) for number in range(1, self.pages + 1)]
 
 
 @dataclass
@@ -85,10 +110,28 @@ def f02_api() -> Iterator[F02ApiContext]:
         session.add_all(
             [
                 DocumentProfile(
-                    id="invoice",
-                    slug="invoice",
+                    id="factura",
+                    slug="factura",
                     name_es="Factura",
                     name_en="Invoice",
+                    is_system_default=True,
+                    fields=[
+                        ProfileField(
+                            id="factura-issuer-ruc",
+                            profile_id="factura",
+                            key="issuer_ruc",
+                            label_es="RUC del emisor",
+                            label_en="Issuer RUC",
+                            field_type="identity_doc",
+                            required=False,
+                        )
+                    ],
+                ),
+                DocumentProfile(
+                    id="boleta",
+                    slug="boleta",
+                    name_es="Boleta de Venta",
+                    name_en="Sales Receipt",
                     is_system_default=True,
                 ),
                 User(
@@ -136,6 +179,7 @@ def f02_api() -> Iterator[F02ApiContext]:
     app.state.import_folder_policy = FolderPathPolicy(
         allowed_roots=(test_root.resolve(strict=True),)
     )
+    app.state.receipt_ocr_adapter = StaticOcrAdapter()
     context = F02ApiContext(
         client=TestClient(app),
         sessions=sessions,

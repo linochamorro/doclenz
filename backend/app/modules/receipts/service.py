@@ -1,0 +1,342 @@
+"""Persistencia, edición, resumen e indexación de comprobantes SUNAT."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from datetime import datetime
+from decimal import Decimal
+from uuid import uuid4
+
+from fastapi import HTTPException
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.adapters.db.models import (
+    Document,
+    DocumentChunk,
+    Receipt,
+    ReceiptItem,
+)
+from app.domain.receipts import ReceiptData, ReceiptItemData, recompute_warnings
+from app.modules.receipts.schemas import (
+    CurrencyTotal,
+    ReceiptItemInput,
+    ReceiptItemResponse,
+    ReceiptPatchRequest,
+    ReceiptResponse,
+    ReceiptSummaryResponse,
+    RecentReceipt,
+)
+
+_SUMMARY_CHUNK_INDEX = 1_000_000
+_RECENT_LIMIT = 10
+
+
+def _decimal(value: Decimal | None) -> Decimal | None:
+    return value
+
+
+def receipt_response(receipt: Receipt, *, include_items: bool = True) -> ReceiptResponse:
+    items: Sequence[ReceiptItem] = receipt.items if include_items else ()
+    return ReceiptResponse(
+        id=receipt.id,
+        receipt_type=receipt.receipt_type,  # type: ignore[arg-type]
+        series=receipt.series,
+        correlative=receipt.correlative,
+        receipt_number=receipt.receipt_number,
+        issue_date=receipt.issue_date,
+        issue_time=receipt.issue_time,
+        due_date=receipt.due_date,
+        currency=receipt.currency,
+        payment_method=receipt.payment_method,
+        issuer_ruc=receipt.issuer_ruc,
+        issuer_name=receipt.issuer_name,
+        issuer_address=receipt.issuer_address,
+        customer_doc_type=receipt.customer_doc_type,
+        customer_doc_number=receipt.customer_doc_number,
+        customer_name=receipt.customer_name,
+        customer_address=receipt.customer_address,
+        subtotal=_decimal(receipt.subtotal),
+        tax_igv=_decimal(receipt.tax_igv),
+        discount_amount=_decimal(receipt.discount_amount),
+        other_charges=_decimal(receipt.other_charges),
+        total_amount=_decimal(receipt.total_amount),
+        extraction_confidence=receipt.extraction_confidence,
+        validation_warnings_json=list(receipt.validation_warnings_json or []),
+        is_manually_edited=receipt.is_manually_edited,
+        updated_by=receipt.updated_by,
+        items=[
+            ReceiptItemResponse(
+                line_number=item.line_number,
+                quantity=item.quantity,
+                unit=item.unit,
+                description=item.description,
+                unit_price=item.unit_price,
+                line_total=item.line_total,
+            )
+            for item in items
+        ],
+    )
+
+
+def _summary_content(data: ReceiptData) -> str:
+    parts = [
+        "RESUMEN COMPROBANTE",
+        data.receipt_type,
+        data.receipt_number or "",
+        data.issuer_name or "",
+        data.issuer_ruc or "",
+        data.customer_name or "",
+        data.customer_doc_number or "",
+        data.issue_date.isoformat() if data.issue_date else "",
+        str(data.total_amount or ""),
+        data.currency,
+    ]
+    parts.extend(item.description for item in data.items)
+    return " | ".join(part for part in parts if part)
+
+
+def _upsert_summary_chunk(session: Session, document_id: str, data: ReceiptData) -> None:
+    """Indexa el resumen en un chunk real con offsets revalidables (PRE-08)."""
+
+    content = _summary_content(data)
+    existing = session.scalar(
+        select(DocumentChunk).where(
+            DocumentChunk.document_id == document_id,
+            DocumentChunk.chunk_index == _SUMMARY_CHUNK_INDEX,
+        )
+    )
+    if existing is not None:
+        existing.content = content
+        existing.char_start = 0
+        existing.char_end = len(content)
+        return
+    session.add(
+        DocumentChunk(
+            id=str(uuid4()),
+            document_id=document_id,
+            page_number=1,
+            chunk_index=_SUMMARY_CHUNK_INDEX,
+            content=content,
+            char_start=0,
+            char_end=len(content),
+        )
+    )
+
+
+def persist_receipt(
+    session: Session,
+    document: Document,
+    data: ReceiptData,
+    *,
+    user_id: str,
+    title: str | None = None,
+) -> Receipt:
+    """Crea la cabecera, los ítems y el chunk indexable dentro de la transacción."""
+
+    receipt = Receipt(
+        id=str(uuid4()),
+        document_id=document.id,
+        receipt_type=data.receipt_type,
+        series=data.series,
+        correlative=data.correlative,
+        receipt_number=data.receipt_number,
+        issue_date=data.issue_date,
+        issue_time=data.issue_time,
+        due_date=data.due_date,
+        currency=data.currency,
+        payment_method=data.payment_method,
+        issuer_ruc=data.issuer_ruc,
+        issuer_name=data.issuer_name,
+        issuer_address=data.issuer_address,
+        customer_doc_type=data.customer_doc_type,
+        customer_doc_number=data.customer_doc_number,
+        customer_name=data.customer_name,
+        customer_address=data.customer_address,
+        subtotal=data.subtotal,
+        tax_igv=data.tax_igv,
+        discount_amount=data.discount_amount,
+        other_charges=data.other_charges,
+        total_amount=data.total_amount,
+        extraction_confidence=data.extraction_confidence,
+        validation_warnings_json=list(data.validation_warnings_json),
+        is_manually_edited=False,
+        updated_by=user_id,
+    )
+    session.add(receipt)
+    session.flush()
+    for item in data.items:
+        session.add(_item_row(receipt.id, item))
+    document.profile_id = data.receipt_type
+    document.title = (title or data.title)[:300]
+    document.document_date = data.issue_date
+    _upsert_summary_chunk(session, document.id, data)
+    session.flush()
+    return receipt
+
+
+def _item_row(receipt_id: str, item: ReceiptItemInput | ReceiptItemData) -> ReceiptItem:
+    return ReceiptItem(
+        id=str(uuid4()),
+        receipt_id=receipt_id,
+        line_number=item.line_number,
+        quantity=item.quantity,
+        unit=item.unit,
+        description=item.description,
+        unit_price=item.unit_price,
+        line_total=item.line_total,
+    )
+
+
+def _as_receipt_data(receipt: Receipt, items: Sequence[ReceiptItemInput]) -> ReceiptData:
+    return ReceiptData(
+        receipt_type=receipt.receipt_type,  # type: ignore[arg-type]
+        series=receipt.series,
+        correlative=receipt.correlative,
+        receipt_number=receipt.receipt_number,
+        issue_date=receipt.issue_date,
+        issue_time=receipt.issue_time,
+        due_date=receipt.due_date,
+        currency=receipt.currency,
+        payment_method=receipt.payment_method,
+        issuer_ruc=receipt.issuer_ruc,
+        issuer_name=receipt.issuer_name,
+        issuer_address=receipt.issuer_address,
+        customer_doc_type=receipt.customer_doc_type,
+        customer_doc_number=receipt.customer_doc_number,
+        customer_name=receipt.customer_name,
+        customer_address=receipt.customer_address,
+        subtotal=receipt.subtotal,
+        tax_igv=receipt.tax_igv,
+        discount_amount=receipt.discount_amount,
+        other_charges=receipt.other_charges,
+        total_amount=receipt.total_amount,
+        items=tuple(
+            ReceiptItemData(
+                line_number=item.line_number,
+                quantity=item.quantity,
+                unit=item.unit,
+                description=item.description,
+                unit_price=item.unit_price,
+                line_total=item.line_total,
+            )
+            for item in items
+        ),
+    )
+
+
+def apply_receipt_patch(
+    session: Session, receipt: Receipt, payload: ReceiptPatchRequest, user_id: str
+) -> Receipt:
+    """Aplica una edición humana fijando auditoría y warnings en servidor."""
+
+    numbers = [item.line_number for item in payload.items]
+    if len(numbers) != len(set(numbers)):
+        raise HTTPException(status_code=422, detail={"code": "DUPLICATE_ITEM_LINE_NUMBER"})
+
+    for field in (
+        "receipt_type",
+        "series",
+        "correlative",
+        "issue_date",
+        "issue_time",
+        "due_date",
+        "currency",
+        "payment_method",
+        "issuer_ruc",
+        "issuer_name",
+        "issuer_address",
+        "customer_doc_type",
+        "customer_doc_number",
+        "customer_name",
+        "customer_address",
+        "subtotal",
+        "tax_igv",
+        "discount_amount",
+        "other_charges",
+        "total_amount",
+    ):
+        setattr(receipt, field, getattr(payload, field))
+    receipt.receipt_number = (
+        f"{payload.series}-{payload.correlative}"
+        if payload.series and payload.correlative
+        else None
+    )
+
+    receipt.items.clear()
+    session.flush()
+    for item in payload.items:
+        session.add(_item_row(receipt.id, item))
+    session.flush()
+
+    updated = _as_receipt_data(receipt, payload.items)
+    receipt.validation_warnings_json = list(recompute_warnings(updated))
+    receipt.is_manually_edited = True
+    receipt.updated_by = user_id
+    receipt.updated_at = func.now()
+
+    document = session.get(Document, receipt.document_id)
+    if document is not None:
+        # POST-01: el tipo editado es la fuente de verdad de los filtros de
+        # Biblioteca y búsqueda; sincronizarlo evita deriva con `receipts`.
+        document.profile_id = payload.receipt_type
+        document.document_date = payload.issue_date
+        kind = "Factura" if payload.receipt_type == "factura" else "Boleta"
+        number = receipt.receipt_number or ""
+        issuer = payload.issuer_name or "Emisor no identificado"
+        document.title = f"{kind} {number} — {issuer}"[:300]
+        document.updated_at = func.now()
+        _upsert_summary_chunk(session, document.id, updated)
+    session.flush()
+    return receipt
+
+
+def build_summary(session: Session) -> ReceiptSummaryResponse:
+    """Agregados acotados para la vista de Inicio (sin OCR, chunks ni ítems)."""
+
+    counts: dict[str, int] = {}
+    for receipt_type, count in session.execute(
+        select(Receipt.receipt_type, func.count()).group_by(Receipt.receipt_type)
+    ).all():
+        counts[str(receipt_type)] = int(count)
+    totals = session.execute(
+        select(Receipt.currency, func.sum(Receipt.total_amount)).group_by(Receipt.currency)
+    ).all()
+    recent = session.scalars(
+        select(Receipt)
+        .join(Document, Document.id == Receipt.document_id)
+        .order_by(Document.created_at.desc(), Receipt.id)
+        .limit(_RECENT_LIMIT)
+    ).all()
+    return ReceiptSummaryResponse(
+        total_count=int(counts.get("boleta", 0)) + int(counts.get("factura", 0)),
+        boleta_count=int(counts.get("boleta", 0)),
+        factura_count=int(counts.get("factura", 0)),
+        totals_by_currency=[
+            CurrencyTotal(currency=str(currency), total=Decimal(str(total or 0)))
+            for currency, total in totals
+        ],
+        recent=[
+            RecentReceipt(
+                id=item.id,
+                document_id=item.document_id,
+                receipt_type=item.receipt_type,  # type: ignore[arg-type]
+                receipt_number=item.receipt_number,
+                issuer_name=item.issuer_name,
+                issuer_ruc=item.issuer_ruc,
+                issue_date=item.issue_date,
+                total_amount=item.total_amount,
+                currency=item.currency,
+            )
+            for item in recent
+        ],
+        generated_at=datetime.now(),
+    )
+
+
+__all__ = [
+    "apply_receipt_patch",
+    "build_summary",
+    "persist_receipt",
+    "receipt_response",
+]

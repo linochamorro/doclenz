@@ -12,7 +12,7 @@ def test_list_documents_returns_paginated_summaries(f02_api: Any) -> None:
         session.add(
             Document(
                 id="doc-list-test",
-                profile_id="invoice",
+                profile_id="factura",
                 uploaded_by="user-test",
                 title="Contrato de prueba",
                 original_filename="contrato.txt",

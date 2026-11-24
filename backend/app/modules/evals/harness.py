@@ -49,6 +49,7 @@ from app.domain.evals import (
     recall_at_k,
     word_error_rate,
 )
+from app.domain.receipts import ReceiptData, ReceiptRejection, classify_receipt
 from app.domain.search import SearchPage, SearchQuery
 from app.modules.evals.dataset import CitationCandidateSpec, SyntheticDataset
 from app.modules.search.service import build_filters, run_search
@@ -244,9 +245,7 @@ def seed_dataset(session: Session, dataset: SyntheticDataset) -> None:
         for page_number, chunk_index, content in document.chunks
     ]
     vectors = SyntheticEmbeddingAdapter().embed([content for _, _, _, content in slots])
-    for (document, page_number, chunk_index, content), vector in zip(
-        slots, vectors, strict=True
-    ):
+    for (document, page_number, chunk_index, content), vector in zip(slots, vectors, strict=True):
         session.add(
             DocumentChunk(
                 id=f"{document.id}-chunk-{page_number}-{chunk_index}",
@@ -327,6 +326,57 @@ def _extraction_cases(dataset: SyntheticDataset) -> list[EvalCase]:
                     "f1": metrics.f1,
                 },
                 detail=sample.profile_id,
+            )
+        )
+    return cases
+
+
+def _receipt_cases(dataset: SyntheticDataset) -> list[EvalCase]:
+    """Clasificación, rechazo y extracción de campos/ítems de comprobantes."""
+
+    cases: list[EvalCase] = []
+    for sample in dataset.receipt_samples:
+        receipt: ReceiptData | None
+        outcome: str
+        try:
+            receipt = classify_receipt(sample.text)
+            outcome = receipt.receipt_type
+        except ReceiptRejection as error:
+            receipt = None
+            outcome = error.code
+
+        classification = 1.0 if outcome == sample.expected_outcome else 0.0
+        if receipt is None or sample.expected_outcome not in {"boleta", "factura"}:
+            precision, recall, f1 = classification, classification, classification
+            items = 0.0
+        else:
+            found: list[FieldPair] = []
+            for key in ("receipt_number", "issuer_ruc", "issue_date", "total_amount"):
+                value = getattr(receipt, key)
+                if value is not None:
+                    rendered = value.isoformat() if hasattr(value, "isoformat") else str(value)
+                    found.append((key, rendered))
+            metrics = precision_recall(tuple(found), sample.expected_fields)
+            precision, recall, f1 = metrics.precision, metrics.recall, metrics.f1
+            items = (
+                1.0
+                if len(receipt.items) == sample.expected_items
+                else 0.0
+                if sample.expected_items
+                else 1.0
+            )
+        cases.append(
+            EvalCase(
+                case_id=f"extraction:{sample.case_id}",
+                family="extraction",
+                metrics={
+                    "precision": precision,
+                    "recall": recall,
+                    "f1": f1,
+                    "classification": classification,
+                    "items": items,
+                },
+                detail=sample.expected_outcome,
             )
         )
     return cases
@@ -427,6 +477,7 @@ def run_harness(dataset: SyntheticDataset) -> HarnessResult:
         cases: list[EvalCase] = []
         cases.extend(_ocr_cases(dataset, ocr_adapter))
         cases.extend(_extraction_cases(dataset))
+        cases.extend(_receipt_cases(dataset))
         with sessions() as session:
             cases.extend(_retrieval_cases(session, dataset))
             cases.extend(_citation_cases(session, dataset))

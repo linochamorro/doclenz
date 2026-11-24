@@ -65,3 +65,20 @@ Los puertos son `Protocol` tipados y neutrales a FastAPI, SQLAlchemy y SDKs exte
 - `frontend/src/shared/a11y/useFocusTrap.ts` centraliza el confinamiento de foco de los **cinco** diálogos `aria-modal` del producto: confirmación de borrado del visor (`DocumentView`), editor y confirmación de borrado de perfiles (`ProfilesView`), respaldo (`SystemTab`) e importación por lote (`ImportFolderDialog`). El hook atrapa `Tab`/`Shift+Tab`, cierra con `Escape` y restaura el foco al disparador; conserva `aria-modal`, `aria-labelledby` y `role`.
 - `frontend/src/shared/a11y/useMediaQuery.ts` detecta el breakpoint `max-width: 767px`. `Sidebar` marca el `<aside>` con `inert` **solo** cuando está en móvil y cerrado; en escritorio (donde siempre es visible) nunca se marca. Con `inert`, los `NavLink` del drawer oculto salen del orden de tabulación y del árbol de accesibilidad sin alterar la animación CSS.
 - Idiomas `es`/`en` y temas Claro/Oscuro permanecen intactos: las cuatro cadenas nuevas de descarga se añadieron a ambos diccionarios tipados con paridad de claves. Cero gradientes (Dirección A · Mesa de trabajo Navy).
+
+## 6. Evolución de contratos en `P-05-IMP` (Comprobantes Boletas/Facturas + Login/UX)
+
+1. **Superficie de comprobantes (regenerada en `openapi-v1.json`, `schema.ts` y `contracts-manifest.json` con guardia SHA-256):**
+   - `POST /api/v1/documents` y `POST /api/v1/documents/import-folder`:
+     - Aceptan **solo PDF e imágenes** (`.txt` y `.md` → `415 UNSUPPORTED_MEDIA_TYPE`).
+     - No requieren `profile_id` del usuario: clasifican automáticamente `boleta` o `factura` y extraen `receipt` + `items[]`.
+     - Rechazan con `422` y código estructurado **`UNREADABLE_RECEIPT`** (texto vacío/ilegible, sugiriendo mayor calidad) o **`NOT_A_RECEIPT`** (no es boleta ni factura), sin persistir archivo ni fila en BD.
+   - `GET /api/v1/documents`, `GET /api/v1/documents/{document_id}`: incluyen el objeto estructurado `receipt` (y `items[]` en detalle) junto al resumen/páginas/citas.
+   - `PATCH /api/v1/documents/{document_id}/receipt`: permite a cualquier usuario autenticado (`admin` o `user`) editar cabecera y lista de ítems del comprobante, recalculando `validation_warnings`, sincronizando `documents.document_date` / índice de búsqueda y marcando `is_manually_edited = true`.
+   - `GET /api/v1/receipts/summary`: devuelve métricas agregadas para la vista de **Inicio** (total de comprobantes, conteo de boletas, conteo de facturas, montos acumulados por moneda y comprobantes recientes).
+   - `GET /api/v1/profiles`: queda acotado a los 2 tipos fijos de sistema (`boleta`, `factura`) de solo lectura para compatibilidad; el menú `/profiles` se retira de la UI.
+2. **Contratos de sesión y layout en frontend (`P-05-IMP`):**
+   - `AuthProvider`: sincroniza `isAuthenticated` con el resultado real de `/api/v1/auth/me`; ante `401` limpia sesión y estado inmediatamente, evitando estados fantasma con `user = null`.
+   - `Topbar`: muestra `[👤 Login]` sin sesión (enlace a `/login`) y `[👤 Nombre del usuario]` con sesión (menú accesible con rol, enlace a Configuración y botón Cerrar sesión). Retira el selector de idioma del header.
+   - `Footer`: nuevo pie de página global (presente en `/login` y en la app autenticada) que aloja el selector `Español / English`.
+   - Sin sesión, cualquier ruta (incluida `/`) redirige a `/login` (vista limpia sin `Sidebar`).

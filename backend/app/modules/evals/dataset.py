@@ -1,21 +1,21 @@
-"""Corpus sintético canónico de Evals (sin datos privados reales).
+"""Corpus sintético de Evals de comprobantes (`synthetic-receipts-evals-v1`).
 
-Es el único conjunto de datos que se ejecuta tanto desde ``POST
-/api/v1/evals/runs`` como desde las pruebas en ``tests/evals/``. Todos los
-identificadores están prefijados y el contenido es inventado; se incluyen
-tildes y ``ñ`` en español y texto en inglés para ejercitar el OCR real.
+100 % ficticio: boletas y facturas peruanas sintéticas (con tildes y ``ñ``) y
+casos negativos ``not-a-receipt`` / ``unreadable-blurry``. Es el único conjunto
+que ejecutan tanto la API como ``tests/evals/``.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 from app.domain.evals import FieldPair
 from app.domain.search import SearchMode
 
 CitationTamper = Literal["none", "document", "page", "chunk", "range", "snippet"]
-QueryType = Literal["lexical", "date", "semantic"]
+QueryType = Literal["lexical", "date", "semantic", "structured"]
+ExpectedOutcome = Literal["boleta", "factura", "NOT_A_RECEIPT", "UNREADABLE_RECEIPT"]
 
 
 @dataclass(frozen=True)
@@ -31,7 +31,7 @@ class SyntheticDocument:
 
 @dataclass(frozen=True)
 class OcrSample:
-    """Texto canonical que se renderiza a imagen y se pasa por el OCR local."""
+    """Texto canónico renderizado a imagen y pasado por el OCR local."""
 
     case_id: str
     text: str
@@ -40,12 +40,23 @@ class OcrSample:
 
 @dataclass(frozen=True)
 class ExtractionSample:
-    """Texto y campos esperados de un documento para medir precisión/recall."""
+    """Texto y campos esperados de un comprobante sintético."""
 
     case_id: str
     profile_id: str
     text: str
     expected_fields: tuple[FieldPair, ...]
+
+
+@dataclass(frozen=True)
+class ReceiptSample:
+    """Caso positivo/negativo del clasificador-extractor determinista."""
+
+    case_id: str
+    text: str
+    expected_outcome: ExpectedOutcome
+    expected_fields: tuple[FieldPair, ...] = ()
+    expected_items: int = 0
 
 
 @dataclass(frozen=True)
@@ -66,8 +77,6 @@ class RetrievalSample:
 
 @dataclass(frozen=True)
 class CitationCandidateSpec:
-    """Cita candidata construida desde un chunk real, opcionalmente manipulada."""
-
     document_id: str
     page_number: int
     chunk_index: int
@@ -76,232 +85,246 @@ class CitationCandidateSpec:
 
 @dataclass(frozen=True)
 class CitationSample:
-    """Conjunto de candidatos de un caso de grounding de citas."""
-
     case_id: str
     candidates: tuple[CitationCandidateSpec, ...]
 
 
 @dataclass(frozen=True)
 class SyntheticDataset:
-    """Dataset completo con *ground truth* de las cuatro familias."""
-
     name: str
     documents: tuple[SyntheticDocument, ...]
     ocr_samples: tuple[OcrSample, ...]
     extraction_samples: tuple[ExtractionSample, ...]
     retrieval_samples: tuple[RetrievalSample, ...]
     citation_samples: tuple[CitationSample, ...]
+    receipt_samples: tuple[ReceiptSample, ...] = field(default_factory=tuple)
+
+
+_FACTURA = """\
+FACTURA ELECTRÓNICA
+RUC: 20123456786
+RAZÓN SOCIAL: Inversiones Ñandú S.A.C.
+DIRECCIÓN: Av. Los Álamos 123, Ñuñoa
+FECHA DE EMISIÓN: 14/05/2026
+SERIE: F001  CORRELATIVO: 00012345
+CLIENTE: DNI 87654321 Juan Pérez
+SUBTOTAL: 1,000.00
+IGV: 180.00
+TOTAL: 1,180.00
+1 UNI Servicio de consultoría ñ 100.00 100.00
+2 UNI Licencia anual 500.00 1,000.00
+"""
+
+_BOLETA = """\
+BOLETA DE VENTA ELECTRÓNICA
+RUC: 20123456786
+Emisor: Comercial La Esquina S.A.C.
+Fecha de emisión: 2026-05-15
+Serie B002-00000077
+Cliente DNI 12345678: Ana García
+Subtotal: 50.00
+IGV: 9.00
+Total: 59.00
+1 UNI Cuaderno ágil 25.00 25.00
+1 UNI Lápiz 25.00 25.00
+"""
 
 
 def build_default_dataset() -> SyntheticDataset:
-    """Construye el dataset sintético determinista ``synthetic-evals-v1``."""
+    """Construye el dataset sintético determinista de comprobantes SUNAT."""
 
     documents = (
         SyntheticDocument(
-            id="inv-001",
-            profile_id="invoice",
-            title="Factura Suiza Labs",
-            document_date="2026-01-10",
+            id="fact-001",
+            profile_id="factura",
+            title="Factura F001-00012345 — Inversiones Ñandú S.A.C.",
+            document_date="2026-05-14",
             chunks=(
-                (1, 0, "Factura de Suiza Labs correspondiente al mes de enero de 2026."),
-                (1, 1, "El total de la factura es 1234,50 EUR y el NIF es B-12345678."),
-                (2, 0, "Servicios de consultoría técnica prestados por Suiza Labs."),
+                (1, 0, "RESUMEN COMPROBANTE factura F001-00012345 Inversiones Ñandú 20123456786"),
+                (1, 1, "FACTURA ELECTRÓNICA RUC 20123456786 Razón social Inversiones Ñandú S.A.C."),
+                (2, 0, "Servicio de consultoría ñ y licencia anual para Juan Pérez."),
             ),
         ),
         SyntheticDocument(
-            id="inv-002",
-            profile_id="invoice",
-            title="Factura de suministros",
-            document_date="2026-03-05",
-            chunks=((1, 0, "Factura de suministros de la oficina central. Importe 890,00 EUR."),),
-        ),
-        SyntheticDocument(
-            id="note-001",
-            profile_id="note",
-            title="Nota interna proyecto Ñandú",
-            document_date="2026-01-10",
+            id="fact-002",
+            profile_id="factura",
+            title="Factura E001-00000042 — Servicios Andinos S.A.C.",
+            document_date="2026-06-03",
             chunks=(
-                (1, 0, "Nota interna sobre el proyecto Ñandú y su documentación."),
-                (1, 1, "El equipo revisó los avances en la reunión de enero."),
+                (1, 0, "RESUMEN COMPROBANTE factura E001-00000042 Servicios Andinos 20123456786"),
+                (1, 1, "Factura E001-00000042. Total 890.00 PEN. Cliente RUC 20987654321."),
             ),
         ),
         SyntheticDocument(
-            id="note-002",
-            profile_id="note",
-            title="Meeting notes",
-            document_date="2026-02-12",
+            id="bole-001",
+            profile_id="boleta",
+            title="Boleta B002-00000077 — Comercial La Esquina S.A.C.",
+            document_date="2026-05-15",
             chunks=(
-                (1, 0, "Meeting notes about the Suiza Labs integration and quarterly review."),
+                (1, 0, "RESUMEN COMPROBANTE boleta B002-00000077 Comercial La Esquina 20123456786"),
+                (1, 1, "BOLETA DE VENTA ELECTRÓNICA. Cuaderno ágil y lápiz para Ana García."),
             ),
         ),
         SyntheticDocument(
-            id="rec-001",
-            profile_id="receipt",
-            title="Recibo de servicios",
-            document_date="2026-02-20",
-            chunks=((1, 0, "Recibo de servicios básicos del local. Importe 150,75 EUR."),),
-        ),
-        SyntheticDocument(
-            id="legal-001",
-            profile_id="legal",
-            title="Contrato Suiza Labs",
-            document_date="2026-01-10",
+            id="bole-002",
+            profile_id="boleta",
+            title="Boleta EB01-00000123 — Librería Ñandú",
+            document_date="2026-04-20",
             chunks=(
-                (1, 0, "Acuerdo legal con Suiza Labs firmado en enero de 2026."),
-                (2, 1, "La contraparte entregará la documentación antes del 31 de enero."),
+                (1, 0, "RESUMEN COMPROBANTE boleta EB01-00000123 Librería Ñandú 20123456786"),
+                (1, 1, "Boleta de venta con tildes: revisión de libros y cuadernos."),
             ),
-        ),
-        SyntheticDocument(
-            id="legal-002",
-            profile_id="legal",
-            title="Service Agreement",
-            document_date="2026-03-15",
-            chunks=((1, 0, "The service agreement with Suiza Labs was signed in March 2026."),),
-        ),
-        SyntheticDocument(
-            id="app-001",
-            profile_id="appointment",
-            title="Cita médica",
-            document_date="2026-04-02",
-            chunks=((1, 0, "Cita médica con el doctor García el 2 de abril de 2026 a las 10:30."),),
         ),
     )
 
     ocr_samples = (
-        OcrSample("ocr-es-01", "Factura de Suiza Labs", "es"),
-        OcrSample("ocr-es-02", "Servicios de consultoría técnica", "es"),
-        OcrSample("ocr-es-03", "El niño comió jamón en la cita médica", "es"),
-        OcrSample("ocr-en-01", "Meeting notes and quarterly review", "en"),
+        OcrSample("ocr-fact-es-01", _FACTURA, "es"),
+        OcrSample("ocr-bole-es-01", _BOLETA, "es"),
+        OcrSample(
+            "ocr-fact-accents-01",
+            "Consultoría ñ andú con tildes y Factura electrónica",
+            "es",
+        ),
+        OcrSample("ocr-fact-en-01", "Invoice review and quarterly statement", "en"),
     )
 
     extraction_samples = (
         ExtractionSample(
-            "inv-es-01",
-            "invoice",
-            "Factura de Suiza Labs. Fecha: 2026-01-10. Total: 1.234,50 EUR. NIF: B-12345678.",
+            "fact-es-01",
+            "factura",
+            _FACTURA,
             (
-                ("document_date", "2026-01-10"),
-                ("total", "1234,50 EUR"),
-                ("nif", "B-12345678"),
+                ("receipt_number", "F001-00012345"),
+                ("issuer_ruc", "20123456786"),
+                ("issue_date", "2026-05-14"),
+                ("total_amount", "1180.00"),
             ),
         ),
         ExtractionSample(
-            "inv-en-01",
-            "invoice",
-            "Invoice for Suiza Labs. Date: 2026-02-20. Total: 890.00 CHF.",
-            (("document_date", "2026-02-20"), ("total", "890.00 CHF")),
-        ),
-        ExtractionSample(
-            "note-es-01",
-            "note",
-            "Nota interna. Proyecto Ñandú. Fecha: 2026-01-10.",
-            (("document_date", "2026-01-10"), ("topic", "Ñandú")),
-        ),
-        ExtractionSample(
-            "rec-es-01",
-            "receipt",
-            "Recibo de servicios. Fecha: 2026-02-20. Importe: 150,75 EUR.",
-            (("document_date", "2026-02-20"), ("total", "150,75 EUR")),
-        ),
-        ExtractionSample(
-            "legal-es-01",
-            "legal",
-            "Acuerdo legal con Suiza Labs firmado en enero. Fecha: 2026-01-10.",
-            (("document_date", "2026-01-10"), ("counterparty", "Suiza Labs")),
-        ),
-        ExtractionSample(
-            "legal-en-01",
-            "legal",
-            "Service agreement with Suiza Labs. Date: 2026-03-15. Governing law: Switzerland.",
+            "bole-es-01",
+            "boleta",
+            _BOLETA,
             (
-                ("document_date", "2026-03-15"),
-                ("counterparty", "Suiza Labs"),
-                ("jurisdiction", "Switzerland"),
+                ("receipt_number", "B002-00000077"),
+                ("issue_date", "2026-05-15"),
+                ("total_amount", "59.00"),
             ),
         ),
         ExtractionSample(
-            "app-es-01",
-            "appointment",
-            "Cita médica con el doctor García. Fecha: 2026-04-02. Hora: 10:30.",
-            (
-                ("document_date", "2026-04-02"),
-                ("time", "10:30"),
-                ("doctor", "García"),
-            ),
+            "fact-accents-01",
+            "factura",
+            "Factura electrónica de Consultoría Ñandú, serie F001-00012345, total 100.00",
+            (("issuer_name", "Consultoría Ñandú"), ("total_amount", "100.00")),
         ),
+    )
+
+    receipt_samples = (
+        ReceiptSample(
+            "receipt-fact-01",
+            _FACTURA,
+            "factura",
+            (
+                ("issuer_ruc", "20123456786"),
+                ("receipt_number", "F001-00012345"),
+                ("total_amount", "1180.00"),
+            ),
+            expected_items=2,
+        ),
+        ReceiptSample(
+            "receipt-bole-01",
+            _BOLETA,
+            "boleta",
+            (
+                ("issuer_ruc", "20123456786"),
+                ("receipt_number", "B002-00000077"),
+                ("total_amount", "59.00"),
+            ),
+            expected_items=2,
+        ),
+        ReceiptSample(
+            "receipt-e001-01",
+            "FACTURA ELECTRÓNICA E001-00000042 RUC 20123456786 Total 10.00",
+            "factura",
+            (("receipt_number", "E001-00000042"),),
+        ),
+        ReceiptSample(
+            "neg-not-a-receipt-01",
+            "Estimado señor: le escribo para confirmar la reunión de trabajo del proyecto.",
+            "NOT_A_RECEIPT",
+        ),
+        ReceiptSample("neg-unreadable-01", "   \n\t ", "UNREADABLE_RECEIPT"),
     )
 
     retrieval_samples = (
         RetrievalSample(
-            case_id="ret-lex-01",
-            query="Suiza Labs",
-            query_type="lexical",
-            mode="lexical",
-            relevant_document_ids=("inv-001", "note-002", "legal-001", "legal-002"),
-            phrase="Suiza Labs",
+            "ret-ruc-01",
+            "20123456786",
+            "lexical",
+            "lexical",
+            ("fact-001", "fact-002", "bole-001", "bole-002"),
         ),
         RetrievalSample(
-            case_id="ret-date-eq-01",
-            query="enero",
-            query_type="date",
-            mode="lexical",
-            relevant_document_ids=("inv-001", "note-001", "legal-001"),
-            date_eq="2026-01-10",
+            "ret-serie-01",
+            "F001-00012345",
+            "structured",
+            "lexical",
+            ("fact-001",),
+            phrase="F001-00012345",
         ),
         RetrievalSample(
-            case_id="ret-date-range-01",
-            query="documentación",
-            query_type="date",
-            mode="lexical",
-            relevant_document_ids=("note-001", "legal-001"),
-            date_from="2026-01-01",
-            date_to="2026-01-31",
+            "ret-producto-01",
+            "cuaderno ágil",
+            "structured",
+            "lexical",
+            ("bole-001",),
+            phrase="cuaderno ágil",
         ),
         RetrievalSample(
-            case_id="ret-sem-es-01",
-            query="consultoría técnica",
-            query_type="semantic",
-            mode="semantic",
-            relevant_document_ids=("inv-001",),
+            "ret-date-eq-01",
+            "Ñandú",
+            "date",
+            "lexical",
+            ("fact-001", "bole-002"),
+            date_eq="2026-05-14",
         ),
         RetrievalSample(
-            case_id="ret-sem-en-01",
-            query="quarterly review",
-            query_type="semantic",
-            mode="semantic",
-            relevant_document_ids=("note-002",),
+            "ret-type-01",
+            "Factura",
+            "structured",
+            "lexical",
+            ("fact-001", "fact-002"),
+            profile_id="factura",
         ),
     )
 
     citation_samples = (
         CitationSample(
-            case_id="cit-es-01",
-            candidates=(
-                CitationCandidateSpec("inv-001", 1, 0),
-                CitationCandidateSpec("inv-001", 1, 0, "snippet"),
-                CitationCandidateSpec("note-001", 1, 1),
-                CitationCandidateSpec("legal-001", 2, 1),
-                CitationCandidateSpec("inv-002", 1, 0, "page"),
+            "cit-es-01",
+            (
+                CitationCandidateSpec("fact-001", 1, 0),
+                CitationCandidateSpec("fact-001", 1, 0, "snippet"),
+                CitationCandidateSpec("bole-001", 1, 1),
+                CitationCandidateSpec("fact-002", 1, 0, "page"),
             ),
         ),
         CitationSample(
-            case_id="cit-en-01",
-            candidates=(
-                CitationCandidateSpec("rec-001", 1, 0),
-                CitationCandidateSpec("app-001", 1, 0, "range"),
-                CitationCandidateSpec("note-002", 1, 0),
+            "cit-product-01",
+            (
+                CitationCandidateSpec("bole-001", 1, 1),
+                CitationCandidateSpec("fact-001", 2, 0, "range"),
+                CitationCandidateSpec("bole-002", 1, 1),
             ),
         ),
     )
 
     return SyntheticDataset(
-        name="synthetic-evals-v1",
+        name="synthetic-receipts-evals-v1",
         documents=documents,
         ocr_samples=ocr_samples,
         extraction_samples=extraction_samples,
         retrieval_samples=retrieval_samples,
         citation_samples=citation_samples,
+        receipt_samples=receipt_samples,
     )
 
 
@@ -312,6 +335,7 @@ __all__ = [
     "ExtractionSample",
     "OcrSample",
     "QueryType",
+    "ReceiptSample",
     "RetrievalSample",
     "SyntheticDataset",
     "SyntheticDocument",

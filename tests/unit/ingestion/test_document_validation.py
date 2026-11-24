@@ -84,15 +84,15 @@ def test_rejects_extension_and_magic_byte_mismatch(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("extension", ["txt", "md"])
-def test_accepts_utf8_text_formats(tmp_path: Path, extension: str) -> None:
+def test_rejects_text_formats_as_unsupported_media_type(tmp_path: Path, extension: str) -> None:
     source = tmp_path / f"note.{extension}"
     source.write_text("Información verificable: Suiza Labs\n", encoding="utf-8")
 
-    detected = validate_staged_upload(source, source.name)
+    with pytest.raises(DocumentValidationError) as error:
+        validate_staged_upload(source, source.name)
 
-    assert detected.detected_format == extension
-    assert detected.media_type == "text/plain"
-    assert detected.page_count == 1
+    assert error.value.code == "UNSUPPORTED_MEDIA_TYPE"
+    assert error.value.status_code == 415
 
 
 def test_rejects_non_utf8_text(tmp_path: Path) -> None:

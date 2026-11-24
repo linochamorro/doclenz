@@ -2,24 +2,16 @@
 
 from __future__ import annotations
 
-from uuid import uuid4
-
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.adapters.db.models import (
-    DocumentProfile as PersistedProfile,
-)
-from app.adapters.db.models import (
-    ProfileField as PersistedField,
-)
-from app.adapters.db.models import (
     SystemSettings,
     User,
 )
-from app.domain.profiles import BASE_PROFILES
+from app.adapters.db.profile_catalog import reconcile_profile_catalog
 
 
 def seed_database(
@@ -71,31 +63,4 @@ def seed_database(
                 .on_conflict_do_nothing(index_elements=[User.username])
             )
 
-        existing_slugs = {slug for (slug,) in session.query(PersistedProfile.slug).all()}
-        for profile in BASE_PROFILES:
-            if profile.slug in existing_slugs:
-                continue
-            persisted = PersistedProfile(
-                id=profile.slug,
-                slug=profile.slug,
-                name_es=profile.name_es,
-                name_en=profile.name_en,
-                is_system_default=True,
-            )
-            for order, field in enumerate(profile.fields):
-                persisted.fields.append(
-                    PersistedField(
-                        id=str(uuid4()),
-                        key=field.key,
-                        label_es=field.label_es or field.label,
-                        label_en=field.label_en or field.label,
-                        field_type=field.field_type.value,
-                        required=field.required,
-                        general_validator=field.general_validator,
-                        profile_rule_json={"required_by_profile": True}
-                        if any(field.key in rule.fields for rule in profile.rules)
-                        else None,
-                        display_order=order,
-                    )
-                )
-            session.add(persisted)
+        reconcile_profile_catalog(session)

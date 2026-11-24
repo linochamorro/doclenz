@@ -20,7 +20,7 @@ _FAMILIES = ("ocr", "extraction", "retrieval", "citation")
 
 def main() -> int:
     result = run_harness(CORPUS)
-    print("=== DocLenz evals: correlativa synthetic-evals-v1 ===")
+    print("=== DocLenz evals: correlativa synthetic-receipts-evals-v1 ===")
     print(f"corpus_fingerprint={corpus_fingerprint(CORPUS)}")
     print(f"cases={len(result.cases)}")
     print(f"ocr_engine_loaded={result.ocr_engine_loaded} ocr_used={result.ocr_used}")

@@ -1,0 +1,65 @@
+=== RED: POST-01 deriva de profile_id tras PATCH de tipo ===
+F                                                                        [100%]
+================================== FAILURES ===================================
+__________ test_patch_changes_type_syncs_profile_id_and_type_filter ___________
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x0000014425DC2D50>, sessions=sessionmaker(class_='Ses...-api-e8f3492f9b274c19970a712682e97335/scan'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_patch_changes_type_syncs_profile_id_and_type_filter(f02_api) -> None:
+        """POST-01: el tipo editado debe propagarse a `documents.profile_id` y filtros."""
+    
+        created = _upload(f02_api)
+        document_id = created.json()["id"]
+        assert created.json()["profile_id"] == "factura"
+    
+        response = f02_api.client.patch(
+            f"/api/v1/documents/{document_id}/receipt",
+            headers=_headers(f02_api),
+            json={
+                "receipt_type": "boleta",
+                "series": "B002",
+                "correlative": "00000077",
+                "issue_date": "2026-05-15",
+                "currency": "PEN",
+                "items": [{"line_number": 1, "description": "â•?tem reclasificado"}],
+            },
+        )
+        assert response.status_code == 200, response.text
+        assert response.json()["receipt"]["receipt_type"] == "boleta"
+    
+        with f02_api.sessions() as session:
+            row = session.get(Document, document_id)
+            assert row is not None
+>           assert row.profile_id == "boleta"
+E           AssertionError: assert 'factura' == 'boleta'
+E             
+E             - boleta
+E             + factura
+
+..\tests\integration\ingestion\test_receipt_endpoints.py:367: AssertionError
+=========================== short test summary info ===========================
+FAILED ..\tests\integration\ingestion\test_receipt_endpoints.py::test_patch_changes_type_syncs_profile_id_and_type_filter
+1 failed in 3.94s
+=== GREEN: bateria focalizada POST-01 (5/5) ===
+.....                                                                    [100%]
+5 passed in 5.87s
+=== REFACTOR/CHECK ruff ===
+All checks passed!
+=== REFACTOR/CHECK mypy --strict ===
+Success: no issues found in 82 source files
+=== REFACTOR/VERIFY suite completa ORDEN CANONICO ===
+........................................................................ [ 17%]
+.......................ss............................................... [ 34%]
+........................................................................ [ 52%]
+........................................................................ [ 69%]
+........................................................................ [ 86%]
+.............s.........................................                  [100%]
+412 passed, 3 skipped in 215.92s (0:03:35)
+=== REFACTOR/VERIFY suite completa ORDEN INVERTIDO ===
+........................................................................ [ 17%]
+........................................................................ [ 34%]
+...................s.................................................... [ 52%]
+....................................................ss.................. [ 69%]
+........................................................................ [ 86%]
+.......................................................                  [100%]
+412 passed, 3 skipped in 236.63s (0:03:56)

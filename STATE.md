@@ -2,30 +2,35 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-11-22 09:19` |
+| **Última actualización** | `2026-11-23 18:13` |
 | **Estructura del proyecto** | `Canónica completa` |
-| **Fase actual** | `PAUSA EN F05-T04 — pruebas exploratorias manuales de Lino; P-05a (F05-T00..T03) completada conforme` |
-| **Única tarea o bloque autorizado** | `Ninguna en OpenCode: detenido al cerrar F05-T03; guía para Lino en reports/verification/F05a-architect.md §5. P-05b (F05-T05/G-11/G-12) queda para después de las pruebas de Lino` |
-| **Último dictamen verificado** | `P-05a PASSED: F05-T00..T03 por Tester independiente, Auditor PRE/POST 10/10, 43/43 escenarios E2E reales sin muletas, 14/14 capturas, 368 backend + 95 frontend, guardia 4/4, higiene 0, puertos 8000/5173 libres y benchmark medido` |
-| **Harness en curso** | `OpenCode` |
-| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: AUTORIZADO LOCAL en main (commits limpios por tarea; SIN git push ni remoto hasta G-12) · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0; README en tono natural del autor)` |
-| **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-10, G-11 (borrado temporary/ en P-05b), G-12 (publicación GitHub doclenz en P-05b)` |
+| **Fase actual** | `BLOQUE DE MEJORA P-05-IMP EN DESPACHO (OPENCODE) — Login/UX + Especialización en Comprobantes (Boletas y Facturas)` |
+| **Única tarea o bloque autorizado** | `P-05-IMP (IMP-T01..IMP-T04) en OpenCode según docs/sdd/packages/P-05-IMP-receipts-auth-ux.md; detener obligatoriamente al cerrar IMP-T04 para Ronda 2 exploratoria de Lino antes de P-05b (F05-T05, G-11, G-12)` |
+| **Último dictamen verificado** | `P-05a CONFORME (2026-11-22) + Ronda 1 exploratoria de Lino (2026-11-23): detectó F05-T04-B01 y aprobó el plan P-05-IMP` |
+| **Harness en curso** | `OpenCode (único harness autorizado para P-05-IMP)` |
+| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: 16 commits limpios locales en main (hasta e08c036); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
+| **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-10, G-11 (borrado físico temporary/ en P-05b), G-12 (publicación GitHub doclenz en P-05b)` |
 
 ## 1. Trabajo en curso
-Lino autorizó el **Bloque 1 de Fase Final (`P-05a`: `F05-T00` a `F05-T03`)** en `OpenCode` con dos requisitos expresos: (1) **Gate E2E Human-Like intenso** probando todos los módulos y simulando los errores más frecuentes de usuarios reales, y (2) **`README.md` redactado con tono natural en la voz de Lino** (sin frases robóticas de proceso/gates internos). Al cerrar `F05-T03`, Architect retorna para iniciar la pausa obligatoria de pruebas exploratorias de Lino (`F05-T04`).
+Lino aprobó el plan de mejora integral **`P-05-IMP`** (`IMP-T01..IMP-T04`, paquete `docs/sdd/packages/P-05-IMP-receipts-auth-ux.md`) para ejecución autónoma en **OpenCode**:
+- **Fix `F05-T04-B01`:** resolver SQLite relativo contra la raíz del proyecto en `bootstrap.py` y `alembic/env.py`.
+- **Auth/UX:** corregir `AuthProvider` ante `401`, página dedicada `/login` sin sidebar, header con `[👤 Login]` / `[👤 Nombre del usuario]` + menú/logout, `Footer` global con `Español / English`, retirar `/profiles` e Inicio con resumen real de comprobantes.
+- **Dominio Comprobantes (Perú / SUNAT):** solo PDF e imágenes (rechazar `.txt`/`.md`), clasificación automática `boleta`/`factura`, rechazo diferenciado `NOT_A_RECEIPT` y `UNREADABLE_RECEIPT` sin persistir, tablas `receipts` + `receipt_items`, edición completa en visor, búsqueda/consulta/Evals adaptados, Gate E2E Human-Like intenso, capturas Claro/Oscuro renovadas y `README.md` actualizado en voz de Lino.
 
 ## 2. Pendientes inmediatos (en orden de prioridad)
-1. Ejecutar `F05-T00` (`RF-02b` `admin`/`user` + Auditor PRE/POST + aislamiento estado global OCR), `F05-T01` (integración `main.py` + OpenAPI/TS final + a11y + CI), `F05-T02` (`README.md` natural + Gate E2E Human-Like intenso ≥ 20 escenarios + capturas reales Claro/Oscuro) y `F05-T03` (benchmark real) — Responsable: `Architect (OpenCode)`.
-2. Retornar con `reports/verification/F05a-architect.md` y guía de arranque para las pruebas exploratorias manuales de Lino (`F05-T04`) — Responsable: `Architect (OpenCode)` → `CTO / Lino`.
+1. Ejecutar `P-05-IMP` (`IMP-T01..IMP-T04`) en **OpenCode** con Auditor PRE/POST en `IMP-T01`, Tester independiente por tarea y entrega de `reports/verification/P05-IMP-architect.md` — Responsable: `Architect (OpenCode)`.
+2. Ronda 2 de pruebas exploratorias de Lino sobre la versión mejorada — Responsable: `Lino`.
+3. Abrir `P-05b`: `F05-T05` (Auditoría final) + `F05-T06` (`G-11` borrado físico `temporary/`, `LICENSE` MIT + badge CI y `G-12` publicación GitHub `doclenz`) — Responsable: `CTO` → `Architect` tras aprobación de Lino.
 
 ## 3. Bloqueos activos
 | ID / Tarea | Causa del bloqueo (`BLOCKED` / `GATE` / `NEEDS_CONTEXT`) | Quién desbloquea | Desde |
 |---|---|---|---|
-| `P-05b (F05-T05/T06)` | `GATE (espera cierre P-05a, pruebas exploratorias de Lino F05-T04, G-11 y G-12)` | `Lino` | `2026-11-22` |
+| `P-05b (F05-T05/T06)` | `ESPERA CIERRE P-05-IMP + RONDA 2 EXPLORATORIA LINO + GATES G-11 y G-12` | `Lino` | `2026-11-23` |
 
 ## 4. Últimos hitos cerrados
 | Fecha | Fase / Tarea | Veredicto | Reporte verificable |
 |---|---|---|---|
+| `2026-11-22` | `Fase Final Bloque 1 (P-05a: F05-T00..F05-T03) + Revisión CTO` | `CONFORME / PASSED` | `reports/verification/F05a-architect.md`, `reports/audits/F05/F05-T00-auditor.md` |
 | `2026-11-22` | `Despacho P-05a (F05 Bloque 1 en OpenCode)` | `APROBADO POR LINO` | `docs/sdd/packages/P-05a-integration-batch-e2e.md` |
 | `2026-11-22` | `Fase 3 (F03-T01..F03-T04) + Revisión CTO` | `CONFORME / PASSED` | `reports/verification/F03-architect.md`, `reports/audits/F03/F03-T04-auditor.md` |
 | `2026-11-22` | `Despacho P-03 (F03 en OpenCode) + RF-02b registrado + 3 mejoras proceso` | `APROBADO POR LINO` | `docs/sdd/packages/P-03-search-evals-llm.md`, `docs/sdd/spec.md` |
@@ -42,6 +47,24 @@ Lino autorizó el **Bloque 1 de Fase Final (`P-05a`: `F05-T00` a `F05-T03`)** en
 | `2026-11-20` | `Preparación inicial CTO` | `LISTO PARA INTAKE` | `AGENTS.md`, `STATE.md`, `.agents/roles/architect.md` |
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
+
+### `2026-11-23` — `Architect (OpenCode / P-05-IMP, Paso 0)`
+- **Paso 0 verificado** y registrado en `reports/implementation/IMP/IMP-T01-task.md`: cinco contratos de rol y las seis skills (`security-audit`, `browser-qa`, `ui-ux-pro-max`, `impeccable`, `root-cause-diagnosis`, `performance-review`) accesibles; cuatro subagentes independientes (Developer, Designer, Tester, Auditor) invocados con la ruta exacta del proyecto **solo en memoria** (`P4 = 0` en disco), sin fallos. Sin `NEEDS_CONTEXT`.
+- El Developer detectó que la normalización SQLite relativa ya existe en `make_engine()` pero no está extraída como helper compartido: se atenderá en IMP-T01 para `bootstrap.py` y `alembic/env.py`.
+- **Línea base:** 16 commits en `main` hasta `e08c036`, sin push; `check-hygiene = 0`; gobernanza de apertura P-05-IMP pendiente de commit. Sin Docker, LLM reales ni borrado de `temporary/`.
+- **En curso:** Auditor PRE (riesgo 3) antes de escribir código de IMP-T01; después Developer, Auditor POST y Tester. Detención obligatoria al cerrar IMP-T04 para la Ronda 2 de Lino.
+
+### `2026-11-23 18:13` — `CTO (Atenea)`
+- **Realizado:** tras la Ronda 1 de pruebas exploratorias de Lino (`F05-T04`, que detectó `F05-T04-B01` y reveló el avatar estático `U`, el estado fantasma de sesión y la decisión de especializar el producto), Lino aprobó el bloque de mejora integral **`P-05-IMP`** (`IMP-T01..IMP-T04`). Actualizados `docs/sdd/spec.md`, `docs/architecture/{03-data-model-and-storage-contract,04-api-and-component-contract,05-ui-design-direction}.md`, `docs/sdd/tasks.md`, `AGENTS.md`, `STATE.md` y `docs/PROJECTS.md`; creado el paquete ejecutable `docs/sdd/packages/P-05-IMP-receipts-auth-ux.md` para **OpenCode**.
+- **Decidido / Verificado:** especialización exclusiva en comprobantes Perú/SUNAT (Boletas y Facturas) guardando cabecera completa + tabla `receipt_items`, solo PDF e imágenes (`.txt`/`.md` → `415`), rechazo diferenciado `NOT_A_RECEIPT` / `UNREADABLE_RECEIPT` sin guardar, retirada de `Perfiles`, `/login` dedicado sin sidebar al entrar sin sesión, header con `[👤 Login]` / `[👤 Nombre]` + menú/logout, `Footer` global con `Español / English`, Inicio con resumen real, fix `F05-T04-B01`, E2E Human-Like intenso y renovación de capturas y `README.md`.
+- **Pendiente al retomar:** Architect (`OpenCode`) ejecuta `IMP-T01..IMP-T04` (Auditor PRE/POST en `IMP-T01`, Tester independiente por tarea) y entrega `reports/verification/P05-IMP-architect.md` abriendo la Ronda 2 exploratoria de Lino antes de `P-05b`.
+- **No repetir (caminos descartados):** no dejar avatar estático `U`, no permitir acceso a rutas protegidas con `user = null`, no aceptar `.txt`/`.md` ni documentos no-comprobante, no borrar `temporary/` (`G-11`) ni hacer `git push` (`G-12`).
+
+### `2026-11-22 14:28` — `CTO (Atenea)`
+- **Realizado:** revisión CTO completa de **`P-05a`** (`reports/verification/F05a-architect.md`, `README.md` íntegro de 203 líneas, `reports/audits/F05/F05-T00-auditor.md`, 14 PNG Claro/Oscuro en `docs/images/`, `git log` hasta `e08c036`, `git status` limpio y `check-hygiene.py = 0`).
+- **Decidido / Verificado:** **`P-05a` APROBADA COMO CONFORME** (`43/43` escenarios E2E Human-Like intensos reales sin muletas corrigiendo 4 defectos reales bajo TDD, `368/368` backend en ambos órdenes + `95/95` frontend, `guardia 4/4`, `ruff`/`mypy`/`tsc`/`eslint`/`build`/`uv audit`/`pnpm audit`/`check-hygiene` en 0, `0` listeners en `8000`/`5173`, `README.md` natural en voz de Lino sin frases robóticas). Nota menor para `P-05b`: añadir badge clickable de CI y verificar `LICENSE` MIT antes de `G-12`.
+- **Pendiente al retomar:** pruebas exploratorias manuales de Lino (`F05-T04`), seguidas de apertura de `P-05b` (correcciones si hubiera + Auditoría final `F05-T05` + `G-11` borrado `temporary/` + `G-12` publicación GitHub `doclenz`).
+- **No repetir (caminos descartados):** no borrar `temporary/` ni hacer `git push` hasta concluir `F05-T04`, `F05-T05` y las autorizaciones expresas `G-11`/`G-12`.
 
 ### `2026-11-22` — `Architect (OpenCode / cierre de P-05a)`
 - **F05-T03 `PASSED`** (CA-11/12). Benchmark medido y verificado por el Tester: **11 mediciones / 59 repeticiones**, medianas y rangos recalculados desde `all_ms` (11/11), 8/8 grupos de cifras coincidentes entre evidencia, `00-overview.md` y README, 0 extrapolaciones. Caso de 100 páginas presentado como referencia real de E2E, no re-ejecutado.

@@ -126,9 +126,7 @@ def reciprocal_rank_fusion(
     fused: list[EnrichedSearchHit] = []
     for key in ordered_keys:
         representative = representatives[key]
-        match_type: MatchType = (
-            "hybrid" if len(channels[key]) > 1 else representative.match_type
-        )
+        match_type: MatchType = "hybrid" if len(channels[key]) > 1 else representative.match_type
         fused.append(replace(representative, score=scores[key], match_type=match_type))
     return fused
 
@@ -161,14 +159,12 @@ def apply_filters(
             continue
         if filters.date_eq is not None and candidate.document_date != filters.date_eq:
             continue
-        if (
-            filters.date_from is not None
-            and (candidate.document_date is None or candidate.document_date < filters.date_from)
+        if filters.date_from is not None and (
+            candidate.document_date is None or candidate.document_date < filters.date_from
         ):
             continue
-        if (
-            filters.date_to is not None
-            and (candidate.document_date is None or candidate.document_date > filters.date_to)
+        if filters.date_to is not None and (
+            candidate.document_date is None or candidate.document_date > filters.date_to
         ):
             continue
         if filters.phrase is not None and not phrase_matches(candidate.snippet, filters.phrase):

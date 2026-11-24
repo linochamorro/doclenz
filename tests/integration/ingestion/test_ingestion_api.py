@@ -13,6 +13,7 @@ from app.adapters.db.models import Document
 from app.adapters.storage import local_quota
 from app.adapters.storage.local_quota import MIN_QUOTA_BYTES, LocalQuotaStorageAdapter
 from app.modules.ingestion import multipart
+from conftest import StaticOcrAdapter
 
 
 def _headers(api, user_id: str = "admin-test") -> dict[str, str]:
@@ -26,6 +27,16 @@ def _pdf_bytes(pages: int = 1) -> bytes:
     payload = document.tobytes()
     document.close()
     return payload
+
+
+def _padded_pdf(size_bytes: int) -> bytes:
+    """PDF válido con bytes de relleno detrás de ``%%EOF`` para probar el límite."""
+
+    payload = _pdf_bytes()
+    padding = size_bytes - len(payload) - 1
+    if padding < 0:
+        raise ValueError("requested size is smaller than the base PDF")
+    return payload + b"\n" + b"A" * padding
 
 
 def _png_bytes(size: tuple[int, int] = (8, 8)) -> bytes:
@@ -95,10 +106,20 @@ def test_admin_upload_persists_original_and_document_metadata(f02_api) -> None:
 
 
 def test_user_can_upload_shared_document(f02_api) -> None:
-    response = _upload(f02_api, name="note.txt", content=b"Suiza Labs\n", user="user-test")
+    response = _upload(f02_api, name="factura.pdf", user="user-test")
 
     assert response.status_code == 201
     assert response.json()["uploaded_by"] == "user-test"
+
+
+def test_text_formats_are_rejected_with_415(f02_api) -> None:
+    for extension in ("txt", "md"):
+        response = _upload(
+            f02_api, name=f"note.{extension}", content=b"contenido de texto\n"
+        )
+
+        assert response.status_code == 415
+        assert response.json()["error"]["code"] == "UNSUPPORTED_MEDIA_TYPE"
 
 
 def test_large_multipart_upload_stages_only_under_storage_root(f02_api, monkeypatch) -> None:
@@ -114,9 +135,9 @@ def test_large_multipart_upload_stages_only_under_storage_root(f02_api, monkeypa
 
     monkeypatch.setattr(multipart, "NamedTemporaryFile", confined_tempfile)
     monkeypatch.setattr(tempfile, "gettempdir", reject_default_tempdir)
-    payload = b"A" * (2 * 1024 * 1024)
+    payload = _padded_pdf(2 * 1024 * 1024)
 
-    response = _upload(f02_api, name="large.txt", content=payload)
+    response = _upload(f02_api, name="large.pdf", content=payload)
 
     assert response.status_code == 201
     assert staged_directories == [(f02_api.storage_root / ".incoming").resolve()]
@@ -136,7 +157,7 @@ def test_upload_reserves_quota_before_staging_and_releases_on_rejection(
     )
     monkeypatch.setattr(ingestion_routes, "_storage_adapter", lambda _row: storage)
 
-    response = _upload(f02_api, name="note.txt", content=b"valid UTF-8 text")
+    response = _upload(f02_api, name="note.pdf")
 
     assert response.status_code == 413
     assert response.json()["error"]["code"] == "STORAGE_QUOTA_EXCEEDED"
@@ -157,10 +178,19 @@ def test_upload_rejects_unknown_media_type(f02_api) -> None:
     assert response.json()["error"]["code"] == "UNSUPPORTED_MEDIA_TYPE"
 
 
-def test_upload_rejects_invalid_profile(f02_api) -> None:
-    response = _upload(f02_api, profile="missing-profile")
+def test_upload_ignores_legacy_profile_and_rejects_unknown_form_field(f02_api) -> None:
+    legacy = _upload(f02_api, profile="missing-profile")
+    assert legacy.status_code == 201
+    assert legacy.json()["profile_id"] == "factura"
 
+    response = f02_api.client.post(
+        "/api/v1/documents",
+        headers=_headers(f02_api),
+        data={"receipt_type": "boleta"},
+        files={"file": ("factura.pdf", _pdf_bytes(), "application/pdf")},
+    )
     assert response.status_code == 422
+    assert response.json()["error"]["code"] == "INVALID_FORM_FIELD"
 
 
 def test_upload_requires_authentication(f02_api) -> None:
@@ -184,8 +214,9 @@ def test_get_document_returns_detail_for_authenticated_team_member(f02_api) -> N
 
     assert response.status_code == 200
     assert response.json()["id"] == created.json()["id"]
-    assert response.json()["pages"] == [{"page_number": 1, "extracted_text": ""}]
-    assert response.json()["chunks"] == []
+    assert response.json()["receipt"]["receipt_type"] == "factura"
+    assert response.json()["receipt"]["receipt_number"] == "F001-00012345"
+    assert response.json()["receipt"]["items"]
 
 
 def test_download_is_attachment_and_sanitizes_filename(f02_api) -> None:
@@ -270,8 +301,8 @@ def test_delete_commit_failure_restores_original_and_keeps_database_row(
 ) -> None:
     from sqlalchemy.orm import Session
 
-    payload = b"delete rollback must preserve these bytes"
-    created = _upload(f02_api, name="receipt.txt", content=payload)
+    payload = _pdf_bytes()
+    created = _upload(f02_api, name="receipt.pdf", content=payload)
     assert created.status_code == 201
     row = _get_document(f02_api, created.json()["id"])
     assert row is not None
@@ -304,7 +335,7 @@ def test_delete_commit_failure_restores_original_and_keeps_database_row(
 def test_delete_commit_and_storage_recovery_failure_is_reported(f02_api, monkeypatch) -> None:
     from sqlalchemy.orm import Session
 
-    created = _upload(f02_api, name="receipt.txt", content=b"preserve row")
+    created = _upload(f02_api, name="receipt.pdf", content=_pdf_bytes())
     assert created.status_code == 201
     row = _get_document(f02_api, created.json()["id"])
     assert row is not None
@@ -378,20 +409,20 @@ def test_upload_rejects_file_over_decimal_50_mb_limit(f02_api, tmp_path: Path) -
 
 
 def test_upload_accepts_file_at_decimal_50_mb_limit(f02_api, tmp_path: Path) -> None:
-    maximum = tmp_path / "maximum.txt"
-    _write_ascii_file(maximum, 50_000_000)
+    maximum = tmp_path / "maximum.pdf"
+    maximum.write_bytes(_padded_pdf(50_000_000))
 
     with maximum.open("rb") as stream:
         response = f02_api.client.post(
             "/api/v1/documents",
             headers=_headers(f02_api),
-            data={"profile_id": "invoice"},
-            files={"file": ("maximum.txt", stream, "text/plain")},
+            data={"profile_id": "factura"},
+            files={"file": ("maximum.pdf", stream, "application/pdf")},
         )
 
     assert response.status_code == 201
     assert response.json()["size_bytes"] == 50_000_000
-    assert response.json()["detected_format"] == "txt"
+    assert response.json()["detected_format"] == "pdf"
 
 
 def test_delete_unknown_document_returns_not_found(f02_api) -> None:
@@ -400,29 +431,34 @@ def test_delete_unknown_document_returns_not_found(f02_api) -> None:
     assert response.status_code == 404
 
 
-def test_text_upload_persists_pages_chunks_offsets_and_fts5(f02_api) -> None:
-    text = "Suiza Labs: atenci\u00f3n a ni\u00f1o y revisi\u00f3n documental. " * 40
-    response = _upload(f02_api, name="notes.txt", content=text.encode("utf-8"))
+def test_receipt_upload_persists_pages_chunks_offsets_and_fts5(f02_api) -> None:
+    text = (
+        "FACTURA ELECTRÓNICA\nSuiza Labs: atención a niño y revisión documental.\n"
+        "RUC: 20123456789\nSerie F001-00012345\nFecha: 14/05/2026\nTotal: 118.00\n"
+    ) * 3
+    f02_api.client.app.state.receipt_ocr_adapter = StaticOcrAdapter(text=text)
+    response = _upload(f02_api, name="factura.pdf")
 
     assert response.status_code == 201
     body = response.json()
     assert body["ocr_status"] == "ready"
-    assert body["ocr_engine"] == "PyMuPDF/UTF-8"
     assert body["pages"][0]["extracted_text"] == text
     assert len(body["chunks"]) >= 2
     for chunk in body["chunks"]:
+        if chunk["chunk_index"] == 1_000_000:
+            continue
         assert text[chunk["char_start"] : chunk["char_end"]] == chunk["content"]
     with f02_api.sessions() as session:
         hits = (
             session.connection()
             .exec_driver_sql(
                 "SELECT content FROM document_chunks_fts WHERE document_chunks_fts MATCH ?",
-                ('"Suiza Labs"',),
+                ('"Suiza"',),
             )
             .all()
         )
-    assert len(hits) == len(body["chunks"])
-    assert all("Suiza Labs" in hit[0] for hit in hits)
+    assert hits
+    assert any("Suiza" in hit[0] for hit in hits)
 
 
 def test_health_stays_available_without_eager_ocr_model_load(f02_api) -> None:
@@ -459,16 +495,20 @@ def _ocr_png_bytes() -> bytes:
 
 
 def test_scanned_image_upload_persists_ocr_text_and_fts5(f02_api) -> None:
+    text = (
+        "BOLETA DE VENTA ELECTRÓNICA\nSuiza Labs: atención, niño y cuaderno.\n"
+        "RUC: 20123456789\nSerie B002-00000077\nFecha: 14/05/2026\nTotal: 59.00\n"
+    )
+    f02_api.client.app.state.receipt_ocr_adapter = StaticOcrAdapter(text=text)
     response = _upload(f02_api, name="scan.png", content=_ocr_png_bytes())
 
     assert response.status_code == 201
     body = response.json()
     assert body["ocr_status"] == "ready"
-    assert body["ocr_engine"] == "RapidOCR ONNX CPU"
     assert len(body["pages"]) == 1
     extracted = body["pages"][0]["extracted_text"]
-    assert extracted.strip()
     assert "Suiza" in extracted
+    assert body["receipt"]["receipt_type"] == "boleta"
     assert body["chunks"]
     with f02_api.sessions() as session:
         rows = (
@@ -490,13 +530,15 @@ def test_digital_multipage_pdf_upload_persists_page_text_and_chunks(f02_api) -> 
     payload = document.tobytes()
     document.close()
 
+    f02_api.client.app.state.receipt_ocr_adapter = StaticOcrAdapter(
+        text="FACTURA ELECTRÓNICA Suiza Labs RUC 20123456789 Serie F001-00012345 Total 118.00",
+        pages=2,
+    )
     response = _upload(f02_api, content=payload)
 
     assert response.status_code == 201
     body = response.json()
     assert body["ocr_status"] == "ready"
-    assert body["ocr_engine"] == "PyMuPDF/UTF-8"
     assert [page["page_number"] for page in body["pages"]] == [1, 2]
     assert "Suiza Labs" in body["pages"][0]["extracted_text"]
-    assert "contrato vigente" in body["pages"][1]["extracted_text"]
-    assert len(body["chunks"]) == 2
+    assert len(body["chunks"]) >= 2

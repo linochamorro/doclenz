@@ -51,25 +51,28 @@ Lexend fue diseñada para legibilidad; Source Sans 3 complementa con excelente l
 
 **Correcciones al catálogo:** los acentos devueltos `#D97706` (3.19:1) y `#059669` (3.77:1) no alcanzaban AA para texto normal; se sustituyeron por `#B45309` y `#047857`. Registrado en `F04-T01-task.md §2.2`.
 
-## 4. Composición y layout
+## 4. Composición y layout (actualizado `P-05-IMP` — `2026-11-23`)
 
-- **Barra lateral izquierda** (~224 px en escritorio, plegable a rail de iconos en tablet, drawer en móvil): Inicio, Biblioteca, Búsqueda, Perfiles, Evals, Configuración. Elemento activo con fondo `--color-muted` y texto `--color-foreground`.
-- **Barra superior**: marca `DL` + «DocLenz», selector `ES / EN`, interruptor de tema, avatar del usuario actual.
-- **Área principal**: encabezado con título Lexend + subtítulo, acción primaria, y contenido específico de la vista. Tablas con `overflow-x-auto` en estrecho.
-- **Densidad media-alta**, ritmo vertical 8 px, transiciones 150–200 ms solo de color/opacidad. Sin motion decorativo.
+- **Vista sin sesión (`/login`):** pantalla limpia y centrada **sin barra lateral**, conservando el **Topbar** (marca `DL` + DocLenz, interruptor de tema y botón `[👤 Login]`) y el **Footer** global (selector `Español / English`).
+- **Barra lateral izquierda (solo con sesión activa, ~224 px en escritorio, plegable/drawer en móvil):** Inicio, Biblioteca, Búsqueda, Evals, Configuración y Equipo (solo `admin`). **Se retira `Perfiles`.** Elemento activo con fondo `--color-muted` y texto `--color-foreground`.
+- **Barra superior (`Topbar`):** marca `DL` + «DocLenz», interruptor de tema Claro/Oscuro y bloque de usuario en la esquina superior derecha con ícono de usuario (`[👤 Login]` cuando no hay sesión; `[👤 Nombre del usuario]` con menú desplegable de rol, Configuración y Cerrar sesión cuando está logueado).
+- **Pie de página global (`Footer`):** barra sobria inferior presente en toda la aplicación (incluido `/login`) que aloja el selector de idioma **`Español / English`**.
+- **Área principal:** encabezado con título Lexend + subtítulo, acción primaria y contenido específico de la vista. Tablas con `overflow-x-auto` en estrecho.
+- **Densidad media-alta**, ritmo vertical 8 px, transiciones 150–200 ms solo de color/opacidad. Sin motion decorativo ni gradientes.
 - Viewports objetivo: `375`, `768`, `1024`, `1440` px.
 
 ## 5. Aplicación a pantallas representativas
 
 | Vista | Tratamiento en esta dirección |
 |---|---|
-| Login | Superficie centrada, marca y formulario, sin ilustraciones con gradiente |
-| Biblioteca | Tabla de documentos con perfil/fecha, botón de subida y barra de cuota con marca en 85 % |
-| Visor / edición | Panel de páginas + campos extraídos editables; botón eliminar solo según RBAC |
-| Búsqueda | Barra de consulta, chips de filtros (perfil, fecha exacta, rango, frase), resultados con `mark` de acento suave y chip de cita `[documento, página, fragmento]` |
-| Perfiles / reglas | Listado + editor, controles deshabilitados para `user` |
-| Evals | Cuatro grupos de métricas, botón «Ejecutar» solo `admin` |
-| Configuración | Pestañas Personal vs Sistema (ruta/cuota, LLM, respaldo) |
+| Login (`/login`) | Superficie centrada limpia sin menú lateral, marca, formulario de acceso, header con `[👤 Login]` y footer con `Español / English` |
+| Inicio (`/`) | Resumen real de comprobantes (conteo de boletas/facturas, totales por moneda, últimos comprobantes y accesos rápidos a subir/importar/buscar) |
+| Biblioteca (`/library`) | Tabla/listado de comprobantes con badge `Factura` / `Boleta`, serie-número, emisor + RUC, fecha, moneda + total, filtro rápido por tipo, subida directa (PDF/imagen sin selector de perfil), «Importar carpeta» y barra de cuota (marca en 85 %) |
+| Visor / edición (`/documents/:id`) | Panel de páginas/citas + ficha estructurada editable de cabecera (tipo, serie-número, fechas, moneda, emisor RUC/nombre/dirección, cliente, subtotal/IGV/total, alertas) y **tabla editable de ítems**; botón eliminar solo según RBAC |
+| Búsqueda (`/search`) | Barra de consulta, filtros (Boleta/Factura, fecha exacta, rango, frase exacta), resultados con `mark` de acento suave y chip de cita `[comprobante, página, fragmento]` + panel de consulta local/LLM opcional |
+| Evals (`/evals`) | Métricas de comprobantes (OCR, clasificación/extracción, recuperación, citas), botón «Ejecutar» solo `admin` |
+| Configuración (`/settings`) | Pestañas Personal vs Sistema (ruta/cuota, LLM, respaldo) |
+| Equipo (`/team`) | Gestión de hasta 4 usuarios (solo `admin`) |
 
 ## 6. Restricciones de seguridad y renderizado
 

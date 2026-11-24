@@ -20,23 +20,27 @@ def _case(result: HarnessResult, case_id: str) -> dict[str, float]:
     raise AssertionError(f"missing eval case: {case_id}")
 
 
-def test_corpus_has_four_families_five_profiles_and_both_languages() -> None:
-    assert len(CORPUS.documents) >= 8
+def test_corpus_has_four_families_two_profiles_and_both_languages() -> None:
+    assert CORPUS.name == "synthetic-receipts-evals-v1"
+    assert len(CORPUS.documents) >= 4
     assert len(CORPUS.ocr_samples) >= 3
-    assert len(CORPUS.extraction_samples) >= 5
+    assert len(CORPUS.extraction_samples) >= 3
+    assert len(CORPUS.receipt_samples) >= 5
     assert len(CORPUS.retrieval_samples) >= 4
     assert len(CORPUS.citation_samples) >= 2
 
     profiles = {item.profile_id for item in CORPUS.extraction_samples}
-    assert profiles == {"invoice", "note", "receipt", "legal", "appointment"}
+    assert profiles == {"boleta", "factura"}
     ocr_text = " ".join(item.text for item in CORPUS.ocr_samples)
     assert "consultor" in ocr_text and "\u00f1" in ocr_text
-    assert "Meeting" in ocr_text or "review" in ocr_text
+    assert "Invoice" in ocr_text or "review" in ocr_text
+    outcomes = {item.expected_outcome for item in CORPUS.receipt_samples}
+    assert {"NOT_A_RECEIPT", "UNREADABLE_RECEIPT"} <= outcomes
 
 
 def test_corpus_is_reproducible_and_synthetic() -> None:
     assert corpus_fingerprint(build_corpus()) == corpus_fingerprint(CORPUS)
-    assert all(item.id.startswith(("inv-", "note-", "rec-", "legal-", "app-")) for item in CORPUS.documents)
+    assert all(item.id.startswith(("fact-", "bole-")) for item in CORPUS.documents)
 
 
 def test_render_text_image_produces_png_bytes() -> None:
@@ -70,11 +74,9 @@ def test_extraction_reports_precision_recall_per_profile() -> None:
     extraction_cases = [case for case in result.cases if case.case_id.startswith("extraction:")]
 
     assert {case.case_id.split(":", 1)[1].split("-")[0] for case in extraction_cases} >= {
-        "inv",
-        "note",
-        "rec",
-        "legal",
-        "app",
+        "fact",
+        "bole",
+        "neg",
     }
     for case in extraction_cases:
         for key in ("precision", "recall", "f1"):
@@ -89,7 +91,7 @@ def test_retrieval_covers_lexical_date_and_semantic_queries() -> None:
     assert {case.detail for case in retrieval_cases} >= {
         "lexical",
         "date",
-        "semantic",
+        "structured",
     }
     for case in retrieval_cases:
         assert 0.0 <= case.metrics["recall_at_k"] <= 1.0
@@ -108,6 +110,20 @@ def test_citation_accuracy_matches_corpus_ground_truth() -> None:
             assert 0.0 <= case.metrics["accuracy"] <= 1.0
 
 
+def test_receipt_cases_measure_classification_rejection_and_items() -> None:
+    result = run_harness(build_corpus())
+    receipt_cases = {
+        case.case_id: case.metrics
+        for case in result.cases
+        if case.case_id.startswith("extraction:receipt-")
+    }
+
+    assert len(receipt_cases) == 3
+    assert all(metrics["classification"] == 1.0 for metrics in receipt_cases.values())
+    assert _case(result, "extraction:receipt-fact-01")["items"] == 1.0
+    assert _case(result, "extraction:receipt-bole-01")["items"] == 1.0
+
+
 def test_harness_summary_is_reproducible_across_runs() -> None:
     first = run_harness(build_corpus())
     second = run_harness(build_corpus())
@@ -123,6 +139,7 @@ def test_extraction_and_retrieval_metrics_are_not_trivially_perfect() -> None:
 
     result = run_harness(build_corpus())
 
-    assert _case(result, "extraction:inv-en-01")["recall"] < 1.0
-    assert _case(result, "extraction:legal-en-01")["recall"] < 1.0
+    assert _case(result, "extraction:fact-accents-01")["recall"] < 1.0
+    assert _case(result, "extraction:neg-not-a-receipt-01")["classification"] == 1.0
+    assert _case(result, "extraction:neg-unreadable-01")["classification"] == 1.0
     assert result.summary.citation_accuracy < 1.0

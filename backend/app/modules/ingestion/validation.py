@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import codecs
 import warnings
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
@@ -15,7 +14,6 @@ MAX_PDF_PAGES = 100
 MAX_PDF_OBJECTS = 100_000
 MAX_IMAGE_PIXELS = 40_000_000
 MAX_IMAGE_FRAMES = 100
-_CHUNK_BYTES = 64 * 1024
 
 
 class DocumentValidationError(ValueError):
@@ -62,8 +60,6 @@ SUPPORTED_EXTENSIONS = frozenset(
         ".tif",
         ".tiff",
         ".gif",
-        ".txt",
-        ".md",
     }
 )
 
@@ -77,8 +73,6 @@ _EXTENSIONS: dict[str, tuple[str, str]] = {
     ".tif": ("tiff", "image/tiff"),
     ".tiff": ("tiff", "image/tiff"),
     ".gif": ("gif", "image/gif"),
-    ".txt": ("txt", "text/plain"),
-    ".md": ("md", "text/plain"),
 }
 
 
@@ -98,19 +92,6 @@ def _format_from_signature(head: bytes) -> str | None:
     if len(head) >= 12 and head[:4] == b"RIFF" and head[8:12] == b"WEBP":
         return "webp"
     return None
-
-
-def _validate_text(path: Path) -> None:
-    decoder = codecs.getincrementaldecoder("utf-8")("strict")
-    try:
-        with path.open("rb") as source:
-            while chunk := source.read(_CHUNK_BYTES):
-                if b"\x00" in chunk:
-                    raise UnicodeDecodeError("utf-8", chunk, 0, 1, "NUL byte")
-                decoder.decode(chunk)
-            decoder.decode(b"", final=True)
-    except (OSError, UnicodeDecodeError) as error:
-        raise DocumentValidationError("UNSUPPORTED_MEDIA_TYPE") from error
 
 
 def _validate_image(path: Path, detected_format: str) -> None:
@@ -180,12 +161,6 @@ def validate_staged_upload(path: Path, original_filename: str) -> DetectedDocume
         raise DocumentValidationError("UNSUPPORTED_MEDIA_TYPE")
     with path.open("rb") as source:
         head = source.read(64)
-
-    if extension in {".txt", ".md"}:
-        if _format_from_signature(head) is not None:
-            raise DocumentValidationError("UNSUPPORTED_MEDIA_TYPE")
-        _validate_text(path)
-        return DetectedDocument(expected[0], expected[1], 1)
 
     detected_format = _format_from_signature(head)
     if detected_format is None or detected_format != expected[0]:

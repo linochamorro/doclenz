@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable
 from datetime import date
 from pathlib import PurePosixPath
 from typing import Annotated
@@ -11,7 +11,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response, StreamingResponse
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import FormData, UploadFile
 from starlette.formparsers import MultiPartException
@@ -21,7 +21,7 @@ from app.adapters.db.models import (
     DocumentChunk,
     DocumentFieldValue,
     DocumentPage,
-    DocumentProfile,
+    Receipt,
     SystemSettings,
     User,
 )
@@ -40,6 +40,7 @@ from app.core.dependencies import (
     request_settings,
     require_cookie_write_origin,
 )
+from app.domain.receipts import RECEIPT_MESSAGES, ReceiptRejection
 from app.modules.ingestion.folder_import import (
     FolderImportInputError,
     ImportLimits,
@@ -51,6 +52,7 @@ from app.modules.ingestion.path_policy import (
     FolderPathPolicy,
     default_folder_policy,
 )
+from app.modules.ingestion.receipt_pipeline import extract_and_classify
 from app.modules.ingestion.schemas import (
     DocumentChunkResponse,
     DocumentDetailResponse,
@@ -69,8 +71,10 @@ from app.modules.ingestion.validation import (
 )
 from app.modules.profiles.routes import patch_document_fields
 from app.modules.profiles.schemas import DocumentFieldsPatch
+from app.modules.receipts.schemas import ReceiptPatchRequest
+from app.modules.receipts.service import apply_receipt_patch, persist_receipt, receipt_response
 from app.modules.settings.routes import _load_system_settings, _storage_adapter
-from app.ports import OcrPage
+from app.ports import OcrPort
 
 ingestion_router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -80,6 +84,20 @@ def _safe_original_filename(filename: str | None) -> str:
     candidate = "".join(character for character in candidate if ord(character) >= 32)
     candidate = candidate.strip(" .") or "document"
     return candidate[:512]
+
+
+def _ocr_adapter(request: Request) -> OcrPort:
+    """Punto de inyección para pruebas; producción usa el OCR local real."""
+
+    adapter = getattr(request.app.state, "receipt_ocr_adapter", None)
+    return adapter if adapter is not None else LocalOcrAdapter()
+
+
+def _receipt_rejection(code: str) -> HTTPException:
+    return HTTPException(
+        status_code=422,
+        detail={"code": code, "message": RECEIPT_MESSAGES.get(code, {})},
+    )
 
 
 def _detail(document: Document, user: User, session: Session) -> DocumentDetailResponse:
@@ -140,6 +158,7 @@ def _detail(document: Document, user: User, session: Session) -> DocumentDetailR
             )
             for value in field_values
         ],
+        receipt=receipt_response(document.receipt) if document.receipt is not None else None,
         created_at=document.created_at,
         updated_at=document.updated_at,
     )
@@ -189,9 +208,8 @@ async def upload_document(
         if len(file_values) != 1 or not isinstance(file_values[0], UploadFile):
             raise HTTPException(status_code=422, detail={"code": "INVALID_FILE_FIELD"})
         upload = file_values[0]
-        profile_id = _form_text(form, "profile_id", max_length=100)
-        if not profile_id:
-            raise HTTPException(status_code=422, detail={"code": "INVALID_FORM_FIELD"})
+        # `profile_id` legacy se acepta pero se ignora: el tipo se clasifica solo.
+        _form_text(form, "profile_id", max_length=100)
         title = _form_text(form, "title", max_length=300)
         date_text = _form_text(form, "document_date", max_length=10)
         try:
@@ -200,20 +218,6 @@ async def upload_document(
             raise HTTPException(
                 status_code=422, detail={"code": "INVALID_DOCUMENT_DATE"}
             ) from error
-        from app.modules.profiles.routes import (
-            ensure_base_profiles,
-            extract_profile_values,
-            validation_by_key,
-        )
-
-        ensure_base_profiles(session)
-        profile = session.scalar(
-            select(DocumentProfile)
-            .options(selectinload(DocumentProfile.fields))
-            .where(DocumentProfile.id == profile_id)
-        )
-        if profile is None:
-            raise HTTPException(status_code=422, detail={"code": "PROFILE_NOT_FOUND"})
         staged_paths = parser.staged_files
         if len(staged_paths) != 1:
             raise HTTPException(status_code=422, detail={"code": "INVALID_FILE_FIELD"})
@@ -225,6 +229,19 @@ async def upload_document(
         detected: DetectedDocument = validate_staged_upload(
             staged_path, upload.filename or "document"
         )
+
+        # RF-04: OCR y clasificación ANTES de publicar el objeto (PRE-04).
+        ocr_adapter = _ocr_adapter(request)
+        content = await run_in_threadpool(staged_path.read_bytes)
+        try:
+            ocr_pages, receipt_data = await run_in_threadpool(
+                extract_and_classify, ocr_adapter, content, detected.media_type
+            )
+        except ReceiptRejection as error:
+            raise _receipt_rejection(error.code) from error
+        except Exception as error:
+            raise _receipt_rejection("UNREADABLE_RECEIPT") from error
+
         document_id = str(uuid4())
         stored = storage.publish_incoming_file(
             staged_path,
@@ -235,50 +252,34 @@ async def upload_document(
         )
         parser.release_promoted_file(staged_path)
         original_filename = _safe_original_filename(upload.filename)
-        ocr_adapter = LocalOcrAdapter()
-        ocr_pages: Sequence[OcrPage] = ()
-        ocr_error = False
-        try:
-            file_content = await run_in_threadpool(storage.read, stored.object_key)
-            ocr_pages = await run_in_threadpool(
-                ocr_adapter.extract_text, file_content, detected.media_type
-            )
-        except Exception:
-            # Keep the original document available even if local OCR/model execution fails.
-            ocr_error = True
         document = Document(
             id=document_id,
-            profile_id=profile_id,
+            profile_id=receipt_data.receipt_type,
             uploaded_by=user.id,
-            title=(title or PurePosixPath(original_filename).stem or original_filename)[:300],
+            title=(title or receipt_data.title)[:300],
             original_filename=original_filename,
             mime_type=detected.media_type,
             detected_format=detected.detected_format,
             size_bytes=stored.size_bytes,
             sha256=parser.digest.hexdigest(),
             storage_rel_path=stored.object_key,
-            document_date=document_date,
-            ocr_status="failed" if ocr_error else "ready",
-            ocr_engine=("RapidOCR ONNX CPU" if ocr_adapter.ocr_used else "PyMuPDF/UTF-8"),
+            document_date=receipt_data.issue_date or document_date,
+            ocr_status="ready",
+            ocr_engine=(
+                "RapidOCR ONNX CPU" if getattr(ocr_adapter, "ocr_used", False) else "PyMuPDF/UTF-8"
+            ),
             page_count=len(ocr_pages) if ocr_pages else detected.page_count,
         )
         try:
             session.add(document)
-            full_text = "\n".join(page.text for page in ocr_pages)
-            extracted_values = extract_profile_values(profile, full_text)
-            validation_errors = validation_by_key(profile, extracted_values)
-            for profile_field in profile.fields:
-                field_errors = validation_errors.get(profile_field.key, ())
-                session.add(
-                    DocumentFieldValue(
-                        id=str(uuid4()),
-                        document_id=document_id,
-                        field_key=profile_field.key,
-                        extracted_value=extracted_values.get(profile_field.key),
-                        validation_status="invalid" if field_errors else "valid",
-                        validation_errors_json=list(field_errors),
-                    )
-                )
+            session.flush()
+            persist_receipt(
+                session,
+                document,
+                receipt_data,
+                user_id=user.id,
+                title=title,
+            )
             for page in ocr_pages:
                 session.add(
                     DocumentPage(
@@ -288,7 +289,7 @@ async def upload_document(
                         extracted_text=page.text,
                     )
                 )
-                for chunk_index, (content, char_start, char_end) in enumerate(
+                for chunk_index, (chunk_content, char_start, char_end) in enumerate(
                     chunk_page_text(page.text)
                 ):
                     session.add(
@@ -297,7 +298,7 @@ async def upload_document(
                             document_id=document_id,
                             page_number=page.page_number,
                             chunk_index=chunk_index,
-                            content=content,
+                            content=chunk_content,
                             char_start=char_start,
                             char_end=char_end,
                         )
@@ -360,6 +361,7 @@ def import_folder(
             policy=policy if policy is not None else default_folder_policy(),
             payload=payload,
             limits=limits,
+            ocr_adapter=_ocr_adapter(request),
         )
     except FolderImportInputError as error:
         raise HTTPException(status_code=422, detail={"code": error.code}) from error
@@ -407,6 +409,9 @@ def list_documents(
                 status=row.ocr_status,
                 page_count=row.page_count or 0,
                 uploaded_by=row.uploaded_by,
+                receipt=receipt_response(row.receipt, include_items=False)
+                if row.receipt is not None
+                else None,
                 created_at=row.created_at,
             )
             for row in rows
@@ -525,3 +530,24 @@ def patch_document_field_values(
     session: Annotated[Session, Depends(database_session)],
 ) -> DocumentDetailResponse:
     return patch_document_fields(document_id, payload, user, session)
+
+
+@ingestion_router.patch("/{document_id}/receipt", response_model=DocumentDetailResponse)
+def patch_document_receipt(
+    document_id: str,
+    payload: ReceiptPatchRequest,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(database_session)],
+) -> DocumentDetailResponse:
+    """Edición completa de cabecera e ítems, disponible para admin y user."""
+
+    receipt = session.scalar(select(Receipt).where(Receipt.document_id == document_id))
+    if receipt is None:
+        raise HTTPException(status_code=404, detail={"code": "RECEIPT_NOT_FOUND"})
+    apply_receipt_patch(session, receipt, payload, user.id)
+    session.commit()
+    session.expire_all()
+    document = session.get(Document, document_id)
+    assert document is not None
+    session.refresh(document)
+    return _detail(document, user, session)
