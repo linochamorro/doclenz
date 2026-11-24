@@ -52,7 +52,11 @@ export function SearchView() {
     const parsed = parseQuery(submitted?.query ?? "");
     return {
       query: parsed.text,
-      profile_id: optional(submitted?.filters.profile_id ?? ""),
+      // IMP-T03: el filtro de tipo de comprobante se envía como `profile_id`
+      // cuando no se ha elegido un perfil explícito en el selector legacy.
+      profile_id:
+        optional(submitted?.filters.profile_id ?? "") ??
+        optional(submitted?.filters.receipt_type ?? ""),
       date_eq: optional(submitted?.filters.date_eq ?? ""),
       date_from: optional(submitted?.filters.date_from ?? ""),
       date_to: optional(submitted?.filters.date_to ?? ""),

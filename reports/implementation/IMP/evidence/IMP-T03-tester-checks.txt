@@ -1,0 +1,30 @@
+IMP-T03 · Checks frontend independientes — P4=0
+===== pnpm typecheck =====
+$ tsc --noEmit
+
+EXIT=0
+
+===== pnpm lint =====
+$ eslint src
+
+EXIT=0
+
+===== pnpm build =====
+$ tsc --noEmit && vite build
+[36mvite v7.3.8 [32mbuilding client environment for production...[36m[39m
+transforming...
+[32mÔ£ô[39m 2241 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                 [39m[1m[2m  0.44 kB[22m[1m[22m[2m Ôöé gzip:   0.28 kB[22m
+[2mdist/[22m[35massets/index-DpjcfVW9.css  [39m[1m[2m 24.14 kB[22m[1m[22m[2m Ôöé gzip:   4.53 kB[22m
+[2mdist/[22m[36massets/index-ChVD_9_F.js   [39m[1m[2m419.24 kB[22m[1m[22m[2m Ôöé gzip: 124.18 kB[22m
+[32mÔ£ô built in 6.90s[39m
+
+EXIT=0
+
+===== pnpm audit =====
+No known vulnerabilities found
+
+EXIT=0
+

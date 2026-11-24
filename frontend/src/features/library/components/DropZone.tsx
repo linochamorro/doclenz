@@ -69,6 +69,7 @@ export function DropZone({ usedMb, quotaMb, disabled = false, onFile }: DropZone
       <p className="drop-zone-hint">{t("library.upload.hint")}</p>
       <input
         type="file"
+        accept="application/pdf,image/*"
         aria-label={t("library.upload.select")}
         disabled={disabled || blocked}
         onChange={handleChange}

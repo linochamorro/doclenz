@@ -1,0 +1,43 @@
+IMP-T03 · Re-collect independiente del Tester — desglose archivo::test (P4=0, rutas normalizadas a <PROJECT_ROOT>)
+Fecha: 2026-11-23 · Tooling: frontend/ · Comando: pnpm exec vitest list <archivo>
+
+===== RE-COLLECT: tests/frontend/imp-t03-receipts-ui.test.tsx =====
+(node:11592) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+../tests/frontend/imp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 1. no expone selector de perfil en la subida y restringe accept a PDF/im├ígenes
+../tests/frontend/imp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 2. filtra la biblioteca por Todos / Boletas / Facturas
+../tests/frontend/imp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 3. muestra badge, serie-n├║mero, emisor+RUC, fecha y moneda+total por comprobante
+../tests/frontend/imp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 4. muestra borrado solo para admin o documento propio (RBAC)
+../tests/frontend/imp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 5. traduce NOT_A_RECEIPT con aviso claro en ES
+../tests/frontend/imp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 6. traduce UNREADABLE_RECEIPT sugiriendo mayor calidad en ES
+../tests/frontend/imp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 7. traduce UNSUPPORTED_MEDIA_TYPE indicando solo PDF/im├ígenes
+../tests/frontend/imp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 8. mantiene paridad ES/EN de los tres avisos de rechazo
+../tests/frontend/imp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 9. traduce NOT_A_RECEIPT y UNREADABLE_RECEIPT en el resumen de importaci├│n
+../tests/frontend/imp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 10. todo c├│digo de motivo del resumen tiene traducci├│n ES/EN dedicada
+../tests/frontend/imp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 11. renderiza la ficha Datos del comprobante con cabecera, emisor, cliente y montos
+../tests/frontend/imp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 12. muestra las alertas de validaci├│n del comprobante de forma visible
+../tests/frontend/imp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 13. tabla de ├¡tems editable: cambia cantidad, a├▒ade fila y elimina fila
+../tests/frontend/imp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 14. guarda la ficha completa v├¡a useUpdateReceipt
+../tests/frontend/imp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 15. conserva el valor editado tras volver a montar (equivalente a F5)
+../tests/frontend/imp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-08 ┬À b├║squeda, Evals y calidad visual > 16. b├║squeda ofrece Todos/Boleta/Factura, fechas y placeholder de comprobantes
+../tests/frontend/imp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-08 ┬À b├║squeda, Evals y calidad visual > 17. env├¡a el tipo de comprobante elegido como filtro de la petici├│n
+../tests/frontend/imp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-08 ┬À b├║squeda, Evals y calidad visual > 18. Evals etiqueta el dataset de comprobantes (clasificaci├│n/rechazo y campos/├¡tems)
+../tests/frontend/imp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-08 ┬À b├║squeda, Evals y calidad visual > 19. mantiene la paridad ES/EN de todas las claves nuevas y sin valores vac├¡os
+../tests/frontend/imp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-08 ┬À b├║squeda, Evals y calidad visual > 20. las fuentes nuevas no usan gradientes y respetan tokens sem├ínticos
+
+===== RE-COLLECT: tests/frontend/imp-t03-api.test.ts =====
+(node:15940) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+../tests/frontend/imp-t03-api.test.ts > IMP-T03 ÔÇö endpoints de comprobantes > expone la ruta relativa PATCH /documents/{id}/receipt
+../tests/frontend/imp-t03-api.test.ts > IMP-T03 ÔÇö endpoints de comprobantes > expone la ruta relativa GET del resumen de comprobantes
+../tests/frontend/imp-t03-api.test.ts > IMP-T03 ÔÇö hooks de comprobantes > useUpdateReceipt hace PATCH al documento y devuelve el detalle con receipt
+../tests/frontend/imp-t03-api.test.ts > IMP-T03 ÔÇö hooks de comprobantes > useReceiptSummary consulta GET del resumen y lo tipa
+../tests/frontend/imp-t03-api.test.ts > IMP-T03 ÔÇö hooks de comprobantes > useSearch traduce receipt_type=boleta a profile_id sin enviar el campo al backend
+../tests/frontend/imp-t03-api.test.ts > IMP-T03 ÔÇö hooks de comprobantes > useSearch con receipt_type=all omite el filtro de tipo
+../tests/frontend/imp-t03-api.test.ts > IMP-T03 ÔÇö hooks de comprobantes > useDocuments conserva el bloque receipt del DTO DocumentSummaryResponse
+
+===== CONTEO POR CRITERIO (re-collect) =====
+CA-07 UI (biblioteca/importar/visor, tests 1-15): 15
+CA-07 API (hooks/endpoints de comprobantes, 7 pruebas): 7  -> CA-07 total = 22 >= 14
+CA-08 UI (busqueda/Evals/calidad visual, tests 16-20): 5
+IMP-T03 total = 20 (UI) + 7 (API) = 27; sin duplicar con CA-06 (imp-t02-auth-ux.test.tsx: 20 pruebas de Auth/login/Topbar/Footer/navegacion/Inicio)

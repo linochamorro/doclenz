@@ -48,6 +48,11 @@ Lino aprobó el plan de mejora integral **`P-05-IMP`** (`IMP-T01..IMP-T04`, paqu
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
 
+### `2026-11-23` — `Architect (OpenCode / cierre IMP-T02)`
+- **IMP-T02 `PASSED`** (CA-05 20/20, CA-06 20 ≥ 14). Contratos regenerados con `--check` 0 drift y guardia 4/4 (9 DTOs de comprobantes). Auth/UX: `/login` sin sidebar, sin vista fantasma, Topbar `[👤 Login]`/nombre + menú, Footer ES/EN, `/profiles` retirado e Inicio con resumen real. Suite frontend 115/115.
+- **Loop 1/3 resuelto:** `TES-01` era una prueba flaky (aserción síncrona en el test 16 de redirección, 1 fallo de 16 corridas por carrera con `useDocuments()`); el Designer cambió solo la prueba a `await findByRole`. Re-check del Tester: **9/9 corridas sin fallos**, `TES-01 RESUELTO`, dictamen final `PASSED`. Sin cambios en `frontend/src/**` durante la corrección.
+- **Commit:** `a13cff9 feat: rebuild auth experience and regenerate receipt contracts` (37 archivos), sin push. En curso: `IMP-T03` UI de comprobantes.
+
 ### `2026-11-23` — `Architect (OpenCode / cierre IMP-T01)`
 - **IMP-T01 `PASSED`** (CA-01..04). Auditor PRE/POST con addendum: 9/9 PRE atendidas, `POST-01` (deriva de `profile_id` al cambiar tipo) corregida con TDD y `RESUELTO`, conclusión `READY_WITH_CONCERNS` sin bloqueantes. Tester con re-collect por `archivo::test`: CA-02 13 ≥ 6, CA-03 45 ≥ 20, CA-04 20, sin duplicar tests; suite **412/3 skipped/0** en orden canónico e invertido.
 - Fix `F05-T04-B01`: helper SQLite compartido en `engine.py`/`bootstrap.py`/`alembic/env.py`; comprobantes SUNAT con rechazo sin huérfanos, migración dual `receipts`/`receipt_items` y catálogo exacto de 2 perfiles; solo PDF/imágenes con 415 para texto.

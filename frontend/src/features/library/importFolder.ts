@@ -9,6 +9,9 @@
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
 
 const REASON_KEYS: Record<string, TranslationKey> = {
+  // IMP-T03: códigos propios del clasificador SUNAT (POST-02 de P-05a).
+  NOT_A_RECEIPT: "library.importFolder.reason.NOT_A_RECEIPT",
+  UNREADABLE_RECEIPT: "library.importFolder.reason.UNREADABLE_RECEIPT",
   FILE_TOO_LARGE: "library.importFolder.reason.FILE_TOO_LARGE",
   UNSUPPORTED_MEDIA_TYPE: "library.importFolder.reason.UNSUPPORTED_MEDIA_TYPE",
   PATH_OUTSIDE_ROOT: "library.importFolder.reason.PATH_OUTSIDE_ROOT",

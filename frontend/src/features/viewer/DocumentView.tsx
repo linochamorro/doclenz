@@ -20,6 +20,8 @@ import { canDeleteDocument } from "../../shared/domain/rbac";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
 import { useAuth } from "../auth/AuthProvider";
+import { normalizeReceipt } from "../receipts/receiptModel";
+import { ReceiptEditor } from "./ReceiptEditor";
 
 interface HistoryEntry {
   field?: string;
@@ -44,6 +46,10 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   const deleteDocument = useDeleteDocument();
 
   const detail = documentQuery.data as DetailWithHistory | undefined;
+  // IMP-T03: el visor muestra la ficha estructurada cuando el documento es un
+  // comprobante SUNAT (boleta/factura); los documentos legacy siguen con el
+  // editor de campos extraídos.
+  const receipt = detail ? normalizeReceipt(detail) : null;
   const [selectedPage, setSelectedPage] = useState(1);
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -247,6 +253,8 @@ export function DocumentView({ documentId }: DocumentViewProps) {
           )}
         </section>
       </div>
+
+      {receipt ? <ReceiptEditor source={detail} documentId={id} /> : null}
 
       {confirmOpen ? (
         <div className="dialog-backdrop">

@@ -1,0 +1,357 @@
+/**
+ * IMP-T03 — ficha editable de «Datos del comprobante» y tabla editable de
+ * ítems. Guarda la cabecera y las líneas completas mediante
+ * `useUpdateReceipt(id)` (PATCH /documents/{id}/receipt) y muestra las alertas
+ * de validación devueltas por el extractor. Dirección A · cero gradientes.
+ */
+
+import { useState } from "react";
+
+import { useUpdateReceipt } from "../../shared/api/hooks";
+import { useI18n } from "../../shared/i18n/I18nProvider";
+import type { TranslationKey } from "../../shared/i18n/dictionaries";
+import {
+  normalizeReceipt,
+  toPatchPayload,
+  warningTranslationKey,
+  type ReceiptItemView,
+  type ReceiptView,
+} from "../receipts/receiptModel";
+
+export interface ReceiptEditorProps {
+  /** Respuesta de detalle del documento; se admite `receipt` anidado o plano. */
+  source: unknown;
+  documentId: string;
+}
+
+type TextFieldKey =
+  | "series"
+  | "correlative"
+  | "issue_date"
+  | "issue_time"
+  | "due_date"
+  | "currency"
+  | "payment_method"
+  | "issuer_ruc"
+  | "issuer_name"
+  | "issuer_address"
+  | "customer_doc_type"
+  | "customer_doc_number"
+  | "customer_name"
+  | "customer_address"
+  | "subtotal"
+  | "tax_igv"
+  | "discount_amount"
+  | "other_charges"
+  | "total_amount";
+
+interface FieldDef {
+  key: TextFieldKey;
+  label: TranslationKey;
+  date?: boolean;
+}
+
+const HEADER_FIELDS: readonly FieldDef[] = [
+  { key: "series", label: "receiptField.series" },
+  { key: "correlative", label: "receiptField.correlative" },
+  { key: "issue_date", label: "receiptField.issue_date", date: true },
+  { key: "issue_time", label: "receiptField.issue_time" },
+  { key: "due_date", label: "receiptField.due_date", date: true },
+  { key: "currency", label: "receiptField.currency" },
+  { key: "payment_method", label: "receiptField.payment_method" },
+];
+
+const ISSUER_FIELDS: readonly FieldDef[] = [
+  { key: "issuer_ruc", label: "receiptField.issuer_ruc" },
+  { key: "issuer_name", label: "receiptField.issuer_name" },
+  { key: "issuer_address", label: "receiptField.issuer_address" },
+];
+
+const CUSTOMER_FIELDS: readonly FieldDef[] = [
+  { key: "customer_doc_type", label: "receiptField.customer_doc_type" },
+  { key: "customer_doc_number", label: "receiptField.customer_doc_number" },
+  { key: "customer_name", label: "receiptField.customer_name" },
+  { key: "customer_address", label: "receiptField.customer_address" },
+];
+
+const AMOUNT_FIELDS: readonly FieldDef[] = [
+  { key: "subtotal", label: "receiptField.subtotal" },
+  { key: "tax_igv", label: "receiptField.tax_igv" },
+  { key: "discount_amount", label: "receiptField.discount_amount" },
+  { key: "other_charges", label: "receiptField.other_charges" },
+  { key: "total_amount", label: "receiptField.total_amount" },
+];
+
+/** Secciones renderizadas de forma uniforme (cabecera, emisor, cliente, montos). */
+const FIELD_SECTIONS: readonly { title: TranslationKey; fields: readonly FieldDef[] }[] = [
+  { title: "viewer.receipt.section.header", fields: HEADER_FIELDS },
+  { title: "viewer.receipt.section.issuer", fields: ISSUER_FIELDS },
+  { title: "viewer.receipt.section.customer", fields: CUSTOMER_FIELDS },
+  { title: "viewer.receipt.section.amounts", fields: AMOUNT_FIELDS },
+];
+
+function FieldGroup({
+  receipt,
+  fields,
+  onChange,
+}: {
+  receipt: ReceiptView;
+  fields: readonly FieldDef[];
+  onChange: (key: TextFieldKey, value: string) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="receipt-field-grid">
+      {fields.map((field) => (
+        <div className="field" key={field.key}>
+          <label htmlFor={`receipt-${field.key}`}>{t(field.label)}</label>
+          <input
+            id={`receipt-${field.key}`}
+            type={field.date ? "date" : "text"}
+            inputMode={field.date ? undefined : "decimal"}
+            value={receipt[field.key]}
+            onChange={(event) => onChange(field.key, event.target.value)}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ReceiptEditor({ source, documentId }: ReceiptEditorProps) {
+  const { t } = useI18n();
+  const update = useUpdateReceipt(documentId);
+  const [receipt, setReceipt] = useState<ReceiptView>(() => {
+    const normalized = normalizeReceipt(source);
+    if (!normalized) {
+      throw new Error("ReceiptEditor requiere un comprobante normalizable");
+    }
+    return normalized;
+  });
+  const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<TranslationKey | null>(null);
+
+  function setField(key: TextFieldKey, value: string) {
+    setSaved(false);
+    setReceipt((current) => ({ ...current, [key]: value }));
+  }
+
+  function setItem(index: number, key: keyof ReceiptItemView, value: string) {
+    setSaved(false);
+    setReceipt((current) => ({
+      ...current,
+      items: current.items.map((item, position) =>
+        position === index ? { ...item, [key]: value } : item,
+      ),
+    }));
+  }
+
+  function addItem() {
+    setSaved(false);
+    setReceipt((current) => {
+      const nextLine = current.items.reduce((max, item) => Math.max(max, item.line_number), 0) + 1;
+      return {
+        ...current,
+        items: [
+          ...current.items,
+          {
+            line_number: nextLine,
+            quantity: "",
+            unit: "",
+            description: "",
+            unit_price: "",
+            line_total: "",
+          },
+        ],
+      };
+    });
+  }
+
+  function removeItem(index: number) {
+    setSaved(false);
+    setReceipt((current) => ({
+      ...current,
+      items: current.items
+        .filter((_item, position) => position !== index)
+        .map((item, position) => ({ ...item, line_number: position + 1 })),
+    }));
+  }
+
+  async function save() {
+    setSaved(false);
+    setSaveError(null);
+    const payload = toPatchPayload(receipt);
+    try {
+      type Vars = Parameters<typeof update.mutateAsync>[0];
+      await update.mutateAsync(payload as unknown as Vars);
+      setSaved(true);
+    } catch {
+      setSaveError("viewer.receipt.saveError");
+    }
+  }
+
+  return (
+    <section className="panel receipt-editor" aria-label={t("viewer.receipt.title")}>
+      <h2>{t("viewer.receipt.title")}</h2>
+      <p className="view-subtitle">{t("viewer.receipt.subtitle")}</p>
+
+      {receipt.warnings.length > 0 ? (
+        <section
+          className="receipt-warnings"
+          role="region"
+          aria-label={t("viewer.receipt.warnings")}
+        >
+          <h3>{t("viewer.receipt.warnings")}</h3>
+          <ul>
+            {receipt.warnings.map((code, index) => (
+              <li key={`${code}-${index}`}>{t(warningTranslationKey(code))}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {FIELD_SECTIONS.map((section) => (
+        <div className="receipt-section" key={section.title}>
+          <h3>{t(section.title)}</h3>
+          {section.title === "viewer.receipt.section.header" ? (
+            <div className="receipt-field-grid">
+              <div className="field">
+                <label htmlFor="receipt-receipt_type">{t("receiptField.receipt_type")}</label>
+                <select
+                  id="receipt-receipt_type"
+                  value={receipt.receipt_type}
+                  onChange={(event) => {
+                    setSaved(false);
+                    setReceipt((current) => ({
+                      ...current,
+                      receipt_type: event.target.value === "boleta" ? "boleta" : "factura",
+                    }));
+                  }}
+                >
+                  <option value="factura">{t("receipt.type.factura")}</option>
+                  <option value="boleta">{t("receipt.type.boleta")}</option>
+                </select>
+              </div>
+            </div>
+          ) : null}
+          <FieldGroup receipt={receipt} fields={section.fields} onChange={setField} />
+        </div>
+      ))}
+
+      <h3>{t("viewer.receipt.section.items")}</h3>
+      <div className="table-scroll">
+        <table className="data-table items-table" aria-label={t("viewer.receipt.section.items")}>
+          <thead>
+            <tr>
+              <th scope="col">{t("receiptItem.line_number")}</th>
+              <th scope="col">{t("receiptItem.quantity")}</th>
+              <th scope="col">{t("receiptItem.unit")}</th>
+              <th scope="col">{t("receiptItem.description")}</th>
+              <th scope="col">{t("receiptItem.unit_price")}</th>
+              <th scope="col">{t("receiptItem.line_total")}</th>
+              <th scope="col">
+                <span className="sr-only">{t("common.actions")}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {receipt.items.map((item, index) => (
+              <tr key={`${item.line_number}-${index}`}>
+                <td>{item.line_number}</td>
+                <td>
+                  <label className="sr-only" htmlFor={`item-quantity-${index}`}>
+                    {t("receiptItem.quantity")} {index + 1}
+                  </label>
+                  <input
+                    id={`item-quantity-${index}`}
+                    inputMode="decimal"
+                    value={item.quantity}
+                    onChange={(event) => setItem(index, "quantity", event.target.value)}
+                  />
+                </td>
+                <td>
+                  <label className="sr-only" htmlFor={`item-unit-${index}`}>
+                    {t("receiptItem.unit")} {index + 1}
+                  </label>
+                  <input
+                    id={`item-unit-${index}`}
+                    value={item.unit}
+                    onChange={(event) => setItem(index, "unit", event.target.value)}
+                  />
+                </td>
+                <td>
+                  <label className="sr-only" htmlFor={`item-description-${index}`}>
+                    {t("receiptItem.description")} {index + 1}
+                  </label>
+                  <input
+                    id={`item-description-${index}`}
+                    value={item.description}
+                    onChange={(event) => setItem(index, "description", event.target.value)}
+                  />
+                </td>
+                <td>
+                  <label className="sr-only" htmlFor={`item-price-${index}`}>
+                    {t("receiptItem.unit_price")} {index + 1}
+                  </label>
+                  <input
+                    id={`item-price-${index}`}
+                    inputMode="decimal"
+                    value={item.unit_price}
+                    onChange={(event) => setItem(index, "unit_price", event.target.value)}
+                  />
+                </td>
+                <td>
+                  <label className="sr-only" htmlFor={`item-total-${index}`}>
+                    {t("receiptItem.line_total")} {index + 1}
+                  </label>
+                  <input
+                    id={`item-total-${index}`}
+                    inputMode="decimal"
+                    value={item.line_total}
+                    onChange={(event) => setItem(index, "line_total", event.target.value)}
+                  />
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className="button-danger button-compact"
+                    aria-label={t("receiptItem.remove", { line: index + 1 })}
+                    onClick={() => removeItem(index)}
+                  >
+                    {t("common.delete")}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="form-actions">
+        <button type="button" className="button-secondary" onClick={addItem}>
+          {t("receiptItem.add")}
+        </button>
+        <button
+          type="button"
+          className="button-primary"
+          disabled={update.isPending}
+          aria-busy={update.isPending}
+          onClick={() => {
+            void save();
+          }}
+        >
+          {update.isPending ? t("viewer.receipt.saving") : t("viewer.receipt.save")}
+        </button>
+        {saved ? (
+          <span className="inline-confirm" role="status">
+            {t("viewer.receipt.saved")}
+          </span>
+        ) : null}
+        {saveError ? (
+          <span className="form-error" role="alert">
+            {t(saveError)}
+          </span>
+        ) : null}
+      </div>
+    </section>
+  );
+}

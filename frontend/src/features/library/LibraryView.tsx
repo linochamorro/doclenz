@@ -1,4 +1,11 @@
-/** Biblioteca paginada con subida validada y barra de cuota. */
+/**
+ * IMP-T03 — Biblioteca de comprobantes SUNAT. Sin selector de perfil en la
+ * subida (la clasificación es automática), filtro rápido por tipo, tabla
+ * orientada a boletas/facturas con badge, serie-número, emisor+RUC, fecha,
+ * moneda+total y borrado conforme a RBAC. Avisos i18n explícitos para los
+ * códigos de rechazo `NOT_A_RECEIPT`, `UNREADABLE_RECEIPT` y
+ * `UNSUPPORTED_MEDIA_TYPE`.
+ */
 
 import { useState } from "react";
 
@@ -14,10 +21,11 @@ import type {
   SystemSettings,
 } from "../../shared/api/v1-planned-types";
 import { quotaLevel } from "../../shared/domain/quotas";
-import { canImportFolder } from "../../shared/domain/rbac";
+import { canDeleteDocument, canImportFolder } from "../../shared/domain/rbac";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
 import { useAuth } from "../auth/AuthProvider";
+import { formatMoney, normalizeReceipt, uploadErrorKey } from "../receipts/receiptModel";
 import { DropZone } from "./components/DropZone";
 import { IMPORT_NETWORK_ERROR_KEY } from "./importFolder";
 import {
@@ -25,15 +33,28 @@ import {
   type ImportFolderState,
 } from "./components/ImportFolderDialog";
 import { QuotaBar } from "./components/QuotaBar";
+import { ReceiptDeleteButton } from "./components/ReceiptDeleteButton";
 
 const DEFAULT_QUOTA_MB = 512;
 const PAGE_SIZE = 10;
+const FILTERS = ["all", "boleta", "factura"] as const;
+type ReceiptFilter = (typeof FILTERS)[number];
+
+interface LibraryDocument {
+  id: string;
+  title: string;
+  profile_id: string;
+  document_date: string | null;
+  status: string;
+  uploaded_by: string;
+  receipt?: unknown;
+}
 
 export function LibraryView() {
   const { t } = useI18n();
   const { user } = useAuth();
   const [page, setPage] = useState(1);
-  const [profileId, setProfileId] = useState("");
+  const [filter, setFilter] = useState<ReceiptFilter>("all");
   const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [importState, setImportState] = useState<ImportFolderState>({ kind: "idle" });
@@ -51,20 +72,25 @@ export function LibraryView() {
   const blocked = quotaLevel(usedMb, quotaMb) === "blocked";
 
   const profiles = profilesQuery.data?.items ?? [];
-  const selectedProfile = profileId || profiles[0]?.id || "";
-  const documents = documentsQuery.data?.items ?? [];
+  // El perfil ya no se elige al subir: el catálogo fijo (boleta/factura) solo
+  // aporta el valor por defecto del diálogo de importación por lote (RF-02b).
+  const selectedProfile = profiles[0]?.id ?? "";
+  const documents = (documentsQuery.data?.items ?? []) as LibraryDocument[];
   const total = documentsQuery.data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   function handleFile(file: File) {
     setErrorKey(null);
-    if (selectedProfile === "") {
-      setErrorKey("state.error.title");
-      return;
-    }
+    // `profile_id` es un campo legacy que el backend acepta pero ignora: la
+    // clasificación boleta/factura es automática. Se envía un centinela corto
+    // para que el hook actual siga construyendo un FormData válido.
     void upload
-      .mutateAsync({ file, profile_id: selectedProfile, title: file.name })
-      .catch(() => setErrorKey("state.error.title"));
+      .mutateAsync({
+        file,
+        profile_id: "auto",
+        title: file.name,
+      } as unknown as Parameters<typeof upload.mutateAsync>[0])
+      .catch((error: unknown) => setErrorKey(uploadErrorKey(error)));
   }
 
   function openImport() {
@@ -83,7 +109,6 @@ export function LibraryView() {
       const summary = await importFolder.mutateAsync(payload);
       setImportState({ kind: "success", summary });
     } catch {
-      // El error del servidor nunca se muestra: solo un mensaje i18n estable.
       setImportState({ kind: "error", messageKey: IMPORT_NETWORK_ERROR_KEY });
     }
   }
@@ -109,6 +134,13 @@ export function LibraryView() {
     );
   }
 
+  const rows = documents.map((document) => {
+    const receipt = normalizeReceipt(document);
+    const inferred = document.profile_id === "boleta" ? "boleta" : "factura";
+    return { document, receipt, type: (receipt?.receipt_type ?? inferred) as ReceiptFilter };
+  });
+  const visibleRows = rows.filter((row) => filter === "all" || row.type === filter);
+
   return (
     <section className="view">
       <header className="view-header library-header">
@@ -126,20 +158,6 @@ export function LibraryView() {
       <div className="library-grid">
         <QuotaBar usedMb={usedMb} quotaMb={quotaMb} />
         <div className="panel upload-panel">
-          <div className="field">
-            <label htmlFor="library-profile">{t("library.upload.profile")}</label>
-            <select
-              id="library-profile"
-              value={selectedProfile}
-              onChange={(event) => setProfileId(event.target.value)}
-            >
-              {profiles.map((profile) => (
-                <option key={profile.id} value={profile.id}>
-                  {profile.name}
-                </option>
-              ))}
-            </select>
-          </div>
           <DropZone
             usedMb={usedMb}
             quotaMb={quotaMb}
@@ -164,40 +182,82 @@ export function LibraryView() {
         </div>
       </div>
 
-      {documents.length === 0 ? (
+      <div className="library-toolbar">
+        <span className="counter">{t("library.filter.title")}</span>
+        <div className="segmented" role="group" aria-label={t("library.filter.title")}>
+          {FILTERS.map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={filter === value}
+              className={filter === value ? "segmented-active" : undefined}
+              onClick={() => setFilter(value)}
+            >
+              {t(value === "all" ? "library.filter.all" : `library.filter.${value}` as TranslationKey)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {rows.length === 0 ? (
         <div className="empty-state" role="status">
           <h2>{t("library.empty.title")}</h2>
           <p>{t("library.empty.description")}</p>
         </div>
+      ) : visibleRows.length === 0 ? (
+        <div className="empty-state" role="status">
+          <h2>{t("state.empty.title")}</h2>
+          <p>{t("state.empty.description")}</p>
+        </div>
       ) : (
         <div className="table-scroll">
-          <table className="data-table">
+          <table className="data-table receipt-table">
             <thead>
               <tr>
-                <th scope="col">{t("library.table.title")}</th>
-                <th scope="col">{t("library.table.profile")}</th>
+                <th scope="col">{t("library.table.receiptType")}</th>
+                <th scope="col">{t("library.table.number")}</th>
+                <th scope="col">{t("library.table.issuer")}</th>
                 <th scope="col">{t("library.table.date")}</th>
-                <th scope="col">{t("library.table.status")}</th>
+                <th scope="col">{t("library.table.total")}</th>
+                <th scope="col">{t("common.actions")}</th>
               </tr>
             </thead>
             <tbody>
-              {documents.map((document) => (
-                <tr key={document.id}>
-                  <td>
-                    <a href={`/documents/${encodeURIComponent(document.id)}`}>{document.title}</a>
-                  </td>
-                  <td>{document.profile_id}</td>
-                  <td>{document.document_date ?? "—"}</td>
-                  <td>{document.status}</td>
-                </tr>
-              ))}
+              {visibleRows.map(({ document, receipt, type }) => {
+                const number = receipt?.receipt_number || document.title;
+                const issuer = receipt?.issuer_name || "—";
+                const ruc = receipt?.issuer_ruc || "";
+                const date = receipt?.issue_date || document.document_date || "—";
+                const money = `${receipt?.currency || "PEN"} ${formatMoney(receipt?.total_amount)}`;
+                return (
+                  <tr key={document.id}>
+                    <td>
+                      <span className="receipt-badge">{t(`receipt.type.${type}` as TranslationKey)}</span>
+                    </td>
+                    <td>
+                      <a href={`/documents/${encodeURIComponent(document.id)}`}>{number}</a>
+                    </td>
+                    <td>
+                      {issuer}
+                      {ruc ? <span className="cell-secondary">{ruc}</span> : null}
+                    </td>
+                    <td>{date}</td>
+                    <td>{money}</td>
+                    <td className="table-actions">
+                      {canDeleteDocument(user, document) ? (
+                        <ReceiptDeleteButton documentId={document.id} title={number} />
+                      ) : null}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       )}
 
       {total > PAGE_SIZE ? (
-        <nav className="pagination" aria-label={t("library.table.title")}>
+        <nav className="pagination" aria-label={t("library.table.number")}>
           <button
             type="button"
             disabled={page <= 1}

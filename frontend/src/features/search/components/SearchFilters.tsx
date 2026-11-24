@@ -8,6 +8,8 @@ import type { TranslationKey } from "../../../shared/i18n/dictionaries";
 
 export interface FilterValues {
   profile_id: string;
+  /** IMP-T03: filtro rápido por tipo de comprobante (boleta/factura). */
+  receipt_type: string;
   date_eq: string;
   date_from: string;
   date_to: string;
@@ -18,6 +20,7 @@ export interface FilterValues {
 export function emptyFilters(): FilterValues {
   return {
     profile_id: "",
+    receipt_type: "",
     date_eq: "",
     date_from: "",
     date_to: "",
@@ -72,6 +75,18 @@ export function SearchFilters({
       <fieldset className="filter-fieldset">
         <legend>{t("search.filters.title")}</legend>
         <div className="filter-grid">
+          <div className="field">
+            <label htmlFor="search-receipt-type">{t("search.filter.receiptType")}</label>
+            <select
+              id="search-receipt-type"
+              value={filters.receipt_type}
+              onChange={(event) => onFiltersChange({ receipt_type: event.target.value })}
+            >
+              <option value="">{t("search.allReceipts")}</option>
+              <option value="boleta">{t("receipt.type.boleta")}</option>
+              <option value="factura">{t("receipt.type.factura")}</option>
+            </select>
+          </div>
           <div className="field">
             <label htmlFor="search-profile">{t("search.filter.profile")}</label>
             <select

@@ -1,0 +1,50 @@
+IMP-T03 - CA-07/CA-08 - RED (antes de la implementacion)
+Comando: pnpm exec vitest run ../testsexpresion regular sobre "frontend"mp-t03-receipts-ui.test.tsx
+Extracto normalizado: se conservan los 20 FAIL y el resumen; se omiten volcados DOM.
+Rutas normalizadas a <PROJECT_ROOT> (P4 = 0).
+
+ RUN  v4.1.12 <PROJECT_ROOT>
+ FAIL  ../testsexpresion regular sobre "frontend"mp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 1. no expone selector de perfil en la subida y restringe accept a PDF/im├ígenes
+Error: expect(element).not.toBeInTheDocument()
+ FAIL  ../testsexpresion regular sobre "frontend"mp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 2. filtra la biblioteca por Todos / Boletas / Facturas
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Boletas"
+ FAIL  ../testsexpresion regular sobre "frontend"mp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 3. muestra badge, serie-n├║mero, emisor+RUC, fecha y moneda+total por comprobante
+TestingLibraryElementError: Unable to find an element with the text: F001-00012345. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+ FAIL  ../testsexpresion regular sobre "frontend"mp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 4. muestra borrado solo para admin o documento propio (RBAC)
+TestingLibraryElementError: Unable to find role="button" and name `expresion regular sobre "eliminar"`
+ FAIL  ../testsexpresion regular sobre "frontend"mp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 5. traduce NOT_A_RECEIPT con aviso claro en ES
+Error: expect(element).toHaveTextContent()
+ FAIL  ../testsexpresion regular sobre "frontend"mp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 6. traduce UNREADABLE_RECEIPT sugiriendo mayor calidad en ES
+Error: expect(element).toHaveTextContent()
+ FAIL  ../testsexpresion regular sobre "frontend"mp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 7. traduce UNSUPPORTED_MEDIA_TYPE indicando solo PDF/im├ígenes
+Error: expect(element).toHaveTextContent()
+ FAIL  ../testsexpresion regular sobre "frontend"mp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 8. mantiene paridad ES/EN de los tres avisos de rechazo
+AssertionError: expected undefined to be truthy
+ FAIL  ../testsexpresion regular sobre "frontend"mp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 9. traduce NOT_A_RECEIPT y UNREADABLE_RECEIPT en el resumen de importaci├│n
+TestingLibraryElementError: Unable to find an element with the text: expresion regular sobre "no corresponde a una boleta ni a una factura". This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+ FAIL  ../testsexpresion regular sobre "frontend"mp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 10. todo c├│digo de motivo del resumen tiene traducci├│n ES/EN dedicada
+AssertionError: expected 'No se pudo importar el archivo.' not to be 'No se pudo importar el archivo.' // Object.is equality
+ FAIL  ../testsexpresion regular sobre "frontend"mp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 11. renderiza la ficha Datos del comprobante con cabecera, emisor, cliente y montos
+TestingLibraryElementError: Unable to find role="heading" and name `expresion regular sobre "datos del comprobante"`
+ FAIL  ../testsexpresion regular sobre "frontend"mp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 12. muestra las alertas de validaci├│n del comprobante de forma visible
+TestingLibraryElementError: Unable to find role="region" and name `/alertas de validaci├│n/i`
+ FAIL  ../testsexpresion regular sobre "frontend"mp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 13. tabla de ├¡tems editable: cambia cantidad, a├▒ade fila y elimina fila
+TestingLibraryElementError: Unable to find role="table" and name `/├¡tems del comprobante/i`
+ FAIL  ../testsexpresion regular sobre "frontend"mp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 14. guarda la ficha completa v├¡a useUpdateReceipt
+TestingLibraryElementError: Unable to find a label with the text of: /raz├│n social del emisor/i
+ FAIL  ../testsexpresion regular sobre "frontend"mp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-07 ┬À biblioteca, importaci├│n y visor de comprobantes > 15. conserva el valor editado tras volver a montar (equivalente a F5)
+TestingLibraryElementError: Unable to find a label with the text of: /raz├│n social del emisor/i
+ FAIL  ../testsexpresion regular sobre "frontend"mp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-08 ┬À b├║squeda, Evals y calidad visual > 16. b├║squeda ofrece Todos/Boleta/Factura, fechas y placeholder de comprobantes
+TestingLibraryElementError: Unable to find role="combobox" and name `expresion regular sobre "tipo de comprobante"`
+ FAIL  ../testsexpresion regular sobre "frontend"mp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-08 ┬À b├║squeda, Evals y calidad visual > 17. env├¡a el tipo de comprobante elegido como filtro de la petici├│n
+TestingLibraryElementError: Unable to find role="combobox" and name `expresion regular sobre "tipo de comprobante"`
+ FAIL  ../testsexpresion regular sobre "frontend"mp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-08 ┬À b├║squeda, Evals y calidad visual > 18. Evals etiqueta el dataset de comprobantes (clasificaci├│n/rechazo y campos/├¡tems)
+TestingLibraryElementError: Unable to find role="region" and name `expresion regular sobre "dataset de comprobantes"`
+ FAIL  ../testsexpresion regular sobre "frontend"mp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-08 ┬À b├║squeda, Evals y calidad visual > 19. mantiene la paridad ES/EN de todas las claves nuevas y sin valores vac├¡os
+AssertionError: expected 2 to be greater than or equal to 30
+ FAIL  ../testsexpresion regular sobre "frontend"mp-t03-receipts-ui.test.tsx > IMP-T03 ┬À CA-08 ┬À b├║squeda, Evals y calidad visual > 20. las fuentes nuevas no usan gradientes y respetan tokens sem├ínticos
+Error: ENOENT: no such file or directory, open '<PROJECT_ROOT>\src\features\receipts\receiptModel.ts'
+ Test Files  1 failed (1)
+      Tests  20 failed (20)
+   Duration  14.34s (transform 663ms, setup 535ms, import 1.20s, tests 10.72s, environment 1.38s)
+

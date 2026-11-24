@@ -159,6 +159,21 @@ export function EvalsView() {
         <p className="view-subtitle">{t("view.evals.subtitle")}</p>
       </header>
 
+      <section
+        className="panel evals-dataset"
+        role="region"
+        aria-label={t("evals.dataset.title")}
+      >
+        <h2>{t("evals.dataset.title")}</h2>
+        <p className="view-subtitle">{t("evals.dataset.description")}</p>
+        <ul className="dataset-list">
+          <li>{t("evals.dataset.classification")}</li>
+          <li>{t("evals.dataset.rejection")}</li>
+          <li>{t("evals.dataset.fields")}</li>
+          <li>{t("evals.dataset.suite")}</li>
+        </ul>
+      </section>
+
       <div className="toolbar">
         <span className="counter" aria-live="polite">
           {t("evals.history.title")}

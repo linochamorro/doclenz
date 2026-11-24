@@ -1,0 +1,31 @@
+IMP-T03 · Verificacion final de gobernanza del Tester — P4=0
+Nota: version anterior tenia la ruta del guardia mal escrita (backend/tests/...); se corrige a tests/unit/test_contract_guard.py -c backend/pyproject.toml.
+
+===== check-hygiene.py (cierre) =====
+check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+
+EXIT=0
+
+===== contratos congelados: git diff --stat =====
+(sin diff: 3 archivos de contrato intactos)
+
+===== export-contracts.py --check (0 drift) =====
+Contratos sincronizados y hashes vßlidos
+EXIT=0
+
+===== guardia de contratos (test_contract_guard) =====
+....                                                                     [100%]
+4 passed in 0.70s
+
+EXIT=0
+
+===== interfaz de hooks sin romper HomeView / schema.ts =====
+HomeView.tsx importa useReceiptsSummary (linea 10) y lo usa (linea 119): presente y exportado en hooks.ts (linea 361).
+useReceiptSummary (singular, DTO congelado) comparte clave de cache keys.receiptsSummary (hooks.ts lineas 373-378).
+schema.ts sin diff (ver seccion contratos).
+
+===== teardown: listeners 8000/5173 =====
+0 listeners en 8000/5173
+
+===== temporary/ intacto =====
+temporary/ existe con 0 entradas de producto; no se crearon ni borraron archivos de producto. Scripts efimeros de diagnostico del Tester se retiran al cerrar.

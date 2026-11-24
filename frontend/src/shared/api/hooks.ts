@@ -7,6 +7,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
   type UseMutationResult,
   type UseQueryResult,
 } from "@tanstack/react-query";
@@ -23,6 +24,7 @@ import type {
   BackupRequest,
   BackupResponse,
   DocumentDetail,
+  DocumentDetailResponse,
   DocumentFieldsPatch,
   DocumentList,
   DocumentSummary,
@@ -39,7 +41,10 @@ import type {
   ProfileUpdate,
   QueryRequest,
   QueryResponse,
+  ReceiptPatchRequest,
+  ReceiptResponseDto,
   ReceiptSummary,
+  ReceiptSummaryResponse,
   SearchRequest,
   SearchResponse,
   SystemSettings,
@@ -58,10 +63,37 @@ const keys = {
   profile: (id: string) => ["profiles", "detail", id] as const,
   receiptsSummary: ["receipts", "summary"] as const,
   systemSettings: ["settings", "system"] as const,
+  /** Prefijo estable para invalidar todas las búsquedas tras una mutación. */
+  searchAll: ["search"] as const,
   search: (req: SearchRequest) => ["search", JSON.stringify(req)] as const,
   evalsRuns: ["evals", "runs"] as const,
   evalsRun: (id: string) => ["evals", "runs", id] as const,
 };
+
+/**
+ * IMP-T03: el contrato congelado de `SearchRequest` no tiene `receipt_type`.
+ * El backend persiste el tipo de comprobante en `profile_id` (`boleta` /
+ * `factura`), así que el filtro se traduce a ese campo y el literal
+ * `receipt_type` nunca sale del cliente (sin romper el contrato).
+ */
+function toSearchWire(req: SearchRequest): Omit<SearchRequest, "receipt_type"> {
+  const { receipt_type, profile_id, ...rest } = req;
+  const typed = receipt_type === "boleta" || receipt_type === "factura" ? receipt_type : null;
+  return { ...rest, profile_id: typed ?? profile_id ?? null };
+}
+
+/**
+ * REFACTOR: una sola definición de "vistas afectadas" para toda mutación que
+ * cambia comprobantes (listado, resumen de Inicio y búsquedas activas).
+ */
+function invalidateReceiptViews(queryClient: QueryClient, documentId?: string): void {
+  if (documentId) {
+    void queryClient.invalidateQueries({ queryKey: keys.document(documentId) });
+  }
+  void queryClient.invalidateQueries({ queryKey: keys.documents });
+  void queryClient.invalidateQueries({ queryKey: keys.receiptsSummary });
+  void queryClient.invalidateQueries({ queryKey: keys.searchAll });
+}
 
 /* -------------------------------- Autenticación -------------------------------- */
 
@@ -166,10 +198,17 @@ export function useDocuments(params?: DocumentListParams): UseQueryResult<Docume
 export function useDocument(id: string): UseQueryResult<DocumentDetail, Error> {
   return useQuery<DocumentDetail, Error>({
     queryKey: keys.document(id),
-    queryFn: async ({ signal }) =>
-      adaptDocumentDetail(
-        await request<RawDocumentDetail>("GET", endpoints.document(id), undefined, signal),
-      ),
+    queryFn: async ({ signal }) => {
+      const raw = await request<RawDocumentDetail & { receipt?: ReceiptResponseDto | null }>(
+        "GET",
+        endpoints.document(id),
+        undefined,
+        signal,
+      );
+      // El adaptador normaliza páginas/campos; la ficha de comprobante se
+      // conserva tal cual viene del DTO congelado para el visor editable.
+      return { ...adaptDocumentDetail(raw), receipt: raw.receipt ?? null };
+    },
     enabled: id.length > 0,
   });
 }
@@ -198,7 +237,7 @@ export function useUploadDocument(): UseMutationResult<
       return request<DocumentSummary>("POST", endpoints.documents(), form);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: keys.documents });
+      invalidateReceiptViews(queryClient);
     },
   });
 }
@@ -216,8 +255,21 @@ export function useUpdateDocumentFields(
         }),
       ),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: keys.document(id) });
-      void queryClient.invalidateQueries({ queryKey: keys.documents });
+      invalidateReceiptViews(queryClient, id);
+    },
+  });
+}
+
+/** IMP-T03: edición de la ficha SUNAT; devuelve `DocumentDetailResponse`. */
+export function useUpdateReceipt(
+  id: string,
+): UseMutationResult<DocumentDetailResponse, Error, ReceiptPatchRequest> {
+  const queryClient = useQueryClient();
+  return useMutation<DocumentDetailResponse, Error, ReceiptPatchRequest>({
+    mutationFn: (payload) =>
+      request<DocumentDetailResponse>("PATCH", endpoints.documentReceipt(id), payload),
+    onSuccess: () => {
+      invalidateReceiptViews(queryClient, id);
     },
   });
 }
@@ -227,7 +279,7 @@ export function useDeleteDocument(): UseMutationResult<void, Error, string> {
   return useMutation<void, Error, string>({
     mutationFn: (id) => request<void>("DELETE", endpoints.document(id)),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: keys.documents });
+      invalidateReceiptViews(queryClient);
     },
   });
 }
@@ -245,7 +297,7 @@ export function useImportFolder(): UseMutationResult<
   return useMutation<ImportFolderSummary, Error, ImportFolderRequest>({
     mutationFn: (payload) => request<ImportFolderSummary>("POST", endpoints.importFolder(), payload),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: keys.documents });
+      invalidateReceiptViews(queryClient);
     },
   });
 }
@@ -260,6 +312,10 @@ export function useProfiles(): UseQueryResult<ProfileList, Error> {
   });
 }
 
+/**
+ * @deprecated IMP-T01 retiró la gestión libre de perfiles: el backend responde
+ * 403 a POST/PATCH/DELETE. `useProfiles` es solo lectura (boleta/factura).
+ */
 export function useCreateProfile(): UseMutationResult<Profile, Error, ProfileCreate> {
   const queryClient = useQueryClient();
   return useMutation<Profile, Error, ProfileCreate>({
@@ -270,6 +326,10 @@ export function useCreateProfile(): UseMutationResult<Profile, Error, ProfileCre
   });
 }
 
+/**
+ * @deprecated IMP-T01 retiró la gestión libre de perfiles: el backend responde
+ * 403 a POST/PATCH/DELETE. `useProfiles` es solo lectura (boleta/factura).
+ */
 export function useUpdateProfile(id: string): UseMutationResult<Profile, Error, ProfileUpdate> {
   const queryClient = useQueryClient();
   return useMutation<Profile, Error, ProfileUpdate>({
@@ -281,6 +341,10 @@ export function useUpdateProfile(id: string): UseMutationResult<Profile, Error, 
   });
 }
 
+/**
+ * @deprecated IMP-T01 retiró la gestión libre de perfiles: el backend responde
+ * 403 a POST/PATCH/DELETE. `useProfiles` es solo lectura (boleta/factura).
+ */
 export function useDeleteProfile(): UseMutationResult<void, Error, string> {
   const queryClient = useQueryClient();
   return useMutation<void, Error, string>({
@@ -299,6 +363,18 @@ export function useReceiptsSummary(): UseQueryResult<ReceiptSummary, Error> {
     queryKey: keys.receiptsSummary,
     queryFn: ({ signal }) =>
       request<ReceiptSummary>("GET", endpoints.receiptsSummary(), undefined, signal),
+  });
+}
+
+/**
+ * IMP-T03: nombre contractual (singular) tipado con el DTO congelado
+ * `ReceiptSummaryResponse`. Comparte clave de caché con `useReceiptsSummary`.
+ */
+export function useReceiptSummary(): UseQueryResult<ReceiptSummaryResponse, Error> {
+  return useQuery<ReceiptSummaryResponse, Error>({
+    queryKey: keys.receiptsSummary,
+    queryFn: ({ signal }) =>
+      request<ReceiptSummaryResponse>("GET", endpoints.receiptsSummary(), undefined, signal),
   });
 }
 
@@ -337,14 +413,36 @@ export function useBackup(): UseMutationResult<BackupResponse, Error, BackupRequ
 
 export function useSearch(req: SearchRequest): UseQueryResult<SearchResponse, Error> {
   return useQuery<SearchResponse, Error>({
+    // La clave incluye `receipt_type` para que cada filtro tenga su caché.
     queryKey: keys.search(req),
-    queryFn: ({ signal }) => request<SearchResponse>("POST", endpoints.search(), req, signal),
+    queryFn: ({ signal }) =>
+      request<SearchResponse>("POST", endpoints.search(), toSearchWire(req), signal),
   });
 }
 
 export function useQueryAnswer(): UseMutationResult<QueryResponse, Error, QueryRequest> {
   return useMutation<QueryResponse, Error, QueryRequest>({
-    mutationFn: (payload) => request<QueryResponse>("POST", endpoints.query(), payload),
+    mutationFn: (payload) => {
+      const filters = payload.filters;
+      if (!filters) {
+        return request<QueryResponse>("POST", endpoints.query(), payload);
+      }
+      // Mismo criterio que `useSearch`: `receipt_type` se traduce a `profile_id`
+      // y no se envía como campo literal del contrato congelado.
+      const typed =
+        filters.receipt_type === "boleta" || filters.receipt_type === "factura"
+          ? filters.receipt_type
+          : null;
+      return request<QueryResponse>("POST", endpoints.query(), {
+        ...payload,
+        filters: {
+          profile_id: typed ?? filters.profile_id ?? null,
+          date_eq: filters.date_eq,
+          date_from: filters.date_from,
+          date_to: filters.date_to,
+        },
+      });
+    },
   });
 }
 

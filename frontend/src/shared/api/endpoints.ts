@@ -41,6 +41,8 @@ export const endpoints = {
   document: (id: string) => route("documents", id),
   documentDownload: (id: string) => route("documents", id, "download"),
   documentFields: (id: string) => route("documents", id, "fields"),
+  /** IMP-T03: edición estructurada de la ficha del comprobante. */
+  documentReceipt: (id: string) => route("documents", id, "receipt"),
   importFolder: () => route("documents", "import-folder"),
 
   profiles: () => route("profiles"),

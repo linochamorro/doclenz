@@ -20,6 +20,21 @@ export type UserUpdate = Frozen["UserUpdate"];
 export type ValidationError = Frozen["ValidationError"];
 export type HTTPValidationError = Frozen["HTTPValidationError"];
 
+/* --------------------- IMP-T03: DTOs congelados de comprobantes ----------------- */
+
+/** Alias cortos de los DTO regenerados en IMP-T02 (nunca editar `schema.ts`). */
+export type DocumentDetailResponse = Frozen["DocumentDetailResponse"];
+export type ReceiptPatchRequest = Frozen["ReceiptPatchRequest"];
+export type ReceiptResponseDto = Frozen["ReceiptResponse"];
+export type ReceiptSummaryResponse = Frozen["ReceiptSummaryResponse"];
+
+/**
+ * Filtro de tipo de comprobante ofrecido a la UI. El contrato congelado de
+ * búsqueda no incluye un campo `receipt_type`; se traduce a `profile_id`
+ * (que el backend almacena con el tipo de comprobante) antes de enviarlo.
+ */
+export type ReceiptTypeFilter = "boleta" | "factura" | "all";
+
 /* ---------------------------------- Documentos --------------------------------- */
 
 export interface DocumentSummary {
@@ -31,6 +46,8 @@ export interface DocumentSummary {
   page_count: number;
   uploaded_by: string;
   created_at: string;
+  /** IMP-T03: cabecera reducida del comprobante (`DocumentSummaryResponse` del contrato). */
+  receipt?: ReceiptResponseDto | null;
 }
 
 export interface DocumentList {
@@ -63,6 +80,8 @@ export interface ExtractedField {
 export interface DocumentDetail extends DocumentSummary {
   pages: DocumentPage[];
   fields: ExtractedField[];
+  /** IMP-T03: ficha completa (ítems incluidos) para el visor editable. */
+  receipt?: ReceiptResponseDto | null;
 }
 
 export interface DocumentDownload {
@@ -156,6 +175,8 @@ export interface SearchRequest {
   mode: SearchMode;
   page: number;
   page_size: number;
+  /** IMP-T03: se traduce a `profile_id`; nunca se envía como campo literal. */
+  receipt_type?: ReceiptTypeFilter;
 }
 
 export interface SearchResult {
@@ -183,6 +204,8 @@ export interface QueryFilters {
   date_eq?: string | null;
   date_from?: string | null;
   date_to?: string | null;
+  /** IMP-T03: se traduce a `profile_id`; no existe en el contrato congelado. */
+  receipt_type?: ReceiptTypeFilter;
 }
 
 export interface QueryRequest {

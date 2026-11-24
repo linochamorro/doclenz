@@ -62,7 +62,7 @@ export const es = {
   "view.home.title": "Inicio",
   "view.home.subtitle": "Resumen de tu espacio de trabajo documental.",
   "view.library.title": "Biblioteca",
-  "view.library.subtitle": "Documentos almacenados, su perfil y su fecha.",
+  "view.library.subtitle": "Comprobantes almacenados, su tipo y su fecha.",
   "view.search.title": "Búsqueda",
   "view.search.subtitle": "Recuperación híbrida con citas verificables.",
   "view.profiles.title": "Perfiles",
@@ -122,6 +122,90 @@ export const es = {
   "receipt.type.boleta": "Boleta",
   "receipt.type.factura": "Factura",
 
+  /* ---------------------- IMP-T03: comprobantes SUNAT ----------------------- */
+  "receipt.error.NOT_A_RECEIPT":
+    "El archivo no corresponde a una boleta ni a una factura. DocLenz solo recibe comprobantes de pago o compra.",
+  "receipt.error.UNREADABLE_RECEIPT":
+    "No se pudo leer la información del comprobante. Sube una imagen o PDF con mayor calidad.",
+  "receipt.error.UNSUPPORTED_MEDIA_TYPE": "Solo se aceptan archivos PDF e imágenes.",
+
+  "library.importFolder.reason.NOT_A_RECEIPT": "El archivo no corresponde a una boleta ni a una factura.",
+  "library.importFolder.reason.UNREADABLE_RECEIPT":
+    "No se pudo leer; sube una imagen o PDF con mayor calidad.",
+
+  "library.filter.title": "Filtrar por tipo",
+  "library.filter.all": "Todos",
+  "library.filter.boleta": "Boletas",
+  "library.filter.factura": "Facturas",
+  "library.table.receiptType": "Tipo",
+  "library.table.number": "Comprobante",
+  "library.table.issuer": "Emisor",
+  "library.table.total": "Moneda y total",
+  "library.row.delete": "Eliminar comprobante",
+  "library.delete.title": "Eliminar comprobante",
+  "library.delete.description": "¿Eliminar «{title}»? Esta acción no se puede deshacer.",
+
+  "viewer.receipt.title": "Datos del comprobante",
+  "viewer.receipt.subtitle": "Edita la cabecera, el emisor, el cliente, los montos y los ítems.",
+  "viewer.receipt.section.header": "Cabecera",
+  "viewer.receipt.section.issuer": "Emisor",
+  "viewer.receipt.section.customer": "Cliente",
+  "viewer.receipt.section.amounts": "Montos",
+  "viewer.receipt.section.items": "Ítems del comprobante",
+  "viewer.receipt.warnings": "Alertas de validación",
+  "viewer.receipt.save": "Guardar comprobante",
+  "viewer.receipt.saving": "Guardando…",
+  "viewer.receipt.saved": "Comprobante guardado.",
+  "viewer.receipt.saveError": "No se pudo guardar el comprobante.",
+
+  "receiptField.receipt_type": "Tipo de comprobante",
+  "receiptField.series": "Serie",
+  "receiptField.correlative": "Correlativo",
+  "receiptField.issue_date": "Fecha de emisión",
+  "receiptField.issue_time": "Hora",
+  "receiptField.due_date": "Vencimiento",
+  "receiptField.currency": "Moneda",
+  "receiptField.payment_method": "Forma de pago",
+  "receiptField.issuer_ruc": "RUC del emisor",
+  "receiptField.issuer_name": "Razón social del emisor",
+  "receiptField.issuer_address": "Dirección del emisor",
+  "receiptField.customer_doc_type": "Tipo de documento del cliente",
+  "receiptField.customer_doc_number": "Número de documento del cliente",
+  "receiptField.customer_name": "Nombre del cliente",
+  "receiptField.customer_address": "Dirección del cliente",
+  "receiptField.subtotal": "Subtotal",
+  "receiptField.tax_igv": "IGV",
+  "receiptField.discount_amount": "Descuentos",
+  "receiptField.other_charges": "Otros cargos",
+  "receiptField.total_amount": "Total",
+
+  "receiptWarning.TOTAL_MISMATCH":
+    "El total no coincide con la suma de subtotal, IGV, descuentos y cargos.",
+  "receiptWarning.MISSING_ISSUER_RUC": "Falta el RUC del emisor.",
+  "receiptWarning.INVALID_RUC_CHECK_DIGIT": "El dígito verificador del RUC no es válido.",
+  "receiptWarning.MISSING_ISSUE_DATE": "Falta la fecha de emisión.",
+  "receiptWarning.UNKNOWN": "El comprobante tiene una alerta de validación.",
+
+  "receiptItem.line_number": "N.º",
+  "receiptItem.quantity": "Cantidad",
+  "receiptItem.unit": "Unidad",
+  "receiptItem.description": "Descripción",
+  "receiptItem.unit_price": "Precio unitario",
+  "receiptItem.line_total": "Importe",
+  "receiptItem.add": "Añadir ítem",
+  "receiptItem.remove": "Eliminar fila {line}",
+
+  "search.filter.receiptType": "Tipo de comprobante",
+  "search.allReceipts": "Todos",
+
+  "evals.dataset.title": "Dataset de comprobantes",
+  "evals.dataset.description":
+    "Corpus sintético de boletas y facturas peruanas con casos negativos.",
+  "evals.dataset.classification": "Clasificación boleta / factura",
+  "evals.dataset.rejection": "Rechazo de no-comprobantes",
+  "evals.dataset.fields": "Precisión de campos e ítems",
+  "evals.dataset.suite": "Suite: synthetic-receipts-evals-v1",
+
   /* ---------------------------- F04-T02: equipo ----------------------------- */
   "team.counter": "{count} de {max} activos",
   "team.add": "Añadir usuario",
@@ -145,7 +229,7 @@ export const es = {
   "quota.blocked": "Cuota agotada: la subida está deshabilitada.",
 
   "library.upload.title": "Subir documento",
-  "library.upload.hint": "Arrastra un archivo aquí o selecciónalo.",
+  "library.upload.hint": "Arrastra un PDF o una imagen aquí, o selecciónalo.",
   "library.upload.select": "Seleccionar archivo",
   "library.upload.profile": "Perfil documental",
   "library.uploading": "Subiendo…",
@@ -243,7 +327,7 @@ export const es = {
 
   /* ------------------------- F04-T03: búsqueda ----------------------------- */
   "search.query.label": "Texto de búsqueda",
-  "search.query.placeholder": "Busca palabras o frases…",
+  "search.query.placeholder": "Busca por RUC, razón social, serie o producto…",
   "search.filters.title": "Filtros",
   "search.filter.profile": "Perfil",
   "search.filter.dateEq": "Fecha exacta",
@@ -416,7 +500,7 @@ export const en: Record<TranslationKey, string> = {
   "view.home.title": "Home",
   "view.home.subtitle": "Overview of your document workspace.",
   "view.library.title": "Library",
-  "view.library.subtitle": "Stored documents with their profile and date.",
+  "view.library.subtitle": "Stored receipts with their type and date.",
   "view.search.title": "Search",
   "view.search.subtitle": "Hybrid retrieval with verifiable citations.",
   "view.profiles.title": "Profiles",
@@ -476,6 +560,89 @@ export const en: Record<TranslationKey, string> = {
   "receipt.type.boleta": "Boleta",
   "receipt.type.factura": "Invoice",
 
+  /* ---------------------- IMP-T03: comprobantes SUNAT ----------------------- */
+  "receipt.error.NOT_A_RECEIPT":
+    "The file is neither a sales receipt nor an invoice. DocLenz only accepts payment or purchase receipts.",
+  "receipt.error.UNREADABLE_RECEIPT":
+    "The receipt information could not be read. Upload a higher-quality image or PDF.",
+  "receipt.error.UNSUPPORTED_MEDIA_TYPE": "Only PDF files and images are accepted.",
+
+  "library.importFolder.reason.NOT_A_RECEIPT": "The file is neither a sales receipt nor an invoice.",
+  "library.importFolder.reason.UNREADABLE_RECEIPT":
+    "It could not be read; upload a higher-quality image or PDF.",
+
+  "library.filter.title": "Filter by type",
+  "library.filter.all": "All",
+  "library.filter.boleta": "Boleta receipts",
+  "library.filter.factura": "Invoices",
+  "library.table.receiptType": "Type",
+  "library.table.number": "Receipt",
+  "library.table.issuer": "Issuer",
+  "library.table.total": "Currency and total",
+  "library.row.delete": "Delete receipt",
+  "library.delete.title": "Delete receipt",
+  "library.delete.description": "Delete \"{title}\"? This action cannot be undone.",
+
+  "viewer.receipt.title": "Receipt details",
+  "viewer.receipt.subtitle": "Edit the header, issuer, customer, amounts and line items.",
+  "viewer.receipt.section.header": "Header",
+  "viewer.receipt.section.issuer": "Issuer",
+  "viewer.receipt.section.customer": "Customer",
+  "viewer.receipt.section.amounts": "Amounts",
+  "viewer.receipt.section.items": "Receipt line items",
+  "viewer.receipt.warnings": "Validation warnings",
+  "viewer.receipt.save": "Save receipt",
+  "viewer.receipt.saving": "Saving…",
+  "viewer.receipt.saved": "Receipt saved.",
+  "viewer.receipt.saveError": "The receipt could not be saved.",
+
+  "receiptField.receipt_type": "Receipt type",
+  "receiptField.series": "Series",
+  "receiptField.correlative": "Correlative",
+  "receiptField.issue_date": "Issue date",
+  "receiptField.issue_time": "Time",
+  "receiptField.due_date": "Due date",
+  "receiptField.currency": "Currency",
+  "receiptField.payment_method": "Payment method",
+  "receiptField.issuer_ruc": "Issuer RUC",
+  "receiptField.issuer_name": "Issuer legal name",
+  "receiptField.issuer_address": "Issuer address",
+  "receiptField.customer_doc_type": "Customer document type",
+  "receiptField.customer_doc_number": "Customer document number",
+  "receiptField.customer_name": "Customer name",
+  "receiptField.customer_address": "Customer address",
+  "receiptField.subtotal": "Net subtotal",
+  "receiptField.tax_igv": "VAT (IGV)",
+  "receiptField.discount_amount": "Discounts",
+  "receiptField.other_charges": "Other charges",
+  "receiptField.total_amount": "Total amount",
+
+  "receiptWarning.TOTAL_MISMATCH":
+    "The total does not match subtotal plus VAT, discounts and charges.",
+  "receiptWarning.MISSING_ISSUER_RUC": "The issuer RUC is missing.",
+  "receiptWarning.INVALID_RUC_CHECK_DIGIT": "The RUC check digit is invalid.",
+  "receiptWarning.MISSING_ISSUE_DATE": "The issue date is missing.",
+  "receiptWarning.UNKNOWN": "The receipt has a validation warning.",
+
+  "receiptItem.line_number": "No.",
+  "receiptItem.quantity": "Quantity",
+  "receiptItem.unit": "Unit",
+  "receiptItem.description": "Description",
+  "receiptItem.unit_price": "Unit price",
+  "receiptItem.line_total": "Line total",
+  "receiptItem.add": "Add line item",
+  "receiptItem.remove": "Remove row {line}",
+
+  "search.filter.receiptType": "Receipt type",
+  "search.allReceipts": "All",
+
+  "evals.dataset.title": "Receipt dataset",
+  "evals.dataset.description": "Synthetic corpus of Peruvian receipts and invoices with negative cases.",
+  "evals.dataset.classification": "Boleta / invoice classification",
+  "evals.dataset.rejection": "Non-receipt rejection",
+  "evals.dataset.fields": "Field and line-item accuracy",
+  "evals.dataset.suite": "Dataset: synthetic-receipts-evals-v1",
+
   /* ---------------------------- F04-T02: equipo ----------------------------- */
   "team.counter": "{count} of {max} active",
   "team.add": "Add user",
@@ -499,7 +666,7 @@ export const en: Record<TranslationKey, string> = {
   "quota.blocked": "Quota full: uploading is disabled.",
 
   "library.upload.title": "Upload document",
-  "library.upload.hint": "Drag a file here or select it.",
+  "library.upload.hint": "Drag a PDF or an image here, or select it.",
   "library.upload.select": "Select file",
   "library.upload.profile": "Document profile",
   "library.uploading": "Uploading…",
@@ -597,7 +764,7 @@ export const en: Record<TranslationKey, string> = {
 
   /* ------------------------- F04-T03: búsqueda ----------------------------- */
   "search.query.label": "Search text",
-  "search.query.placeholder": "Search words or phrases…",
+  "search.query.placeholder": "Search by RUC, legal name, series or product…",
   "search.filters.title": "Filters",
   "search.filter.profile": "Profile",
   "search.filter.dateEq": "Exact date",

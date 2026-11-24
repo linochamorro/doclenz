@@ -1,0 +1,24 @@
+IMP-T03 · Barrido anti-flakiness del Tester (mitiga carrera tipo TES-01 de T02) — P4=0
+Motivo: verificar que los asertos asincronos (findByRole/waitFor) hacen estable el archivo UI de IMP-T03.
+Nota: version anterior de esta evidencia tenia error de tooling en el paso de argumentos (EXIT=1, 0 pruebas ejecutadas); se corrige con comandos explicitos.
+
+===== corrida 1 (cold) =====
+Test Files  1 passed (1)
+      Tests  20 passed (20)
+   Duration  5.06s (transform 613ms, setup 482ms, import 1.09s, tests 1.99s, environment 1.15s)
+EXIT=0
+
+===== corrida 2 (shuffle) =====
+Running tests with seed "1795489059425"
+ Test Files  1 passed (1)
+      Tests  20 passed (20)
+   Duration  5.68s (transform 1.13s, setup 496ms, import 1.58s, tests 2.12s, environment 1.15s)
+EXIT=0
+
+===== corrida 3 (shuffle, reporter dot) =====
+Running tests with seed "1795489066895"
+ Test Files  1 passed (1)
+      Tests  20 passed (20)
+   Duration  5.45s (transform 631ms, setup 544ms, import 1.12s, tests 1.82s, environment 1.58s)
+EXIT=0
+

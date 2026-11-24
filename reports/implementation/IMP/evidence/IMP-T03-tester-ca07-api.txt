@@ -1,0 +1,21 @@
+IMP-T03 · CA-07 · Reejecucion independiente tests API del Developer (verbose) — P4=0
+Comando: pnpm exec vitest run ../tests/frontend/imp-t03-api.test.ts --reporter=verbose
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:17892) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ Ô£ô ../tests/frontend/imp-t03-api.test.ts > IMP-T03 ÔÇö endpoints de comprobantes > expone la ruta relativa PATCH /documents/{id}/receipt 5ms
+ Ô£ô ../tests/frontend/imp-t03-api.test.ts > IMP-T03 ÔÇö endpoints de comprobantes > expone la ruta relativa GET del resumen de comprobantes 1ms
+ Ô£ô ../tests/frontend/imp-t03-api.test.ts > IMP-T03 ÔÇö hooks de comprobantes > useUpdateReceipt hace PATCH al documento y devuelve el detalle con receipt 25ms
+ Ô£ô ../tests/frontend/imp-t03-api.test.ts > IMP-T03 ÔÇö hooks de comprobantes > useReceiptSummary consulta GET del resumen y lo tipa 80ms
+ Ô£ô ../tests/frontend/imp-t03-api.test.ts > IMP-T03 ÔÇö hooks de comprobantes > useSearch traduce receipt_type=boleta a profile_id sin enviar el campo al backend 79ms
+ Ô£ô ../tests/frontend/imp-t03-api.test.ts > IMP-T03 ÔÇö hooks de comprobantes > useSearch con receipt_type=all omite el filtro de tipo 79ms
+ Ô£ô ../tests/frontend/imp-t03-api.test.ts > IMP-T03 ÔÇö hooks de comprobantes > useDocuments conserva el bloque receipt del DTO DocumentSummaryResponse 78ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  21:55:06
+   Duration  2.73s (transform 206ms, setup 486ms, import 364ms, tests 351ms, environment 1.20s)
+
+
