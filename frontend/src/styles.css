@@ -544,6 +544,8 @@ mark {
 
 .login-view {
   max-width: 440px;
+  margin: 0 auto;
+  padding-top: 24px;
 }
 
 .login-form {
@@ -1388,6 +1390,191 @@ mark {
 
   .settings-preferences {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* -------------------------- IMP-T02: shell e Inicio ------------------------- */
+
+/* El pie global queda al final del flex de la aplicación, también en /login. */
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-muted-foreground);
+}
+
+/* Bloque de usuario del Topbar (sin sesión y con menú desplegable). */
+.user-login-link,
+.user-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.user-login-link:hover,
+.user-menu-trigger:hover {
+  background: var(--color-muted);
+}
+
+.user-menu {
+  position: relative;
+}
+
+.user-menu-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  min-width: 220px;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-surface-foreground);
+}
+
+.user-menu-role {
+  margin: 4px 8px 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.user-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-surface-foreground);
+  font-size: 14px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.user-menu-item:hover,
+.user-menu-item:focus-visible {
+  background: var(--color-muted);
+}
+
+/* Inicio: resumen de comprobantes. */
+.home-layout {
+  display: grid;
+  gap: 16px;
+}
+
+.home-cards {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.summary-card h2 {
+  margin: 0 0 8px;
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+}
+
+.summary-value {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-currencies {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summary-currencies li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.currency-code {
+  color: var(--color-muted-foreground);
+  font-weight: 600;
+}
+
+.summary-empty-value {
+  margin: 0;
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+}
+
+.home-recent h2,
+.home-quick h2 {
+  margin: 0 0 14px;
+  font-size: 18px;
+}
+
+.receipt-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-muted);
+  color: var(--color-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.home-quick {
+  margin-top: 16px;
+}
+
+.home-quick-links {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+.quick-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+  color: var(--color-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.quick-link:hover {
+  border-color: var(--color-accent);
+}
+
+@media (min-width: 768px) {
+  .home-layout {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

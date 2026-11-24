@@ -60,6 +60,17 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("../../frontend/src/shared/api/hooks", () => ({
+  useReceiptsSummary: () => ({
+    data: {
+      total_count: 0,
+      boleta_count: 0,
+      factura_count: 0,
+      totals_by_currency: [],
+      recent: [],
+    },
+    isPending: false,
+    isError: false,
+  }),
   useDocument: () => ({ data: documentDetail, isPending: false, isError: false }),
   useUpdateDocumentFields: () => ({ mutateAsync: mocks.updateFields, isPending: false }),
   useDeleteDocument: () => ({ mutateAsync: mocks.removeDoc, isPending: false }),

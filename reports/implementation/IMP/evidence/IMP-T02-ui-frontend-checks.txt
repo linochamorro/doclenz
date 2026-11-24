@@ -1,0 +1,36 @@
+=== IMP-T02 · CA-06 — checks de frontend (2026-11-23) ===
+Directorio: frontend · Todas las ejecuciones con EXIT=0
+
+$ pnpm typecheck
+$ tsc --noEmit
+EXIT=0
+
+$ pnpm lint
+$ eslint src
+EXIT=0
+
+$ pnpm build
+$ tsc --noEmit && vite build
+vite v7.3.8 building client environment for production...
+transforming...
+2238 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                 0.44 kB │ gzip:   0.28 kB
+dist/assets/index-BOhMBm2s.css  22.20 kB │ gzip:   4.28 kB
+dist/assets/index-BQ3oIONp.js  398.39 kB │ gzip: 119.19 kB
+built in 21.65s
+EXIT=0
+
+$ pnpm audit
+No known vulnerabilities found
+EXIT=0
+
+$ pnpm test -- --reporter=dot
+Test Files  22 passed (22)
+Tests  115 passed (115)
+EXIT=0
+
+Nota: el único warning de entorno es `ExperimentalWarning: localStorage is not available
+because --localstorage-file was not provided`, emitido por Node/jsdom; el suite instala
+un sustituto de localStorage en tests/frontend/setup.ts y no afecta a los resultados.

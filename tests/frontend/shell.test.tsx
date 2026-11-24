@@ -1,8 +1,43 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import type { ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../../frontend/src/App";
+
+vi.mock("../../frontend/src/features/auth/AuthProvider", () => ({
+  AuthProvider: ({ children }: { children: ReactNode }) => children,
+  useAuth: () => ({
+    user: {
+      id: "u-1",
+      username: "luis",
+      display_name: "Luis Usuario",
+      role: "user",
+      email: null,
+      is_active: true,
+      preferred_language: "es",
+      preferred_theme: "light",
+    },
+    isAuthenticated: true,
+    isLoading: false,
+    login: vi.fn(),
+    logout: vi.fn(),
+  }),
+}));
+
+vi.mock("../../frontend/src/shared/api/hooks", () => ({
+  useReceiptsSummary: () => ({
+    data: {
+      total_count: 0,
+      boleta_count: 0,
+      factura_count: 0,
+      totals_by_currency: [],
+      recent: [],
+    },
+    isPending: false,
+    isError: false,
+  }),
+}));
 
 describe("shell de navegación accesible", () => {
   beforeEach(() => {
@@ -33,19 +68,13 @@ describe("shell de navegación accesible", () => {
     expect(menuButton).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("muestra las seis secciones de navegación con sus etiquetas i18n", () => {
+  it("muestra las secciones vigentes con sus etiquetas i18n (sin Perfiles)", () => {
     render(<App />);
 
     const navigation = screen.getByRole("navigation", { name: /navegación/i });
     const labels = Array.from(navigation.querySelectorAll("a")).map((link) => link.textContent?.trim());
 
-    expect(labels).toEqual([
-      "Inicio",
-      "Biblioteca",
-      "Búsqueda",
-      "Perfiles",
-      "Evals",
-      "Configuración",
-    ]);
+    expect(labels).toEqual(["Inicio", "Biblioteca", "Búsqueda", "Evals", "Configuración"]);
+    expect(labels).not.toContain("Perfiles");
   });
 });

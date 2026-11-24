@@ -98,6 +98,24 @@
         "title": "Citation",
         "type": "object"
       },
+      "CurrencyTotal": {
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "string"
+          }
+        },
+        "required": [
+          "currency",
+          "total"
+        ],
+        "title": "CurrencyTotal",
+        "type": "object"
+      },
       "DocumentChunkResponse": {
         "properties": {
           "char_end": {
@@ -227,6 +245,16 @@
           "profile_id": {
             "title": "Profile Id",
             "type": "string"
+          },
+          "receipt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReceiptResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "size_bytes": {
             "title": "Size Bytes",
@@ -443,6 +471,16 @@
           "profile_id": {
             "title": "Profile Id",
             "type": "string"
+          },
+          "receipt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReceiptResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "status": {
             "title": "Status",
@@ -684,7 +722,9 @@
           "PERSISTENCE_FAILED",
           "TOO_MANY_FILES",
           "BATCH_TOO_LARGE",
-          "BATCH_TIME_BUDGET_EXCEEDED"
+          "BATCH_TIME_BUDGET_EXCEEDED",
+          "NOT_A_RECEIPT",
+          "UNREADABLE_RECEIPT"
         ],
         "title": "FolderImportReason",
         "type": "string"
@@ -700,10 +740,16 @@
             "type": "string"
           },
           "profile_id": {
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Profile Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Id"
           },
           "recursive": {
             "default": false,
@@ -712,8 +758,7 @@
           }
         },
         "required": [
-          "folder_path",
-          "profile_id"
+          "folder_path"
         ],
         "title": "FolderImportRequest",
         "type": "object"
@@ -902,131 +947,6 @@
         "title": "PreferencesUpdate",
         "type": "object"
       },
-      "ProfileCreate": {
-        "additionalProperties": false,
-        "properties": {
-          "description": {
-            "anyOf": [
-              {
-                "maxLength": 2000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "fields": {
-            "items": {
-              "$ref": "#/components/schemas/ProfileFieldInput"
-            },
-            "maxItems": 100,
-            "title": "Fields",
-            "type": "array"
-          },
-          "name_en": {
-            "maxLength": 160,
-            "minLength": 1,
-            "title": "Name En",
-            "type": "string"
-          },
-          "name_es": {
-            "maxLength": 160,
-            "minLength": 1,
-            "title": "Name Es",
-            "type": "string"
-          },
-          "rules": {
-            "items": {
-              "$ref": "#/components/schemas/ProfileRuleInput"
-            },
-            "maxItems": 100,
-            "title": "Rules",
-            "type": "array"
-          }
-        },
-        "required": [
-          "name_es",
-          "name_en"
-        ],
-        "title": "ProfileCreate",
-        "type": "object"
-      },
-      "ProfileFieldInput": {
-        "additionalProperties": false,
-        "properties": {
-          "allowed_values": {
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 100,
-            "title": "Allowed Values",
-            "type": "array"
-          },
-          "field_type": {
-            "pattern": "^(text|date|time|number|currency|identity_doc|boolean|enum)$",
-            "title": "Field Type",
-            "type": "string"
-          },
-          "general_validator": {
-            "anyOf": [
-              {
-                "pattern": "^(name)?$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "General Validator"
-          },
-          "identity_doc_type": {
-            "anyOf": [
-              {
-                "maxLength": 32,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Identity Doc Type"
-          },
-          "key": {
-            "maxLength": 100,
-            "minLength": 1,
-            "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
-            "title": "Key",
-            "type": "string"
-          },
-          "label_en": {
-            "maxLength": 160,
-            "minLength": 1,
-            "title": "Label En",
-            "type": "string"
-          },
-          "label_es": {
-            "maxLength": 160,
-            "minLength": 1,
-            "title": "Label Es",
-            "type": "string"
-          },
-          "required": {
-            "default": false,
-            "title": "Required",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "key",
-          "label_es",
-          "label_en",
-          "field_type"
-        ],
-        "title": "ProfileFieldInput",
-        "type": "object"
-      },
       "ProfileFieldResponse": {
         "properties": {
           "allowed_values": {
@@ -1141,109 +1061,6 @@
           "fields"
         ],
         "title": "ProfileResponse",
-        "type": "object"
-      },
-      "ProfileRuleInput": {
-        "additionalProperties": false,
-        "properties": {
-          "fields": {
-            "items": {
-              "maxLength": 100,
-              "minLength": 1,
-              "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
-              "type": "string"
-            },
-            "maxItems": 100,
-            "minItems": 1,
-            "title": "Fields",
-            "type": "array"
-          },
-          "kind": {
-            "pattern": "^required_fields$",
-            "title": "Kind",
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "fields"
-        ],
-        "title": "ProfileRuleInput",
-        "type": "object"
-      },
-      "ProfileUpdate": {
-        "additionalProperties": false,
-        "properties": {
-          "description": {
-            "anyOf": [
-              {
-                "maxLength": 2000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "fields": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/ProfileFieldInput"
-                },
-                "maxItems": 100,
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fields"
-          },
-          "name_en": {
-            "anyOf": [
-              {
-                "maxLength": 160,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name En"
-          },
-          "name_es": {
-            "anyOf": [
-              {
-                "maxLength": 160,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name Es"
-          },
-          "rules": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/ProfileRuleInput"
-                },
-                "maxItems": 100,
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rules"
-          }
-        },
-        "title": "ProfileUpdate",
         "type": "object"
       },
       "QueryFilters": {
@@ -1373,6 +1190,832 @@
           "citations"
         ],
         "title": "QueryResponse",
+        "type": "object"
+      },
+      "ReceiptItemInput": {
+        "additionalProperties": false,
+        "description": "Línea editable: sin `id`, `receipt_id` ni otros campos de identidad.",
+        "properties": {
+          "description": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "line_number": {
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Line Number",
+            "type": "integer"
+          },
+          "line_total": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Total"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "unit_price": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price"
+          }
+        },
+        "required": [
+          "line_number",
+          "description"
+        ],
+        "title": "ReceiptItemInput",
+        "type": "object"
+      },
+      "ReceiptItemResponse": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "line_number": {
+            "title": "Line Number",
+            "type": "integer"
+          },
+          "line_total": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Total"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "unit_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price"
+          }
+        },
+        "required": [
+          "line_number",
+          "description"
+        ],
+        "title": "ReceiptItemResponse",
+        "type": "object"
+      },
+      "ReceiptPatchRequest": {
+        "additionalProperties": false,
+        "description": "Solo cabecera + ítems: identidad y auditoría se fijan en servidor (PRE-06).",
+        "properties": {
+          "correlative": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlative"
+          },
+          "currency": {
+            "default": "PEN",
+            "maxLength": 8,
+            "title": "Currency",
+            "type": "string"
+          },
+          "customer_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Address"
+          },
+          "customer_doc_number": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Doc Number"
+          },
+          "customer_doc_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "RUC",
+                  "DNI",
+                  "CE",
+                  "PASAPORTE",
+                  "SIN_DOC"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Doc Type"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "discount_amount": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Amount"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "issue_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Date"
+          },
+          "issue_time": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Time"
+          },
+          "issuer_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer Address"
+          },
+          "issuer_name": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer Name"
+          },
+          "issuer_ruc": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer Ruc"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReceiptItemInput"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "other_charges": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Charges"
+          },
+          "payment_method": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Method"
+          },
+          "receipt_type": {
+            "enum": [
+              "boleta",
+              "factura"
+            ],
+            "title": "Receipt Type",
+            "type": "string"
+          },
+          "series": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series"
+          },
+          "subtotal": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtotal"
+          },
+          "tax_igv": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Igv"
+          },
+          "total_amount": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Amount"
+          }
+        },
+        "required": [
+          "receipt_type"
+        ],
+        "title": "ReceiptPatchRequest",
+        "type": "object"
+      },
+      "ReceiptResponse": {
+        "properties": {
+          "correlative": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlative"
+          },
+          "currency": {
+            "default": "PEN",
+            "title": "Currency",
+            "type": "string"
+          },
+          "customer_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Address"
+          },
+          "customer_doc_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Doc Number"
+          },
+          "customer_doc_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Doc Type"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "discount_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Amount"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "extraction_confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extraction Confidence"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_manually_edited": {
+            "default": false,
+            "title": "Is Manually Edited",
+            "type": "boolean"
+          },
+          "issue_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Date"
+          },
+          "issue_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Time"
+          },
+          "issuer_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer Address"
+          },
+          "issuer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer Name"
+          },
+          "issuer_ruc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer Ruc"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReceiptItemResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "other_charges": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Charges"
+          },
+          "payment_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Method"
+          },
+          "receipt_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Number"
+          },
+          "receipt_type": {
+            "enum": [
+              "boleta",
+              "factura"
+            ],
+            "title": "Receipt Type",
+            "type": "string"
+          },
+          "series": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series"
+          },
+          "subtotal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtotal"
+          },
+          "tax_igv": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Igv"
+          },
+          "total_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Amount"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "validation_warnings_json": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Validation Warnings Json",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "receipt_type"
+        ],
+        "title": "ReceiptResponse",
+        "type": "object"
+      },
+      "ReceiptSummaryResponse": {
+        "properties": {
+          "boleta_count": {
+            "title": "Boleta Count",
+            "type": "integer"
+          },
+          "factura_count": {
+            "title": "Factura Count",
+            "type": "integer"
+          },
+          "generated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated At"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/RecentReceipt"
+            },
+            "title": "Recent",
+            "type": "array"
+          },
+          "total_count": {
+            "title": "Total Count",
+            "type": "integer"
+          },
+          "totals_by_currency": {
+            "items": {
+              "$ref": "#/components/schemas/CurrencyTotal"
+            },
+            "title": "Totals By Currency",
+            "type": "array"
+          }
+        },
+        "required": [
+          "total_count",
+          "boleta_count",
+          "factura_count"
+        ],
+        "title": "ReceiptSummaryResponse",
+        "type": "object"
+      },
+      "RecentReceipt": {
+        "properties": {
+          "currency": {
+            "default": "PEN",
+            "title": "Currency",
+            "type": "string"
+          },
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "issue_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Date"
+          },
+          "issuer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer Name"
+          },
+          "issuer_ruc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer Ruc"
+          },
+          "receipt_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Number"
+          },
+          "receipt_type": {
+            "enum": [
+              "boleta",
+              "factura"
+            ],
+            "title": "Receipt Type",
+            "type": "string"
+          },
+          "total_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Amount"
+          }
+        },
+        "required": [
+          "id",
+          "document_id",
+          "receipt_type"
+        ],
+        "title": "RecentReceipt",
         "type": "object"
       },
       "SearchRequest": {
@@ -2543,6 +3186,69 @@
         ]
       }
     },
+    "/api/v1/documents/{document_id}/receipt": {
+      "patch": {
+        "description": "Edición completa de cabecera e ítems, disponible para admin y user.",
+        "operationId": "patch_document_receipt_api_v1_documents__document_id__receipt_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiptPatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Origen no permitido."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Document Receipt",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
     "/api/v1/evals/runs": {
       "get": {
         "description": "Lista todas las corridas; lectura permitida a ``admin`` y ``user``.",
@@ -2739,101 +3445,9 @@
         "tags": [
           "profiles"
         ]
-      },
-      "post": {
-        "operationId": "create_profile_api_v1_profiles_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProfileCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProfileResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Origen no permitido."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Create Profile",
-        "tags": [
-          "profiles"
-        ]
       }
     },
     "/api/v1/profiles/{profile_id}": {
-      "delete": {
-        "operationId": "delete_profile_api_v1_profiles__profile_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "profile_id",
-            "required": true,
-            "schema": {
-              "title": "Profile Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Origen no permitido."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Delete Profile",
-        "tags": [
-          "profiles"
-        ]
-      },
       "get": {
         "operationId": "get_profile_api_v1_profiles__profile_id__get",
         "parameters": [
@@ -2880,66 +3494,6 @@
           }
         },
         "summary": "Get Profile",
-        "tags": [
-          "profiles"
-        ]
-      },
-      "patch": {
-        "operationId": "update_profile_api_v1_profiles__profile_id__patch",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "profile_id",
-            "required": true,
-            "schema": {
-              "title": "Profile Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProfileUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProfileResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Origen no permitido."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Update Profile",
         "tags": [
           "profiles"
         ]
@@ -2994,6 +3548,38 @@
         "summary": "Query",
         "tags": [
           "query"
+        ]
+      }
+    },
+    "/api/v1/receipts/summary": {
+      "get": {
+        "description": "Resumen compartido para Inicio; exige sesión y acota los campos.",
+        "operationId": "receipts_summary_api_v1_receipts_summary_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptSummaryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Origen no permitido."
+          }
+        },
+        "summary": "Receipts Summary",
+        "tags": [
+          "receipts"
         ]
       }
     },

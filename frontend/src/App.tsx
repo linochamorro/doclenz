@@ -1,26 +1,31 @@
 import { useState } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, useNavigate, useParams } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 
-import { AuthProvider } from "./features/auth/AuthProvider";
+import { AuthProvider, useAuth } from "./features/auth/AuthProvider";
 import { LoginView } from "./features/auth/LoginView";
 import { RequireAuth } from "./features/auth/RequireAuth";
 import { EvalsView } from "./features/evals/EvalsView";
+import { HomeView } from "./features/home/HomeView";
 import { LibraryView } from "./features/library/LibraryView";
-import { ProfilesView } from "./features/profiles/ProfilesView";
 import { SearchView } from "./features/search/SearchView";
 import { SettingsView } from "./features/settings/SettingsView";
+import { Footer } from "./features/shell/Footer";
 import { NAV_ITEMS } from "./features/shell/nav-items";
 import { Sidebar } from "./features/shell/Sidebar";
 import { Topbar } from "./features/shell/Topbar";
-import { NotFoundView, PlaceholderView } from "./features/shell/Views";
+import { NotFoundView } from "./features/shell/Views";
 import { TeamView } from "./features/team/TeamView";
 import { DocumentView } from "./features/viewer/DocumentView";
+import { QueryProvider } from "./shared/api/QueryProvider";
 import { I18nProvider, useI18n } from "./shared/i18n/I18nProvider";
 import { ThemeProvider } from "./shared/theme/ThemeProvider";
 
 function LoginRoute() {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
+  if (isAuthenticated) {
+    return <Navigate to="/" replace />;
+  }
   return <LoginView onSuccess={() => navigate("/", { replace: true })} />;
 }
 
@@ -36,9 +41,6 @@ function ProtectedView({ path }: { path: string }) {
   if (path === "/library") {
     return <LibraryView />;
   }
-  if (path === "/profiles") {
-    return <ProfilesView />;
-  }
   if (path === "/search") {
     return <SearchView />;
   }
@@ -48,15 +50,23 @@ function ProtectedView({ path }: { path: string }) {
   if (path === "/settings") {
     return <SettingsView />;
   }
-  return <PlaceholderView path={path} />;
+  return <NotFoundView />;
 }
 
 function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginRoute />} />
-      {/* La portada permanece pública para que el shell sea navegable SIN sesión. */}
-      <Route path="/" element={<PlaceholderView path="/" />} />
+      {/* Perfiles se retira: quien escriba la URL acaba en la Biblioteca. */}
+      <Route path="/profiles" element={<Navigate to="/library" replace />} />
+      <Route
+        path="/"
+        element={
+          <RequireAuth>
+            <HomeView />
+          </RequireAuth>
+        }
+      />
       <Route
         path="/documents/:id"
         element={
@@ -76,14 +86,25 @@ function AppRoutes() {
           }
         />
       ))}
-      <Route path="*" element={<NotFoundView />} />
+      <Route
+        path="*"
+        element={
+          <RequireAuth>
+            <NotFoundView />
+          </RequireAuth>
+        }
+      />
     </Routes>
   );
 }
 
 function Shell() {
   const { t } = useI18n();
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  // La vista de acceso no tiene menú lateral: superficie limpia y centrada.
+  const showSidebar = isAuthenticated && location.pathname !== "/login";
 
   return (
     <div className="app-shell">
@@ -94,9 +115,11 @@ function Shell() {
       <Topbar menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((open) => !open)} />
 
       <div className="shell-body">
-        <Sidebar open={menuOpen} onNavigate={() => setMenuOpen(false)} />
+        {showSidebar ? (
+          <Sidebar open={menuOpen} onNavigate={() => setMenuOpen(false)} />
+        ) : null}
 
-        {menuOpen ? (
+        {showSidebar && menuOpen ? (
           <button
             className="sidebar-backdrop"
             type="button"
@@ -109,33 +132,23 @@ function Shell() {
           <AppRoutes />
         </main>
       </div>
+
+      <Footer />
     </div>
   );
 }
 
 export function App() {
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            retry: 1,
-            refetchOnWindowFocus: false,
-          },
-        },
-      }),
-  );
-
   return (
     <I18nProvider>
       <ThemeProvider>
-        <QueryClientProvider client={queryClient}>
+        <QueryProvider>
           <AuthProvider>
             <BrowserRouter>
               <Shell />
             </BrowserRouter>
           </AuthProvider>
-        </QueryClientProvider>
+        </QueryProvider>
       </ThemeProvider>
     </I18nProvider>
   );

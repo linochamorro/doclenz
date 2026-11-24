@@ -1,0 +1,45 @@
+=== RED: IMP-T02 / CA-06 (2026-11-23) ===
+Nota: la primera ejecución RED del nuevo suite terminó en error de resolución de
+imports (@tanstack/react-query, react-router-dom) desde tests/frontend/, fuera del
+árbol node_modules del frontend. Se conserva la salida original. Tras extraer
+`QueryProvider` y el reexport `MemoryRouter` dentro de frontend/src/, la misma
+suite entró en RED funcional: sidebar presente sin sesión, selector de idioma en
+el Topbar, avatar estático, ausencia de HomeView y de las rutas de redirección.
+El pase GREEN se registra en IMP-T02-ui-green.txt.
+
+$ vitest run imp-t02-auth-ux --reporter=verbose
+
+ RUN  v4.1.12 <PROJECT_ROOT>
+
+(node:16964) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ» Failed Suites 1 ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+
+ FAIL  ../tests/frontend/imp-t02-auth-ux.test.tsx [ ../tests/frontend/imp-t02-auth-ux.test.tsx ]
+Error: Failed to resolve import "@tanstack/react-query" from "../tests/frontend/imp-t02-auth-ux.test.tsx". Does the file exist?
+
+  Plugin: vite:import-analysis
+  File: <PROJECT_ROOT>
+  1  |  import { jsxDEV } from "react/jsx-dev-runtime";
+  2  |  import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+     |                                                    ^
+  3  |  import { render, screen, waitFor, within } from "@testing-library/react";
+  4  |  import userEvent from "@testing-library/user-event";
+ ÔØ» TransformPluginContext._formatLog node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29250:43
+ ÔØ» TransformPluginContext.error node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29247:14
+ ÔØ» normalizeUrl node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27370:18
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  20:48:16
+   Duration  43.21s (transform 859ms, setup 11.41s, import 0ms, tests 0ms, environment 28.65s)
+
+ ÔØ» node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27428:32
+ ÔØ» TransformPluginContext.transform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27396:4
+ ÔØ» EnvironmentPluginContainer.transform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29048:14
+ ÔØ» loadAndTransform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:22914:26
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[1/1]ÔÄ»
+
+[ELIFECYCLE] Test failed. See above for more details.
+

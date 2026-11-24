@@ -1,0 +1,104 @@
+=== IMP-T02 / LOOP 2 de 3 — re-check del Tester tras TES-01 (flaky test 16) ===
+Fecha: 2026-11-23
+Rol: Tester independiente. Sin edicion de codigo, pruebas ni reportes ajenos.
+Salida normalizada: <PROJECT_ROOT> en lugar de rutas absolutas del host. P4 = 0.
+Tooling: pnpm desde <PROJECT_ROOT>/frontend; guard/higiene desde <PROJECT_ROOT>.
+Sin Git de escritura, sin %TEMP%, sin Docker, sin LLM reales, sin push.
+
+--- 1. RE-COLLECT CA-06 (archivo::test) ---
+cmd : pnpm exec vitest list imp-t02-auth-ux
+res : 20 items, todos en ../tests/frontend/imp-t02-auth-ux.test.tsx (exit 0)
+  Items 1..20 numerados: Auth(1-4), Login(5-7), Topbar(8-13), Footer(14),
+  Navegacion(15-16), Inicio(17-20). Sin duplicar tests entre criterios:
+  CA-05 usa la guardia SHA-256 de backend (tests/unit/test_contract_guard.py),
+  distinta de la suite frontend de CA-06.
+  Aritmetica: N = 20 >= 14  (OK)
+
+--- 2. RE-COLLECT / LECTURA DEL CAMBIO (TES-01) ---
+Archivo: tests/frontend/imp-t02-auth-ux.test.tsx, test 16.
+Estado actual (leido):
+  413| // Esperar al usuario resuelto y al <h1> de LibraryView: el encabezado solo
+  414| // aparece cuando useDocuments() resuelve (caches fria = "Cargando...").
+  415| await screen.findByRole("button", { name: /Luis Usuario/ });
+  416| await waitFor(() => expect(window.location.pathname).toBe("/library"));
+  417| expect(await screen.findByRole("heading", { name: "Biblioteca" })).toBeInTheDocument();
+Antes (segun evidencia IMP-T02-flaky-fix.txt): la linea de asercion era
+  expect(screen.getByRole("heading", { name: "Biblioteca" })).toBeInTheDocument();
+Cambio: asercion sincrona -> await findByRole asincrono + comentario. Unicamente la prueba.
+INC-03 (test 20) revisado: ya era asincrono con findByRole y timeout de 4 s; sin cambios.
+
+git status (solo lectura): el arbol de trabajo contiene la implementacion completa de
+IMP-T02 aun no commiteada (frontend/src/**, contratos y pruebas), tal como corresponde
+al estado de la tarea. El archivo de prueba del fix es NUEVO (untracked) en IMP-T02,
+por lo que no existe un diff de commit intermedio; la verificacion del alcance se hace
+por lectura del archivo, la evidencia del Designer y los tiempos de modificacion:
+  - tests/frontend/imp-t02-auth-ux.test.tsx .......... 21:13:34 (ventana del fix TES-01)
+  - evidence/IMP-T02-flaky-fix.txt ................... 21:18:53
+  - reports/implementation/IMP/IMP-T02-designer.md ... 21:20:05 (addendum §8)
+  - frontend/src/App.tsx ............................. 20:51:13
+  - frontend/src/features/auth/AuthProvider.tsx ...... 20:50:05
+  - frontend/src/features/shell/Topbar.tsx ........... 20:50:15
+  - frontend/src/styles.css .......................... 20:51:42
+Comprobacion exhaustiva: NINGUN archivo bajo frontend/src/** tiene fecha de
+modificacion >= 21:00. frontend/src/** NO fue tocado por esta correccion; los cambios
+presentes son los de la implementacion original de IMP-T02 (reporte Designer §2).
+
+--- 3. SUITES COMPLETAS RE-EJECUTADAS (expected 115/115, 0 fallos) ---
+R1 completo dot · CACHE FRIA (tras vitest run --clearCache):
+   EXIT=0 :: Test Files 22 passed (22) | Tests 115 passed (115) | Duration 16.11s
+R2 completo dot · SHUFFLE:
+   EXIT=0 :: Test Files 22 passed (22) | Tests 115 passed (115) | Duration 16.50s
+R3 completo verbose · SHUFFLE (seed "1795487004315"):
+   EXIT=0 :: Test Files 22 passed (22) | Tests 115 passed (115)
+R4 completo dot · orden canonico:
+   EXIT=0 :: Test Files 22 passed (22) | Tests 115 passed (115) | Duration 16.45s
+Total: 4/4 completas, 115/115 cada una, 0 fallos. Incluye 1 con cache fria y 2 con shuffle.
+
+--- 4. SUITE DEL ARCHIVO CA-06 (expected 20/20) ---
+F1 pnpm test imp-t02-auth-ux -- --reporter=dot:
+   EXIT=0 :: Test Files 1 passed (1) | Tests 20 passed (20)
+F2 pnpm test imp-t02-auth-ux -- --reporter=verbose:
+   EXIT=0 :: Test Files 1 passed (1) | Tests 20 passed (20)
+Total: 2/2, 20/20 cada una, 0 fallos.
+
+--- 5. TEST 16 AISLADO (expected 1/1, 19 omitidas) ---
+Filtro: -t "16. /profiles redirige a /library cuando hay sesion"
+I1 aislado dot:
+   EXIT=0 :: Test Files 1 passed (1) | Tests 1 passed | 19 skipped (20) | Duration 3.73s
+I2 aislado verbose · CACHE FRIA (tras --clearCache):
+   EXIT=0 :: Test Files 1 passed (1) | Tests 1 passed | 19 skipped (20)
+I3 aislado dot · SHUFFLE:
+   EXIT=0 :: Test Files 1 passed (1) | Tests 1 passed | 19 skipped (20) | Duration 3.68s
+Total: 3/3, 1/1 cada una, 0 fallos.
+
+--- 6. CA-05 (ya PASSED en loop 1; verificacion unica) ---
+cmd : uv run --project backend python tools/scripts/export-contracts.py --check
+res : "Contratos sincronizados y hashes validos", EXIT=0, 0 drift.
+      Aviso preexistente y no bloqueante de FastAPI "Duplicate Operation ID"
+      (normalizado: sin rutas del host).
+cmd : uv run --project backend pytest tests/unit/test_contract_guard.py -v -c backend/pyproject.toml
+res : 4 passed (4), 0 failed, EXIT=0.
+      test_current_contract_artifacts_match_manifest PASSED
+      test_guard_rejects_mutated_openapi_bytes PASSED
+      test_guard_rejects_mutated_typescript_bytes PASSED
+      test_sha256_is_calculated_from_exact_read_bytes PASSED
+
+--- 7. CHECKS Y GATES ---
+pnpm typecheck (tsc --noEmit) ................. EXIT=0
+pnpm lint (eslint src) ........................ EXIT=0
+pnpm build (tsc --noEmit && vite build) ....... EXIT=0 (built in 6.22s; dist/index.html + assets CSS/JS)
+pnpm audit .................................... "No known vulnerabilities found", EXIT=0
+check-hygiene.py .............................. "0 findings (P4=0, no secrets or prohibited indexed files)", EXIT=0
+Teardown ...................................... 0 listeners en 8000/5173; 0 procesos propios activos.
+Clausula anti-aserción de ausencia: re-escaneadas 14 aserciones negativas del archivo;
+todas corresponden a requisitos negativos explicitos del paquete (sin vista protegida con
+user=null, limpieza ante 401, sin Sidebar en /login, avatar estatico retirado, menu cerrado,
+Perfiles retirado, sin datos parciales en carga/error) y van acompañadas de aserciones
+positivas del efecto exigido. Ningun PASSED se apoya solo en ausencia.
+
+--- 8. CONTEO GLOBAL ---
+Corridas completas: 4/4 con 115/115, 0 fallos (1 cache fria, 2 shuffle, 1 canonica).
+Corridas del archivo CA-06: 2/2 con 20/20, 0 fallos.
+Corridas aisladas del test 16: 3/3 con 1/1, 0 fallos.
+CA-05: --check 0 drift + guardia 4/4. Checks, higiene 0 y teardown 0.
+Resultado: TES-01 RESUELTO; sin regresion ni reproduccion del fallo original.

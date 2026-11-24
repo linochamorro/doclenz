@@ -1,16 +1,51 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import type { ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../../frontend/src/App";
 import { en, es, type TranslationKey } from "../../frontend/src/shared/i18n/dictionaries";
+
+vi.mock("../../frontend/src/features/auth/AuthProvider", () => ({
+  AuthProvider: ({ children }: { children: ReactNode }) => children,
+  useAuth: () => ({
+    user: {
+      id: "u-1",
+      username: "luis",
+      display_name: "Luis Usuario",
+      role: "user",
+      email: null,
+      is_active: true,
+      preferred_language: "es",
+      preferred_theme: "light",
+    },
+    isAuthenticated: true,
+    isLoading: false,
+    login: vi.fn(),
+    logout: vi.fn(),
+  }),
+}));
+
+vi.mock("../../frontend/src/shared/api/hooks", () => ({
+  useReceiptsSummary: () => ({
+    data: {
+      total_count: 0,
+      boleta_count: 0,
+      factura_count: 0,
+      totals_by_currency: [],
+      recent: [],
+    },
+    isPending: false,
+    isError: false,
+  }),
+}));
 
 describe("i18n ES/EN del shell", () => {
   beforeEach(() => {
     window.localStorage.setItem("doclenz.locale", "es");
   });
 
-  it("cambia el texto del shell de ES a EN en vivo", async () => {
+  it("cambia el texto del shell de ES a EN en vivo desde el Footer", async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -18,7 +53,8 @@ describe("i18n ES/EN del shell", () => {
     expect(screen.getByRole("heading", { name: /Inicio/ })).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute("lang", "es");
 
-    await user.click(screen.getByRole("button", { name: "English" }));
+    const footer = screen.getByRole("contentinfo", { name: /pie de página/i });
+    await user.click(within(footer).getByRole("button", { name: "English" }));
 
     expect(screen.getByRole("link", { name: /Library/ })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Home/ })).toBeInTheDocument();

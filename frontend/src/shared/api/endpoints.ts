@@ -46,6 +46,8 @@ export const endpoints = {
   profiles: () => route("profiles"),
   profile: (id: string) => route("profiles", id),
 
+  receiptsSummary: () => route("receipts", "summary"),
+
   systemSettings: () => route("settings", "system"),
   backup: () => route("settings", "backup"),
 

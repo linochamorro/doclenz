@@ -13,6 +13,29 @@ export type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 export const API_BASE = "/api/v1";
 const SESSION_KEY = "doclenz.session";
 
+/**
+ * Canal de sesión: `client.ts` ya limpia el almacenamiento local en 401.
+ * Este evento solo notifica al `AuthProvider` para que baje `isAuthenticated`
+ * y `user` en el mismo instante, sin duplicar la limpieza ni acoplar el
+ * cliente a React.
+ */
+type UnauthorizedListener = () => void;
+const unauthorizedListeners = new Set<UnauthorizedListener>();
+
+export function onUnauthorized(listener: UnauthorizedListener): () => void {
+  unauthorizedListeners.add(listener);
+  return () => {
+    unauthorizedListeners.delete(listener);
+  };
+}
+
+function notifyUnauthorized(): void {
+  clearSession();
+  for (const listener of unauthorizedListeners) {
+    listener();
+  }
+}
+
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -110,7 +133,7 @@ export async function request<T>(
   const response = await fetch(`${API_BASE}${path}`, init);
 
   if (response.status === 401) {
-    clearSession();
+    notifyUnauthorized();
     throw new ApiError(401, "unauthorized", "Unauthorized");
   }
 
@@ -195,7 +218,7 @@ export async function requestBlob(path: string, signal?: AbortSignal): Promise<B
 
   const response = await fetch(`${API_BASE}${path}`, init);
   if (response.status === 401) {
-    clearSession();
+    notifyUnauthorized();
     throw new ApiError(401, "unauthorized", "Unauthorized");
   }
   if (!response.ok) {

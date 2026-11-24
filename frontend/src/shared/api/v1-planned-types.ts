@@ -261,3 +261,34 @@ export interface ImportFolderSummary {
   skipped: ImportFolderIssue[];
   failed: ImportFolderIssue[];
 }
+
+/* --------------- IMP-T02: GET /api/v1/receipts/summary ---------------------- */
+
+/** Los importes llegan como decimales serializados (cadena) desde el backend. */
+export type MoneyValue = string | number;
+
+export interface CurrencyTotal {
+  currency: string;
+  total: MoneyValue;
+}
+
+export interface RecentReceipt {
+  id: string;
+  document_id: string;
+  receipt_type: "boleta" | "factura";
+  receipt_number?: string | null;
+  issuer_name?: string | null;
+  issuer_ruc?: string | null;
+  issue_date?: string | null;
+  total_amount?: MoneyValue | null;
+  currency: string;
+}
+
+export interface ReceiptSummary {
+  total_count: number;
+  boleta_count: number;
+  factura_count: number;
+  totals_by_currency: CurrencyTotal[];
+  recent: RecentReceipt[];
+  generated_at?: string | null;
+}

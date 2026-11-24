@@ -39,6 +39,7 @@ import type {
   ProfileUpdate,
   QueryRequest,
   QueryResponse,
+  ReceiptSummary,
   SearchRequest,
   SearchResponse,
   SystemSettings,
@@ -55,6 +56,7 @@ const keys = {
   document: (id: string) => ["documents", "detail", id] as const,
   profiles: ["profiles"] as const,
   profile: (id: string) => ["profiles", "detail", id] as const,
+  receiptsSummary: ["receipts", "summary"] as const,
   systemSettings: ["settings", "system"] as const,
   search: (req: SearchRequest) => ["search", JSON.stringify(req)] as const,
   evalsRuns: ["evals", "runs"] as const,
@@ -286,6 +288,17 @@ export function useDeleteProfile(): UseMutationResult<void, Error, string> {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: keys.profiles });
     },
+  });
+}
+
+/* --------------------------- Resumen para Inicio -------------------------------- */
+
+/** IMP-T02: tarjetas y tabla de recientes de `GET /api/v1/receipts/summary`. */
+export function useReceiptsSummary(): UseQueryResult<ReceiptSummary, Error> {
+  return useQuery<ReceiptSummary, Error>({
+    queryKey: keys.receiptsSummary,
+    queryFn: ({ signal }) =>
+      request<ReceiptSummary>("GET", endpoints.receiptsSummary(), undefined, signal),
   });
 }
 

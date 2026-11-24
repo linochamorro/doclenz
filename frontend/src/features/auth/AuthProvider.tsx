@@ -1,7 +1,9 @@
 /**
- * Proveedor de sesión de F04-T02. El usuario se deriva de `useMe()` y esa
- * consulta solo se monta cuando existe un token de sesión; así se evita una
- * petición innecesaria (y ruido en consola) en visitas anónimas.
+ * Proveedor de sesión. El usuario se deriva de `useMe()` y esa consulta solo
+ * se monta cuando existe un token. Con token inicial, `isLoading` arranca en
+ * `true` para que ninguna vista protegida se renderice con `user = null`
+ * (sin «vista fantasma»). Un 401 —o cualquier error de `useMe`— baja la
+ * sesión de inmediato.
  */
 
 import {
@@ -14,7 +16,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { readAccessToken } from "../../shared/api/client";
+import { onUnauthorized, readAccessToken } from "../../shared/api/client";
 import { useLogin, useLogout, useMe } from "../../shared/api/hooks";
 import type { LoginRequest, UserResponse } from "../../shared/api/v1-planned-types";
 
@@ -31,14 +33,20 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 /** Monte condicional del hook congelado `useMe`, solo con sesión activa. */
 function MeResolver({
   onResolved,
+  onError,
 }: {
   onResolved: (user: UserResponse | null, loading: boolean) => void;
+  onError: () => void;
 }) {
-  const { data, isLoading } = useMe();
+  const { data, isLoading, isError } = useMe();
 
   useEffect(() => {
+    if (isError) {
+      onError();
+      return;
+    }
     onResolved(data ?? null, isLoading);
-  }, [data, isLoading, onResolved]);
+  }, [data, isLoading, isError, onResolved, onError]);
 
   return null;
 }
@@ -46,10 +54,20 @@ function MeResolver({
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [hasToken, setHasToken] = useState(() => readAccessToken() !== null);
   const [user, setUser] = useState<UserResponse | null>(null);
-  const [meLoading, setMeLoading] = useState(false);
+  const [meLoading, setMeLoading] = useState(() => readAccessToken() !== null);
 
   const { mutateAsync: loginRequest } = useLogin();
   const { mutateAsync: logoutRequest } = useLogout();
+
+  /** Limpieza atómica e idempotente de la sesión en el cliente. */
+  const clearAuth = useCallback(() => {
+    setHasToken(false);
+    setUser(null);
+    setMeLoading(false);
+  }, []);
+
+  // `client.ts` limpia el token en 401; aquí solo se refleja en el estado.
+  useEffect(() => onUnauthorized(clearAuth), [clearAuth]);
 
   const onResolved = useCallback((next: UserResponse | null, loading: boolean) => {
     setUser(next);
@@ -60,15 +78,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (credentials: LoginRequest) => {
       await loginRequest(credentials);
       setHasToken(true);
+      setMeLoading(true);
     },
     [loginRequest],
   );
 
   const logout = useCallback(async () => {
     await logoutRequest();
-    setHasToken(false);
-    setUser(null);
-  }, [logoutRequest]);
+    clearAuth();
+  }, [logoutRequest, clearAuth]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -78,12 +96,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       logout,
     }),
-    [user, hasToken, meLoading, login, logout],
+    [user, hasToken, login, logout],
   );
 
   return (
     <AuthContext.Provider value={value}>
-      {hasToken ? <MeResolver onResolved={onResolved} /> : null}
+      {hasToken ? <MeResolver onResolved={onResolved} onError={clearAuth} /> : null}
       {children}
     </AuthContext.Provider>
   );

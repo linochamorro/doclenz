@@ -1,0 +1,54 @@
+=== IMP-T02 / CA-05 — verificación independiente del Tester (2026-11-23) ===
+Rutas normalizadas a <PROJECT_ROOT> / <VENV>. Sin secretos, sin %TEMP%, sin rutas del host. P4 = 0.
+
+[V1] export-contracts.py --check
+  cmd : uv run --project backend python tools/scripts/export-contracts.py --check
+  out : "Contratos sincronizados y hashes validados"
+  nota: aviso preexistente de FastAPI "Duplicate Operation ID ...delete" normalizado a
+        <PROJECT_ROOT>/backend/app/modules/ingestion/routes.py (no bloqueante, ajeno al ámbito)
+  exit: 0  ->  0 drift (1/1)
+
+[V2] test_contract_guard.py (actores: pytest 9.2.0, Python 3.12 aislado en <VENV>)
+  cmd : uv run --project backend pytest tests/unit/test_contract_guard.py -v -c backend/pyproject.toml
+  collect: 4 items
+    backend::test_current_contract_artifacts_match_manifest PASSED
+    backend::test_guard_rejects_mutated_openapi_bytes PASSED
+    backend::test_guard_rejects_mutated_typescript_bytes PASSED
+    backend::test_sha256_is_calculated_from_exact_read_bytes PASSED
+  res : 4 passed, 0 failed  ->  4/4, exit 0
+
+[V3] SHA-256 de bytes exactos en disco (Get-FileHash -Algorithm SHA256)
+  docs/architecture/openapi-v1.json ................ 8008eab46724a8c843deff151afd43e51d3cb7528b931b3dbc552302bad8a590  (coincide con 8008eab4...a590 reportado)
+  frontend/src/shared/api/schema.ts ............... 3e6f47308094f841624ecec2703ec6fc58a3a9d1b2b18c446ad69709260417d2  (coincide con 3e6f4730...17d2 reportado)
+  docs/architecture/contracts-manifest.json ....... a23b46d4306aae41ad56cb5624074e298158acb934f60424e5f6f0065c3ad3bd  (coincide con a23b46d4...3bd reportado)
+  res : 3/3 hashes coherentes con el reporte del Developer y con el manifiesto
+
+[V4] DTOs de comprobante expuestos en frontend/src/shared/api/schema.ts (9/9)
+  CurrencyTotal, ReceiptItemInput, ReceiptItemResponse, ReceiptPatchRequest,
+  ReceiptResponse, ReceiptSummaryResponse, RecentReceipt,
+  receipt?: ReceiptResponse | null en DocumentDetailResponse,
+  receipt?: ReceiptResponse | null en DocumentSummaryResponse
+
+[V5] Superficie nueva en docs/architecture/openapi-v1.json (3/3)
+  PATCH /api/v1/documents/{document_id}/receipt  (operationId ..._receipt_patch, sincronizado con document_date/edición manual)
+  GET  /api/v1/receipts/summary                  (operationId ..._summary_get, Response ReceiptSummaryResponse)
+  códigos UNSUPPORTED_MEDIA_TYPE, NOT_A_RECEIPT y UNREADABLE_RECEIPT en FolderImportReason.enum
+
+[V6] Higiene: uv run --project backend python tools/scripts/check-hygiene.py
+  out : "check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)"  exit 0
+
+--- ARITMÉTICA CA-05 (sin duplicar tests entre criterios) ---
+  export-contracts.py --check ......... 1/1
+  test_contract_guard.py ............. 4/4
+  DTOs en schema.ts .................. 9/9
+  OpenAPI (rutas + códigos) .......... 3/3
+  coherencia SHA-256 ................. 3/3
+  TOTAL: 20/20 comprobaciones, 0 fallos.
+
+--- CAMBIOS LATERALES (git status --porcelain, solo lectura) ---
+  Contratos regenerados presentes y autorizados: docs/architecture/openapi-v1.json,
+  docs/architecture/contracts-manifest.json, frontend/src/shared/api/schema.ts.
+  0 cambios en backend/app/**, backend/alembic/** ni tools/scripts/export-contracts.py
+  o contract_integrity.py: la regeneración fue la única escritura de contratos.
+
+DICTAMEN CA-05: PASSED (20/20, 0 fallos, 0 drift).

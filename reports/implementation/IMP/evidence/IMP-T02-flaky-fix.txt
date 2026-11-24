@@ -1,0 +1,30 @@
+=== IMP-T02 · LOOP 1/3 — corrección del hallazgo TES-01 (flaky test 16) ===
+Fecha: 2026-11-23
+Cambio: tests/frontend/imp-t02-auth-ux.test.tsx, test 16
+  Antes: expect(screen.getByRole("heading", { name: "Biblioteca" })).toBeInTheDocument();
+  Después: expect(await screen.findByRole("heading", { name: "Biblioteca" })).toBeInTheDocument();
+INC-03 revisado: el test 20 ya usaba findByRole asíncrono con timeout de 4 s; sin cambios.
+Cada corrida es un proceso nuevo (caché fría de React Query en todas).
+Salida normalizada: sin rutas del host ni códigos de color.
+
+=== 8 corridas completas (pnpm test -- [reporter] [sequence.shuffle]) ===
+[R1 completo dot · caché fría] EXIT=0 :: Test Files  22 passed (22) | Tests  115 passed (115) | Duration  17.07s (transform 4.46s, setup 17.47s, import 14.40s, tests 17.95s, environment 46.32s)
+[R2 completo verbose · caché fría] EXIT=0 :: Test Files  22 passed (22) | Tests  115 passed (115) | Duration  16.67s (transform 4.04s, setup 16.75s, import 13.52s, tests 17.58s, environment 45.15s)
+[R3 completo verbose] EXIT=0 :: Test Files  22 passed (22) | Tests  115 passed (115) | Duration  17.39s (transform 4.32s, setup 17.86s, import 13.90s, tests 18.27s, environment 46.83s)
+[R4 completo shuffle] EXIT=0 :: Running tests with seed "1795486567988" | Test Files  22 passed (22) | Tests  115 passed (115) | Duration  18.38s (transform 3.84s, setup 18.21s, import 13.78s, tests 19.04s, environment 51.27s)
+[R5 completo dot] EXIT=0 :: Test Files  22 passed (22) | Tests  115 passed (115) | Duration  18.70s (transform 5.22s, setup 18.95s, import 15.90s, tests 20.40s, environment 49.23s)
+[R6 completo shuffle + verbose] EXIT=0 :: Running tests with seed "1795486614335" | Test Files  22 passed (22) | Tests  115 passed (115) | Duration  19.66s (transform 3.74s, setup 21.21s, import 15.55s, tests 20.24s, environment 55.75s)
+[R7 completo dot] EXIT=0 :: Test Files  22 passed (22) | Tests  115 passed (115) | Duration  18.98s (transform 4.68s, setup 20.26s, import 15.49s, tests 19.81s, environment 51.39s)
+[R8 completo shuffle] EXIT=0 :: Running tests with seed "1795486664903" | Test Files  22 passed (22) | Tests  115 passed (115) | Duration  20.82s (transform 4.73s, setup 21.39s, import 16.38s, tests 19.86s, environment 59.80s)
+
+=== 4 corridas aisladas del test 16 ===
+Comando: pnpm test imp-t02-auth-ux -- -t '16. /profiles redirige a /library cuando hay sesión'
+[I1 aislado · caché fría] EXIT=0 :: Test Files  1 passed (1) | Tests  1 passed | 19 skipped (20) | Duration  3.88s
+[I2 aislado · caché fría] EXIT=0 :: Test Files  1 passed (1) | Tests  1 passed | 19 skipped (20) | Duration  3.79s
+[I3 aislado verbose] EXIT=0 :: Test Files  1 passed (1) | Tests  1 passed | 19 skipped (20) | Duration  3.74s
+[I4 aislado · caché fría] EXIT=0 :: Test Files  1 passed (1) | Tests  1 passed | 19 skipped (20) | Duration  4.33s
+
+=== Conteo ===
+Corridas completas: 8/8 con 115/115 pruebas, 0 fallos.
+Corridas aisladas del test 16: 4/4 con 1/1, 0 fallos.
+CA-06 del suite nuevo: 20/20 en todas las corridas completas.

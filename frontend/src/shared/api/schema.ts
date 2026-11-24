@@ -23,6 +23,10 @@ export interface components {
       "snippet": string;
       "title": string;
     };
+    "CurrencyTotal":     {
+      "currency": string;
+      "total": string;
+    };
     "DocumentChunkResponse":     {
       "char_end": number;
       "char_start": number;
@@ -45,6 +49,7 @@ export interface components {
       "page_count"?: number | null;
       "pages": Array<components["schemas"]["DocumentPageResponse"]>;
       "profile_id": string;
+      "receipt"?: components["schemas"]["ReceiptResponse"] | null;
       "size_bytes": number;
       "title": string;
       "updated_at"?: string | null;
@@ -79,6 +84,7 @@ export interface components {
       "id": string;
       "page_count"?: number;
       "profile_id": string;
+      "receipt"?: components["schemas"]["ReceiptResponse"] | null;
       "status": string;
       "title": string;
       "uploaded_by": string;
@@ -116,10 +122,10 @@ export interface components {
       "name": string;
       "reason": components["schemas"]["FolderImportReason"];
     };
-    "FolderImportReason": "UNSUPPORTED_EXTENSION" | "DEPTH_EXCEEDED" | "NOT_A_REGULAR_FILE" | "FOLDER_UNREADABLE" | "UNREADABLE_FILE" | "FILE_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "INVALID_UPLOAD" | "PATH_OUTSIDE_ROOT" | "SYMLINK_ESCAPE" | "QUOTA_EXCEEDED" | "DISK_RESERVE_PROTECTED" | "OCR_FAILED" | "PERSISTENCE_FAILED" | "TOO_MANY_FILES" | "BATCH_TOO_LARGE" | "BATCH_TIME_BUDGET_EXCEEDED";
+    "FolderImportReason": "UNSUPPORTED_EXTENSION" | "DEPTH_EXCEEDED" | "NOT_A_REGULAR_FILE" | "FOLDER_UNREADABLE" | "UNREADABLE_FILE" | "FILE_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "INVALID_UPLOAD" | "PATH_OUTSIDE_ROOT" | "SYMLINK_ESCAPE" | "QUOTA_EXCEEDED" | "DISK_RESERVE_PROTECTED" | "OCR_FAILED" | "PERSISTENCE_FAILED" | "TOO_MANY_FILES" | "BATCH_TOO_LARGE" | "BATCH_TIME_BUDGET_EXCEEDED" | "NOT_A_RECEIPT" | "UNREADABLE_RECEIPT";
     "FolderImportRequest":     {
       "folder_path": string;
-      "profile_id": string;
+      "profile_id"?: string | null;
       "recursive"?: boolean;
     };
     "FolderImportResponse":     {
@@ -152,23 +158,6 @@ export interface components {
       "preferred_language"?: string | null;
       "preferred_theme"?: string | null;
     };
-    "ProfileCreate":     {
-      "description"?: string | null;
-      "fields"?: Array<components["schemas"]["ProfileFieldInput"]>;
-      "name_en": string;
-      "name_es": string;
-      "rules"?: Array<components["schemas"]["ProfileRuleInput"]>;
-    };
-    "ProfileFieldInput":     {
-      "allowed_values"?: Array<string>;
-      "field_type": string;
-      "general_validator"?: string | null;
-      "identity_doc_type"?: string | null;
-      "key": string;
-      "label_en": string;
-      "label_es": string;
-      "required"?: boolean;
-    };
     "ProfileFieldResponse":     {
       "allowed_values"?: Array<string>;
       "field_type": string;
@@ -188,17 +177,6 @@ export interface components {
       "name_es": string;
       "slug": string;
     };
-    "ProfileRuleInput":     {
-      "fields": Array<string>;
-      "kind": string;
-    };
-    "ProfileUpdate":     {
-      "description"?: string | null;
-      "fields"?: Array<components["schemas"]["ProfileFieldInput"]> | null;
-      "name_en"?: string | null;
-      "name_es"?: string | null;
-      "rules"?: Array<components["schemas"]["ProfileRuleInput"]> | null;
-    };
     "QueryFilters":     {
       "date_eq"?: string | null;
       "date_from"?: string | null;
@@ -216,6 +194,93 @@ export interface components {
       "citations": Array<components["schemas"]["Citation"]>;
       "mode_used": "local_extractive" | "llm_assisted";
       "provider": string | null;
+    };
+    "ReceiptItemInput":     {
+      "description": string;
+      "line_number": number;
+      "line_total"?: number | string | null;
+      "quantity"?: number | string | null;
+      "unit"?: string | null;
+      "unit_price"?: number | string | null;
+    };
+    "ReceiptItemResponse":     {
+      "description": string;
+      "line_number": number;
+      "line_total"?: string | null;
+      "quantity"?: string | null;
+      "unit"?: string | null;
+      "unit_price"?: string | null;
+    };
+    "ReceiptPatchRequest":     {
+      "correlative"?: string | null;
+      "currency"?: string;
+      "customer_address"?: string | null;
+      "customer_doc_number"?: string | null;
+      "customer_doc_type"?: "RUC" | "DNI" | "CE" | "PASAPORTE" | "SIN_DOC" | null;
+      "customer_name"?: string | null;
+      "discount_amount"?: number | string | null;
+      "due_date"?: string | null;
+      "issue_date"?: string | null;
+      "issue_time"?: string | null;
+      "issuer_address"?: string | null;
+      "issuer_name"?: string | null;
+      "issuer_ruc"?: string | null;
+      "items"?: Array<components["schemas"]["ReceiptItemInput"]>;
+      "other_charges"?: number | string | null;
+      "payment_method"?: string | null;
+      "receipt_type": "boleta" | "factura";
+      "series"?: string | null;
+      "subtotal"?: number | string | null;
+      "tax_igv"?: number | string | null;
+      "total_amount"?: number | string | null;
+    };
+    "ReceiptResponse":     {
+      "correlative"?: string | null;
+      "currency"?: string;
+      "customer_address"?: string | null;
+      "customer_doc_number"?: string | null;
+      "customer_doc_type"?: string | null;
+      "customer_name"?: string | null;
+      "discount_amount"?: string | null;
+      "due_date"?: string | null;
+      "extraction_confidence"?: number | null;
+      "id": string;
+      "is_manually_edited"?: boolean;
+      "issue_date"?: string | null;
+      "issue_time"?: string | null;
+      "issuer_address"?: string | null;
+      "issuer_name"?: string | null;
+      "issuer_ruc"?: string | null;
+      "items"?: Array<components["schemas"]["ReceiptItemResponse"]>;
+      "other_charges"?: string | null;
+      "payment_method"?: string | null;
+      "receipt_number"?: string | null;
+      "receipt_type": "boleta" | "factura";
+      "series"?: string | null;
+      "subtotal"?: string | null;
+      "tax_igv"?: string | null;
+      "total_amount"?: string | null;
+      "updated_by"?: string | null;
+      "validation_warnings_json"?: Array<string>;
+    };
+    "ReceiptSummaryResponse":     {
+      "boleta_count": number;
+      "factura_count": number;
+      "generated_at"?: string | null;
+      "recent"?: Array<components["schemas"]["RecentReceipt"]>;
+      "total_count": number;
+      "totals_by_currency"?: Array<components["schemas"]["CurrencyTotal"]>;
+    };
+    "RecentReceipt":     {
+      "currency"?: string;
+      "document_id": string;
+      "id": string;
+      "issue_date"?: string | null;
+      "issuer_name"?: string | null;
+      "issuer_ruc"?: string | null;
+      "receipt_number"?: string | null;
+      "receipt_type": "boleta" | "factura";
+      "total_amount"?: string | null;
     };
     "SearchRequest":     {
       "date_eq"?: string | null;

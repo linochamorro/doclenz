@@ -48,6 +48,12 @@ Lino aprobó el plan de mejora integral **`P-05-IMP`** (`IMP-T01..IMP-T04`, paqu
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
 
+### `2026-11-23` — `Architect (OpenCode / cierre IMP-T01)`
+- **IMP-T01 `PASSED`** (CA-01..04). Auditor PRE/POST con addendum: 9/9 PRE atendidas, `POST-01` (deriva de `profile_id` al cambiar tipo) corregida con TDD y `RESUELTO`, conclusión `READY_WITH_CONCERNS` sin bloqueantes. Tester con re-collect por `archivo::test`: CA-02 13 ≥ 6, CA-03 45 ≥ 20, CA-04 20, sin duplicar tests; suite **412/3 skipped/0** en orden canónico e invertido.
+- Fix `F05-T04-B01`: helper SQLite compartido en `engine.py`/`bootstrap.py`/`alembic/env.py`; comprobantes SUNAT con rechazo sin huérfanos, migración dual `receipts`/`receipt_items` y catálogo exacto de 2 perfiles; solo PDF/imágenes con 415 para texto.
+- **Loop 1/3 resuelto:** `TES-01` era un `E501` en la migración nueva (el Developer acreditó `ruff check app`, alcance parcial). Ajuste táctico de solo formato; `uv run ruff check .` desde `backend/` → 0; re-check del Tester → `PASSED`. Sin cambios de comportamiento.
+- **Commit:** `fdfbe40 feat: specialize ingestion in SUNAT receipts and fix local bootstrap` (74 archivos), sin push. En curso: `IMP-T02` contratos + Auth/UX.
+
 ### `2026-11-23` — `Architect (OpenCode / P-05-IMP, Paso 0)`
 - **Paso 0 verificado** y registrado en `reports/implementation/IMP/IMP-T01-task.md`: cinco contratos de rol y las seis skills (`security-audit`, `browser-qa`, `ui-ux-pro-max`, `impeccable`, `root-cause-diagnosis`, `performance-review`) accesibles; cuatro subagentes independientes (Developer, Designer, Tester, Auditor) invocados con la ruta exacta del proyecto **solo en memoria** (`P4 = 0` en disco), sin fallos. Sin `NEEDS_CONTEXT`.
 - El Developer detectó que la normalización SQLite relativa ya existe en `make_engine()` pero no está extraída como helper compartido: se atenderá en IMP-T01 para `bootstrap.py` y `alembic/env.py`.

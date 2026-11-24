@@ -1,0 +1,20 @@
+=== REFACTOR: IMP-T02 / CA-06 (2026-11-23) ===
+Cambios de REFACTOR sin variar el comportamiento verificado:
+
+1. `QueryProvider` extraído de `App.tsx` a `frontend/src/shared/api/QueryProvider.tsx`.
+   La App y los arneses de pruebas comparten la misma configuración de QueryClient.
+2. Reexport `MemoryRouter` desde `frontend/src/shared/routing/MemoryRouter.tsx` para
+   que los arneses de `tests/frontend/` no importen paquetes del árbol node_modules
+   del frontend (el alias de vite.config.ts solo cubre react y react-dom).
+3. `nav-items.ts` queda reducido a `NAV_ITEMS`: se retira `VIEW_COPY`, `Layers` y la
+   entrada `Perfiles`. `Views.tsx` conserva únicamente `NotFoundView`.
+4. `AuthProvider`: limpieza de sesión centralizada en `clearAuth` (idempotente) y
+   reutilizada por el evento 401, el error de `useMe` y `logout`.
+5. Pruebas: espera explícita a la resolución de `useMe` antes de aseverar vistas
+   protegidas, y espera ampliada en el estado de error por el reintento de React Query.
+6. Sin gradientes nuevos: la restricción de `no-gradients.test.ts` sigue en verde.
+
+Verificación tras REFACTOR — comando: pnpm test -- --reporter=dot
+Test Files  22 passed (22)
+Tests  115 passed (115)
+Exit code: 0
