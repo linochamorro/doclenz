@@ -22,7 +22,7 @@ try:
         USER_PASSWORD,
         USER_USERNAME,
     )
-    from .support.results import Recorder, ScenarioResult, normalize_exception
+    from .support.results import Recorder, ScenarioResult, normalize, normalize_exception
     from .support.runtime import PROJECT_ROOT, start_environment, stop_environment
 except ImportError:  # direct execution
     _here = Path(__file__).resolve().parent
@@ -44,18 +44,42 @@ except ImportError:  # direct execution
         USER_PASSWORD,
         USER_USERNAME,
     )
-    from results import Recorder, ScenarioResult, normalize_exception  # type: ignore[no-redef]
+    from results import Recorder, ScenarioResult, normalize, normalize_exception  # type: ignore[no-redef]
     from runtime import PROJECT_ROOT, start_environment, stop_environment  # type: ignore[no-redef]
 
 from playwright.sync_api import sync_playwright
 
-EVIDENCE = PROJECT_ROOT / "reports" / "implementation" / "F05" / "evidence"
+EVIDENCE = PROJECT_ROOT / "reports" / "implementation" / "IMP" / "evidence"
 IMAGES = PROJECT_ROOT / "docs" / "images"
+
+
+def _ensure_sessions(ctx: BatteryContext, api_base: str) -> None:
+    """Renueva tokens sólo si el servidor los invalidó (logout real en navegador)."""
+    for attribute, username, password in (
+        ("admin", ADMIN_USERNAME, ADMIN_PASSWORD),
+        ("user", USER_USERNAME, USER_PASSWORD),
+    ):
+        client = getattr(ctx, attribute)
+        probe = client.request("GET", "/api/v1/auth/me")
+        if probe.status != 200:
+            setattr(ctx, attribute, ApiClient.login(api_base, username, password))
+    ctx.anon = ApiClient(api_base)
+
+
+def _remove_obsolete_profile_captures() -> list[str]:
+    removed: list[str] = []
+    for image in IMAGES.glob("*.png"):
+        lowered = image.stem.lower()
+        if "perfil" in lowered or "profile" in lowered:
+            image.unlink(missing_ok=True)
+            removed.append(image.name)
+    return removed
 
 
 def main() -> int:
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     IMAGES.mkdir(parents=True, exist_ok=True)
+    obsolete = _remove_obsolete_profile_captures()
     recorder = Recorder(EVIDENCE)
     environment = None
     context = None
@@ -84,29 +108,12 @@ def main() -> int:
                 profile_id=profile_id,
             )
             try:
-                inactive = admin.request(
-                    "POST",
-                    "/api/v1/users",
-                    json_body={
-                        "username": "inactivo-e2e",
-                        "display_name": "Cuenta inactiva E2E",
-                        "password": TEAM_PASSWORD,
-                    },
-                )
-                if inactive.status != 201:
-                    raise RuntimeError(
-                        "no se pudo crear la cuenta inactiva: "
-                        + str(inactive.status)
-                        + " "
-                        + inactive.text()[:200]
-                    )
-                ctx.created["inactive_user"] = {
-                    "id": inactive.json()["id"],
-                    "username": "inactivo-e2e",
-                }
                 for identifier, name, function in SCENARIOS:
                     started = time.monotonic()
                     try:
+                        # Un logout desde el navegador incrementa `session_version`.
+                        # Se comprueba con el endpoint `me` y sólo se renueva si hace falta.
+                        _ensure_sessions(ctx, environment.api_base)
                         details = function(ctx)
                         outcome, reason = "PASSED", ""
                     except Exception as error:  # continue-on-failure, sin omitir escenarios
@@ -122,11 +129,13 @@ def main() -> int:
                     )
                 started = time.monotonic()
                 try:
-                    capture_screens(ctx)
+                    _ensure_sessions(ctx, environment.api_base)
+                    entries = capture_screens(ctx)
                     names = {item.name for item in IMAGES.glob("*.png")}
                     missing = [name for name in SCREENSHOTS if name not in names]
                     assert not missing, f"faltan capturas: {missing}"
-                    outcome, reason, details = "PASSED", "", {"captures": len(SCREENSHOTS)}
+                    outcome, reason = "PASSED", ""
+                    details = {"captures": len(entries), "expected": len(SCREENSHOTS)}
                 except Exception as error:
                     traceback_text = normalize_exception(error)
                     details = {"traceback": traceback_text}
@@ -136,7 +145,14 @@ def main() -> int:
                     )
                     outcome = "FAILED"
                 recorder.add(
-                    _result("S42", "CA-10: 14 capturas reales legibles Claro/Oscuro", outcome, reason, time.monotonic() - started, details)
+                    _result(
+                        "S30",
+                        "CA-10: 16 capturas reales legibles Claro/Oscuro",
+                        outcome,
+                        reason,
+                        time.monotonic() - started,
+                        details,
+                    )
                 )
             finally:
                 browser.close()
@@ -145,26 +161,26 @@ def main() -> int:
             _result("S00", "Precondición del entorno E2E", "FAILED", normalize_exception(error), 0.0, {})
         )
     finally:
-        recorder.teardown = stop_environment(environment)
+        if environment is not None and recorder.counts()["failed"] > 0:
+            backend_log = environment.logs.get("backend")
+            if backend_log is not None and backend_log.exists():
+                tail = backend_log.read_text(encoding="utf-8", errors="replace")[-40000:]
+                recorder.teardown.append("backend.log (colo normalizado): " + normalize(tail.replace("\n", " | ")))
+        recorder.teardown.extend(stop_environment(environment))
+        if obsolete:
+            recorder.teardown.append("capturas obsoletas de Perfiles retiradas: " + ", ".join(obsolete))
+        else:
+            recorder.teardown.append("capturas obsoletas de Perfiles: 0")
         counts = recorder.counts()
         written = recorder.write()
-        benchmark = {
-            "source": "E2E Human-Like battery (mediciones reales, sin extrapolar)",
-            "scenario_seconds": {
-                item.id: round(item.seconds, 3) for item in recorder.results if item.seconds
-            },
-            "fixture_bytes": {
-                name: size
-                for name, size in (
-                    (path.name, path.stat().st_size)
-                    for path in (IMAGES.glob("*.png"))
-                )
-            },
-            "counts": counts,
-        }
-        (EVIDENCE / "F05-T02-benchmark-input.json").write_text(
-            json.dumps(benchmark, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        if counts["failed"] == 0:
+            (EVIDENCE / "IMP-T04-green.txt").write_text(
+                "IMP-T04 — GREEN: batería E2E completa en navegador real\n"
+                f"Escenarios: {counts['total']} PASSED / {counts['failed']} FAILED\n"
+                f"Capturas: {counts['screenshots']} / 16\n"
+                "RED documentado en IMP-T04-red.txt; sin page.route, mocks ni overrides.\n",
+                encoding="utf-8",
+            )
         print(json.dumps({"counts": counts, "evidence": {k: v.name for k, v in written.items()}}, ensure_ascii=False))
     return 0 if recorder.counts()["failed"] == 0 else 1
 

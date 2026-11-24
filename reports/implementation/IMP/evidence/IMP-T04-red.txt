@@ -1,0 +1,17 @@
+IMP-T04 — RED (batería F05 ejecutada contra la app IMP actual)
+
+RED · ingesta .txt aceptada como documento
+  esperado por la batería F05: HTTP 201
+  observado: HTTP 415 (UNSUPPORTED_MEDIA_TYPE)
+
+RED · creación libre de perfiles
+  esperado por la batería F05: HTTP 201
+  observado: HTTP 403 (PROFILE_MUTATION_DISABLED)
+
+RED · resumen de comprobantes disponible
+  esperado por la batería F05: HTTP 200
+  observado: HTTP 200 (None)
+
+RED · ruta /profiles con vista de perfiles
+  esperado por la batería F05: perfil 'Contrato' editable en /profiles
+  observado: redirigida a <UI>/login

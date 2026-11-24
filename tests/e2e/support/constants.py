@@ -24,19 +24,22 @@ BROWSER_CHANNEL = "msedge"
 VIEWPORT_DESKTOP = {"width": 1440, "height": 900}
 VIEWPORT_MOBILE = {"width": 390, "height": 844}
 
+# CA-10: 8 pantallas reales × Claro/Oscuro = 16 capturas (nombres canónicos).
 SCREENSHOTS = (
-    "01-home-light.png",
-    "01-home-dark.png",
-    "02-library-light.png",
-    "02-library-dark.png",
-    "03-import-folder-light.png",
-    "03-import-folder-dark.png",
-    "04-viewer-citations-light.png",
-    "04-viewer-citations-dark.png",
-    "05-search-light.png",
-    "05-search-dark.png",
-    "06-evals-light.png",
-    "06-evals-dark.png",
-    "07-settings-light.png",
-    "07-settings-dark.png",
+    "imp-01-login-light.png",
+    "imp-01-login-dark.png",
+    "imp-02-home-summary-light.png",
+    "imp-02-home-summary-dark.png",
+    "imp-03-library-receipts-light.png",
+    "imp-03-library-receipts-dark.png",
+    "imp-04-import-folder-light.png",
+    "imp-04-import-folder-dark.png",
+    "imp-05-viewer-receipt-items-light.png",
+    "imp-05-viewer-receipt-items-dark.png",
+    "imp-06-search-citations-light.png",
+    "imp-06-search-citations-dark.png",
+    "imp-07-evals-light.png",
+    "imp-07-evals-dark.png",
+    "imp-08-settings-team-light.png",
+    "imp-08-settings-team-dark.png",
 )

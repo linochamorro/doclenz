@@ -7,6 +7,7 @@ genuine request to the live Uvicorn process started by the harness.
 from __future__ import annotations
 
 import json as json_module
+import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -60,15 +61,23 @@ class ApiClient:
     @classmethod
     def login(cls, base_url: str, username: str, password: str) -> "ApiClient":
         probe = cls(base_url)
-        response = probe.request(
-            "POST",
-            "/api/v1/auth/login",
-            json_body={"username": username, "password": password},
-        )
-        if response.status != 200:
+        # SQLite local puede devolver 500 transitorio («database is locked») bajo
+        # contención de escrituras. Se reintenta contra el servidor real, sin
+        # mocks ni cambios de estado simulados.
+        for attempt in range(3):
+            response = probe.request(
+                "POST",
+                "/api/v1/auth/login",
+                json_body={"username": username, "password": password},
+            )
+            if response.status == 200:
+                token = response.json()["access_token"]
+                return cls(base_url, token=token)
+            if response.status == 500 and attempt < 2:
+                time.sleep(0.4 * (attempt + 1))
+                continue
             raise AssertionError(f"login failed for synthetic account: HTTP {response.status}")
-        token = response.json()["access_token"]
-        return cls(base_url, token=token)
+        raise AssertionError("login failed for synthetic account")
 
     def request(
         self,

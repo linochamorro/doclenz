@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/01-home-dark.png">
-  <img alt="DocLenz — inicio: tu archivo documental local, con OCR y búsqueda con citas" src="docs/images/01-home-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/imp-02-home-summary-dark.png">
+  <img alt="DocLenz — tu archivo local de boletas y facturas, con OCR y citas verificables" src="docs/images/imp-02-home-summary-light.png">
 </picture>
 
 ![Licencia: MIT](https://img.shields.io/badge/License-MIT-16a34a.svg)
@@ -9,22 +9,22 @@
 ![Sin Docker](https://img.shields.io/badge/Docker-no%20requerido-6b7280)
 ![Pruebas](https://img.shields.io/badge/pruebas-unitarias%20%2B%20integraci%C3%B3n%20%2B%20E2E-16a34a)
 
-# DocLenz — tu archivo documental local, con OCR y citas verificables
+# DocLenz — tu archivo local de boletas y facturas, con OCR y citas verificables
 
-DocLenz es una aplicación que he construido para equipos pequeños que quieren tener sus documentos bien ordenados sin depender de la nube. Subes PDFs, imágenes, `.txt` y `.md`; el OCR local extrae el texto, tú corriges los campos a mano y buscas por tipo, fecha o frase exacta obteniendo citas que te llevan al documento, a la página y al fragmento preciso. Todo corre en tu equipo, sin Docker y sin GPU, con una cuenta de administrador y hasta tres usuarios.
+DocLenz es una aplicación que he construido para equipos pequeños que quieren tener sus comprobantes de pago y compra bien ordenados sin depender de la nube. Está especializada en boletas de venta y facturas del Perú: subes un PDF o una imagen, o importas una carpeta entera, y DocLenz reconoce si es boleta o factura, extrae el emisor y su RUC, el cliente, el subtotal, el IGV, el total y la tabla de ítems. Tú revisas y corriges lo que haga falta en el visor, y después buscas por RUC, razón social, serie o producto, con citas que te llevan al comprobante, a la página y al fragmento exacto. Todo corre en tu equipo, sin Docker y sin GPU, con una cuenta de administrador y hasta tres usuarios.
 
-Es un proyecto de portafolio: los documentos de ejemplo son sintéticos y lo que aquí describo funciona en local. La documentación explica el código y la configuración del repositorio, sin acreditar despliegues ni servicios externos activos. El desarrollo lo he llevado con una combinación de SDD y TDD, orquestando varios agentes que revisan, implementan y verifican cada pieza; este código y esta documentación son el resultado de ese trabajo.
+Solo entran PDFs e imágenes de hasta 50 MB, validados por su firma real. Un `.txt`, un `.md` o un archivo que no sea una boleta ni una factura se rechaza con un mensaje claro y no se guarda. Es un proyecto de portafolio: los comprobantes de ejemplo son sintéticos y lo que aquí describo funciona en local. La documentación explica el código y la configuración del repositorio, sin acreditar despliegues ni servicios externos activos. El desarrollo lo he llevado con una combinación de SDD y TDD, orquestando varios agentes que revisan, implementan y verifican cada pieza; este código y esta documentación son el resultado de ese trabajo.
 
 ## Funcionalidades
 
-- **OCR local de verdad:** PDFs digitales y escaneados, imágenes, `.txt` y `.md` de hasta 50 MB validados por su firma real, con `PyMuPDF` y `RapidOCR` sobre ONNX en CPU. Reconoce tildes y `ñ` en español e inglés, sin Tesseract ni GPU.
-- **Perfiles y campos corregibles:** cinco perfiles iniciales editables y perfiles nuevos ilimitados creados por el administrador. Los campos extraídos se pueden revisar y corregir siempre, y las reglas de validación solo se aplican al perfil al que pertenecen.
-- **Búsqueda híbrida con citas:** combinación de coincidencia léxica exacta y embeddings locales en una fusión RRF, con filtros por tipo, fecha exacta, rango y frases como `"Suiza Labs"`. Devuelve todas las coincidencias pertinentes, con fragmentos resaltados y una cita que abre el visor en la página y el trozo correctos.
+- **Clasificación y lectura de comprobantes:** PDFs digitales y escaneados y imágenes de hasta 50 MB validados por su firma real, con `PyMuPDF` y `RapidOCR` sobre ONNX en CPU. Reconoce tildes y `ñ` en español e inglés, distingue boleta de factura y rechaza con un mensaje claro tanto los archivos que no son comprobantes como los que están demasiado borrosos para leerse; ninguno de los dos se guarda.
+- **Datos estructurados que puedes corregir:** de cada comprobante guarda la cabecera (serie, correlativo, fecha, moneda, forma de pago), el emisor con su RUC, el cliente, los montos —subtotal, IGV, descuentos, otros cargos y total— y la tabla de ítems con cantidad, unidad, descripción, precio y importe. Todo se puede revisar y editar en el visor, y los cambios persisten.
+- **Búsqueda híbrida con citas:** combinación de coincidencia léxica exacta y embeddings locales en una fusión RRF, con filtros por tipo de comprobante, fecha exacta, rango y texto. Busca por RUC, razón social, serie o nombre de producto, y devuelve todas las coincidencias pertinentes con fragmentos resaltados y una cita que abre el visor en la página y el trozo correctos.
 - **Consulta local con LLM opcional:** por defecto la respuesta es una síntesis extractiva determinista hecha solo con los fragmentos recuperados y sus citas. Si tú lo activas, puedes conectar Gemini, OpenAI o DeepSeek; solo se envían esos fragmentos, con confirmación explícita y un botón para volver al modo local al instante.
-- ***Evals* reales:** un panel para medir OCR, extracción, relevancia de la recuperación y exactitud de las citas sobre un corpus sintético reproducible. Lo ejecuta el administrador; los usuarios pueden consultar los resultados.
-- **Permisos claros y trabajo en equipo:** un administrador y hasta tres usuarios comparten los documentos. Los usuarios pueden subir (también por lote desde una carpeta local), leer, buscar, corregir y descargar, pero solo borran los documentos que ellos subieron; la gestión de perfiles, cuentas y configuración queda en manos del administrador.
+- ***Evals* reales:** un panel para medir OCR, clasificación y rechazo de comprobantes, extracción de campos e ítems, relevancia de la recuperación y exactitud de las citas sobre un corpus sintético reproducible. Lo ejecuta el administrador; los usuarios pueden consultar los resultados.
+- **Entrada limpia y trabajo en equipo:** al entrar sin sesión aparece una pantalla de acceso dedicada, sin menú lateral, con el selector de idioma en el pie de página. Ya dentro, el cabecero muestra tu nombre con un menú para ir a Configuración o cerrar sesión. Un administrador y hasta tres usuarios comparten los comprobantes: todos pueden subir, importar, leer, buscar, corregir y descargar, pero cada usuario solo borra los que él subió.
 - **Español e inglés, claro y oscuro:** interfaz sobria, sin gradientes y con contraste accesible. El idioma y el tema se recuerdan entre sesiones, y la ruta y la cuota de almacenamiento se configuran desde la aplicación.
-- **Importación por carpeta:** desde la biblioteca indicas una carpeta local y DocLenz procesa por lote los archivos compatibles, con opción recursiva, resumen de importados/omitidos/fallidos y las mismas validaciones de seguridad que la subida individual.
+- **Importación por carpeta:** desde la biblioteca indicas una carpeta local y DocLenz procesa por lote los PDFs e imágenes, con opción recursiva y un resumen de importados y fallidos que explica cada rechazo con el mismo criterio que la subida individual.
 
 La vista general del sistema está en [docs/architecture/00-overview.md](docs/architecture/00-overview.md).
 
@@ -34,12 +34,12 @@ El backend es Python 3.12 aislado con `uv` (FastAPI, SQLAlchemy 2.0, Alembic, Py
 
 | Ruta | Contenido |
 |---|---|
-| `backend/` | API y lógica del producto: dominio, puertos y adaptadores (SQLite/FTS5, PostgreSQL/`pgvector`, OCR, embeddings, almacenamiento y LLM), módulos de la API v1 y migraciones Alembic. |
-| `frontend/` | Interfaz React + TypeScript: autenticación, biblioteca, importación por carpeta, perfiles, búsqueda, consulta, *Evals* y configuración, en ES/EN y Claro/Oscuro. |
+| `backend/` | API y lógica del producto: dominio, puertos y adaptadores (SQLite/FTS5, PostgreSQL/`pgvector`, OCR, embeddings, almacenamiento y LLM), clasificación y extracción de comprobantes, módulos de la API v1 y migraciones Alembic. |
+| `frontend/` | Interfaz React + TypeScript: acceso, inicio con resumen, biblioteca de comprobantes, importación por carpeta, visor con datos e ítems, búsqueda, consulta, *Evals* y configuración, en ES/EN y Claro/Oscuro. |
 | `tests/` | Pruebas permanentes: `unit/`, `integration/`, `evals/`, `frontend/` y `e2e/`. |
 | `tools/scripts/` | Utilidades de desarrollo: exportación y comprobación de contratos y `check-hygiene.py`. |
 | `docs/` | Documentación canónica: `sdd/`, `architecture/`, `decisions/`, `runbooks/` e `images/`. |
-| `data/` | Base SQLite, documentos y modelos locales. Está ignorado por Git y se crea al arrancar. |
+| `data/` | Base SQLite, comprobantes y modelos locales. Está ignorado por Git y se crea al arrancar. |
 
 ## Inicio local
 
@@ -50,6 +50,8 @@ Necesitas `uv`, Node.js con `pnpm` y un Python 3.12 que `uv` gestiona por ti den
 cp .env.example .env
 # En Windows (PowerShell): Copy-Item .env.example .env
 # Edita .env y pon en DOCLENZ_AUTH_SECRET un valor aleatorio de al menos 32 caracteres.
+# La plantilla ya trae DOCLENZ_DB_URL=sqlite:///data/doclenz.db: la base se guarda en data/
+# y esa ruta se resuelve desde la raíz del proyecto aunque trabajes dentro de backend/.
 
 # 2. Prepara los entornos (una sola vez por checkout)
 cd backend
@@ -99,66 +101,74 @@ El workflow de CI en `.github/workflows/ci.yml` ejecuta cuatro trabajos independ
 <details open>
 <summary>Tema claro</summary>
 
-**Inicio**
+**Acceso**
 
-![Inicio con el tema claro](docs/images/01-home-light.png)
+![Pantalla de acceso con el tema claro](docs/images/imp-01-login-light.png)
 
-**Biblioteca**
+**Inicio y resumen**
 
-![Biblioteca de documentos con el tema claro](docs/images/02-library-light.png)
+![Inicio con el resumen de comprobantes, tema claro](docs/images/imp-02-home-summary-light.png)
+
+**Biblioteca de comprobantes**
+
+![Biblioteca de boletas y facturas con el tema claro](docs/images/imp-03-library-receipts-light.png)
 
 **Importar carpeta**
 
-![Importación por lote desde una carpeta local con el tema claro](docs/images/03-import-folder-light.png)
+![Importación por lote desde una carpeta local con el tema claro](docs/images/imp-04-import-folder-light.png)
 
-**Visor y citas**
+**Visor: datos e ítems**
 
-![Visor de páginas con citas enlazadas, tema claro](docs/images/04-viewer-citations-light.png)
+![Visor de un comprobante con su ficha editable y la tabla de ítems, tema claro](docs/images/imp-05-viewer-receipt-items-light.png)
 
-**Búsqueda híbrida**
+**Búsqueda y citas**
 
-![Búsqueda híbrida con resultados y citas, tema claro](docs/images/05-search-light.png)
+![Búsqueda por comprobantes con citas enlazadas al visor, tema claro](docs/images/imp-06-search-citations-light.png)
 
 ***Evals***
 
-![Panel de Evals con el tema claro](docs/images/06-evals-light.png)
+![Panel de Evals con el tema claro](docs/images/imp-07-evals-light.png)
 
-**Configuración**
+**Configuración y equipo**
 
-![Configuración con el tema claro](docs/images/07-settings-light.png)
+![Configuración y gestión del equipo con el tema claro](docs/images/imp-08-settings-team-light.png)
 
 </details>
 
 <details>
 <summary>Tema oscuro</summary>
 
-**Inicio**
+**Acceso**
 
-![Inicio con el tema oscuro](docs/images/01-home-dark.png)
+![Pantalla de acceso con el tema oscuro](docs/images/imp-01-login-dark.png)
 
-**Biblioteca**
+**Inicio y resumen**
 
-![Biblioteca de documentos con el tema oscuro](docs/images/02-library-dark.png)
+![Inicio con el resumen de comprobantes, tema oscuro](docs/images/imp-02-home-summary-dark.png)
+
+**Biblioteca de comprobantes**
+
+![Biblioteca de boletas y facturas con el tema oscuro](docs/images/imp-03-library-receipts-dark.png)
 
 **Importar carpeta**
 
-![Importación por lote desde una carpeta local con el tema oscuro](docs/images/03-import-folder-dark.png)
+![Importación por lote desde una carpeta local con el tema oscuro](docs/images/imp-04-import-folder-dark.png)
 
-**Visor y citas**
+**Visor: datos e ítems**
 
-![Visor de páginas con citas enlazadas, tema oscuro](docs/images/04-viewer-citations-dark.png)
+![Visor de un comprobante con su ficha editable y la tabla de ítems, tema oscuro](docs/images/imp-05-viewer-receipt-items-dark.png)
 
-**Búsqueda híbrida**
+**Búsqueda y citas**
 
-![Búsqueda híbrida con resultados y citas, tema oscuro](docs/images/05-search-dark.png)
+![Búsqueda por comprobantes con citas enlazadas al visor, tema oscuro](docs/images/imp-06-search-citations-dark.png)
 
 ***Evals***
 
-![Panel de Evals con el tema oscuro](docs/images/06-evals-dark.png)
+![Panel de Evals con el tema oscuro](docs/images/imp-07-evals-dark.png)
 
-**Configuración**
+**Configuración y equipo**
 
-![Configuración con el tema oscuro](docs/images/07-settings-dark.png)
+![Configuración y gestión del equipo con el tema oscuro](docs/images/imp-08-settings-team-dark.png)
 
 </details>
 
@@ -166,8 +176,8 @@ El workflow de CI en `.github/workflows/ci.yml` ejecuta cuatro trabajos independ
 
 | Perfil | CPU | RAM | Disco libre | GPU / Docker |
 |---|---|---|---|---|
-| Mínimo | 2 núcleos x64 | 4 GB | 2 GB, más la cuota de documentos que configures | No se necesitan |
-| Recomendado | 4 núcleos o más x64 | 8–16 GB | 10 GB o más en SSD, más la cuota de documentos | No se necesitan |
+| Mínimo | 2 núcleos x64 | 4 GB | 2 GB, más la cuota de comprobantes que configures | No se necesitan |
+| Recomendado | 4 núcleos o más x64 | 8–16 GB | 10 GB o más en SSD, más la cuota de comprobantes | No se necesitan |
 
 Estos son los requisitos con los que he diseñado la aplicación. Lo que viene ahora no es una estimación: son tiempos medidos en mi equipo, repitiendo cada operación varias veces y quedándome con la mediana y el rango.
 
@@ -194,7 +204,7 @@ El pico de memoria que he registrado con `tracemalloc` ha sido de unos 90 MB par
 
 - [Visión general de la arquitectura](docs/architecture/00-overview.md)
 - [Arquitectura de la API y contratos de componentes](docs/architecture/04-api-and-component-contract.md)
-- [Índice de decisiones técnicas (ADR)](docs/decisions/index.md)
+- [Índice de decisiones técnicas (ADR)](docs/decisions/index.md), incluida la [decisión sobre OCR local y búsqueda híbrida](docs/decisions/ADR-002-local-ocr-and-hybrid-search.md)
 - [Flujo de desarrollo local](docs/runbooks/development-workflow.md)
 - [Especificación funcional](docs/sdd/spec.md)
 

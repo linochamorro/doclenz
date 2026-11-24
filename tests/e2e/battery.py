@@ -1,15 +1,16 @@
-"""Gate E2E Human-Like INTENSO — escenarios reales contra backend y navegador.
+"""Gate E2E Human-Like INTENSO — escenarios reales (IMP-T04 / CA-09, CA-10).
 
-Todas las peticiones van a los procesos reales (Uvicorn + Vite)arrancados con los
-comandos documentados. No hay ``page.route``, ``context.route``, mocks ni
-overrides de rate-limit.
+Todas las peticiones van a los procesos reales (Uvicorn + Vite) arrancados con
+los comandos documentados en el README. No hay ``page.route``, ``context.route``,
+mocks, overrides ni credenciales demo: las cuentas son las del seed aislado.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
-import time
+import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -20,7 +21,7 @@ try:
         ADMIN_PASSWORD,
         ADMIN_USERNAME,
         BROWSER_CHANNEL,
-        TEAM_PASSWORD,
+        SCREENSHOTS,
         UI_BASE,
         USER_PASSWORD,
         USER_USERNAME,
@@ -41,7 +42,7 @@ except ImportError:  # direct execution
         ADMIN_PASSWORD,
         ADMIN_USERNAME,
         BROWSER_CHANNEL,
-        TEAM_PASSWORD,
+        SCREENSHOTS,
         UI_BASE,
         USER_PASSWORD,
         USER_USERNAME,
@@ -79,6 +80,9 @@ class BatteryContext:
 
     def client(self, token: str, timeout: int = 300) -> ApiClient:
         return ApiClient(self.env.api_base, token=token, timeout=timeout)
+
+    def fixture(self, key: str) -> Path:
+        return self.env.fixture(key)
 
 
 def _ui_context(ctx: BatteryContext, viewport: dict[str, int] | None = None):
@@ -129,24 +133,42 @@ def _language(page: Any, label: str) -> None:
 def _upload(
     client: ApiClient,
     path: Path,
-    profile_id: str,
     *,
     filename: str | None = None,
 ) -> ApiResponse:
     return client.request(
         "POST",
         "/api/v1/documents",
-        form={"profile_id": profile_id, "title": (filename or path.name)},
+        form={"profile_id": "auto", "title": (filename or path.name)},
         files=[("file", filename or path.name, path.read_bytes(), "application/octet-stream")],
     )
 
 
-def _import_folder(client: ApiClient, path: Path, profile_id: str, recursive: bool = False) -> ApiResponse:
+def _import_folder(client: ApiClient, path: Path, recursive: bool = False) -> ApiResponse:
     return client.request(
         "POST",
         "/api/v1/documents/import-folder",
-        json_body={"folder_path": str(path), "profile_id": profile_id, "recursive": recursive},
+        json_body={"folder_path": str(path), "profile_id": "boleta", "recursive": recursive},
     )
+
+
+def _total(ctx: BatteryContext, client: ApiClient | None = None) -> int:
+    api = client or ctx.admin
+    return expect(api.request("GET", "/api/v1/documents"), 200).json()["total"]
+
+
+def _first_document_id(ctx: BatteryContext) -> str:
+    if ctx.shared.get("factura_id"):
+        return str(ctx.shared["factura_id"])
+    items = expect(ctx.admin.request("GET", "/api/v1/documents"), 200).json()["items"]
+    assert items, "no hay comprobantes en la Biblioteca"
+    return str(items[0]["id"])
+
+
+def _document_count(ctx: BatteryContext) -> tuple[int, int]:
+    """Devuelve (documentos, filas receipt) consultando solo la API real."""
+    total = expect(ctx.admin.request("GET", "/api/v1/documents"), 200).json()["total"]
+    return total, len(expect(ctx.admin.request("GET", "/api/v1/receipts/summary"), 200).json()["recent"])
 
 
 def _prepare_import_folders(env: E2EEnvironment) -> None:
@@ -156,15 +178,14 @@ def _prepare_import_folders(env: E2EEnvironment) -> None:
         if target.exists():
             shutil.rmtree(target)
         shutil.copytree(source, target)
-    shutil.copy2(env.fixture("digital_pdf"), env.imports_dir / env.fixture("digital_pdf").name)
 
 
 # ---------------------------------------------------------------------------
-# 0. Puente UI -> API y acceso
+# 0. Puente y acceso sin sesión
 # ---------------------------------------------------------------------------
 
 
-@scenario("S00", "Puente real UI (5173) → API (8000) sin proxy falso")
+@scenario("S00", "Puente real UI (5173) → API (8000) con los comandos del README")
 def s00_bridge(ctx: BatteryContext) -> dict[str, Any]:
     context, page = _ui_context(ctx)
     try:
@@ -183,8 +204,60 @@ def s00_bridge(ctx: BatteryContext) -> dict[str, Any]:
         context.close()
 
 
-@scenario("S01", "Contraseña errónea: error visible en la UI y 401 real")
-def s01_wrong_password(ctx: BatteryContext) -> dict[str, Any]:
+@scenario("S01", "Sin sesión: / → /login sin sidebar, header Login, footer ES/EN")
+def s01_anonymous_home(ctx: BatteryContext) -> dict[str, Any]:
+    context, page = _ui_context(ctx)
+    try:
+        page.goto(UI_BASE + "/", wait_until="domcontentloaded")
+        page.wait_for_url("**/login", timeout=20_000)
+        page.wait_for_selector("footer.footer .language-switch", timeout=20_000)
+        assert page.locator("#app-sidebar").count() == 0, "el login no debe tener sidebar"
+        assert page.locator(".user-login-link").count() == 1
+        assert "Login" in page.locator(".user-login-link").inner_text()
+        footer = page.locator("footer.footer")
+        assert "Español" in footer.inner_text() and "English" in footer.inner_text()
+        return {"url": "<UI>/login", "sidebar": 0, "header": "Login", "footer": "Español / English"}
+    finally:
+        context.close()
+
+
+@scenario("S02", "Sin sesión: /settings redirige a /login sin sidebar")
+def s02_anonymous_settings(ctx: BatteryContext) -> dict[str, Any]:
+    context, page = _ui_context(ctx)
+    try:
+        page.goto(UI_BASE + "/settings", wait_until="domcontentloaded")
+        page.wait_for_url("**/login", timeout=20_000)
+        assert page.locator("#app-sidebar").count() == 0
+        assert page.locator("form.login-form").count() == 1
+        return {"url": "<UI>/login", "sidebar": 0, "login_form": True}
+    finally:
+        context.close()
+
+
+@scenario("S03", "Cambio de idioma desde el footer de /login persistente tras F5")
+def s03_language_login(ctx: BatteryContext) -> dict[str, Any]:
+    context, page = _ui_context(ctx)
+    try:
+        page.goto(UI_BASE + "/login", wait_until="domcontentloaded")
+        _language(page, "English")
+        assert page.locator("html").get_attribute("lang") == "en"
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_selector("footer.footer", timeout=20_000)
+        assert page.locator("html").get_attribute("lang") == "en"
+        _language(page, "Español")
+        assert page.locator("html").get_attribute("lang") == "es"
+        return {"en_after_f5": True, "es_restored": True}
+    finally:
+        context.close()
+
+
+# ---------------------------------------------------------------------------
+# 1. Autenticación y menú de usuario
+# ---------------------------------------------------------------------------
+
+
+@scenario("S04", "Login fallido: error claro en la UI y 401 real")
+def s04_wrong_password(ctx: BatteryContext) -> dict[str, Any]:
     response = expect(
         ctx.anon.request(
             "POST",
@@ -201,700 +274,568 @@ def s01_wrong_password(ctx: BatteryContext) -> dict[str, Any]:
         page.fill("#login-password", "contraseña-incorrecta-de-prueba")
         page.locator(".login-form button[type=submit]").click()
         page.wait_for_selector("p.form-error[role=alert]", timeout=15_000)
-        message = page.locator("p.form-error").inner_text()
-        assert message.strip(), "el mensaje de error debe ser visible"
-        return {"api_status": response.status, "ui_error": message.strip()[:120]}
+        message = page.locator("p.form-error").inner_text().strip()
+        assert message, "el mensaje de error debe ser visible"
+        return {"api_status": response.status, "ui_error": message[:120]}
     finally:
         context.close()
 
 
-@scenario("S02", "Usuario inactivo no puede iniciar sesión")
-def s02_inactive_user(ctx: BatteryContext) -> dict[str, Any]:
-    created = ctx.created["inactive_user"]
-    expect(
-        ctx.admin.request("PATCH", f"/api/v1/users/{created['id']}", json_body={"is_active": False}),
-        200,
-    )
-    response = expect(
-        ctx.anon.request(
-            "POST",
-            "/api/v1/auth/login",
-            json_body={"username": created["username"], "password": TEAM_PASSWORD},
-        ),
-        401,
-        "INVALID_CREDENTIALS",
-    )
-    return {"api_status": response.status, "code": response.code}
-
-
-@scenario("S03", "F5 con sesión activa mantiene la autenticación")
-def s03_f5_session(ctx: BatteryContext) -> dict[str, Any]:
+@scenario("S05", "Login admin: header con nombre, sidebar sin Perfiles e Inicio real")
+def s05_admin_login(ctx: BatteryContext) -> dict[str, Any]:
     context, page = _ui_context(ctx)
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
-        page.reload(wait_until="domcontentloaded")
-        page.wait_for_selector(".app-shell .topbar", timeout=20_000)
-        assert "/login" not in page.url, page.url
-        response = ctx.admin.request("GET", "/api/v1/auth/me")
-        expect(response, 200)
-        return {"url": UI_BASE + "/", "me_username": response.json()["username"]}
-    finally:
-        context.close()
-
-
-@scenario("S04", "Tope de equipo: el quinto usuario recibe 409")
-def s04_fifth_user(ctx: BatteryContext) -> dict[str, Any]:
-    members = expect(ctx.admin.request("GET", "/api/v1/users"), 200).json()
-    active = [member for member in members if member["is_active"]]
-    while len(active) < 4:
-        suffix = len(members) + 1
-        expect(
-            ctx.admin.request(
-                "POST",
-                "/api/v1/users",
-                json_body={
-                    "username": f"team{suffix}e2e",
-                    "display_name": f"Miembro {suffix}",
-                    "password": TEAM_PASSWORD,
-                },
-            ),
-            201,
-        )
-        members = expect(ctx.admin.request("GET", "/api/v1/users"), 200).json()
-        active = [member for member in members if member["is_active"]]
-    response = ctx.admin.request(
-        "POST",
-        "/api/v1/users",
-        json_body={
-            "username": "quinto-e2e",
-            "display_name": "Quinto",
-            "password": TEAM_PASSWORD,
-        },
-    )
-    expect(response, 409, "USER_LIMIT_REACHED")
-    context, page = _ui_context(ctx)
-    try:
-        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
-        page.goto(UI_BASE + "/team", wait_until="domcontentloaded")
-        page.wait_for_selector(".toolbar button.button-primary", timeout=20_000)
-        assert page.locator(".toolbar button.button-primary").is_disabled()
-        return {"active_members": len(active), "code": response.code, "ui_add_disabled": True}
-    finally:
-        context.close()
-
-
-@scenario("S05", "Auto-eliminación del único admin bloqueada (409)")
-def s05_admin_self_delete(ctx: BatteryContext) -> dict[str, Any]:
-    me = expect(ctx.admin.request("GET", "/api/v1/auth/me"), 200).json()
-    response = ctx.admin.request("DELETE", f"/api/v1/users/{me['id']}")
-    expect(response, 409, "ADMIN_REQUIRED")
-    context, page = _ui_context(ctx)
-    try:
-        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
-        page.goto(UI_BASE + "/team", wait_until="domcontentloaded")
-        page.wait_for_selector("table.data-table tbody tr", timeout=20_000)
-        solo = page.locator("table.data-table tbody tr").filter(has_text="@" + ADMIN_USERNAME)
-        assert solo.locator("button.button-danger").is_disabled()
-        return {"code": response.code, "ui_delete_disabled": True}
-    finally:
-        context.close()
-
-
-@scenario("S06", "URL de administración accedida por user: bloqueada y solo lectura")
-def s06_user_admin_url(ctx: BatteryContext) -> dict[str, Any]:
-    expect(ctx.user.request("GET", "/api/v1/users"), 403, "FORBIDDEN")
-    context, page = _ui_context(ctx)
-    try:
-        _login(page, USER_USERNAME, USER_PASSWORD)
-        page.goto(UI_BASE + "/team", wait_until="domcontentloaded")
+        trigger = page.locator(".user-menu-trigger")
+        assert "Administrator" in trigger.inner_text(), trigger.inner_text()
+        page.wait_for_selector("#app-sidebar .nav-list", timeout=20_000)
+        labels = page.locator("#app-sidebar .nav-link .nav-label").all_inner_texts()
+        assert not any("Perfil" in label for label in labels), labels
         page.wait_for_selector(
-            "p.notice[role=note], .empty-state[role=alert], table.data-table", timeout=20_000
+            ".home-view .home-cards .summary-card, .home-view .empty-state[role=status]",
+            timeout=20_000,
         )
-        assert page.locator(".toolbar button.button-primary").count() == 0
-        readonly = page.locator("p.notice[role=note]").count() > 0
-        error_state = page.locator(".empty-state[role=alert]").count() > 0
-        assert readonly or error_state, "la UI debe bloquear la gestión de equipo"
-        return {
-            "api_status": 403,
-            "readonly_notice": readonly,
-            "generic_error_state": error_state,
-        }
+        cards = page.locator(".home-cards .summary-card").count()
+        empty_actionable = page.locator(".home-view .empty-state a.button-primary").count() == 1
+        assert cards == 4 or (cards == 0 and empty_actionable), {"cards": cards, "empty": empty_actionable}
+        summary = expect(ctx.admin.request("GET", "/api/v1/receipts/summary"), 200).json()
+        assert summary["total_count"] >= 0
+        return {"header": "Administrator", "nav": labels, "summary_total": summary["total_count"]}
+    finally:
+        context.close()
+
+
+@scenario("S06", "Menú de usuario: Configuración y Cerrar sesión vuelven a /login")
+def s06_user_menu_logout(ctx: BatteryContext) -> dict[str, Any]:
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.locator(".user-menu-trigger").click()
+        page.wait_for_selector(".user-menu-panel", timeout=10_000)
+        assert "Administrador" in page.locator(".user-menu-role").inner_text()
+        page.locator('.user-menu-panel a[href="/settings"]').click()
+        page.wait_for_url("**/settings", timeout=20_000)
+        page.locator(".user-menu-trigger").click()
+        page.wait_for_selector(".user-menu-panel", timeout=10_000)
+        page.locator(".user-menu-panel button").filter(has_text="Cerrar sesión").click()
+        page.wait_for_url("**/login", timeout=20_000)
+        assert "Login" in page.locator(".user-login-link").inner_text()
+        return {"settings_reached": True, "logout_url": "<UI>/login", "header": "Login"}
+    finally:
+        context.close()
+
+
+@scenario("S07", "Invalidación 401 limpia la sesión sin vista fantasma")
+def s07_unauthorized(ctx: BatteryContext) -> dict[str, Any]:
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.evaluate(
+            """() => localStorage.setItem('doclenz.session', JSON.stringify({
+                access_token: 'token-invalido', token_type: 'bearer'
+            }))"""
+        )
+        page.goto(UI_BASE + "/", wait_until="domcontentloaded")
+        page.wait_for_url("**/login", timeout=20_000)
+        assert page.locator("#app-sidebar").count() == 0, "no debe quedar vista protegida"
+        assert page.locator(".user-menu-trigger").count() == 0
+        assert page.locator(".user-login-link").count() == 1
+        stored = page.evaluate("() => localStorage.getItem('doclenz.session')")
+        return {"url": "<UI>/login", "token_cleared": stored is None}
     finally:
         context.close()
 
 
 # ---------------------------------------------------------------------------
-# 1. Ingesta individual
+# 2. Comprobantes SUNAT reales
 # ---------------------------------------------------------------------------
 
 
-@scenario("S07", "Formulario vacío / sin perfil: error claro y sin subida")
-def s07_empty_form(ctx: BatteryContext) -> dict[str, Any]:
-    response = ctx.admin.request(
-        "POST",
-        "/api/v1/documents",
-        form={"profile_id": ""},
-        files=[("file", "vacio.txt", b"contenido", "text/plain")],
-    )
-    assert response.status in (400, 422), response.text()[:200]
+@scenario("S08", "Factura PDF sintética peruana: clasificación, ítems y persistencia visible")
+def s08_factura_pdf(ctx: BatteryContext) -> dict[str, Any]:
+    before = _total(ctx)
+    response = _upload(ctx.admin, ctx.fixture("factura_pdf"))
+    expect(response, 201)
+    detail = response.json()
+    receipt = detail["receipt"]
+    assert detail["profile_id"] == "factura", detail["profile_id"]
+    assert receipt["receipt_type"] == "factura"
+    assert receipt["receipt_number"] == "F001-00012345", receipt["receipt_number"]
+    assert receipt["issuer_ruc"] == "20123456786", receipt["issuer_ruc"]
+    assert "Ñandú" in (receipt["issuer_name"] or ""), receipt["issuer_name"]
+    assert receipt["issue_date"] == "2026-05-14"
+    assert receipt["total_amount"] == "1180.00"
+    assert len(receipt["items"]) == 2, receipt["items"]
+    assert detail["document_date"] == "2026-05-14"
+    assert _total(ctx) == before + 1
+    ctx.shared["factura_id"] = detail["id"]
+
     context, page = _ui_context(ctx)
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
-        page.wait_for_selector("main#main-content .view", timeout=20_000)
-        has_form = page.locator("select#library-profile").count() > 0
-        if has_form:
-            page.select_option("select#library-profile", "")
+        page.wait_for_selector("table.receipt-table tbody tr", timeout=20_000)
+        assert page.locator("table.receipt-table").get_by_text("F001-00012345").count() >= 1
+        page.goto(UI_BASE + "/", wait_until="domcontentloaded")
+        page.wait_for_selector(".home-recent table.data-table tbody tr", timeout=20_000)
+        assert page.locator(".home-recent").get_by_text("F001-00012345").count() >= 1
         return {
-            "api_status": response.status,
-            "code": response.code,
-            "ui_form_visible": has_form,
-            "ui_error_state": page.locator(".empty-state[role=alert]").count() > 0,
+            "id": detail["id"],
+            "type": receipt["receipt_type"],
+            "items": len(receipt["items"]),
+            "visible_in_library": True,
+            "visible_in_home": True,
         }
     finally:
         context.close()
 
 
-@scenario("S08", "Archivo > 50 MB rechazado por tamaño real")
-def s08_oversized(ctx: BatteryContext) -> dict[str, Any]:
-    path = ctx.env.fixture("oversized_pdf")
+@scenario("S09", "Boleta PNG sintética peruana con OCR real, ítems y filtro de tipo")
+def s09_boleta_png(ctx: BatteryContext) -> dict[str, Any]:
+    before = _total(ctx)
+    response = _upload(ctx.admin, ctx.fixture("boleta_png"))
+    expect(response, 201)
+    detail = response.json()
+    receipt = detail["receipt"]
+    assert detail["profile_id"] == "boleta", detail["profile_id"]
+    assert receipt["receipt_type"] == "boleta"
+    assert receipt["receipt_number"] == "B002-00000077", receipt["receipt_number"]
+    assert detail["ocr_engine"] == "RapidOCR ONNX CPU", detail["ocr_engine"]
+    assert len(receipt["items"]) == 2, receipt["items"]
+    assert receipt["total_amount"] == "59.00"
+    assert _total(ctx) == before + 1
+    ctx.shared["boleta_id"] = detail["id"]
+
+    context, page = _ui_context(ctx)
     try:
-        response = _upload(ctx.admin, path, ctx.profile_id)
-    except (ConnectionAbortedError, ConnectionResetError):
-        # El parser confinado cierra la conexión en cuanto detecta el exceso.
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector("table.receipt-table tbody tr", timeout=20_000)
+        page.locator(".library-toolbar .segmented button").filter(has_text="Boletas").click()
+        page.wait_for_timeout(400)
+        assert page.locator("table.receipt-table").get_by_text("B002-00000077").count() >= 1
         return {
-            "bytes": path.stat().st_size,
-            "status": "connection_aborted_by_server",
-            "code": "FILE_TOO_LARGE",
+            "id": detail["id"],
+            "type": receipt["receipt_type"],
+            "ocr": detail["ocr_engine"],
+            "items": len(receipt["items"]),
+            "filter_boleta": True,
         }
+    finally:
+        context.close()
+
+
+@scenario("S10", "Resumen de Inicio coherente con los comprobantes persistidos")
+def s10_summary(ctx: BatteryContext) -> dict[str, Any]:
+    summary = expect(ctx.admin.request("GET", "/api/v1/receipts/summary"), 200).json()
+    assert summary["total_count"] >= 2, summary
+    assert summary["boleta_count"] >= 1 and summary["factura_count"] >= 1, summary
+    assert any(entry["currency"] == "PEN" for entry in summary["totals_by_currency"]), summary
+    assert 1 <= len(summary["recent"]) <= 10
+    first = summary["recent"][0]
+    assert {"id", "receipt_type", "receipt_number", "issuer_name", "issue_date"} <= set(first)
+    assert "content" not in first and "items" not in first
+    return {
+        "total_count": summary["total_count"],
+        "boleta_count": summary["boleta_count"],
+        "factura_count": summary["factura_count"],
+    }
+
+
+# ---------------------------------------------------------------------------
+# 3. Errores humanos reales
+# ---------------------------------------------------------------------------
+
+
+@scenario("S11", "Subir .txt: 415 UNSUPPORTED_MEDIA_TYPE, aviso en UI y 0 filas")
+def s11_txt_rejected(ctx: BatteryContext) -> dict[str, Any]:
+    before = _total(ctx)
+    response = _upload(ctx.admin, ctx.fixture("text_txt"))
+    expect(response, 415, "UNSUPPORTED_MEDIA_TYPE")
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector(".drop-zone input[type=file]", timeout=20_000)
+        page.locator(".drop-zone input[type=file]").set_input_files(str(ctx.fixture("text_txt")))
+        page.wait_for_selector(".upload-panel .form-error[role=alert]", timeout=30_000)
+        message = page.locator(".upload-panel .form-error").inner_text().strip()
+        assert "PDF" in message and "imágenes" in message, message
+        assert _total(ctx) == before
+        return {"status": response.status, "code": response.code, "ui_error": message[:120], "rows_before": before, "rows_after": _total(ctx)}
+    finally:
+        context.close()
+
+
+@scenario("S12", ".txt renombrado a .pdf: rechazo por magic bytes y 0 filas")
+def s12_fake_magic(ctx: BatteryContext) -> dict[str, Any]:
+    before = _total(ctx)
+    response = _upload(ctx.admin, ctx.fixture("fake_pdf"), filename="falso.pdf")
+    expect(response, 415, "UNSUPPORTED_MEDIA_TYPE")
+    assert _total(ctx) == before
+    return {"status": response.status, "code": response.code, "rows": before}
+
+
+@scenario("S13", "Carta PDF: 422 NOT_A_RECEIPT, mensaje claro y 0 filas")
+def s13_not_receipt(ctx: BatteryContext) -> dict[str, Any]:
+    before = _total(ctx)
+    response = _upload(ctx.admin, ctx.fixture("carta_pdf"))
+    expect(response, 422, "NOT_A_RECEIPT")
+    message = response.json()["error"]["message"]
+    assert "no corresponde a una boleta" in message["es"], message
+    assert "neither a sales receipt" in message["en"], message
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector(".drop-zone input[type=file]", timeout=20_000)
+        page.locator(".drop-zone input[type=file]").set_input_files(str(ctx.fixture("carta_pdf")))
+        page.wait_for_selector(".upload-panel .form-error[role=alert]", timeout=30_000)
+        ui_message = page.locator(".upload-panel .form-error").inner_text().strip()
+        assert "no corresponde a una boleta" in ui_message, ui_message
+        assert _total(ctx) == before
+        return {"status": response.status, "code": response.code, "ui_error": ui_message[:140]}
+    finally:
+        context.close()
+
+
+@scenario("S14", "Imagen borrosa: 422 UNREADABLE_RECEIPT con sugerencia y 0 filas")
+def s14_unreadable(ctx: BatteryContext) -> dict[str, Any]:
+    before = _total(ctx)
+    response = _upload(ctx.admin, ctx.fixture("borrosa_png"))
+    expect(response, 422, "UNREADABLE_RECEIPT")
+    message = response.json()["error"]["message"]
+    assert "mayor calidad" in message["es"], message
+    assert "higher-quality" in message["en"], message
+    assert _total(ctx) == before
+    return {"status": response.status, "code": response.code, "suggestion": message["es"][:120]}
+
+
+@scenario("S15", "Archivo > 50 MB rechazado por tamaño real")
+def s15_oversized(ctx: BatteryContext) -> dict[str, Any]:
+    path = ctx.fixture("oversized_pdf")
+    before = _total(ctx)
+    try:
+        response = _upload(ctx.admin, path)
+    except (ConnectionAbortedError, ConnectionResetError):
+        return {"bytes": path.stat().st_size, "status": "connection_aborted_by_server", "code": "FILE_TOO_LARGE"}
     assert response.status in (413, 422), response.text()[:200]
     assert response.code in {"FILE_TOO_LARGE", "INVALID_UPLOAD"}, response.code
+    assert _total(ctx) == before
     return {"bytes": path.stat().st_size, "status": response.status, "code": response.code}
 
 
-@scenario("S09", "Falsificación de magic bytes: .txt renombrado a .pdf")
-def s09_fake_magic(ctx: BatteryContext) -> dict[str, Any]:
-    response = _upload(ctx.admin, ctx.env.fixture("fake_pdf"), ctx.profile_id)
-    expect(response, 415, "UNSUPPORTED_MEDIA_TYPE")
-    return {"status": response.status, "code": response.code}
+# ---------------------------------------------------------------------------
+# 4. Lote mixto
+# ---------------------------------------------------------------------------
 
 
-@scenario("S10", "Nombre con tildes, ñ y espacios se conserva de forma segura")
-def s10_accents(ctx: BatteryContext) -> dict[str, Any]:
-    path = ctx.env.fixture("accent_txt")
-    response = _upload(ctx.admin, path, ctx.profile_id, filename=path.name)
-    expect(response, 201)
-    detail = response.json()
-    assert detail["original_filename"] == path.name, detail["original_filename"]
-    ctx.shared["accent_doc"] = detail["id"]
-    return {"filename": detail["original_filename"], "id": detail["id"]}
-
-
-@scenario("S11", "PDF digital: texto extraído y paginado")
-def s11_digital_pdf(ctx: BatteryContext) -> dict[str, Any]:
-    response = _upload(ctx.admin, ctx.env.fixture("digital_pdf"), ctx.profile_id)
-    expect(response, 201)
-    detail = response.json()
-    text = " ".join(page["extracted_text"] for page in detail["pages"])
-    assert "Suiza Labs" in text, text[:200]
-    ctx.shared["digital_doc"] = detail["id"]
-    ctx.shared["digital_text"] = text[:300]
-    return {"id": detail["id"], "pages": detail["page_count"], "ocr": detail["ocr_engine"]}
-
-
-@scenario('S12', 'PNG español "Suiza Labs: atención, niño y factura" con OCR real')
-def s12_spanish_png(ctx: BatteryContext) -> dict[str, Any]:
-    response = _upload(ctx.admin, ctx.env.fixture("spanish_png"), ctx.profile_id)
-    expect(response, 201)
-    detail = response.json()
-    text = " ".join(page["extracted_text"] for page in detail["pages"])
-    assert "Suiza" in text and "Labs" in text, text[:300]
-    ctx.shared["png_doc"] = detail["id"]
-    return {"id": detail["id"], "ocr_engine": detail["ocr_engine"], "snippet": text[:160]}
-
-
-@scenario("S13", "PDF escaneado: OCR por página sin capa de texto")
-def s13_scanned_pdf(ctx: BatteryContext) -> dict[str, Any]:
-    response = _upload(ctx.user, ctx.env.fixture("scanned_pdf"), ctx.profile_id)
-    expect(response, 201)
-    detail = response.json()
-    assert detail["page_count"] >= 3, detail["page_count"]
-    ctx.shared["scanned_doc"] = detail["id"]
-    return {"id": detail["id"], "pages": detail["page_count"], "ocr": detail["ocr_engine"]}
-
-
-@scenario("S14", "Ingesta de .txt y .md reales")
-def s14_text_formats(ctx: BatteryContext) -> dict[str, Any]:
-    txt = expect(_upload(ctx.user, ctx.env.fixture("accent_txt"), ctx.profile_id), 201).json()
-    md = expect(_upload(ctx.admin, ctx.env.fixture("markdown"), ctx.profile_id), 201).json()
-    ctx.shared["md_doc"] = md["id"]
-    return {"txt_id": txt["id"], "md_id": md["id"]}
-
-
-@scenario("S15", "Descarga autenticada real: bytes idénticos y 401 sin credencial")
-def s15_download(ctx: BatteryContext) -> dict[str, Any]:
-    document_id = ctx.shared.get("digital_doc")
-    assert document_id, "depende del PDF digital (S11)"
-    original = ctx.env.fixture("digital_pdf").read_bytes()
-    response = ctx.admin.request("GET", f"/api/v1/documents/{document_id}/download")
+@scenario("S16", "Lote mixto: imported/failed traducido desde la UI real")
+def s16_mixed_folder(ctx: BatteryContext) -> dict[str, Any]:
+    before = _total(ctx)
+    response = _import_folder(ctx.admin, ctx.env.import_path("mixed_folder"))
     expect(response, 200)
-    assert response.body == original, (
-        f"bytes descargados {len(response.body)} vs originales {len(original)}; "
-        f"cabecera {response.body[:16]!r} vs {original[:16]!r}"
-    )
-    disposition = response.header("Content-Disposition")
-    assert "attachment" in disposition and "filename" in disposition, disposition
-    expect(ctx.anon.request("GET", f"/api/v1/documents/{document_id}/download"), 401)
-    return {"bytes": len(response.body), "disposition_present": True, "anonymous": 401}
+    summary = response.json()
+    assert summary["imported"] == 2, summary
+    assert summary["total_found"] == 5, summary
+    assert len(summary["skipped"]) == 1, summary
+    assert len(summary["failed"]) == 2, summary
+    reasons = {item["reason"] for item in summary["failed"]}
+    assert reasons == {"NOT_A_RECEIPT", "UNREADABLE_RECEIPT"}, reasons
+    assert str(ctx.env.imports_dir) not in response.text(), "el resumen no debe filtrar rutas del host"
+    assert _total(ctx) == before + 2
+
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector(".library-header button.button-secondary", timeout=20_000)
+        page.locator(".library-header button.button-secondary").click()
+        page.wait_for_selector(".import-folder-dialog", timeout=10_000)
+        page.fill("#import-folder-path", str(ctx.env.import_path("mixed_folder")))
+        page.locator(".import-folder-dialog button[type=submit]").click()
+        try:
+            page.wait_for_selector('[data-testid="import-folder-summary"]', timeout=60_000)
+        except Exception:
+            dialog = page.locator(".import-folder-dialog").inner_text()
+            raise AssertionError(f"el diálogo no mostró el resumen: {dialog[:400]}") from None
+        counts = page.locator(".import-count").all_inner_texts()
+        assert any("Importados: 2" in text for text in counts), counts
+        assert any("Fallidos: 2" in text for text in counts), counts
+        issues = page.locator(".import-issues .issue-reason").all_inner_texts()
+        assert any("no corresponde a una boleta" in text for text in issues), issues
+        assert any("mayor calidad" in text for text in issues), issues
+        return {
+            "imported": summary["imported"],
+            "skipped": len(summary["skipped"]),
+            "failed": len(summary["failed"]),
+            "reasons": sorted(reasons),
+            "ui_counts": counts,
+        }
+    finally:
+        context.close()
 
 
-# ---------------------------------------------------------------------------
-# 2. Lote por carpeta
-# ---------------------------------------------------------------------------
-
-
-@scenario("S16", "Lote: carpeta inexistente → error estable 422")
-def s16_missing_folder(ctx: BatteryContext) -> dict[str, Any]:
-    missing = ctx.env.imports_dir / "carpeta-que-no-existe"
-    response = _import_folder(ctx.admin, missing, ctx.profile_id)
+@scenario("S17", "Lote: ruta inexistente → 422 FOLDER_NOT_FOUND")
+def s17_missing_folder(ctx: BatteryContext) -> dict[str, Any]:
+    response = _import_folder(ctx.admin, ctx.env.imports_dir / "carpeta-que-no-existe")
     expect(response, 422, "FOLDER_NOT_FOUND")
     return {"status": response.status, "code": response.code}
 
 
-@scenario("S17", "Lote: archivo en vez de carpeta → NOT_A_DIRECTORY")
-def s17_not_directory(ctx: BatteryContext) -> dict[str, Any]:
-    response = _import_folder(ctx.admin, ctx.env.fixture("digital_pdf"), ctx.profile_id)
-    expect(response, 422, "NOT_A_DIRECTORY")
-    return {"status": response.status, "code": response.code}
-
-
-@scenario("S18", "Lote: ruta crítica del SO → 403 PROTECTED_PATH")
-def s18_protected_path(ctx: BatteryContext) -> dict[str, Any]:
-    protected = Path(os.environ.get("SystemRoot", "C:" + chr(92) + "Windows"))
-    response = _import_folder(ctx.admin, protected, ctx.profile_id)
-    expect(response, 403, "PROTECTED_PATH")
-    return {"status": response.status, "code": response.code}
-
-
-@scenario("S19", "Lote: carpeta vacía → resumen sin elementos")
-def s19_empty_folder(ctx: BatteryContext) -> dict[str, Any]:
-    response = _import_folder(ctx.admin, ctx.env.import_path("empty_folder"), ctx.profile_id)
-    expect(response, 200)
-    summary = response.json()
-    assert summary["imported"] == 0 and summary["total_found"] == 0, summary
-    return {"imported": summary["imported"], "total_found": summary["total_found"]}
-
-
-@scenario("S20", "Lote mixto: imported/skipped/failed en continue-on-error")
-def s20_mixed_folder(ctx: BatteryContext) -> dict[str, Any]:
-    response = _import_folder(ctx.admin, ctx.env.import_path("mixed_folder"), ctx.profile_id)
-    expect(response, 200)
-    summary = response.json()
-    assert summary["imported"] >= 2, summary
-    assert summary["skipped"] and summary["failed"], summary
-    assert len(summary["imported_documents"]) == summary["imported"]
-    blob = response.text()
-    assert str(ctx.env.imports_dir) not in blob, "el resumen no debe filtrar rutas del host"
-    ctx.shared["mixed_summary"] = summary
-    return {
-        "imported": summary["imported"],
-        "skipped": len(summary["skipped"]),
-        "failed": len(summary["failed"]),
-        "total_found": summary["total_found"],
-    }
-
-
-@scenario("S21", "Lote recursivo: recursive=true vs false")
-def s21_recursive(ctx: BatteryContext) -> dict[str, Any]:
+@scenario("S18", "Lote recursivo y carpeta vacía")
+def s18_recursive_empty(ctx: BatteryContext) -> dict[str, Any]:
     folder = ctx.env.import_path("nested_folder")
-    flat = expect(_import_folder(ctx.user, folder, ctx.profile_id, recursive=False), 200).json()
-    deep = expect(_import_folder(ctx.user, folder, ctx.profile_id, recursive=True), 200).json()
+    flat = expect(_import_folder(ctx.admin, folder, recursive=False), 200).json()
+    deep = expect(_import_folder(ctx.admin, folder, recursive=True), 200).json()
+    empty = expect(_import_folder(ctx.admin, ctx.env.import_path("empty_folder")), 200).json()
     assert flat["imported"] == 1, flat
     assert deep["imported"] == 2, deep
-    return {"flat_imported": flat["imported"], "recursive_imported": deep["imported"]}
-
-
-@scenario("S22", "POST-01: PDF escaneado intensivo de 100 páginas dentro de topes")
-def s22_intensive(ctx: BatteryContext) -> dict[str, Any]:
-    path = ctx.env.fixture("intensive_pdf")
-    started = time.monotonic()
-    slow = ctx.client(ctx.admin.token or "", timeout=900)
-    response = _upload(slow, path, ctx.profile_id)
-    elapsed = time.monotonic() - started
-    expect(response, 201)
-    detail = response.json()
-    assert detail["page_count"] == 100, detail["page_count"]
-    assert path.stat().st_size <= 50_000_000
-    ctx.shared["intensive_doc"] = detail["id"]
-    return {
-        "bytes": path.stat().st_size,
-        "pages": detail["page_count"],
-        "seconds": round(elapsed, 2),
-        "residual": "El timeout de 600 s es cooperativo por archivo; no corta OCR en curso.",
-    }
+    assert empty["imported"] == 0 and empty["total_found"] == 0, empty
+    return {"flat": flat["imported"], "recursive": deep["imported"], "empty": empty["imported"]}
 
 
 # ---------------------------------------------------------------------------
-# 3. RBAC de borrado
+# 5. Visor y descarga
 # ---------------------------------------------------------------------------
 
 
-@scenario("S23", "user no borra documento ajeno: botón oculto y API 403")
-def s23_foreign_delete(ctx: BatteryContext) -> dict[str, Any]:
-    admin_doc = ctx.shared.get("digital_doc")
-    assert admin_doc, "depende de S11"
-    response = ctx.user.request("DELETE", f"/api/v1/documents/{admin_doc}")
-    expect(response, 403, "FORBIDDEN")
-    context, page = _ui_context(ctx)
-    try:
-        _login(page, USER_USERNAME, USER_PASSWORD)
-        page.goto(UI_BASE + "/documents/" + admin_doc, wait_until="domcontentloaded")
-        page.wait_for_selector("main#main-content .view", timeout=20_000)
-        page.wait_for_timeout(600)
-        assert page.locator(".document-actions button.button-danger").count() == 0
-        return {
-            "api_status": 403,
-            "delete_button_hidden": True,
-            "viewer_loaded": page.locator(".viewer-grid").count() > 0,
-        }
-    finally:
-        context.close()
-
-
-@scenario("S24", "user borra su propio documento: 204 y libera cuota")
-def s24_own_delete(ctx: BatteryContext) -> dict[str, Any]:
-    document_id = ctx.shared.get("scanned_doc")
-    assert document_id, "depende de S13"
-    before = expect(ctx.admin.request("GET", "/api/v1/settings/system"), 200).json()["used_bytes"]
-    expect(ctx.user.request("DELETE", f"/api/v1/documents/{document_id}"), 204)
-    after = expect(ctx.admin.request("GET", "/api/v1/settings/system"), 200).json()["used_bytes"]
-    assert after < before, (before, after)
-    expect(ctx.user.request("GET", f"/api/v1/documents/{document_id}"), 404)
-    return {"used_before": before, "used_after": after}
-
-
-@scenario("S25", "admin borra documento de user: 204")
-def s25_admin_deletes_user_doc(ctx: BatteryContext) -> dict[str, Any]:
-    document_id = ctx.shared.get("md_doc")
-    assert document_id, "depende de S14"
-    expect(ctx.admin.request("DELETE", f"/api/v1/documents/{document_id}"), 204)
-    expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 404)
-    return {"deleted": document_id}
-
-
-# ---------------------------------------------------------------------------
-# 4. Perfiles y campos
-# ---------------------------------------------------------------------------
-
-
-@scenario("S26", "admin crea perfil y persiste tras F5")
-def s26_create_profile(ctx: BatteryContext) -> dict[str, Any]:
-    payload = {
-        "name_es": "Contrato E2E",
-        "name_en": "E2E Contract",
-        "description": "Perfil sintético de la corrida E2E",
-        "fields": [
-            {
-                "key": "party",
-                "label_es": "Parte",
-                "label_en": "Party",
-                "field_type": "text",
-                "required": True,
-            }
-        ],
-        "rules": [{"kind": "required_fields", "fields": ["party"]}],
-    }
-    created = expect(ctx.admin.request("POST", "/api/v1/profiles", json_body=payload), 201).json()
-    ctx.created["profile_id"] = created["id"]
+@scenario("S19", "Visor: edición de cabecera e ítems y persistencia tras F5")
+def s19_viewer_edit(ctx: BatteryContext) -> dict[str, Any]:
+    document_id = _first_document_id(ctx)
     context, page = _ui_context(ctx)
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
-        page.goto(UI_BASE + "/profiles", wait_until="domcontentloaded")
+        page.goto(UI_BASE + "/documents/" + document_id, wait_until="domcontentloaded")
+        page.wait_for_selector(".receipt-editor .items-table tbody tr", timeout=20_000)
+        page.fill("#receipt-issuer_name", "Inversiones Ñandú S.A.C. — editada E2E")
+        page.fill("#item-description-0", "Servicio corregido E2E")
+        page.locator(".receipt-editor .form-actions button.button-primary").click()
+        page.wait_for_selector(".receipt-editor .inline-confirm", timeout=30_000)
         page.reload(wait_until="domcontentloaded")
-        page.wait_for_selector("main#main-content .view", timeout=20_000)
-        persisted_api = expect(
-            ctx.admin.request("GET", f"/api/v1/profiles/{created['id']}"), 200
-        ).json()
-        assert persisted_api["id"] == created["id"]
+        page.wait_for_selector(".receipt-editor #receipt-issuer_name", timeout=20_000)
+        assert page.input_value("#receipt-issuer_name") == "Inversiones Ñandú S.A.C. — editada E2E"
+        assert page.input_value("#item-description-0") == "Servicio corregido E2E"
+        detail = expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200).json()
+        receipt = detail["receipt"]
+        assert receipt["issuer_name"] == "Inversiones Ñandú S.A.C. — editada E2E"
+        assert receipt["items"][0]["description"] == "Servicio corregido E2E"
+        assert receipt["is_manually_edited"] is True
         return {
-            "id": created["id"],
-            "slug": created["slug"],
+            "id": document_id,
+            "issuer": receipt["issuer_name"],
+            "item": receipt["items"][0]["description"],
             "persisted_after_f5": True,
-            "visible_in_ui": page.get_by_text("Contrato E2E").count() >= 1,
         }
     finally:
         context.close()
 
 
-@scenario("S27", "Borrar perfil en uso → 409 PROFILE_IN_USE")
-def s27_profile_in_use(ctx: BatteryContext) -> dict[str, Any]:
-    profile = ctx.created.get("profile_id")
-    assert profile, "depende de S26"
-    expect(_upload(ctx.admin, ctx.env.fixture("digital_pdf"), profile), 201)
-    response = ctx.admin.request("DELETE", f"/api/v1/profiles/{profile}")
-    expect(response, 409, "PROFILE_IN_USE")
-    return {"status": response.status, "code": response.code}
-
-
-@scenario("S28", "Campos inválidos → 422 → corrección → persistencia tras F5")
-def s28_invalid_fields(ctx: BatteryContext) -> dict[str, Any]:
-    bad = {
-        "name_es": "Perfil inválido",
-        "name_en": "Invalid Profile",
-        "fields": [{"key": "1-malo", "label_es": "X", "label_en": "X", "field_type": "text"}],
-        "rules": [],
-    }
-    response = ctx.admin.request("POST", "/api/v1/profiles", json_body=bad)
-    expect(response, 422)
-    good = dict(bad)
-    good["fields"] = [
-        {"key": "valid_key", "label_es": "Clave válida", "label_en": "Valid key", "field_type": "text"}
+@scenario("S20", "Descarga real autenticada: bytes idénticos y 401 sin credencial")
+def s20_download(ctx: BatteryContext) -> dict[str, Any]:
+    document_id = _first_document_id(ctx)
+    detail = expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200).json()
+    name = detail["original_filename"]
+    candidates = [
+        ctx.env.fixtures / name,
+        *(path for path in ctx.env.imports_dir.rglob(name)),
     ]
-    created = expect(ctx.admin.request("POST", "/api/v1/profiles", json_body=good), 201).json()
-    expect(ctx.admin.request("DELETE", f"/api/v1/profiles/{created['id']}"), 204)
-    context, page = _ui_context(ctx)
-    try:
-        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
-        page.goto(UI_BASE + "/profiles", wait_until="domcontentloaded")
-        page.reload(wait_until="domcontentloaded")
-        page.wait_for_selector("main#main-content .view", timeout=20_000)
-        return {"invalid_status": response.status, "invalid_code": response.code, "corrected_id": created["id"]}
-    finally:
-        context.close()
-
-
-# ---------------------------------------------------------------------------
-# 5. Búsqueda, citas y consulta
-# ---------------------------------------------------------------------------
-
-
-@scenario("S29", 'Búsqueda de la frase exacta "Suiza Labs" con cita')
-def s29_phrase_search(ctx: BatteryContext) -> dict[str, Any]:
-    response = expect(
-        ctx.admin.request(
-            "POST",
-            "/api/v1/search",
-            json_body={
-                "query": "Suiza Labs",
-                "phrase": "Suiza Labs",
-                "mode": "hybrid",
-                "page": 1,
-                "page_size": 20,
-            },
-        ),
-        200,
-    )
-    payload = response.json()
-    assert payload["total"] >= 1, payload
-    assert payload["items"][0]["citation"], payload["items"][0]
-    ctx.shared["citation"] = payload["items"][0]
-    return {"total": payload["total"], "citation": payload["items"][0]["citation"][:120]}
-
-
-@scenario("S30", "Término inexistente: estado vacío sin errores")
-def s30_no_results(ctx: BatteryContext) -> dict[str, Any]:
-    payload = expect(
-        ctx.admin.request(
-            "POST",
-            "/api/v1/search",
-            json_body={
-                "query": "termino-inexistente-zzq",
-                "mode": "hybrid",
-                "page": 1,
-                "page_size": 20,
-            },
-        ),
-        200,
-    ).json()
-    assert payload["total"] == 0 and payload["items"] == [], payload
-    context, page = _ui_context(ctx)
-    try:
-        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
-        page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
-        page.fill("#search-query", "termino-inexistente-zzq")
-        page.locator(".search-form button[type=submit]").click()
-        page.wait_for_selector(".search-results .empty-state", timeout=20_000)
-        return {"total": payload["total"], "empty_state_visible": True}
-    finally:
-        context.close()
-
-
-@scenario("S31", "Rango de fechas invertido rechazado")
-def s31_inverted_range(ctx: BatteryContext) -> dict[str, Any]:
-    response = ctx.admin.request(
-        "POST",
-        "/api/v1/search",
-        json_body={
-            "query": "Suiza",
-            "date_from": "2026-12-31",
-            "date_to": "2026-01-01",
-            "mode": "hybrid",
-            "page": 1,
-            "page_size": 20,
-        },
-    )
-    if response.status == 422:
-        return {"status": 422, "code": response.code, "handling": "rechazo explicito"}
+    original = next((path for path in candidates if path.is_file()), None)
+    assert original is not None, f"no se encontró el original {name}"
+    response = ctx.admin.request("GET", f"/api/v1/documents/{document_id}/download")
     expect(response, 200)
-    payload = response.json()
-    assert payload["total"] == 0, payload
-    return {
-        "status": 200,
-        "code": None,
-        "handling": "sin validacion explicita; devuelve 0 resultados sin error",
-    }
+    assert response.body == original.read_bytes(), (
+        f"bytes descargados {len(response.body)} vs originales {original.stat().st_size}"
+    )
+    disposition = response.header("Content-Disposition")
+    assert "attachment" in disposition and "filename" in disposition, disposition
+    expect(ctx.anon.request("GET", f"/api/v1/documents/{document_id}/download"), 401)
+    return {"bytes": len(response.body), "attachment": True, "anonymous": 401}
 
 
-@scenario("S32", "Clic en cita abre el visor en página/fragmento")
-def s32_citation_to_viewer(ctx: BatteryContext) -> dict[str, Any]:
-    citation = ctx.shared.get("citation")
-    assert citation, "depende de S29"
+# ---------------------------------------------------------------------------
+# 6. Búsqueda, citas y consulta
+# ---------------------------------------------------------------------------
+
+
+def _search(ctx: BatteryContext, payload: dict[str, Any]) -> dict[str, Any]:
+    body = {"mode": "lexical", "page": 1, "page_size": 20, **payload}
+    return expect(ctx.admin.request("POST", "/api/v1/search", json_body=body), 200).json()
+
+
+@scenario("S21", "Búsqueda por tipo de comprobante: Boleta vs Factura")
+def s21_type_search(ctx: BatteryContext) -> dict[str, Any]:
+    boletas = _search(ctx, {"query": "B002-00000077", "profile_id": "boleta"})
+    facturas = _search(ctx, {"query": "B002-00000077", "profile_id": "factura"})
+    assert any(item["document_id"] == ctx.shared.get("boleta_id") for item in boletas["items"]), boletas
+    assert ctx.shared.get("boleta_id") not in [item["document_id"] for item in facturas["items"]]
+
     context, page = _ui_context(ctx)
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
-        page.fill("#search-query", '"Suiza Labs"')
+        page.select_option("#search-receipt-type", "boleta")
+        page.fill("#search-query", "B002-00000077")
         page.locator(".search-form button[type=submit]").click()
-        page.wait_for_timeout(1_500)
-        links = page.locator("a[href^='/documents/']")
-        clicked = links.count() > 0
-        if clicked:
-            links.first.click()
-        else:
-            page.goto(UI_BASE + "/documents/" + str(ctx.shared.get("digital_doc", "")), wait_until="domcontentloaded")
+        page.wait_for_selector(".result-list .result-card", timeout=20_000)
+        assert page.locator(".result-list").get_by_text("B002-00000077").count() >= 1
+        return {"boleta_hits": boletas["total"], "factura_hits": facturas["total"], "ui_filter": "boleta"}
+    finally:
+        context.close()
+
+
+@scenario("S22", "Búsqueda por RUC, razón social, rango de fechas e ítem + cita al visor")
+def s22_receipt_search(ctx: BatteryContext) -> dict[str, Any]:
+    doc_id = str(ctx.shared.get("factura_id", ""))
+    by_ruc = _search(ctx, {"query": "20123456786"})
+    by_issuer = _search(ctx, {"query": "Inversiones"})
+    by_item = _search(ctx, {"query": "Licencia anual"})
+    by_range = _search(ctx, {"query": "F001", "date_from": "2026-05-01", "date_to": "2026-05-31"})
+    for label, payload in (("ruc", by_ruc), ("issuer", by_issuer), ("item", by_item), ("range", by_range)):
+        assert any(item["document_id"] == doc_id for item in payload["items"]), (label, payload["total"])
+        assert all("pág." in item["citation"] for item in payload["items"]), label
+    ctx.shared["citation"] = by_ruc["items"][0]
+
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
+        page.fill("#search-query", "Inversiones")
+        page.locator(".search-form button[type=submit]").click()
+        page.wait_for_selector(".citation-link", timeout=20_000)
+        page.locator(".citation-link").first.click()
+        page.wait_for_url("**/documents/**", timeout=20_000)
         page.wait_for_selector("main#main-content .view", timeout=20_000)
-        page.wait_for_timeout(500)
-        assert "/documents/" in page.url, page.url
-        chunks = page.locator(".chunk-list .chunk").count()
+        assert "/documents/" in page.url
         return {
-            "viewer_url": page.url.replace(UI_BASE, "<UI>"),
-            "citation_link_clicked": clicked,
-            "chunks": chunks,
+            "ruc": by_ruc["total"],
+            "issuer": by_issuer["total"],
+            "item": by_item["total"],
+            "range": by_range["total"],
+            "citation_to_viewer": True,
         }
     finally:
         context.close()
 
 
-@scenario("S33", "Consulta local determinista con citas verificadas")
-def s33_local_query(ctx: BatteryContext) -> dict[str, Any]:
-    payload = expect(
+@scenario("S23", "Consulta local determinista y LLM sin consentimiento bloqueado")
+def s23_query(ctx: BatteryContext) -> dict[str, Any]:
+    local = expect(
         ctx.admin.request(
             "POST",
             "/api/v1/query",
             json_body={
-                "question": "¿Qué dice Suiza Labs sobre la factura?",
+                "question": "¿Qué dice la factura de Inversiones Ñandú?",
                 "mode": "local_extractive",
                 "external_llm_consent": False,
             },
         ),
         200,
     ).json()
-    assert payload["mode_used"] == "local_extractive", payload["mode_used"]
-    assert payload["provider"] is None, payload["provider"]
-    assert payload["citations"], payload
-    return {"mode_used": payload["mode_used"], "citations": len(payload["citations"])}
-
-
-@scenario("S34", "LLM sin consentimiento bloqueado y vuelta inmediata a local")
-def s34_llm_consent(ctx: BatteryContext) -> dict[str, Any]:
+    assert local["mode_used"] == "local_extractive" and local["provider"] is None
+    assert local["citations"]
     blocked = ctx.admin.request(
         "POST",
         "/api/v1/query",
-        json_body={"question": "Suiza Labs", "mode": "llm_assisted", "external_llm_consent": False},
+        json_body={"question": "Inversiones", "mode": "llm_assisted", "external_llm_consent": False},
     )
     expect(blocked, 422, "LLM_DISABLED")
-    local = expect(
-        ctx.admin.request(
-            "POST",
-            "/api/v1/query",
-            json_body={"question": "Suiza Labs", "mode": "local_extractive"},
-        ),
-        200,
-    ).json()
-    assert local["mode_used"] == "local_extractive"
-    return {"blocked_code": blocked.code, "fallback_mode": local["mode_used"]}
+    return {"mode_used": local["mode_used"], "citations": len(local["citations"]), "blocked_code": blocked.code}
 
 
 # ---------------------------------------------------------------------------
-# 6. Cuotas
+# 7. RBAC de la cuenta user
 # ---------------------------------------------------------------------------
 
 
-@scenario("S35", "Cuota por debajo de 512 MB rechazada")
-def s35_quota_below_min(ctx: BatteryContext) -> dict[str, Any]:
-    response = ctx.admin.request("PATCH", "/api/v1/settings/system", json_body={"quota_mb": 511})
-    expect(response, 422)
-    return {"status": response.status, "code": response.code, "layer": "validacion de esquema"}
+@scenario("S24", "RBAC user: sube, importa y edita; solo borra los propios")
+def s24_user_rbac(ctx: BatteryContext) -> dict[str, Any]:
+    own = _upload(ctx.user, ctx.fixture("boleta_png"), filename="boleta-usuario.png")
+    expect(own, 201)
+    own_id = own.json()["id"]
+    imported = _import_folder(ctx.user, ctx.env.import_path("mixed_folder"))
+    expect(imported, 200)
+    assert imported.json()["imported"] == 2
+    patch = ctx.user.request(
+        "PATCH",
+        f"/api/v1/documents/{own_id}/receipt",
+        json_body={
+            "receipt_type": "boleta", "series": "B002", "correlative": "00000077",
+            "issue_date": "2026-05-15", "currency": "PEN",
+            "items": [{"line_number": 1, "description": "Ítem editado por usuario"}],
+        },
+    )
+    expect(patch, 200)
+    assert patch.json()["receipt"]["updated_by"] == USER_USERNAME
+    foreign = ctx.shared.get("factura_id")
+    if foreign:
+        expect(ctx.user.request("DELETE", f"/api/v1/documents/{foreign}"), 403, "FORBIDDEN")
 
-
-@scenario("S36", "Alerta al 85 % de la cuota")
-def s36_warning_85(ctx: BatteryContext) -> dict[str, Any]:
-    expect(ctx.admin.request("PATCH", "/api/v1/settings/system", json_body={"quota_mb": 512}), 200)
-    filler = ctx.env.storage / "filler-warning.bin"
-    with filler.open("wb") as sink:
-        sink.truncate(int(512 * 1024 * 1024 * 0.88))
-    try:
-        payload = expect(ctx.admin.request("GET", "/api/v1/settings/system"), 200).json()
-        assert payload["warning_active"] is True, payload
-        assert payload["usage_ratio"] >= 0.85, payload["usage_ratio"]
-        return {"usage_ratio": round(payload["usage_ratio"], 4), "warning_active": True}
-    finally:
-        filler.unlink(missing_ok=True)
-
-
-@scenario("S37", "Bloqueo al 100 % de la cuota")
-def s37_quota_full(ctx: BatteryContext) -> dict[str, Any]:
-    filler = ctx.env.storage / "filler-full.bin"
-    with filler.open("wb") as sink:
-        sink.truncate(513 * 1024 * 1024)
-    try:
-        response = _upload(ctx.admin, ctx.env.fixture("digital_pdf"), ctx.profile_id)
-        assert response.status in (413, 422), response.text()[:200]
-        assert response.code in {"STORAGE_QUOTA_EXCEEDED", "QUOTA_EXCEEDED", "DISK_RESERVE_PROTECTED"}, response.code
-        return {"status": response.status, "code": response.code}
-    finally:
-        filler.unlink(missing_ok=True)
-
-
-@scenario("S38", "Recuperación tras borrar: vuelve a aceptar documentos")
-def s38_quota_recovery(ctx: BatteryContext) -> dict[str, Any]:
-    before = expect(ctx.admin.request("GET", "/api/v1/settings/system"), 200).json()["used_bytes"]
-    recovered = _upload(ctx.admin, ctx.env.fixture("digital_pdf"), ctx.profile_id)
-    expect(recovered, 201)
-    document_id = recovered.json()["id"]
-    expect(ctx.admin.request("DELETE", f"/api/v1/documents/{document_id}"), 204)
-    after = expect(ctx.admin.request("GET", "/api/v1/settings/system"), 200).json()["used_bytes"]
-    assert after <= before, (before, after)
-    expect(ctx.admin.request("PATCH", "/api/v1/settings/system", json_body={"quota_mb": 2048}), 200)
-    return {"used_before": before, "used_after": after, "upload_status": 201}
-
-
-# ---------------------------------------------------------------------------
-# 7. Evals, UX y capturas
-# ---------------------------------------------------------------------------
-
-
-@scenario("S39", "Evals: user solo lectura, admin ejecuta corrida real")
-def s39_evals_rbac(ctx: BatteryContext) -> dict[str, Any]:
-    expect(ctx.user.request("POST", "/api/v1/evals/runs", json_body={}), 403, "FORBIDDEN")
-    expect(ctx.admin.request("GET", "/api/v1/evals/runs"), 200)
-    created = expect(ctx.admin.request("POST", "/api/v1/evals/runs", json_body={}), 201).json()
-    assert created["status"] in {"completed", "finished", "ok", "success"}, created["status"]
     context, page = _ui_context(ctx)
     try:
         _login(page, USER_USERNAME, USER_PASSWORD)
+        if foreign:
+            page.goto(UI_BASE + "/documents/" + foreign, wait_until="domcontentloaded")
+            page.wait_for_selector("main#main-content .view", timeout=20_000)
+            assert page.locator(".document-actions button.button-danger").count() == 0
+        page.goto(UI_BASE + "/documents/" + own_id, wait_until="domcontentloaded")
+        page.wait_for_selector(".document-actions button.button-danger", timeout=20_000)
+    finally:
+        context.close()
+    expect(ctx.user.request("DELETE", f"/api/v1/documents/{own_id}"), 204)
+    expect(ctx.user.request("GET", f"/api/v1/documents/{own_id}"), 404)
+    return {"upload": 201, "imported": 2, "edit": 200, "foreign_delete": 403, "own_delete": 204}
+
+
+@scenario("S25", "RBAC user: Evals solo lectura, sin Sistema ni Equipo")
+def s25_user_readonly(ctx: BatteryContext) -> dict[str, Any]:
+    expect(ctx.user.request("POST", "/api/v1/evals/runs", json_body={}), 403, "FORBIDDEN")
+    expect(ctx.user.request("GET", "/api/v1/evals/runs"), 200)
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, USER_USERNAME, USER_PASSWORD)
+        labels = page.locator("#app-sidebar .nav-link .nav-label").all_inner_texts()
+        assert not any("Equipo" in label for label in labels), labels
+        page.goto(UI_BASE + "/settings", wait_until="domcontentloaded")
+        page.wait_for_selector(".settings-tabs", timeout=20_000)
+        assert page.locator("#settings-tab-system").count() == 0
+        assert page.locator("p.notice[role=note]").count() >= 1
         page.goto(UI_BASE + "/evals", wait_until="domcontentloaded")
         page.wait_for_selector("p.notice[role=note]", timeout=20_000)
-        assert page.locator("button.button-primary").count() == 0
-        return {"user_forbidden": 403, "admin_run_id": created["id"], "status": created["status"]}
+        assert page.locator(".toolbar button.button-primary").count() == 0
+        return {"nav": labels, "system_tab": 0, "readonly_notice": True, "evals_run_forbidden": 403}
     finally:
         context.close()
 
 
-@scenario("S40", "ES/EN y Claro/Oscuro persistentes tras F5")
-def s40_i18n_theme(ctx: BatteryContext) -> dict[str, Any]:
+# ---------------------------------------------------------------------------
+# 8. Evals, tema/idioma, responsive y bootstrap
+# ---------------------------------------------------------------------------
+
+
+@scenario("S26", "Evals ejecutado en vivo por admin (API y UI)")
+def s26_evals(ctx: BatteryContext) -> dict[str, Any]:
+    created = expect(ctx.admin.request("POST", "/api/v1/evals/runs", json_body={}), 201).json()
+    assert created["status"] in {"completed", "finished", "ok", "success"}, created["status"]
     context, page = _ui_context(ctx)
     try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/evals", wait_until="domcontentloaded")
+        page.wait_for_selector(".toolbar button.button-primary", timeout=20_000)
+        page.locator(".toolbar button.button-primary").click()
+        page.wait_for_selector(".evals-metrics .evals-metric", timeout=60_000)
+        metrics = page.locator(".evals-metric").count()
+        assert metrics >= 6, metrics
+        return {"admin_run_id": created["id"], "status": created["status"], "ui_metrics": metrics}
+    finally:
+        context.close()
+
+
+@scenario("S27", "Tema e idioma desde el footer persistentes tras F5 (autenticado)")
+def s27_theme_language(ctx: BatteryContext) -> dict[str, Any]:
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/", wait_until="domcontentloaded")
         _language(page, "English")
         _theme(page, "dark")
@@ -902,7 +843,6 @@ def s40_i18n_theme(ctx: BatteryContext) -> dict[str, Any]:
         page.wait_for_selector("button.theme-switch", timeout=20_000)
         assert page.locator("html").get_attribute("lang") == "en"
         assert page.locator("button.theme-switch").get_attribute("aria-checked") == "true"
-        assert page.get_by_text("Home").count() >= 1
         _language(page, "Español")
         _theme(page, "light")
         page.reload(wait_until="domcontentloaded")
@@ -913,16 +853,19 @@ def s40_i18n_theme(ctx: BatteryContext) -> dict[str, Any]:
         context.close()
 
 
-@scenario("S41", "Escritorio 1440×900 y móvil 390×844 sin errores inesperados")
-def s41_console_mobile(ctx: BatteryContext) -> dict[str, Any]:
+@scenario("S28", "Escritorio 1440×900 y móvil 390×844 sin errores inesperados")
+def s28_responsive(ctx: BatteryContext) -> dict[str, Any]:
     before = (len(ctx.recorder.console_events), len(ctx.recorder.network_events))
+    routes = ("/", "/library", "/search", "/evals", "/settings")
     for viewport in (VIEWPORT_DESKTOP, VIEWPORT_MOBILE):
         context, page = _ui_context(ctx, viewport)
         try:
             _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
-            for route in ("/", "/library", "/search", "/evals", "/settings", "/profiles"):
+            for route in routes:
                 page.goto(UI_BASE + route, wait_until="domcontentloaded")
                 page.wait_for_timeout(350)
+            page.goto(UI_BASE + "/documents/" + _first_document_id(ctx), wait_until="domcontentloaded")
+            page.wait_for_timeout(350)
         finally:
             context.close()
     console_delta = ctx.recorder.console_events[before[0] :]
@@ -938,69 +881,97 @@ def s41_console_mobile(ctx: BatteryContext) -> dict[str, Any]:
     }
 
 
+@scenario("S29", "Fix F05-T04-B01: bootstrap real desde cwd=backend con URL relativa")
+def s29_bootstrap(ctx: BatteryContext) -> dict[str, Any]:
+    probe = PROJECT_ROOT / "tests" / "e2e" / "support" / "bootstrap_probe.py"
+    python = PROJECT_ROOT / "backend" / ".venv" / "Scripts" / "python.exe"
+    env = os.environ.copy()
+    env["DOCLENZ_E2E_ADMIN_PASSWORD"] = ADMIN_PASSWORD
+    completed = subprocess.run(
+        [str(python), str(probe)],
+        cwd=str(PROJECT_ROOT / "backend"),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    evidence = PROJECT_ROOT / "reports" / "implementation" / "IMP" / "evidence" / "IMP-T04-bootstrap.json"
+    assert evidence.exists(), "el probe no produjo evidencia"
+    payload = json.loads(evidence.read_text(encoding="utf-8"))
+    assert payload["ok"], payload["issues"]
+    assert payload["literal_url"] == "sqlite:///data/doclenz.db"
+    assert len(payload["checks"]) >= 10, len(payload["checks"])
+    return {
+        "cwd": payload["cwd"],
+        "literal_url": payload["literal_url"],
+        "checks": len(payload["checks"]),
+        "returncode": completed.returncode,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Capturas (CA-10)
+# ---------------------------------------------------------------------------
+
+
 def capture_screens(ctx: BatteryContext) -> list[dict[str, Any]]:
-    """Captura las 14 imágenes reales Claro/Oscuro durante la corrida."""
+    """Captura las 16 imágenes reales Claro/Oscuro durante la corrida."""
     results: list[dict[str, Any]] = []
-    document_id = ctx.shared.get("digital_doc", "")
+    document_id = _first_document_id(ctx)
+    plans: list[tuple[str, str, str | None]] = [
+        ("imp-02-home-summary", UI_BASE + "/", None),
+        ("imp-03-library-receipts", UI_BASE + "/library", None),
+        ("imp-04-import-folder", UI_BASE + "/library", "import_dialog"),
+        ("imp-05-viewer-receipt-items", UI_BASE + "/documents/" + document_id, None),
+        ("imp-06-search-citations", UI_BASE + "/search", "search"),
+        ("imp-07-evals", UI_BASE + "/evals", None),
+        ("imp-08-settings-team", UI_BASE + "/team", None),
+    ]
+
+    login_context, login_page = _ui_context(ctx)
+    try:
+        login_page.goto(UI_BASE + "/login", wait_until="domcontentloaded")
+        login_page.wait_for_selector("form.login-form", timeout=20_000)
+        _language(login_page, "Español")
+        for theme in ("light", "dark"):
+            _theme(login_page, theme)
+            login_page.wait_for_timeout(350)
+            entry = capture(login_page, ctx.images_dir / f"imp-01-login-{theme}.png")
+            ctx.recorder.capture(entry)
+            results.append(entry)
+    finally:
+        login_context.close()
+
     context, page = _ui_context(ctx)
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         _language(page, "Español")
-        plans: list[tuple[str, str, Any]] = [
-            ("01-home", UI_BASE + "/", None),
-            ("02-library", UI_BASE + "/library", None),
-            ("03-import-folder", UI_BASE + "/library", "import_dialog"),
-            ("04-viewer-citations", UI_BASE + "/documents/" + document_id, None),
-            ("05-search", UI_BASE + "/search", "search"),
-            ("06-evals", UI_BASE + "/evals", None),
-            ("07-settings", UI_BASE + "/settings", "system_tab"),
-        ]
+        runs = expect(ctx.admin.request("GET", "/api/v1/evals/runs"), 200).json()["items"]
+        if not runs:
+            expect(ctx.admin.request("POST", "/api/v1/evals/runs", json_body={}), 201)
         for prefix, url, action in plans:
             for theme in ("light", "dark"):
+                # Se navega y se cambia el tema ANTES de abrir cualquier diálogo:
+                # el backdrop del modal intercepta clics en el theme-switch.
                 page.goto(url, wait_until="domcontentloaded")
-                page.wait_for_selector(".app-shell", timeout=20_000)
-                page.wait_for_selector("main#main-content .view", state="visible", timeout=20_000)
-                if "/documents/" in url:
-                    try:
-                        page.wait_for_selector(
-                            ".viewer-grid, .empty-state, .state-loading",
-                            state="visible",
-                            timeout=10_000,
-                        )
-                    except Exception:
-                        pass
-                page.wait_for_timeout(700)
-                try:
-                    page.wait_for_selector("button.theme-switch", timeout=8_000)
-                    _theme(page, theme)
-                except Exception:
-                    # Si la vista no renderiza el shell, se conserva el tema previo.
-                    pass
-                extra_visible = False
-                try:
-                    if action == "import_dialog":
-                        page.locator(".library-header button.button-secondary").click(
-                            timeout=4_000
-                        )
-                        page.wait_for_selector(".import-folder-dialog", timeout=4_000)
-                        page.fill("#import-folder-path", "carpeta-de-ejemplo")
-                        extra_visible = True
-                    elif action == "search":
-                        page.fill("#search-query", '"Suiza Labs"')
-                        page.locator(".search-form button[type=submit]").click()
-                        page.wait_for_timeout(900)
-                        extra_visible = page.locator(".result-list .result-card").count() > 0
-                    elif action == "system_tab":
-                        page.locator("#settings-tab-system").click(timeout=4_000)
-                        page.wait_for_timeout(350)
-                        extra_visible = True
-                except Exception:
-                    extra_visible = False
-                page.wait_for_timeout(300)
+                page.wait_for_selector("button.theme-switch", timeout=20_000)
+                _theme(page, theme)
+                if action == "import_dialog":
+                    page.locator(".library-header button.button-secondary").click(timeout=8_000)
+                    page.wait_for_selector(".import-folder-dialog", timeout=8_000)
+                    page.fill("#import-folder-path", "carpeta-de-ejemplo")
+                elif action == "search":
+                    page.fill("#search-query", "Inversiones")
+                    page.locator(".search-form button[type=submit]").click()
+                    page.wait_for_selector(".citation-link", timeout=20_000)
+                else:
+                    page.wait_for_selector("main#main-content .view", state="visible", timeout=20_000)
+                page.wait_for_timeout(450)
                 entry = capture(page, ctx.images_dir / f"{prefix}-{theme}.png")
-                entry["flow_visible"] = extra_visible
                 ctx.recorder.capture(entry)
                 results.append(entry)
     finally:
         context.close()
+
+    assert len(results) == len(SCREENSHOTS), (len(results), len(SCREENSHOTS))
     return results

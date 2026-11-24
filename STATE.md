@@ -4,11 +4,11 @@
 |---|---|
 | **Última actualización** | `2026-11-23 18:13` |
 | **Estructura del proyecto** | `Canónica completa` |
-| **Fase actual** | `BLOQUE DE MEJORA P-05-IMP EN DESPACHO (OPENCODE) — Login/UX + Especialización en Comprobantes (Boletas y Facturas)` |
-| **Única tarea o bloque autorizado** | `P-05-IMP (IMP-T01..IMP-T04) en OpenCode según docs/sdd/packages/P-05-IMP-receipts-auth-ux.md; detener obligatoriamente al cerrar IMP-T04 para Ronda 2 exploratoria de Lino antes de P-05b (F05-T05, G-11, G-12)` |
-| **Último dictamen verificado** | `P-05a CONFORME (2026-11-22) + Ronda 1 exploratoria de Lino (2026-11-23): detectó F05-T04-B01 y aprobó el plan P-05-IMP` |
+| **Fase actual** | `PAUSA EN RONDA 2 EXPLORATORIA DE LINO — P-05-IMP (IMP-T01..T04) completado conforme` |
+| **Única tarea o bloque autorizado** | `Ninguna en OpenCode: detenido al cerrar IMP-T04; guía para Lino en reports/verification/P05-IMP-architect.md §5. P-05b (F05-T05, G-11, G-12) queda para después de la Ronda 2` |
+| **Último dictamen verificado** | `P-05-IMP PASSED: IMP-T01..T04 por Tester independiente, Auditor PRE/POST sin bloqueantes, 31/31 escenarios E2E reales, 16/16 capturas, 412 backend + 142 frontend, guardia 4/4, higiene 0, puertos 8000/5173 libres` |
 | **Harness en curso** | `OpenCode (único harness autorizado para P-05-IMP)` |
-| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: 16 commits limpios locales en main (hasta e08c036); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
+| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: 20 commits limpios locales en main (hasta el cierre de P-05-IMP); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
 | **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-10, G-11 (borrado físico temporary/ en P-05b), G-12 (publicación GitHub doclenz en P-05b)` |
 
 ## 1. Trabajo en curso
@@ -47,6 +47,17 @@ Lino aprobó el plan de mejora integral **`P-05-IMP`** (`IMP-T01..IMP-T04`, paqu
 | `2026-11-20` | `Preparación inicial CTO` | `LISTO PARA INTAKE` | `AGENTS.md`, `STATE.md`, `.agents/roles/architect.md` |
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
+
+### `2026-11-23` — `Architect (OpenCode / cierre de P-05-IMP)`
+- **IMP-T04 `PASSED`** (CA-09..14): **31/31 resultados E2E reales** (30 escenarios + verificación de capturas), `continue-on-failure`, 0 muletas, reejecutado tres veces por el Tester; bootstrap desde `backend/` con `sqlite:///data/doclenz.db` verificado 12/12; **16/16 capturas** nuevas Claro/Oscuro y README en voz de Lino con 0 frases vedadas. Backend 412/3 skipped en ambos órdenes, frontend 142/142, guardia 4/4, higiene 0 y puertos 8000/5173 libres.
+- **Seguimiento no bloqueante** `P-02`: contención transitoria de SQLite en renovación de sesión, mitigada en el arnés con reintentos reales; sin `RIESGO ACEPTADO` ni `G-10`. No afecta CA-09 ni CA-12.
+- **Entrega:** `reports/verification/P05-IMP-architect.md` con la guía de arranque para la **Ronda 2** de Lino (§5). `tasks.md` y este estado actualizados con el cierre. Commit local sin push.
+- **Detención:** OpenCode se detiene aquí. Siguiente paso: Ronda 2 exploratoria de Lino; después `P-05b` (F05-T05, G-11, G-12) previa aprobación.
+
+### `2026-11-23` — `Architect (OpenCode / cierre IMP-T03)`
+- **IMP-T03 `PASSED`** (CA-07 22 ≥ 14 = 15 UI + 7 API; CA-08 5). Tester con re-collect `archivo::test` sin duplicar CA-06; reejecución 20/20 UI y 7/7 API; anti-flakiness 3/3 (cold + 2 shuffle); suite **142/142 en 24 archivos**. Biblioteca/Importar/Visor con ficha e ítems, búsqueda y Evals adaptados, 0 gradientes, ES/EN, RBAC y persistencia F5 verificados por efecto.
+- Higiene 0 tras cada escritura; contratos sin diff y guardia 4/4; `HomeView` intacto; teardown 0 listeners.
+- **Commit:** `eabaf9f feat: build receipt library, editor and adapted search UI` (37 archivos), sin push. En curso: `IMP-T04` Gate E2E ≥25 escenarios, capturas y README; después **detención para la Ronda 2 de Lino**.
 
 ### `2026-11-23` — `Architect (OpenCode / cierre IMP-T02)`
 - **IMP-T02 `PASSED`** (CA-05 20/20, CA-06 20 ≥ 14). Contratos regenerados con `--check` 0 drift y guardia 4/4 (9 DTOs de comprobantes). Auth/UX: `/login` sin sidebar, sin vista fantasma, Topbar `[👤 Login]`/nombre + menú, Footer ES/EN, `/profiles` retirado e Inicio con resumen real. Suite frontend 115/115.

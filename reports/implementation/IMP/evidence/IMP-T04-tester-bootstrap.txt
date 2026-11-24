@@ -1,0 +1,27 @@
+IMP-T04 — Verificación en vivo del fix F05-T04-B01 por Tester (CA-09)
+
+Comando ejecutado desde <PROJECT_ROOT>/backend con el intérprete real del venv:
+  .venv/Scripts/python.exe tests/e2e/support/bootstrap_probe.py
+  cwd = <PROJECT_ROOT>/backend · URL literal = sqlite:///data/doclenz.db · EXIT=0
+
+Salida Alembic observada (normalizada): tres migraciones reales sobre la BD del producto
+  (core persistence -> session version -> receipts, receipt_items y catálogo fijo de dos perfiles SUNAT),
+  con DDL no transaccional de SQLite; sin stack traces ni rutas del host.
+
+Re-collect de IMP-T04-bootstrap.json generado en la corrida: 12 comprobaciones, 12 OK, 0 issues, ok=true.
+  1. cwd es backend                                             OK  <PROJECT_ROOT>/backend
+  2. URL literal resuelve contra la raíz del proyecto           OK  sqlite:///data/doclenz.db -> <PROJECT_ROOT>/data/doclenz.db
+  3. alembic_url mantiene el mismo archivo                      OK  alembic_url == normalize_sqlite_url
+  4. BD del producto tiene el esquema migrado                   OK  versiones c1d2e3f4a5b6, 1 admin, tablas documents/receipts/receipt_items
+  5. bootstrap_admin lee la BD real                             OK  BootstrapAlreadyConfigured (admin ya presente; no crea otro archivo)
+  6. migración deja el esquema SUNAT en la BD real              OK  mismas versión/tablas/admin
+  7. migración idempotente en la BD real                        OK  estado idéntico tras segunda ejecución
+  8. URL relativa aislada resuelve bajo <PROJECT_ROOT>/tests/.tmp OK
+  9. migración crea esquema en el archivo aislado               OK  0 admins, tablas SUNAT presentes
+ 10. bootstrap_admin crea al administrador real                 OK  id no vacío
+ 11. migración, bootstrap y app comparten el MISMO archivo      OK  1 admin, tablas SUNAT presentes
+ 12. URL relativa no depende del cwd                            OK  normalize_sqlite_url resolvió igual desde cwd=backend
+
+Limitación documentada y no simulada: bootstrap.main() necesita TTY para input()/getpass(); se invoca la función real bootstrap_admin() y la normalización real de ruta. Ni la función ni la ruta se falsean. El directorio aislado bajo tests/.tmp se elimina al final.
+
+Conclusión: el mismo archivo (<PROJECT_ROOT>/data/doclenz.db) es leído por migración, bootstrap y app; verificación F05-T04-B01 cubierta sin mocks. La batería E2E reejecutada incluyó este probe como S29 (12 checks, returncode 0).

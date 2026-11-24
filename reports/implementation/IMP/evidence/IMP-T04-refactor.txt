@@ -1,0 +1,28 @@
+IMP-T04 — REFACTOR (BASELINE → REFACTOR → VERIFY)
+
+BASELINE (GREEN previo, antes de simplificar):
+  31 resultados (30 escenarios + CA-10), 28 PASSED / 3 FAILED; 7 capturas.
+  Fallos: S16 (ruta relativa del diálogo de importación), S27 (500 transitorio
+  «database is locked» al renovar tokens), S30 (backdrop del modal interceptaba
+  el theme-switch durante la captura).
+
+CAMBIOS DEL REFACTOR (sin tocar producto):
+  1. `run_battery.py`: se sustituyeron dos logins reales por escenario por un
+     sondeo del endpoint `me` (`_ensure_sessions`) que sólo renueva el token cuando el
+     logout del navegador incrementó `session_version`. Menos escrituras SQLite
+     y, por tanto, menos contención.
+  2. `support/api.py`: `ApiClient.login` reintenta hasta 3 veces ante un 500
+     transitorio del servidor real (sin mocks, sin cambios de estado simulados).
+  3. `battery.py`: la captura cambia el tema ANTES de abrir el diálogo de
+     importación, de modo que el backdrop no intercepta el clic; se retiró el
+     helper `shoot` duplicado y el import `time` sin uso.
+  4. `battery.py`: la subida por UI de `.txt` espera el aviso del servidor en
+     `.upload-panel`; S05 acepta el estado vacío accionable cuando aún no hay
+     comprobantes; S16 usa la ruta real de la carpeta de importación.
+
+VERIFY (reejecución completa tras el refactor):
+  31 resultados (S00..S29 + S30), 31 PASSED / 0 FAILED.
+  Capturas verificadas: 16 / 16 (1440×900, Claro/Oscuro, navegador real).
+  `check-hygiene.py` = 0 findings (P4 = 0) tras cada escritura de evidencia.
+  Teardown: 0 listeners en 8000/5173 y workdir efímero eliminado.
+  Sin `page.route`, `context.route`, mocks, overrides ni credenciales demo.

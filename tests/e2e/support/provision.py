@@ -1,8 +1,8 @@
-"""Provision the isolated SQLite database and realistic fixtures for the E2E run.
+"""Provision the isolated SQLite database and SUNAT receipt fixtures for the E2E run.
 
-Executed with the backend virtualenv (`uv run --project backend python ...`) so it
-can reuse the real persistence, hashing, seed and OCR-adjacent libraries without
-installing anything. It never writes outside the harness work directory.
+Executed with the backend virtualenv (``uv run --project backend python ...``) so it
+can reuse the real persistence, hashing, seed and OCR libraries without installing
+anything. It never writes outside the harness work directory.
 """
 
 from __future__ import annotations
@@ -71,6 +71,54 @@ FTS_STATEMENTS = (
     "BEGIN SELECT RAISE(ABORT, 'active admin required'); END",
 )
 
+# Comprobantes sintéticos peruanos (100 % ficticios). Se imprimen con tipografía
+# real para que el OCR local (RapidOCR) lea tildes y eñe exactamente igual que en
+# una corrida humana; el PDF digital conserva la capa de texto nativa.
+FACTURA = """\
+FACTURA ELECTRONICA
+RUC: 20123456786
+RAZON SOCIAL: Inversiones Ñandú S.A.C.
+DIRECCION: Av. Los Álamos 123, Ñuñoa
+FECHA DE EMISION: 14/05/2026
+HORA: 10:35
+VENCIMIENTO: 2026-05-25
+MONEDA: PEN
+FORMA DE PAGO: Contado
+SERIE: F001  CORRELATIVO: 00012345
+CLIENTE: DNI 87654321 Juan Pérez
+SUBTOTAL: 1000.00
+IGV: 180.00
+TOTAL: 1180.00
+1 UNI Servicio de consultoría ñ 100.00 100.00
+2 UNI Licencia anual 500.00 1000.00
+"""
+
+BOLETA = """\
+BOLETA DE VENTA ELECTRONICA
+RUC: 20123456786
+Emisor: Comercial La Esquina S.A.C.
+Dirección: Jr. Ángeles 45, Ñuñoa
+Fecha de emisión: 2026-05-15
+Hora: 11:20
+MONEDA: PEN
+Serie B002-00000077
+CLIENTE: DNI 12345678 Ana Núñez
+Subtotal: 50.00
+IGV: 9.00
+Total: 59.00
+1 UNI Cuaderno ágil 25.00 25.00
+2 UNI Lápiz fino 12.00 24.00
+"""
+
+CARTA = """\
+Estimados señores:
+Les escribo para confirmar la reunión de trabajo del próximo lunes en nuestras
+oficinas de Ñuñoa y revisar el estado del proyecto con el equipo.
+Quedo atento a su respuesta.
+Atentamente,
+Ana Núñez
+"""
+
 
 def _font(size: int):
     from PIL import ImageFont
@@ -88,81 +136,67 @@ def _font(size: int):
         return ImageFont.load_default()
 
 
-def _render_text_image(lines: list[str], size: tuple[int, int] = (1200, 360)) -> bytes:
+def _render_text_image(lines: list[str], size: tuple[int, int] = (1500, 900)) -> bytes:
     from PIL import Image, ImageDraw
 
     image = Image.new("RGB", size, "white")
     draw = ImageDraw.Draw(image)
-    font = _font(34)
-    y = 24
+    font = _font(30)
+    y = 20
     for line in lines:
-        draw.text((28, y), line, fill="black", font=font)
-        y += 56
+        draw.text((30, y), line, fill="black", font=font)
+        y += 52
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
     return buffer.getvalue()
 
 
-def _make_fixtures(fixtures: Path) -> dict[str, str]:
+def _digital_pdf(text: str) -> bytes:
     import pymupdf
+
+    document = pymupdf.open()
+    page = document.new_page(width=595, height=842)
+    y = 40
+    for line in text.splitlines():
+        # `helv` conserva tildes y eñe en la capa de texto extraíble.
+        page.insert_text((40, y), line, fontname="helv", fontsize=11)
+        y += 22
+    payload = document.tobytes()
+    document.close()
+    return payload
+
+
+def _make_fixtures(fixtures: Path) -> dict[str, str]:
+    from PIL import Image, ImageDraw
 
     fixtures.mkdir(parents=True, exist_ok=True)
     manifest: dict[str, str] = {}
 
-    digital = fixtures / "digital.pdf"
-    doc = pymupdf.open()
-    page = doc.new_page(width=595, height=842)
-    page.insert_text((60, 90), "Suiza Labs", fontsize=22)
-    page.insert_text((60, 130), "Factura 2026-001: atencion al cliente", fontsize=13)
-    page.insert_text((60, 160), "Total: 129,50 EUR", fontsize=13)
-    doc.save(str(digital))
-    doc.close()
-    manifest["digital_pdf"] = digital.name
+    factura = fixtures / "factura-sunat.pdf"
+    factura.write_bytes(_digital_pdf(FACTURA))
+    manifest["factura_pdf"] = factura.name
 
-    spanish_png = fixtures / "suiza-labs-atencion-nino-factura.png"
-    spanish_png.write_bytes(
-        _render_text_image(
-            ["Suiza Labs: atencion, nino y factura", "Cliente: Ana Nunez", "Total: 48,75 EUR"]
-        )
-    )
-    manifest["spanish_png"] = spanish_png.name
+    boleta = fixtures / "boleta-sunat.png"
+    boleta.write_bytes(_render_text_image(BOLETA.splitlines()))
+    manifest["boleta_png"] = boleta.name
 
-    scanned_pdf = fixtures / "scanned.pdf"
-    image_bytes = spanish_png.read_bytes()
-    doc = pymupdf.open()
-    for number in range(3):
-        page = doc.new_page(width=595, height=842)
-        page.insert_image(pymupdf.Rect(0, 40, 595, 400), stream=image_bytes)
-        page.insert_text((60, 470), f"Pagina escaneada {number + 1}", fontsize=12)
-    doc.save(str(scanned_pdf))
-    doc.close()
-    manifest["scanned_pdf"] = scanned_pdf.name
+    carta = fixtures / "carta-no-comprobante.pdf"
+    carta.write_bytes(_digital_pdf(CARTA))
+    manifest["carta_pdf"] = carta.name
 
-    # POST-01: 100-page scanned PDF inside the verified product limits
-    # (<=100 pages, <=40 Mpx/page, <=50 MB, <=200 files, <=512 MiB batch).
-    intensive = fixtures / "intensive-scanned.pdf"
-    small_image = _render_text_image(["Suiza Labs", "Factura intensiva"], size=(760, 240))
-    doc = pymupdf.open()
-    for _ in range(100):
-        page = doc.new_page(width=595, height=842)
-        page.insert_image(pymupdf.Rect(20, 20, 575, 200), stream=small_image)
-    doc.save(str(intensive), deflate=True, garbage=3)
-    doc.close()
-    manifest["intensive_pdf"] = intensive.name
+    # Imagen casi en blanco: sin señal alfanumérica legible para el OCR.
+    borrosa = fixtures / "imagen-borrosa.png"
+    blurred = Image.new("RGB", (900, 600), "white")
+    draw = ImageDraw.Draw(blurred)
+    draw.rectangle((160, 240, 740, 360), fill=(248, 248, 248))
+    buffer = io.BytesIO()
+    blurred.save(buffer, format="PNG")
+    borrosa.write_bytes(buffer.getvalue())
+    manifest["borrosa_png"] = borrosa.name
 
-    note_txt = fixtures / "nota suiza ñ tildes espacios.txt"
-    note_txt.write_text(
-        "Suiza Labs\nAtencion al cliente: nino y factura\nImporte: 48,75 EUR\n",
-        encoding="utf-8",
-    )
-    manifest["accent_txt"] = note_txt.name
-
-    note_md = fixtures / "informe.md"
-    note_md.write_text(
-        "# Suiza Labs\n\nAtencion al cliente y factura.\n\n- Region: Canton de Zurich\n",
-        encoding="utf-8",
-    )
-    manifest["markdown"] = note_md.name
+    nota = fixtures / "nota.txt"
+    nota.write_text("Suiza Labs: nota de prueba que no es un comprobante.\n", encoding="utf-8")
+    manifest["text_txt"] = nota.name
 
     fake_pdf = fixtures / "falso.pdf"
     fake_pdf.write_text("Este texto no es un PDF real; solo tiene la extension.\n", encoding="utf-8")
@@ -184,19 +218,19 @@ def _make_fixtures(fixtures: Path) -> dict[str, str]:
 
     nested = fixtures / "nested-folder"
     nested.mkdir(exist_ok=True)
-    (nested / "top.txt").write_text("Suiza Labs top level\n", encoding="utf-8")
+    shutil.copy2(factura, nested / "factura-nivel-alto.pdf")
     sub = nested / "sub"
     sub.mkdir(exist_ok=True)
-    (sub / "deep.txt").write_text("Suiza Labs nested level\n", encoding="utf-8")
+    shutil.copy2(boleta, sub / "boleta-anidada.png")
     manifest["nested_folder"] = nested.name
 
     mixed = fixtures / "mixed-folder"
     mixed.mkdir(exist_ok=True)
-    shutil.copy2(digital, mixed / "buena.pdf")
-    shutil.copy2(note_md, mixed / "nota.md")
-    shutil.copy2(fake_pdf, mixed / "falso.pdf")
-    (mixed / "saltar.docx").write_text("formato no soportado", encoding="utf-8")
-    (mixed / "vacio.txt").write_text("", encoding="utf-8")
+    shutil.copy2(factura, mixed / "factura-valida.pdf")
+    shutil.copy2(boleta, mixed / "boleta-valida.png")
+    shutil.copy2(carta, mixed / "carta-no-comprobante.pdf")
+    shutil.copy2(borrosa, mixed / "imagen-borrosa.png")
+    shutil.copy2(nota, mixed / "nota.txt")
     manifest["mixed_folder"] = mixed.name
 
     return manifest

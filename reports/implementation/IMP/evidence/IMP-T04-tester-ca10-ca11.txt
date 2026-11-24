@@ -1,0 +1,13 @@
+CA10-A count imp-*.png: 16 (esperado 16) -> PASS
+CA10-B nombres exactos: 16/16 ; faltantes=[] ; sobrantes=[]
+CA10-C PNG validos 1440x900 no vacios: 16/16 -> PASS
+CA10-D capturas obsoletas de Perfiles: 0 -> PASS
+CA10-E README referencias imp-*: 16 unicas; coinciden con disco: True -> PASS
+CA10-F enlaces de imagen rotos: 0 de 18 referencias -> PASS
+CA10-G referencias obsoletas en README: [] -> PASS
+CA11-A bloques canonicos: <picture> portada=OK, badges=OK, resumen + H1=OK, Funcionalidades=OK, Tecnologia y estructura=OK, Inicio local=OK, Comandos del proyecto=OK, Imagenes=OK, Hardware=OK, Documentacion y Licencia=OK -> PASS
+CA11-B frases vedadas (delimitadas por palabra): {} -> PASS
+CA11-C enlaces doc relativos: 7; rotos=[] -> PASS
+CA11-D alcance real: boleta=True, factura=True, peru=True, 50mb=True, pdf=True, imagen=True, ruc=True, items=True
+CA11-E comandos y fuentes: uv run python -m app.modules.auth.bootstrap=OK; uv run uvicorn app.main:app=OK; pnpm dev --host=OK; check-hygiene.py=OK; export-contracts.py --check=OK; uv audit --project backend=OK; sqlite:///data/doclenz.db=OK; cp .env.example .env=OK
+NOTA: el README nombra 'boletas de venta y facturas del Per·' sin el acronimo SUNAT; alcance equivalente, no bloqueante (voz natural).

@@ -21,7 +21,7 @@ sys.path.insert(0, str(_HERE / "support"))
 from battery import SCENARIOS  # noqa: E402
 from run_battery import EVIDENCE, main as run_battery  # noqa: E402
 
-RESULT_FILE = EVIDENCE / "F05-T02-e2e-results.json"
+RESULT_FILE = EVIDENCE / "IMP-T04-e2e-results.json"
 
 
 @pytest.fixture(scope="session")
@@ -31,7 +31,7 @@ def battery_results() -> dict[str, Any]:
     return json.loads(RESULT_FILE.read_text(encoding="utf-8"))
 
 
-@pytest.mark.parametrize("scenario_id", [item[0] for item in SCENARIOS] + ["S42"])
+@pytest.mark.parametrize("scenario_id", [item[0] for item in SCENARIOS] + ["S30"])
 def test_e2e_scenario(battery_results: dict[str, Any], scenario_id: str) -> None:
     result = next(
         (item for item in battery_results["scenarios"] if item["id"] == scenario_id), None
@@ -41,4 +41,4 @@ def test_e2e_scenario(battery_results: dict[str, Any], scenario_id: str) -> None
 
 
 def test_e2e_screenshots(battery_results: dict[str, Any]) -> None:
-    assert battery_results["counts"]["screenshots"] == 14
+    assert battery_results["counts"]["screenshots"] == 16

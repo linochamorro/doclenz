@@ -1,0 +1,37 @@
+IMP-T04 — Verificación independiente de CA-12 (Tester)
+Salidas normalizadas: P4 = 0 (rutas de herramienta y stacks a <PROJECT_ROOT>/<VENV>).
+Fecha: 2026-11-23. Sin Docker, sin servicios externos, sin credenciales reales.
+
+--- BACKEND, ORDEN CANÓNICO (unit -> integration -> evals) ---
+Comando: uv run python -m pytest ../tests/unit ../tests/integration ../tests/evals -q  (workdir: <PROJECT_ROOT>/backend)
+Resultado: 412 passed, 3 skipped, 4 warnings in 206.88s (0:03:26). 0 failed. EXIT=0
+Avisos (no bloqueantes, normalizados):
+  <VENV>/site-packages/fastapi/testclient.py:1 StarletteDeprecationWarning (httpx + starlette.testclient)
+  <VENV>/site-packages/fastapi/openapi/utils.py:295 UserWarning: Duplicate Operation ID delete_document_api_v1_documents__document_id__delete
+  <VENV>/site-packages/starlette/testclient.py:518 DeprecationWarning: cookies por petición
+
+--- BACKEND, ORDEN INVERTIDO (evals -> integration -> unit) ---
+Comando: uv run python -m pytest ../tests/evals ../tests/integration ../tests/unit -q  (workdir: <PROJECT_ROOT>/backend)
+Resultado: 412 passed, 3 skipped, 4 warnings in 196.61s (0:03:16). 0 failed. EXIT=0
+Los mismos 3 skips (PostgreSQL real en CI, por diseño local). Sin fallos de orden.
+
+--- FRONTEND (workdir: <PROJECT_ROOT>/frontend) ---
+pnpm test  -> Test Files 24 passed (24); Tests 142 passed (142); 0 failed. EXIT=0
+pnpm run typecheck (tsc --noEmit) -> sin errores. EXIT=0
+pnpm run lint (eslint src) -> sin errores. EXIT=0
+pnpm run build (tsc --noEmit && vite build) -> 2241 módulos transformados; dist generado; EXIT=0
+pnpm audit -> No known vulnerabilities found. EXIT=0
+
+--- TOOLING BACKEND (workdir: <PROJECT_ROOT>/backend salvo indicación) ---
+uv run ruff check . -> All checks passed! EXIT=0
+uv run mypy --strict -> Success: no issues found in 82 source files. EXIT=0
+uv run python -m pytest ../tests/unit/test_contract_guard.py -q -> 4 passed in 0.05s. EXIT=0
+uv run --project backend python tools/scripts/export-contracts.py --check (raíz) -> "Contratos sincronizados y hashes válidos"; 0 drift. EXIT=0
+uv audit --project backend (raíz) -> Resolved 73 paquetes; Found no known vulnerabilities and no adverse project statuses in 72 packages. EXIT=0
+uv run --project backend python tools/scripts/check-hygiene.py (raíz) -> 0 findings (P4=0). EXIT=0
+
+--- E2E PERMANENTE (wrapper) ---
+Ver `IMP-T04-tester-e2e-pytest.txt`: 32 passed (31 escenarios + 16 capturas), EXIT=0.
+La batería real se reejecutó además dos veces por su entrypoint documentado (`python tests/e2e/run_battery.py`): 31/31 en ambas, ver `IMP-T04-tester-rerun.txt`.
+
+Conclusión CA-12: todas las suites y gates en 0 fallos, en orden canónico e invertido. EXIT=0 en cada comando.
