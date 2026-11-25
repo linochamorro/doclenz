@@ -1,7 +1,7 @@
 # DocLenz — Roadmap operativo de tareas
 
-**Estado:** `APROBADO POR LINO (G-1 — 2026-11-21) · F00..F04, P-05a y P-05-IMP (IMP-T01..T04) COMPLETADAS CONFORME · PAUSA EN RONDA 2 EXPLORATORIA DE LINO · P-05b PENDIENTE`  
-**Actualizado:** 2026-11-23  
+**Estado:** `APROBADO POR LINO (G-1 — 2026-11-21) · F00..F04, P-05a y P-05-IMP (IMP-T01..T04) COMPLETADAS CONFORME · BLOQUE DE MEJORA P-05-IMP2 (IMP2-T01..IMP2-T03) AUTORIZADO EN OPENCODE (2026-11-24) · P-05b PENDIENTE`  
+**Actualizado:** 2026-11-24  
 **Regla:** este es el único roadmap operativo del proyecto. Las tareas se despachan por fase mediante paquetes `docs/sdd/packages/P-xx.md` previa autorización de Lino (`G-2`). Estrategia de paralelización: máximo **2 harnesses simultáneos** (`F02 Backend || F04 Frontend`, y luego `F03 Backend` tras cerrar `F02` para cero colisión de lockfiles o código).
 
 ---
@@ -86,5 +86,8 @@
 | `IMP-T02` | **Contratos + Frontend Auth/Shell (`P-05-IMP`):** regenerar OpenAPI/TS + guardia SHA-256; fix `AuthProvider` (`401`), `/login` dedicada sin sidebar, header `[👤 Login]` / `[👤 Nombre]` + menú/logout, `Footer` global con `Español / English`, retirar `/profiles`, Inicio con resumen real de comprobantes | Developer + Designer | 2 | `PASSED (CA-05 20/20, CA-06 20 ≥ 14; 9 corridas sin fallos; commit a13cff9)` |
 | `IMP-T03` | **Frontend Comprobantes (`P-05-IMP`):** Biblioteca de boletas/facturas + subida sin perfil manual + modal Importar carpeta con mensajes claros (`NOT_A_RECEIPT`/`UNREADABLE_RECEIPT`), Visor con ficha estructurada + tabla editable de ítems, Búsqueda/Consulta/Evals adaptados, WCAG AA Claro/Oscuro y ES/EN | Designer + Developer | 2 | `PASSED (CA-07 22 ≥ 14, CA-08 5; suite 142/142; commit eabaf9f)` |
 | `IMP-T04` | **E2E Human-Like intenso + Capturas + README (`P-05-IMP`):** batería E2E real cubriendo Login/header/footer/boletas/facturas/rechazos/ítems/lote/RBAC, nuevas capturas Claro/Oscuro (`docs/images/`), actualizar `README.md` (voz natural de Lino) y benchmark + pausa exploratoria Ronda 2 de Lino | Tester + Developer | 3 | `PASSED (CA-09..14, 2026-11-23; 31 ≥ 25 escenarios, 16/16 capturas, DoD 0; cierre en P05-IMP-architect.md)` |
+| `IMP2-T01` | **Backend (`P-05-IMP2`):** reconstrucción visual `(y, x)` en `LocalOcrAdapter` (RapidOCR `bbox` + PyMuPDF), fix RUC SUNAT `(5,4,3,2,7,6,5,4,3,2)`, series alfanuméricas `1..8` dígitos, extractor multi-formato Boleta/Factura (térmico POS, OSE, retail, A4 SOL con 2 RUCs), rechazo de constancias de pasarela (`NOT_A_RECEIPT`), `POST /api/v1/documents/{id}/reextract` y corpus sintético/*Evals* | Developer | 2 | `PENDIENTE (AUTORIZADO OPENCODE)` |
+| `IMP2-T02` | **Contratos + Visor limpio (`P-05-IMP2`):** regenerar OpenAPI/TS + guardia SHA-256; retirar tarjeta vacía legacy «Campos extraídos» en comprobantes, colocar «Datos del comprobante» en columna derecha + botón «Re-extraer datos» | Designer + Developer | 2 | `PENDIENTE (AUTORIZADO OPENCODE)` |
+| `IMP2-T03` | **Gate E2E + Capturas Visor + DoD (`P-05-IMP2`):** escenarios E2E reales para los 4 layouts SUNAT sintéticos + rechazo de pasarela + «Re-extraer datos», renovar capturas `imp-05-viewer-receipt-items-{light,dark}.png`, DoD en 0 y pausa para validación de Lino | Tester + Developer | 2 | `PENDIENTE (AUTORIZADO OPENCODE)` |
 | `F05-T05` | Auditoría final de seguridad, dependencias (`CRITICAL`/`HIGH`), higiene `check:hygiene = 0`, P4 = 0, historial Git y `G-6b` (`P-05b`) | Auditor | 3 | `PENDIENTE` |
 | `F05-T06` | Borrado físico verificado de `temporary/` (`G-11`), reejecución de build + `tests/`, `README.md` final + `LICENSE` MIT + badge CI y publicación en GitHub `doclenz` (`G-12`) (`P-05b`) | Architect + Tester | 3 | `PENDIENTE` |

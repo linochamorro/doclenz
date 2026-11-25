@@ -434,7 +434,7 @@ def test_delete_unknown_document_returns_not_found(f02_api) -> None:
 def test_receipt_upload_persists_pages_chunks_offsets_and_fts5(f02_api) -> None:
     text = (
         "FACTURA ELECTRÓNICA\nSuiza Labs: atención a niño y revisión documental.\n"
-        "RUC: 20123456789\nSerie F001-00012345\nFecha: 14/05/2026\nTotal: 118.00\n"
+        "RUC: 20123456786\nSerie F001-00012345\nFecha: 14/05/2026\nTotal: 118.00\n"
     ) * 3
     f02_api.client.app.state.receipt_ocr_adapter = StaticOcrAdapter(text=text)
     response = _upload(f02_api, name="factura.pdf")
@@ -497,7 +497,7 @@ def _ocr_png_bytes() -> bytes:
 def test_scanned_image_upload_persists_ocr_text_and_fts5(f02_api) -> None:
     text = (
         "BOLETA DE VENTA ELECTRÓNICA\nSuiza Labs: atención, niño y cuaderno.\n"
-        "RUC: 20123456789\nSerie B002-00000077\nFecha: 14/05/2026\nTotal: 59.00\n"
+        "RUC: 20123456786\nSerie B002-00000077\nFecha: 14/05/2026\nTotal: 59.00\n"
     )
     f02_api.client.app.state.receipt_ocr_adapter = StaticOcrAdapter(text=text)
     response = _upload(f02_api, name="scan.png", content=_ocr_png_bytes())
@@ -531,7 +531,7 @@ def test_digital_multipage_pdf_upload_persists_page_text_and_chunks(f02_api) -> 
     document.close()
 
     f02_api.client.app.state.receipt_ocr_adapter = StaticOcrAdapter(
-        text="FACTURA ELECTRÓNICA Suiza Labs RUC 20123456789 Serie F001-00012345 Total 118.00",
+        text="FACTURA ELECTRÓNICA Suiza Labs RUC 20123456786 Serie F001-00012345 Total 118.00",
         pages=2,
     )
     response = _upload(f02_api, content=payload)

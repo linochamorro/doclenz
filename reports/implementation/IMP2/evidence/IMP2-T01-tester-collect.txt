@@ -1,0 +1,135 @@
+=== RE-COLLECT INDEPENDIENTE TESTER (2026-11-24) ===
+Tooling: workdir <PROJECT_ROOT>/backend · `uv run python -m pytest --collect-only -q`
+Rutas normalizadas a <PROJECT_ROOT>/<VENV>. Sin duplicar node IDs entre criterios.
+
+=== CA-01: ../tests/unit/ingestion/test_visual_reconstruction.py ===
+tests/unit/ingestion/test_visual_reconstruction.py::test_reconstruct_ocr_lines_sorts_tokens_by_x_inside_a_line
+tests/unit/ingestion/test_visual_reconstruction.py::test_reconstruct_ocr_lines_orders_lines_top_to_bottom
+tests/unit/ingestion/test_visual_reconstruction.py::test_reconstruct_ocr_lines_groups_with_tolerance_proportional_to_height
+tests/unit/ingestion/test_visual_reconstruction.py::test_reconstruct_ocr_lines_ignores_empty_or_malformed_items
+tests/unit/ingestion/test_visual_reconstruction.py::test_reconstruct_ocr_lines_keeps_column_separator_for_wide_gaps
+tests/unit/ingestion/test_visual_reconstruction.py::test_reconstruct_ocr_lines_returns_empty_for_no_items
+tests/unit/ingestion/test_visual_reconstruction.py::test_recognize_uses_rapidocr_bbox_instead_of_only_item_text
+tests/unit/ingestion/test_visual_reconstruction.py::test_pdf_uses_visual_word_order_header_before_rows
+tests/unit/ingestion/test_visual_reconstruction.py::test_pdf_visual_words_keep_columns_in_the_same_line
+tests/unit/ingestion/test_visual_reconstruction.py::test_pdf_falls_back_to_ocr_when_no_text_layer
+tests/unit/ingestion/test_visual_reconstruction.py::test_ruc_check_digit_uses_official_weights
+tests/unit/ingestion/test_visual_reconstruction.py::test_ruc_check_digit_rejects_the_old_weights_result
+tests/unit/ingestion/test_visual_reconstruction.py::test_ruc_check_digit_rule_ten_becomes_zero
+tests/unit/ingestion/test_visual_reconstruction.py::test_ruc_check_digit_rule_eleven_becomes_one
+tests/unit/ingestion/test_visual_reconstruction.py::test_ruc_check_digit_is_only_a_warning_in_the_extractor
+tests/unit/ingestion/test_visual_reconstruction.py::test_ruc_check_digit_never_blocks_a_valid_document
+16 tests collected
+
+=== CA-02: ../tests/unit/ingestion/test_sunat_multilayout.py ===
+tests/unit/ingestion/test_sunat_multilayout.py::test_thermal_header_and_series
+tests/unit/ingestion/test_sunat_multilayout.py::test_thermal_issuer_name_without_label
+tests/unit/ingestion/test_sunat_multilayout.py::test_thermal_issuer_address_joins_multiline_continuation
+tests/unit/ingestion/test_sunat_multilayout.py::test_thermal_date_and_12h_time_converted
+tests/unit/ingestion/test_sunat_multilayout.py::test_thermal_customer_label_on_its_own_line_takes_next_value
+tests/unit/ingestion/test_sunat_multilayout.py::test_thermal_amounts_tolerate_si_ocr_noise_and_percentage_parentheses
+tests/unit/ingestion/test_sunat_multilayout.py::test_thermal_payment_method
+tests/unit/ingestion/test_sunat_multilayout.py::test_thermal_items_merge_description_continuation_and_skip_header
+tests/unit/ingestion/test_sunat_multilayout.py::test_ose_header_and_alphanumeric_series_e001
+tests/unit/ingestion/test_sunat_multilayout.py::test_ose_issuer_from_label_and_address
+tests/unit/ingestion/test_sunat_multilayout.py::test_ose_customer_from_type_label_and_second_ruc
+tests/unit/ingestion/test_sunat_multilayout.py::test_ose_customer_address_only_from_customer_zone
+tests/unit/ingestion/test_sunat_multilayout.py::test_ose_currency_dollars_and_credit_due_date
+tests/unit/ingestion/test_sunat_multilayout.py::test_ose_amounts_and_columnar_items
+tests/unit/ingestion/test_sunat_multilayout.py::test_retail_alphanumeric_series_bh37_short_correlative
+tests/unit/ingestion/test_sunat_multilayout.py::test_retail_issuer_and_customer_second_ruc
+tests/unit/ingestion/test_sunat_multilayout.py::test_retail_items_with_leading_product_code
+tests/unit/ingestion/test_sunat_multilayout.py::test_retail_amounts_and_no_customer_address_from_product_header
+tests/unit/ingestion/test_sunat_multilayout.py::test_a4_two_rucs_and_series_e001_short_correlative
+tests/unit/ingestion/test_sunat_multilayout.py::test_a4_preserves_accents_in_issuer_and_address
+tests/unit/ingestion/test_sunat_multilayout.py::test_a4_issue_time_with_seconds_and_credit_terms
+tests/unit/ingestion/test_sunat_multilayout.py::test_a4_igv_with_percentage_parentheses_and_totals
+tests/unit/ingestion/test_sunat_multilayout.py::test_a4_items_with_accented_description_continuation
+tests/unit/ingestion/test_sunat_multilayout.py::test_payment_gateway_receipt_is_rejected[text0]
+tests/unit/ingestion/test_sunat_multilayout.py::test_payment_gateway_receipt_is_rejected[text1]
+tests/unit/ingestion/test_sunat_multilayout.py::test_official_series_variants_are_accepted[F001-00012345]
+tests/unit/ingestion/test_sunat_multilayout.py::test_official_series_variants_are_accepted[FA01-00000001]
+tests/unit/ingestion/test_sunat_multilayout.py::test_official_series_variants_are_accepted[FE01-00000001]
+tests/unit/ingestion/test_sunat_multilayout.py::test_official_series_variants_are_accepted[E001-00000042]
+tests/unit/ingestion/test_sunat_multilayout.py::test_official_series_variants_are_accepted[B001-00000001]
+tests/unit/ingestion/test_sunat_multilayout.py::test_official_series_variants_are_accepted[B202-00000001]
+tests/unit/ingestion/test_sunat_multilayout.py::test_official_series_variants_are_accepted[BH37-12345]
+tests/unit/ingestion/test_sunat_multilayout.py::test_official_series_variants_are_accepted[BA01-00000001]
+tests/unit/ingestion/test_sunat_multilayout.py::test_official_series_variants_are_accepted[EB01-00000123]
+tests/unit/ingestion/test_sunat_multilayout.py::test_official_series_variants_are_accepted[E001-1472]
+tests/unit/ingestion/test_sunat_multilayout.py::test_official_series_variants_are_accepted[F001 - 1]
+tests/unit/ingestion/test_sunat_multilayout.py::test_invalid_series_or_correlative_is_not_a_receipt[X001-00000001]
+tests/unit/ingestion/test_sunat_multilayout.py::test_invalid_series_or_correlative_is_not_a_receipt[F001-000000001]
+tests/unit/ingestion/test_sunat_multilayout.py::test_invalid_series_or_correlative_is_not_a_receipt[F001-]
+tests/unit/ingestion/test_sunat_multilayout.py::test_amount_prefixes_and_ocr_noise[S/ -expected0]
+tests/unit/ingestion/test_sunat_multilayout.py::test_amount_prefixes_and_ocr_noise[S/. -expected1]
+tests/unit/ingestion/test_sunat_multilayout.py::test_amount_prefixes_and_ocr_noise[US$ -expected2]
+tests/unit/ingestion/test_sunat_multilayout.py::test_amount_prefixes_and_ocr_noise[$ -expected3]
+tests/unit/ingestion/test_sunat_multilayout.py::test_amount_prefixes_and_ocr_noise[Si -expected4]
+tests/unit/ingestion/test_sunat_multilayout.py::test_thousands_separators[1,000.00-expected0]
+tests/unit/ingestion/test_sunat_multilayout.py::test_thousands_separators[1.000,00-expected1]
+tests/unit/ingestion/test_sunat_multilayout.py::test_date_formats[2026-05-14-expected0]
+tests/unit/ingestion/test_sunat_multilayout.py::test_date_formats[14/05/2026-expected1]
+tests/unit/ingestion/test_sunat_multilayout.py::test_date_formats[14-05-2026-expected2]
+tests/unit/ingestion/test_sunat_multilayout.py::test_time_formats[10:35-10:35]
+tests/unit/ingestion/test_sunat_multilayout.py::test_time_formats[10:35:20-10:35:20]
+tests/unit/ingestion/test_sunat_multilayout.py::test_time_formats[01:04 PM-13:04]
+tests/unit/ingestion/test_sunat_multilayout.py::test_time_formats[12:05 AM-00:05]
+tests/unit/ingestion/test_sunat_multilayout.py::test_currency_labels[SOLES-PEN]
+tests/unit/ingestion/test_sunat_multilayout.py::test_currency_labels[NUEVOS SOLES-PEN]
+tests/unit/ingestion/test_sunat_multilayout.py::test_currency_labels[PEN-PEN]
+tests/unit/ingestion/test_sunat_multilayout.py::test_currency_labels[DOLARES-USD]
+tests/unit/ingestion/test_sunat_multilayout.py::test_currency_labels[USD-USD]
+tests/unit/ingestion/test_sunat_multilayout.py::test_currency_labels[EUROS-EUR]
+tests/unit/ingestion/test_sunat_multilayout.py::test_payment_methods[Contado-Contado]
+tests/unit/ingestion/test_sunat_multilayout.py::test_payment_methods[Crédito-Crédito]
+tests/unit/ingestion/test_sunat_multilayout.py::test_payment_methods[Credito-Crédito]
+tests/unit/ingestion/test_sunat_multilayout.py::test_payment_methods[Efectivo-Efectivo]
+tests/unit/ingestion/test_sunat_multilayout.py::test_payment_methods[Tarjeta-Tarjeta]
+tests/unit/ingestion/test_sunat_multilayout.py::test_payment_methods[Yape-Yape]
+tests/unit/ingestion/test_sunat_multilayout.py::test_payment_methods[Plin-Plin]
+tests/unit/ingestion/test_sunat_multilayout.py::test_customer_document_type_mapping[DNI-87654321-DNI]
+tests/unit/ingestion/test_sunat_multilayout.py::test_customer_document_type_mapping[RUC-20987654326-RUC]
+tests/unit/ingestion/test_sunat_multilayout.py::test_customer_document_type_mapping[CE-1234567-CE]
+tests/unit/ingestion/test_sunat_multilayout.py::test_customer_document_type_mapping[CARNET-1234567-CE]
+tests/unit/ingestion/test_sunat_multilayout.py::test_customer_document_type_mapping[PASAPORTE-AB123456-PASAPORTE]
+tests/unit/ingestion/test_sunat_multilayout.py::test_customer_document_type_mapping[DOC. NACIONAL DE IDENTIDAD-87654321-DNI]
+tests/unit/ingestion/test_sunat_multilayout.py::test_customer_address_never_captures_product_header
+tests/unit/ingestion/test_sunat_multilayout.py::test_items_never_capture_one_letter_noise_or_headers
+tests/unit/ingestion/test_sunat_multilayout.py::test_title_uses_type_number_and_issuer
+tests/unit/ingestion/test_sunat_multilayout.py::test_confidence_stays_in_unit_interval_for_all_four_layouts
+tests/unit/ingestion/test_sunat_multilayout.py::test_layout_helper_types_are_synthetic
+77 tests collected
+
+=== CA-02: ../tests/evals/test_synthetic_receipt_fixtures.py ===
+tests/evals/test_synthetic_receipt_fixtures.py::test_all_four_binary_fixtures_are_generated_in_memory
+tests/evals/test_synthetic_receipt_fixtures.py::test_thermal_png_fixture_has_valid_signature
+tests/evals/test_synthetic_receipt_fixtures.py::test_pdf_fixtures_have_valid_signature
+tests/evals/test_synthetic_receipt_fixtures.py::test_pdf_visual_order_keeps_header_before_rows
+tests/evals/test_synthetic_receipt_fixtures.py::test_retail_pdf_text_classifies_with_alphanumeric_series
+tests/evals/test_synthetic_receipt_fixtures.py::test_ose_pdf_text_classifies_customer_second_ruc
+tests/evals/test_synthetic_receipt_fixtures.py::test_a4_pdf_text_classifies_credit_terms
+tests/evals/test_synthetic_receipt_fixtures.py::test_thermal_png_fixture_is_readable_by_the_local_ocr
+8 tests collected
+
+=== CA-03: ../tests/integration/ingestion/test_reextract_api.py ===
+tests/integration/ingestion/test_reextract_api.py::test_admin_can_reextract_and_get_document_detail
+tests/integration/ingestion/test_reextract_api.py::test_user_can_reextract_shared_receipt
+tests/integration/ingestion/test_reextract_api.py::test_reextract_restores_manual_edit_and_clears_flag
+tests/integration/ingestion/test_reextract_api.py::test_reextract_refreshes_title_date_and_summary_chunk
+tests/integration/ingestion/test_reextract_api.py::test_reextract_does_not_leave_orphan_receipt_or_items
+tests/integration/ingestion/test_reextract_api.py::test_reextract_missing_document_is_404
+tests/integration/ingestion/test_reextract_api.py::test_reextract_requires_authentication
+tests/integration/ingestion/test_reextract_api.py::test_reextract_rejection_keeps_existing_data_untouched
+tests/integration/ingestion/test_reextract_api.py::test_reextract_from_image_upload_uses_stored_file
+9 tests collected
+
+=== CA-03: ../tests/evals/test_eval_harness.py (2 seleccionados) ===
+tests/evals/test_eval_harness.py::test_receipt_cases_measure_classification_rejection_and_items
+tests/evals/test_eval_harness.py::test_harness_summary_is_reproducible_across_runs
+2 tests collected
+
+=== ARITMETICA (re-collect, sin duplicados) ===
+CA-01 = 16  (>= 8) OK
+CA-02 = 77 + 8 = 85  (>= 20) OK
+CA-03 = 9 + 2 = 11  (>= 6) OK

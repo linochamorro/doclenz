@@ -129,6 +129,99 @@ Total: 59.00
 1 UNI Lápiz 25.00 25.00
 """
 
+# IMP2-T01: cuatro layouts sintéticos reales, 100 % inventados y con RUCs
+# válidos módulo 11. Se usan en Evals y como corpus de las pruebas unitarias.
+THERMAL_POS = """\
+BOLETA DE VENTA ELECTRONICA
+RUC: 20123456786
+Comercial La Esquina S.A.C.
+Dom. Fiscal: Av. Los Alamos 123
+de Surco, Lima
+Fecha: 15/05/2026
+Hora: 01:04 PM
+Serie B049-00000123
+Señor(es):
+Ana García
+DNI: 87654321
+Producto        Cant  U.M   P.UN   Imp
+Cafe con leche  2     UNI   5.00   10.00
+Continuacion del item con azucar
+Galletas        1     UNI   3.50   3.50
+Op. Gravada          Si 11.44
+IGV (18%)            Si 2.06
+Total                Si 13.50
+Forma de pago: Efectivo
+"""
+
+OSE_EFACT = """\
+FACTURA ELECTRONICA
+RUC: 20123456786
+RAZON SOCIAL: Servicios Andinos S.A.C.
+Domicilio Fiscal: Av. Industrial 456, Lima
+Fecha de Emision: 2026-06-03
+Serie: E001-00000042
+Señor(es): Constructora Lima S.A.C.
+Tipo de Doc: RUC
+N° Documento: 20987654326
+Dirección del Cliente: Jr. Las Flores 78, Miraflores
+Moneda: DOLARES
+Condicion: Credito
+Fecha de Vencimiento: 2026-07-03
+Item Cant Descripcion Val.Unit V.Bruto Dscto U.M Importe
+1 2 Servicio de consultoria 50.00 100.00 0.00 UNI 100.00
+2 1 Licencia de software 80.00 80.00 5.00 UNI 75.00
+Op. Gravada 175.00
+IGV 31.50
+Total 206.50
+"""
+
+RETAIL_BH37 = """\
+FACTURA ELECTRONICA
+RUC: 20123456786
+RAZON SOCIAL: Comercial Moderna S.A.C.
+DIRECCION: Av. Principal 789, San Isidro
+Fecha: 2026-07-10
+Serie BH37-12345
+Cliente: RUC 20987654326 Constructora Lima S.A.C.
+Codigo Producto Cant U.M P.Unit Importe
+7750123456789 Arroz extra 5 kg 2 UNI 12.00 24.00
+7750123456790 Azucar rubia 1 kg 3 UNI 5.00 15.00
+Op. Gravada 39.00
+IGV 7.02
+TOTAL 46.02
+"""
+
+A4_SUNAT_SOL = """\
+FACTURA ELECTRONICA
+RUC: 20123456786
+RAZON SOCIAL: Inversiones Ñandú S.A.C.
+Dom. Fiscal: Av. Los Álamos 123, Ñuñoa
+Fecha de Emisión: 2026-08-14
+Hora: 10:35:20
+Serie E001-1472
+Señor(es): Juan Pérez
+Tipo de Doc: RUC
+N° Documento: 20987654326
+Dirección del Cliente: Jr. Miraflores 45, Lima
+Tipo de Moneda: SOLES
+Condición: Crédito
+Fecha de Vencimiento: 2026-09-14
+Cantidad Unidad Descripcion Precio Unitario Importe
+1 UNI Servicio de consultoría ñ 100.00 100.00
+2 UNI Licencia anual 500.00 1000.00
+Op. Gravada 1100.00
+I.G.V. (18%) 198.00
+IMPORTE TOTAL 1298.00
+"""
+
+PAYMENT_GATEWAY_NOTICE = """\
+PASARELA DE PAGO
+Transaccion aprobada
+Referencia de pago: 84920123
+Total pagado: S/ 250.00
+Fecha: 2026-08-14
+"""
+
 
 def build_default_dataset() -> SyntheticDataset:
     """Construye el dataset sintético determinista de comprobantes SUNAT."""
@@ -248,6 +341,59 @@ def build_default_dataset() -> SyntheticDataset:
             (("receipt_number", "E001-00000042"),),
         ),
         ReceiptSample(
+            "imp2-thermal-pos-01",
+            THERMAL_POS,
+            "boleta",
+            (
+                ("receipt_number", "B049-00000123"),
+                ("issuer_ruc", "20123456786"),
+                ("issue_date", "2026-05-15"),
+                ("total_amount", "13.50"),
+            ),
+            expected_items=2,
+        ),
+        ReceiptSample(
+            "imp2-ose-efact-01",
+            OSE_EFACT,
+            "factura",
+            (
+                ("receipt_number", "E001-00000042"),
+                ("issuer_ruc", "20123456786"),
+                ("issue_date", "2026-06-03"),
+                ("total_amount", "206.50"),
+            ),
+            expected_items=2,
+        ),
+        ReceiptSample(
+            "imp2-retail-bh37-01",
+            RETAIL_BH37,
+            "factura",
+            (
+                ("receipt_number", "BH37-12345"),
+                ("issuer_ruc", "20123456786"),
+                ("issue_date", "2026-07-10"),
+                ("total_amount", "46.02"),
+            ),
+            expected_items=2,
+        ),
+        ReceiptSample(
+            "imp2-a4-sol-01",
+            A4_SUNAT_SOL,
+            "factura",
+            (
+                ("receipt_number", "E001-1472"),
+                ("issuer_ruc", "20123456786"),
+                ("issue_date", "2026-08-14"),
+                ("total_amount", "1298.00"),
+            ),
+            expected_items=2,
+        ),
+        ReceiptSample(
+            "neg-payment-gateway-01",
+            PAYMENT_GATEWAY_NOTICE,
+            "NOT_A_RECEIPT",
+        ),
+        ReceiptSample(
             "neg-not-a-receipt-01",
             "Estimado señor: le escribo para confirmar la reunión de trabajo del proyecto.",
             "NOT_A_RECEIPT",
@@ -329,15 +475,20 @@ def build_default_dataset() -> SyntheticDataset:
 
 
 __all__ = [
+    "A4_SUNAT_SOL",
     "CitationCandidateSpec",
     "CitationSample",
     "CitationTamper",
     "ExtractionSample",
+    "OSE_EFACT",
     "OcrSample",
+    "PAYMENT_GATEWAY_NOTICE",
     "QueryType",
+    "RETAIL_BH37",
     "ReceiptSample",
     "RetrievalSample",
     "SyntheticDataset",
     "SyntheticDocument",
+    "THERMAL_POS",
     "build_default_dataset",
 ]

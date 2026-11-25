@@ -18,7 +18,7 @@ from app.domain.receipts import (
 
 FACTURA = """\
 FACTURA ELECTRÓNICA
-RUC: 20123456789
+RUC: 20123456786
 RAZÓN SOCIAL: Inversiones Ñandú S.A.C.
 DIRECCIÓN: Av. Los Álamos 123, Ñuñoa
 FECHA DE EMISIÓN: 14/05/2026
@@ -34,7 +34,7 @@ TOTAL: 1,180.00
 
 BOLETA = """\
 BOLETA DE VENTA ELECTRÓNICA
-RUC: 20123456789
+RUC: 20123456786
 Emisor: Comercial La Esquina S.A.C.
 Fecha de emisión: 2026-05-14
 Serie B002-00000077
@@ -64,7 +64,7 @@ def test_classifies_factura_with_full_header_and_items() -> None:
     assert receipt.receipt_number == "F001-00012345"
     assert receipt.issue_date == date(2026, 5, 14)
     assert receipt.issue_time == "10:35"
-    assert receipt.issuer_ruc == "20123456789"
+    assert receipt.issuer_ruc == "20123456786"
     assert "Ñandú" in (receipt.issuer_name or "")
     assert receipt.customer_doc_type == "DNI"
     assert receipt.customer_doc_number == "87654321"
@@ -158,7 +158,7 @@ def test_medical_record_mentioning_factura_is_not_a_receipt() -> None:
 
 
 def test_engagement_letter_with_digits_is_not_a_receipt() -> None:
-    text = CARTA + "\nNuestro documento interno es 20123456789 y el total es 100.00.\n"
+    text = CARTA + "\nNuestro documento interno es 20123456786 y el total es 100.00.\n"
 
     with pytest.raises(ReceiptRejection) as error:
         classify_receipt(text)
@@ -167,20 +167,20 @@ def test_engagement_letter_with_digits_is_not_a_receipt() -> None:
 
 
 def test_valid_ruc_check_digit_is_true() -> None:
-    ruc = "20123456789"
+    ruc = "20123456786"
 
-    # El dígito verificador de ejemplo se calcula con el mismo algoritmo SUNAT.
+    # El dígito verificador de ejemplo se calcula con los pesos oficiales.
     base = ruc[:10]
-    factors = (5, 4, 3, 2, 9, 8, 7, 6, 5, 4)
-    remainder = sum(int(digit) * factor for digit, factor in zip(base, factors)) % 11
-    check = 0 if remainder == 11 else 11 - remainder
-    candidate = base + str(check if check < 10 else check - 10)
+    factors = (5, 4, 3, 2, 7, 6, 5, 4, 3, 2)
+    diff = 11 - (sum(int(digit) * factor for digit, factor in zip(base, factors)) % 11)
+    check = 0 if diff == 10 else (1 if diff == 11 else diff)
+    candidate = base + str(check)
 
     assert valid_ruc_check_digit(candidate) is True
 
 
 def test_invalid_ruc_check_digit_is_only_a_warning() -> None:
-    text = FACTURA.replace("20123456789", "20123456780")
+    text = FACTURA.replace("20123456786", "20123456780")
     receipt = classify_receipt(text)
 
     assert receipt.issuer_ruc == "20123456780"

@@ -2,34 +2,36 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-11-23 18:13` |
+| **Última actualización** | `2026-11-24 20:14` |
 | **Estructura del proyecto** | `Canónica completa` |
-| **Fase actual** | `PAUSA EN RONDA 2 EXPLORATORIA DE LINO — P-05-IMP (IMP-T01..T04) completado conforme` |
-| **Única tarea o bloque autorizado** | `Ninguna en OpenCode: detenido al cerrar IMP-T04; guía para Lino en reports/verification/P05-IMP-architect.md §5. P-05b (F05-T05, G-11, G-12) queda para después de la Ronda 2` |
-| **Último dictamen verificado** | `P-05-IMP PASSED: IMP-T01..T04 por Tester independiente, Auditor PRE/POST sin bloqueantes, 31/31 escenarios E2E reales, 16/16 capturas, 412 backend + 142 frontend, guardia 4/4, higiene 0, puertos 8000/5173 libres` |
-| **Harness en curso** | `OpenCode (único harness autorizado para P-05-IMP)` |
-| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: 20 commits limpios locales en main (hasta el cierre de P-05-IMP); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
+| **Fase actual** | `BLOQUE DE MEJORA P-05-IMP2 EN DESPACHO (OPENCODE) — Extractor SUNAT multi-formato + Visor limpio` |
+| **Única tarea o bloque autorizado** | `P-05-IMP2 (IMP2-T01..IMP2-T03) en OpenCode según docs/sdd/packages/P-05-IMP2-sunat-parser-viewer.md; detener al cerrar IMP2-T03 para validación de Lino antes de P-05b (F05-T05, G-11, G-12)` |
+| **Último dictamen verificado** | `P-05-IMP CONFORME (2026-11-23) + Ronda 2 exploratoria de Lino (2026-11-24): detectó fallos del parser en tickets térmicos/PDFs reales, bug de pesos RUC SUNAT y tarjeta vacía legacy en Visor; aprobó P-05-IMP2 (estrictamente Boletas y Facturas SUNAT)` |
+| **Harness en curso** | `OpenCode (único harness autorizado para P-05-IMP2)` |
+| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: 20 commits limpios locales en main (hasta b07ffee); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
 | **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-10, G-11 (borrado físico temporary/ en P-05b), G-12 (publicación GitHub doclenz en P-05b)` |
 
 ## 1. Trabajo en curso
-Lino aprobó el plan de mejora integral **`P-05-IMP`** (`IMP-T01..IMP-T04`, paquete `docs/sdd/packages/P-05-IMP-receipts-auth-ux.md`) para ejecución autónoma en **OpenCode**:
-- **Fix `F05-T04-B01`:** resolver SQLite relativo contra la raíz del proyecto en `bootstrap.py` y `alembic/env.py`.
-- **Auth/UX:** corregir `AuthProvider` ante `401`, página dedicada `/login` sin sidebar, header con `[👤 Login]` / `[👤 Nombre del usuario]` + menú/logout, `Footer` global con `Español / English`, retirar `/profiles` e Inicio con resumen real de comprobantes.
-- **Dominio Comprobantes (Perú / SUNAT):** solo PDF e imágenes (rechazar `.txt`/`.md`), clasificación automática `boleta`/`factura`, rechazo diferenciado `NOT_A_RECEIPT` y `UNREADABLE_RECEIPT` sin persistir, tablas `receipts` + `receipt_items`, edición completa en visor, búsqueda/consulta/Evals adaptados, Gate E2E Human-Like intenso, capturas Claro/Oscuro renovadas y `README.md` actualizado en voz de Lino.
+Lino aprobó el bloque de mejora enfocada **`P-05-IMP2`** (`IMP2-T01..IMP2-T03`, paquete `docs/sdd/packages/P-05-IMP2-sunat-parser-viewer.md`) para ejecución en **OpenCode** (manteniendo estrictamente solo **Boletas y Facturas SUNAT Perú**; constancias de pasarela de pago se rechazan como `NOT_A_RECEIPT`):
+- Reconstrucción visual de líneas por `(y, x)` en `LocalOcrAdapter` (RapidOCR `bbox` y PyMuPDF).
+- Fix oficial del dígito verificador RUC SUNAT `(5, 4, 3, 2, 7, 6, 5, 4, 3, 2)`.
+- Extractor multi-formato (ticket térmico POS, OSE/efact, retail multicolumna con series alfanuméricas `1..8` dígitos, Factura A4 SUNAT SOL con 2 RUCs y crédito/vencimiento) + `POST /api/v1/documents/{id}/reextract`.
+- Limpieza del Visor (`DocumentView.tsx`): retirar tarjeta vacía «Campos extraídos», mostrar «Datos del comprobante» directamente a la derecha + botón «Re-extraer datos», renovar capturas del visor y verificar con Gate E2E Human-Like real (100 % fixtures sintéticos).
 
 ## 2. Pendientes inmediatos (en orden de prioridad)
-1. Ejecutar `P-05-IMP` (`IMP-T01..IMP-T04`) en **OpenCode** con Auditor PRE/POST en `IMP-T01`, Tester independiente por tarea y entrega de `reports/verification/P05-IMP-architect.md` — Responsable: `Architect (OpenCode)`.
-2. Ronda 2 de pruebas exploratorias de Lino sobre la versión mejorada — Responsable: `Lino`.
-3. Abrir `P-05b`: `F05-T05` (Auditoría final) + `F05-T06` (`G-11` borrado físico `temporary/`, `LICENSE` MIT + badge CI y `G-12` publicación GitHub `doclenz`) — Responsable: `CTO` → `Architect` tras aprobación de Lino.
+1. Ejecutar `P-05-IMP2` (`IMP2-T01..IMP2-T03`) en **OpenCode** y entregar `reports/verification/P05-IMP2-architect.md` — Responsable: `Architect (OpenCode)`.
+2. Validación rápida de Lino sobre sus comprobantes reales — Responsable: `Lino`.
+3. Abrir `P-05b`: limpieza de 14 capturas viejas `01-..07-*.png` no usadas en `docs/images/` + 2 erratas mínimas en `README.md` + `LICENSE` MIT + badge CI + `F05-T05` (Auditoría final global e historial Git) + `F05-T06` (`G-11` borrado físico `temporary/` y `G-12` publicación GitHub `doclenz`) — Responsable: `CTO` → `Architect` tras aprobación de Lino.
 
 ## 3. Bloqueos activos
 | ID / Tarea | Causa del bloqueo (`BLOCKED` / `GATE` / `NEEDS_CONTEXT`) | Quién desbloquea | Desde |
 |---|---|---|---|
-| `P-05b (F05-T05/T06)` | `ESPERA CIERRE P-05-IMP + RONDA 2 EXPLORATORIA LINO + GATES G-11 y G-12` | `Lino` | `2026-11-23` |
+| `P-05b (F05-T05/T06)` | `ESPERA CIERRE P-05-IMP2 + VALIDACIÓN LINO + GATES G-11 y G-12` | `Lino` | `2026-11-24` |
 
 ## 4. Últimos hitos cerrados
 | Fecha | Fase / Tarea | Veredicto | Reporte verificable |
 |---|---|---|---|
+| `2026-11-23` | `Bloque de mejora P-05-IMP (IMP-T01..IMP-T04) + Revisión CTO` | `CONFORME / PASSED` | `reports/verification/P05-IMP-architect.md`, `reports/audits/IMP/IMP-T01-auditor.md` |
 | `2026-11-22` | `Fase Final Bloque 1 (P-05a: F05-T00..F05-T03) + Revisión CTO` | `CONFORME / PASSED` | `reports/verification/F05a-architect.md`, `reports/audits/F05/F05-T00-auditor.md` |
 | `2026-11-22` | `Despacho P-05a (F05 Bloque 1 en OpenCode)` | `APROBADO POR LINO` | `docs/sdd/packages/P-05a-integration-batch-e2e.md` |
 | `2026-11-22` | `Fase 3 (F03-T01..F03-T04) + Revisión CTO` | `CONFORME / PASSED` | `reports/verification/F03-architect.md`, `reports/audits/F03/F03-T04-auditor.md` |
@@ -47,6 +49,23 @@ Lino aprobó el plan de mejora integral **`P-05-IMP`** (`IMP-T01..IMP-T04`, paqu
 | `2026-11-20` | `Preparación inicial CTO` | `LISTO PARA INTAKE` | `AGENTS.md`, `STATE.md`, `.agents/roles/architect.md` |
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
+
+### `2026-11-24` — `Architect (OpenCode / P-05-IMP2, Paso 0)`
+- **Paso 0 verificado** y registrado en `reports/implementation/IMP2/IMP2-T01-task.md`: cinco contratos de rol y skills `browser-qa`, `impeccable`, `root-cause-diagnosis`, `performance-review` (más `security-audit`) accesibles; cuatro subagentes independientes (Developer, Designer, Tester, Auditor) invocados con la ruta exacta del proyecto **solo en memoria** (`P4 = 0` en disco), sin fallos. Sin `NEEDS_CONTEXT`.
+- El Developer confirmó los dos puntos concretos a modificar: `_recognize()` (solo toma `item[1]`) y `_extract_pdf()` (usa `get_text("text")`) en `backend/app/adapters/ocr/local_ocr.py`.
+- **Línea base:** 20 commits en `main` hasta `b07ffee`, sin push; `check-hygiene = 0`; gobernanza de apertura P-05-IMP2 pendiente de commit. Estrictamente Boletas/Facturas SUNAT; constancias de pasarela rechazadas como `NOT_A_RECEIPT`; 100 % datos sintéticos.
+- **En curso:** Developer ejecuta IMP2-T01 (reconstrucción visual, fix RUC, extractor 4 layouts y `reextract`). Detención obligatoria al cerrar IMP2-T03 para la validación de Lino antes de P-05b.
+
+### `2026-11-24 20:14` — `CTO (Atenea)`
+- **Realizado:** tras la Ronda 2 exploratoria de Lino sobre comprobantes reales peruanos (foto de ticket térmico + 3 PDFs reales + investigación SUNAT de Facturas Electrónicas), el CTO diagnosticó 7 brechas del extractor actual (series alfanuméricas `1..8` dígitos, reconstrucción visual por `(y, x)` en `RapidOCR` y `PyMuPDF`, separación Emisor/Cliente con 2 RUCs, montos multilínea con `S/` y ruido OCR `Si`, 4 layouts de ítems, bug de pesos en dígito verificador RUC SUNAT y tarjeta vacía legacy «Campos extraídos» en `DocumentView.tsx`). Lino confirmó Opción 2 (estrictamente **Boletas y Facturas SUNAT Perú**, rechazando constancias de pasarela sin serie SUNAT como `NOT_A_RECEIPT`). Creado `docs/sdd/packages/P-05-IMP2-sunat-parser-viewer.md` (`IMP2-T01..IMP2-T03`) y actualizados `04-api-and-component-contract.md`, `tasks.md`, `AGENTS.md`, `STATE.md` y `PROJECTS.md`.
+- **Pendiente al retomar:** Architect (`OpenCode`) ejecuta `IMP2-T01..IMP2-T03` con fixtures 100 % sintéticos (0 datos privados) y entrega `reports/verification/P05-IMP2-architect.md` antes de `P-05b`.
+- **No repetir (caminos descartados):** no guardar ni citar datos reales de comprobantes en repo/pruebas/reportes; no aceptar constancias de pasarela de pago; no borrar `temporary/` (`G-11`) ni hacer `git push` (`G-12`).
+
+### `2026-11-23 23:14` — `CTO (Atenea)`
+- **Realizado:** revisión CTO completa de **`P-05-IMP`** (`reports/verification/P05-IMP-architect.md`, `reports/audits/IMP/IMP-T01-auditor.md`, `README.md` íntegro de 213 líneas, `docs/images/`, `git status` limpio, `git log` de 20 commits hasta `b07ffee` sin remoto/push, `temporary/` intacto y `check-hygiene.py = 0`).
+- **Decidido / Verificado:** **`P-05-IMP` APROBADO COMO CONFORME** (`IMP-T01..IMP-T04` `PASSED` por Tester independiente, Auditor PRE/POST 9/9 + `POST-01` resuelto, `31/31` escenarios E2E Human-Like reales sin muletas, `bootstrap` desde `backend/` verificado `12/12`, `412` backend en ambos órdenes + `142` frontend, `16/16` capturas Claro/Oscuro nuevas, `README.md` en voz natural de Lino). Detalles menores anotados para `P-05b` (no bloqueantes): retirar las 14 capturas antiguas `01-..07-*.png` sin uso en `docs/images/`, corregir 2 erratas mínimas de conjunción en `README.md` («y imágenes» / «y importe»), crear `LICENSE` MIT y añadir el badge CI al publicar.
+- **Pendiente al retomar:** Ronda 2 de pruebas exploratorias manuales de Lino, seguida de aprobación de `P-05b` (`F05-T05` Auditoría final global, `G-11` borrado físico de `temporary/` y `G-12` publicación en GitHub `doclenz`).
+- **No repetir (caminos descartados):** no borrar `temporary/` ni ejecutar `git push` hasta concluir Ronda 2 y las autorizaciones `G-11`/`G-12`.
 
 ### `2026-11-23` — `Architect (OpenCode / cierre de P-05-IMP)`
 - **IMP-T04 `PASSED`** (CA-09..14): **31/31 resultados E2E reales** (30 escenarios + verificación de capturas), `continue-on-failure`, 0 muletas, reejecutado tres veces por el Tester; bootstrap desde `backend/` con `sqlite:///data/doclenz.db` verificado 12/12; **16/16 capturas** nuevas Claro/Oscuro y README en voz de Lino con 0 frases vedadas. Backend 412/3 skipped en ambos órdenes, frontend 142/142, guardia 4/4, higiene 0 y puertos 8000/5173 libres.

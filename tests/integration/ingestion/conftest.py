@@ -22,7 +22,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 _TEST_SIGNING_KEY = "synthetic-f02-key-" + "x" * 40
 _SYNTHETIC_RECEIPT = """\
 FACTURA ELECTRÓNICA
-RUC: 20123456789
+RUC: 20123456786
 RAZÓN SOCIAL: Inversiones Ñandú S.A.C.
 Fecha de emisión: 2026-05-14
 Serie F001-00012345

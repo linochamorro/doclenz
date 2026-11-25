@@ -115,13 +115,25 @@ def test_receipt_cases_measure_classification_rejection_and_items() -> None:
     receipt_cases = {
         case.case_id: case.metrics
         for case in result.cases
-        if case.case_id.startswith("extraction:receipt-")
+        if case.case_id.startswith("extraction:")
+        and case.case_id.split(":", 1)[1].startswith(("receipt-", "imp2-", "neg-"))
     }
 
-    assert len(receipt_cases) == 3
+    assert len(receipt_cases) >= 10
     assert all(metrics["classification"] == 1.0 for metrics in receipt_cases.values())
     assert _case(result, "extraction:receipt-fact-01")["items"] == 1.0
     assert _case(result, "extraction:receipt-bole-01")["items"] == 1.0
+    for case_id in (
+        "imp2-thermal-pos-01",
+        "imp2-ose-efact-01",
+        "imp2-retail-bh37-01",
+        "imp2-a4-sol-01",
+    ):
+        metrics = _case(result, f"extraction:{case_id}")
+        assert metrics["classification"] == 1.0
+        assert metrics["items"] == 1.0
+        assert metrics["precision"] == 1.0
+        assert metrics["recall"] == 1.0
 
 
 def test_harness_summary_is_reproducible_across_runs() -> None:

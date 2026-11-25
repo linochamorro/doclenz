@@ -6,6 +6,7 @@ import io
 import math
 import threading
 from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
 from typing import Any, cast
 
 import pymupdf
@@ -20,6 +21,119 @@ _MAX_RENDER_PIXELS = 40_000_000
 _RENDER_SCALE = 2.0
 _CHUNK_SIZE = 1200
 _CHUNK_OVERLAP = 120
+_LINE_TOLERANCE_FACTOR = 0.6
+
+
+@dataclass(frozen=True, slots=True)
+class _VisualToken:
+    """Token con posición visual: centro vertical, altura y borde izquierdo."""
+
+    y_mid: float
+    height: float
+    x_min: float
+    text: str
+
+
+def _render_visual_tokens(tokens: Sequence[_VisualToken]) -> str:
+    """Agrupa tokens en líneas por tolerancia vertical y ordena por ``x_min``.
+
+    La tolerancia es proporcional a la altura mediana de caja (IMP2-T01/CA-01),
+    de modo que una caja más alta no parte una línea en dos.
+    """
+
+    if not tokens:
+        return ""
+    heights = sorted(token.height for token in tokens)
+    middle = len(heights) // 2
+    median_height = (
+        heights[middle]
+        if len(heights) % 2
+        else (heights[middle - 1] + heights[middle]) / 2
+    )
+    tolerance = max(1.0, _LINE_TOLERANCE_FACTOR * median_height)
+
+    ordered = sorted(tokens, key=lambda token: (token.y_mid, token.x_min))
+    lines: list[list[_VisualToken]] = []
+    anchors: list[float] = []
+    for token in ordered:
+        if lines and abs(token.y_mid - anchors[-1]) <= tolerance:
+            lines[-1].append(token)
+            group = lines[-1]
+            anchors[-1] = sum(item.y_mid for item in group) / len(group)
+        else:
+            lines.append([token])
+            anchors.append(token.y_mid)
+
+    rendered: list[str] = []
+    for group in lines:
+        group.sort(key=lambda token: token.x_min)
+        rendered.append(" ".join(token.text for token in group))
+    return "\n".join(rendered)
+
+
+def _token_from_ocr_item(item: Any) -> _VisualToken | None:
+    """Convierte un ``[bbox, text, score]`` de RapidOCR en token visual."""
+
+    if not isinstance(item, (list, tuple)) or len(item) < 2:
+        return None
+    bbox, text = item[0], item[1]
+    if not isinstance(text, str) or not text.strip():
+        return None
+    if not isinstance(bbox, (list, tuple)) or len(bbox) < 4:
+        return None
+    xs: list[float] = []
+    ys: list[float] = []
+    for point in bbox:
+        if not isinstance(point, (list, tuple)) or len(point) < 2:
+            continue
+        try:
+            xs.append(float(point[0]))
+            ys.append(float(point[1]))
+        except (TypeError, ValueError):
+            continue
+    if not xs or not ys:
+        return None
+    top, bottom = min(ys), max(ys)
+    return _VisualToken(
+        y_mid=(top + bottom) / 2,
+        height=max(0.0, bottom - top),
+        x_min=min(xs),
+        text=text.strip(),
+    )
+
+
+def reconstruct_ocr_lines(items: Sequence[Any]) -> str:
+    """Reconstruye líneas de lectura reales desde cajas OCR ``(y, x)``."""
+
+    tokens = [token for item in items if (token := _token_from_ocr_item(item)) is not None]
+    return _render_visual_tokens(tokens)
+
+
+def _visual_words_text(page: Any) -> str:
+    """Ordena las palabras de una página PDF por coordenadas visuales."""
+
+    words = page.get_text("words")
+    tokens: list[_VisualToken] = []
+    for word in cast(Iterable[Any], words):
+        if not isinstance(word, (list, tuple)) or len(word) < 5:
+            continue
+        text = word[4]
+        if not isinstance(text, str) or not text.strip():
+            continue
+        try:
+            x0, y0 = float(word[0]), float(word[1])
+            y1 = float(word[3])
+        except (TypeError, ValueError):
+            continue
+        tokens.append(
+            _VisualToken(
+                y_mid=(y0 + y1) / 2,
+                height=max(1.0, y1 - y0),
+                x_min=x0,
+                text=text.strip(),
+            )
+        )
+    return _render_visual_tokens(tokens)
 
 
 def _render_matrix() -> Any:
@@ -98,11 +212,9 @@ class LocalOcrAdapter:
             result, _ = self._rapidocr()(image)
         if not result:
             return ""
-        lines: list[str] = []
-        for item in result:
-            if len(item) >= 2 and isinstance(item[1], str) and item[1].strip():
-                lines.append(item[1].strip())
-        return "\n".join(lines)
+        # IMP2-T01/CA-01: RapidOCR devuelve cajas; reconstruir el orden visual
+        # en lugar de concatenar solo `item[1]` en orden de inferencia.
+        return reconstruct_ocr_lines(result)
 
     def extract_text(self, content: bytes, media_type: str) -> Sequence[OcrPage]:
         if not content:
@@ -144,7 +256,9 @@ class LocalOcrAdapter:
             if len(document) > _MAX_PAGES:
                 raise ValueError("PDF exceeds page limit")
             for index, page in enumerate(cast(Iterable[Any], document), start=1):
-                text = page.get_text("text").strip()
+                # IMP2-T01/CA-01: orden de lectura visual real (agrupado por y,
+                # ordenado por x) para que tablas y columnas no se mezclen.
+                text = _visual_words_text(page).strip()
                 if not text and page.get_images():
                     rect = page.rect
                     pixel_width = math.ceil(rect.width * _RENDER_SCALE)

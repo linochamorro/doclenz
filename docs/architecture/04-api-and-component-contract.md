@@ -75,6 +75,7 @@ Los puertos son `Protocol` tipados y neutrales a FastAPI, SQLAlchemy y SDKs exte
      - Rechazan con `422` y código estructurado **`UNREADABLE_RECEIPT`** (texto vacío/ilegible, sugiriendo mayor calidad) o **`NOT_A_RECEIPT`** (no es boleta ni factura), sin persistir archivo ni fila en BD.
    - `GET /api/v1/documents`, `GET /api/v1/documents/{document_id}`: incluyen el objeto estructurado `receipt` (y `items[]` en detalle) junto al resumen/páginas/citas.
    - `PATCH /api/v1/documents/{document_id}/receipt`: permite a cualquier usuario autenticado (`admin` o `user`) editar cabecera y lista de ítems del comprobante, recalculando `validation_warnings`, sincronizando `documents.document_date` / índice de búsqueda y marcando `is_manually_edited = true`.
+   - `POST /api/v1/documents/{document_id}/reextract` (`P-05-IMP2`): permite a cualquier usuario autenticado (`admin` o `user`) re-ejecutar el extractor determinista SUNAT sobre el comprobante almacenado para repoblar cabecera, ítems, título y búsqueda.
    - `GET /api/v1/receipts/summary`: devuelve métricas agregadas para la vista de **Inicio** (total de comprobantes, conteo de boletas, conteo de facturas, montos acumulados por moneda y comprobantes recientes).
    - `GET /api/v1/profiles`: queda acotado a los 2 tipos fijos de sistema (`boleta`, `factura`) de solo lectura para compatibilidad; el menú `/profiles` se retira de la UI.
 2. **Contratos de sesión y layout en frontend (`P-05-IMP`):**

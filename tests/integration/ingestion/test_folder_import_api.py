@@ -369,13 +369,13 @@ def test_ocr_engine_is_attributed_per_document(f02_api, monkeypatch) -> None:
                 return [
                     OcrPage(
                         page_number=1,
-                        text="FACTURA ELECTRÓNICA RUC 20123456789 Serie F001-00012345 Total 10.00",
+                        text="FACTURA ELECTRÓNICA RUC 20123456786 Serie F001-00012345 Total 10.00",
                     )
                 ]
             return [
                 OcrPage(
                     page_number=1,
-                    text="FACTURA ELECTRÓNICA RUC 20123456789 Serie F001-00012345 Total 10.00",
+                    text="FACTURA ELECTRÓNICA RUC 20123456786 Serie F001-00012345 Total 10.00",
                 )
             ]
 

@@ -1,11 +1,15 @@
 """Clasificador y extractor determinista de comprobantes SUNAT (Perú).
 
 Regla documentada de «señal válida» (PRE-03): el texto debe ser legible, tener
-una serie-correlativo reconocible y al menos una señal estructural adicional
-(marcador de tipo, RUC de 11 dígitos o importe con etiqueta). Esta combinación
-evita que una carta, contrato o historia clínica que mencione «FACTURA» sea
-aceptada como comprobante. El dígito verificador del RUC (módulo 11) es siempre
-una señal no bloqueante: se emite como warning y nunca rechaza el documento.
+una serie-correlativo SUNAT reconocible y al menos una señal estructural
+adicional (marcador de tipo, RUC de 11 dígitos o importe con etiqueta). Las
+constancias de pasarela de pago sin tipo ni serie SUNAT se rechazan como
+``NOT_A_RECEIPT``. El dígito verificador del RUC (módulo 11) es siempre una
+señal no bloqueante: se emite como warning y nunca rechaza el documento.
+
+IMP2-T01: series alfanuméricas oficiales, zonas emisor/cliente separadas,
+montos multilínea tolerantes a ruido OCR y extractor de ítems de cuatro
+layouts (térmico POS, OSE/efact, retail con código y factura A4 SUNAT SOL).
 """
 
 from __future__ import annotations
@@ -55,14 +59,67 @@ _WARNINGS: tuple[WarningCode, ...] = (
     "INVALID_RUC_CHECK_DIGIT",
     "MISSING_ISSUE_DATE",
 )
-_FACTOR_WEIGHTS = (5, 4, 3, 2, 9, 8, 7, 6, 5, 4)
+# Pesos oficiales SUNAT Perú para el dígito verificador de RUC.
+_FACTOR_WEIGHTS = (5, 4, 3, 2, 7, 6, 5, 4, 3, 2)
+# Serie alfanumérica de 4 caracteres + separador + correlativo de 1..8 dígitos.
+# Se admite además la forma impresa «SERIE F001 CORRELATIVO 00012345».
 _SERIES_CORRELATIVE = re.compile(
-    r"\b([FBE]\s?0?\d{2,3})\b[^\d\n]{0,24}\b(\d{6,10})\b", re.IGNORECASE
+    r"\b((?:[FB][A-Z0-9]{3}|E[B0-9][0-9]{2}))"
+    r"(?:\s*-\s*|\s+CORRELATIVO\s*:?\s*|\s+N[°ºO]?\s*:?\s*)"
+    r"(\d{1,8})\b",
+    re.IGNORECASE,
 )
 _FACTURA_MARKER = re.compile(r"\bFACTURA(?:\s+ELECTRONICA)?\b", re.IGNORECASE)
 _BOLETA_MARKER = re.compile(r"\bBOLETA(?:\s+DE\s+VENTA(?:\s+ELECTRONICA)?)?\b", re.IGNORECASE)
 _RUC = re.compile(r"\b\d{11}\b")
 _AMOUNT_LABEL = re.compile(r"\b(?:TOTAL|SUBTOTAL|IMPORTANTE|IGV|MONTO)\b[^\d\n]{0,12}\d", re.I)
+_GATEWAY_MARKERS = re.compile(
+    r"TRANSACCION\s+APROBADA|REFERENCIA\s+DE\s+PAGO|TOTAL\s+PAGADO|PAGO\s+APROBADO",
+    re.I,
+)
+
+_LABEL_PREFIX = re.compile(
+    r"^(?:RUC|R\.?\s*U\.?\s*C\.?|DNI|CE|CARNET|PASAPORTE|DOC|DOCUMENTO\b|"
+    r"TIPO\s+DE\s+DOC|SENOR\(ES\)|SENORES\b|SENOR\b|CLIENTE|ADQUIRENTE|RAZON\s+SOCIAL|"
+    r"EMISOR|EMPRESA|PROVEEDOR|DIRECCION|DOM|FISCAL|DOMICILIO|DIR|FECHA|"
+    r"HORA|MONEDA|TIPO\s+DE\s+MONEDA|FORMA\s+DE\s+PAGO|CONDICION|"
+    r"MEDIO\s+DE\s+PAGO|SERIE|CORRELATIVO|N[°ºO](?:\s*(?:DE\s+)?DOCUMENTO)?\b|SUB\s*TOTAL|SUBTOTAL|"
+    r"IGV|I\.?\s?G\.?\s?V\.?|TOTAL|IMPORTE|MONTO|GRAVADA|VALOR\s+VENTA|"
+    r"OP\.?\s+GRAVADA|OPERACION\s+GRAVADA|DESCUENTO|DSCTO|ISC|ICBPER|"
+    r"OTROS|PRODUCTO|DESCRIPCION|CANT|ITEM|CODIGO|IMP|U\.?M\.?|P\.?UN\.?|SON)\b",
+    re.I,
+)
+_CUSTOMER_START = re.compile(
+    r"^\s*(?:SENOR\(ES\)|SENORES\b|SENOR\b|CLIENTE|ADQUIRENTE|TIPO\s+DE\s+DOC|"
+    r"DOCUMENTO|DNI\s*/\s*RUC|N[°ºO]\s*(?:DE\s+)?DOCUMENTO)\b",
+    re.I,
+)
+_CUSTOMER_NAME_LABEL = re.compile(
+    r"^\s*(?:SENOR\(ES\)|SENORES\b|SENOR\b|CLIENTE|ADQUIRENTE)\s*:?", re.I
+)
+_DOC_LABEL = re.compile(
+    r"\b(?:TIPO\s+DE\s+DOC(?:UMENTO)?|DOC\s+NACIONAL\s+DE\s+IDENTIDAD|"
+    r"DNI\s*/\s*RUC|N[°ºO]\s*(?:DE\s+)?DOCUMENTO|DOCUMENTO|DNI|RUC|CE|CARNET|PASAPORTE)\b",
+    re.I,
+)
+_ADDRESS_LABEL = re.compile(r"^(?:DOM\.?\s*FISCAL|DOMICILIO\s+FISCAL|DIRECCION|DIR)\b\.?", re.I)
+_CUSTOMER_ADDRESS_LABEL = re.compile(
+    r"^(?:DIRECCION\s+DEL\s+CLIENTE|DIRECCION|DIR)\b\.?", re.I
+)
+_ISSUER_NAME_LABEL = re.compile(r"^(?:RAZON\s+SOCIAL|EMISOR|EMPRESA|PROVEEDOR)\b", re.I)
+_TABLE_HEADER = re.compile(
+    r"^\s*(?:PRODUCTO|DESCRIPCION|DESCRIPCIÓN|CANTIDAD|CANT|ITEM|CODIGO)\b", re.I
+)
+_TOTAL_SECTION = re.compile(
+    r"^\s*(?:SON|EXONERADA|INAFECTA|GRAVADA|OP\.?\s+GRAVADA|OPERACION\s+GRAVADA|"
+    r"SUB\s*TOTAL|SUBTOTAL|VALOR\s+VENTA|IGV|I\.?\s?G\.?\s?V\.?|TOTAL|"
+    r"IMPORTE\s+TOTAL|MONTO\s+TOTAL|FORMA\s+DE\s+PAGO|CONDICION|DESCUENTO|"
+    r"DSCTO|ISC|ICBPER|OTROS)\b",
+    re.I,
+)
+_TIME = re.compile(r"\b(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?\b", re.I)
+_DATE_TOKEN = re.compile(r"\d{4}-\d{2}-\d{2}|\d{2}[/-]\d{2}[/-]\d{4}")
+_NUMBER_TOKEN = re.compile(r"\d[\d.,]*")
 
 
 class ReceiptRejection(ValueError):
@@ -118,20 +175,23 @@ def _fold(text: str) -> str:
 
 
 def valid_ruc_check_digit(ruc: str) -> bool:
-    """Comprueba el dígito verificador módulo-11 de un RUC peruano."""
+    """Comprueba el dígito verificador módulo-11 oficial de un RUC peruano."""
 
     if len(ruc) != 11 or not ruc.isdigit():
         return False
     weighted = sum(
         int(digit) * weight for digit, weight in zip(ruc[:10], _FACTOR_WEIGHTS, strict=True)
     )
-    remainder = weighted % 11
-    expected = 0 if remainder in {0, 1} else 11 - remainder
+    diff = 11 - (weighted % 11)
+    expected = 0 if diff == 10 else (1 if diff == 11 else diff)
     return int(ruc[-1]) == expected
 
 
 def _parse_amount(raw: str) -> Decimal | None:
-    cleaned = raw.strip().replace(" ", "").replace("S/", "").replace("US$", "")
+    cleaned = raw.strip()
+    cleaned = re.sub(r"(?i)^(?:S\s*/?\.?|US\$|\$|SI)\s*", "", cleaned)
+    cleaned = cleaned.replace("(", "").replace(")", "").replace(" ", "")
+    cleaned = cleaned.strip(".,-") if cleaned.count(",") + cleaned.count(".") == 0 else cleaned
     if not cleaned:
         return None
     if "," in cleaned and "." in cleaned:
@@ -139,7 +199,8 @@ def _parse_amount(raw: str) -> Decimal | None:
         thousands_separator = "." if decimal_separator == "," else ","
         cleaned = cleaned.replace(thousands_separator, "").replace(decimal_separator, ".")
     elif "," in cleaned:
-        cleaned = cleaned.replace(",", "." if len(cleaned.split(",")[-1]) <= 2 else "")
+        pieces = cleaned.split(",")
+        cleaned = cleaned.replace(",", "." if len(pieces[-1]) <= 2 else "")
     elif "." in cleaned and len(cleaned.split(".")[-1]) > 2:
         cleaned = cleaned.replace(".", "")
     try:
@@ -149,61 +210,587 @@ def _parse_amount(raw: str) -> Decimal | None:
 
 
 def _parse_date(raw: str) -> date | None:
-    raw = raw.strip()
+    match = _DATE_TOKEN.search(raw.strip())
+    if match is None:
+        return None
+    token = match.group(0)
     try:
-        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw):
-            return date.fromisoformat(raw)
-        if re.fullmatch(r"\d{2}[/-]\d{2}[/-]\d{4}", raw):
-            day, month, year = (int(part) for part in re.split(r"[/-]", raw))
-            return date(year, month, day)
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", token):
+            return date.fromisoformat(token)
+        day, month, year = (int(part) for part in re.split(r"[/-]", token))
+        return date(year, month, day)
     except ValueError:
         return None
+
+
+def _lines(text: str) -> list[str]:
+    return [line.strip() for line in text.splitlines() if line.strip()]
+
+
+def _clean_value(raw: str) -> str:
+    return raw.strip(" \t:-#")
+
+
+def _is_label_line(line: str) -> bool:
+    folded = _fold(line).strip()
+    if not folded:
+        return True
+    if folded.endswith(":"):
+        return True
+    return _LABEL_PREFIX.match(folded) is not None
+
+
+def _is_table_header(line: str) -> bool:
+    return _TABLE_HEADER.match(_fold(line)) is not None
+
+
+def _is_total_section(line: str) -> bool:
+    return _TOTAL_SECTION.match(_fold(line)) is not None
+
+
+def _field_from_lines(lines: list[str], pattern: re.Pattern[str]) -> str | None:
+    for index, line in enumerate(lines):
+        folded = _fold(line)
+        match = pattern.search(folded)
+        if match is None:
+            continue
+        tail = _clean_value(line[match.end() :])
+        if tail and not _is_label_line(tail):
+            return tail
+        if index + 1 < len(lines):
+            following = _clean_value(lines[index + 1])
+            if following and not _is_label_line(following) and not _is_total_section(following):
+                return following
     return None
 
 
-def _field(text: str, pattern: str, *, group: int = 1) -> str | None:
-    match = re.search(pattern, text, re.IGNORECASE | re.MULTILINE)
+def _amount_from_line(line: str, start: int) -> Decimal | None:
+    tail = _fold(line)[start:]
+    # `(18.00)` y `(18%)` son tasas de IGV, no importes.
+    tail = re.sub(r"\(?\s*\d{1,3}(?:\.\d+)?\s*%\)?", " ", tail, flags=re.I)
+    for token in _NUMBER_TOKEN.findall(tail):
+        amount = _parse_amount(token)
+        if amount is not None:
+            return amount
+    return None
+
+
+def _amounts_for_labels(
+    lines: list[str], patterns: tuple[re.Pattern[str], ...]
+) -> list[Decimal]:
+    for compiled in patterns:
+        for index, line in enumerate(lines):
+            match = compiled.search(_fold(line))
+            if match is None:
+                continue
+            amount = _amount_from_line(line, match.end())
+            if amount is None and index + 1 < len(lines) and not _is_label_line(lines[index + 1]):
+                amount = _amount_from_line(lines[index + 1], 0)
+            if amount is not None:
+                return [amount]
+    return []
+
+
+def _compile_labels(patterns: tuple[str, ...]) -> tuple[re.Pattern[str], ...]:
+    return tuple(re.compile(pattern, re.I) for pattern in patterns)
+
+
+_SUBTOTAL_LABELS = _compile_labels(
+    (
+        r"^OP\.?\s+GRAVADA\b",
+        r"^OPERACION\s+GRAVADA\b",
+        r"^SUB\s+TOTAL\s+VENTAS\b",
+        r"^SUB\s*TOTAL\b",
+        r"^GRAVADA\b",
+        r"^VALOR\s+VENTA\b",
+    )
+)
+_IGV_LABELS = _compile_labels((r"^I\.?\s?G\.?\s?V\.?\b", r"^IMPUESTO\s+GENERAL\b"))
+_DISCOUNT_LABELS = _compile_labels(
+    (
+        r"^DESCUENTO\s+GLOBAL\b",
+        r"^TOTALES\s+DESCUENTOS\b",
+        r"^DESCUENTO\b",
+        r"^DSCTO\b",
+    )
+)
+_OTHER_LABELS = _compile_labels(
+    (r"^OTROS\s+CARGOS\b", r"^ISC\b", r"^ICBPER\b", r"^OTROS\s+TRIBUTOS\b")
+)
+_TOTAL_LABELS = _compile_labels(
+    (
+        r"^IMPORTE\s+TOTAL\b",
+        r"^TOTAL\s+A\s+PAGAR\b",
+        r"^MONTO\s+TOTAL\b",
+        r"^TOTAL\s+VENTA\b",
+        r"^SON\b",
+        r"^TOTAL\b",
+    )
+)
+_DATE_LABELS = (
+    re.compile(r"^(?:FECHA\s+DE\s+EMISION|FECHA)\b", re.I),
+    re.compile(r"^VENCIMIENTO\b|^FECHA\s+DE\s+VENCIMIENTO\b", re.I),
+)
+_PAYMENT_LABELS = (
+    re.compile(r"^FORMA\s+DE\s+PAGO\b", re.I),
+    re.compile(r"^CONDICION\b", re.I),
+    re.compile(r"^MEDIO\s+DE\s+PAGO\b", re.I),
+)
+_PAYMENT_METHODS = {
+    "CONTADO": "Contado",
+    "CREDITO": "Crédito",
+    "EFECTIVO": "Efectivo",
+    "TARJETA": "Tarjeta",
+    "YAPE": "Yape",
+    "PLIN": "Plin",
+}
+
+
+def _extract_date(lines: list[str], pattern: re.Pattern[str]) -> date | None:
+    for index, line in enumerate(lines):
+        match = pattern.search(_fold(line))
+        if match is None:
+            continue
+        parsed = _parse_date(_fold(line)[match.end() :])
+        if parsed is not None:
+            return parsed
+        if index + 1 < len(lines):
+            parsed = _parse_date(lines[index + 1])
+            if parsed is not None:
+                return parsed
+    return None
+
+
+def _extract_time(lines: list[str]) -> str | None:
+    for line in lines:
+        match = _TIME.search(_fold(line))
+        if match is None:
+            continue
+        hour = int(match.group(1))
+        minute, second, meridiem = match.group(2), match.group(3), match.group(4)
+        if meridiem:
+            if meridiem.upper() == "PM" and hour < 12:
+                hour += 12
+            elif meridiem.upper() == "AM" and hour == 12:
+                hour = 0
+            return f"{hour:02d}:{minute}"
+        if second:
+            return f"{hour:02d}:{minute}:{second}"
+        return f"{hour:02d}:{minute}"
+    return None
+
+
+def _extract_currency(lines: list[str], text: str) -> str:
+    value = _field_from_lines(lines, re.compile(r"^(?:TIPO\s+DE\s+MONEDA|MONEDA)\b", re.I))
+    if value:
+        folded = _fold(value).upper()
+        if "SOLES" in folded or "PEN" in folded:
+            return "PEN"
+        if "DOLAR" in folded or "USD" in folded:
+            return "USD"
+        if "EURO" in folded:
+            return "EUR"
+    whole = _fold(text)
+    if re.search(r"US\$|\bDOLARES\b", whole, re.I):
+        return "USD"
+    if re.search(r"\bEUROS?\b|\bEUR\b", whole, re.I):
+        return "EUR"
+    if re.search(r"S\s*/\s*\.?|\bSOLES\b|\bSON\s*:", whole, re.I):
+        return "PEN"
+    return "PEN"
+
+
+def _extract_payment_method(lines: list[str]) -> str | None:
+    for pattern in _PAYMENT_LABELS:
+        value = _field_from_lines(lines, pattern)
+        if value is None:
+            continue
+        folded = _fold(value).upper()
+        for key, canonical in _PAYMENT_METHODS.items():
+            if key in folded:
+                return canonical
+    return None
+
+
+def _issuer_ruc(lines: list[str]) -> str | None:
+    ruc_label = re.compile(r"\bR\.?\s*U\.?\s*C\.?\b", re.I)
+    for line in lines:
+        if ruc_label.search(_fold(line)):
+            match = _RUC.search(line)
+            if match is not None:
+                return match.group(0)
+    for line in lines:
+        match = _RUC.search(line)
+        if match is not None:
+            return match.group(0)
+    return None
+
+
+def _issuer_name(lines: list[str]) -> str | None:
+    value = _field_from_lines(lines, _ISSUER_NAME_LABEL)
+    if value is not None:
+        return value[:300]
+    for line in lines:
+        folded = _fold(line).strip()
+        if not folded or _is_label_line(line) or _is_table_header(line):
+            continue
+        if re.search(r"\b(?:FACTURA|BOLETA|TICKET|PASARELA)\b", folded, re.I):
+            continue
+        if re.search(r"\b\d{4,}\b", folded):
+            continue
+        if len(folded) < 6 or not re.search(r"[A-Za-zÀ-ÿ]", line):
+            continue
+        if len(folded.split()) >= 2 or re.search(r"S\.?A\.?C\.?|SRL|EIRL", folded, re.I):
+            return line.strip()[:300]
+    return None
+
+
+def _joined_address(lines: list[str], start: int, limit: int) -> str | None:
+    match = _ADDRESS_LABEL.match(_fold(lines[start]))
     if match is None:
         return None
-    raw = match.group(group) if group <= match.re.groups else match.group(0)
-    value = raw.strip(" \t:-#")
-    return value or None
+    first = _clean_value(lines[start][match.end() :])
+    if not first or _is_label_line(first) or _is_table_header(first):
+        return None
+    parts = [first]
+    for line in lines[start + 1 : limit]:
+        stripped = line.strip()
+        if (
+            not stripped
+            or _is_label_line(stripped)
+            or _is_total_section(stripped)
+            or _is_table_header(stripped)
+            or re.fullmatch(r"[\d.,]+", stripped)
+        ):
+            break
+        parts.append(stripped)
+    return " ".join(parts)[:2000]
 
 
-def _extract_customer(text: str) -> tuple[str | None, str | None, str | None]:
-    line = _field(text, r"^\s*CLIENTE\b[^\n]*")
-    if line is None:
-        return None, None, None
-    doc_type = _field(line, r"\b(RUC|DNI|CE|PASAPORTE)\b")
-    number = _field(line, r"\b(\d{8,11})\b")
-    name: str | None = None
-    if number is not None:
-        remainder = line.split(number, 1)[1]
-        name = remainder.strip(" \t:-#") or None
-    return doc_type.upper() if doc_type else None, number, name
+def _issuer_address(lines: list[str], limit: int) -> str | None:
+    for index in range(limit):
+        if _ADDRESS_LABEL.match(_fold(lines[index])) is not None:
+            return _joined_address(lines, index, limit)
+    return None
 
 
-def _extract_items(text: str) -> tuple[ReceiptItemData, ...]:
-    pattern = re.compile(
-        r"^\s*(\d{1,4})\s+([A-Za-zÀ-ÿ]{2,12})?\s*(.+?)\s+"
-        r"(\d[\d.,]*)\s+(\d[\d.,]*)\s*$",
-        re.MULTILINE,
+def _doc_type_from_text(text: str) -> str | None:
+    folded = _fold(text).upper()
+    if "NACIONAL DE IDENTIDAD" in folded or re.search(r"\bDNI\b", folded):
+        return "DNI"
+    if re.search(r"\bRUC\b", folded):
+        return "RUC"
+    if re.search(r"\b(?:CE|CARNET)\b", folded):
+        return "CE"
+    if re.search(r"\bPASAPORTE\b", folded):
+        return "PASAPORTE"
+    return None
+
+
+def _doc_number(raw: str, doc_type: str | None) -> str | None:
+    if doc_type == "RUC":
+        pattern = r"\b(\d{11})\b"
+    elif doc_type == "DNI":
+        pattern = r"\b(\d{8})\b"
+    elif doc_type in {"CE", "PASAPORTE"}:
+        pattern = r"\b((?=[A-Z0-9]*\d)[A-Z0-9]{6,12})\b"
+    else:
+        pattern = r"\b(\d{8,11})\b"
+    match = re.search(pattern, _fold(raw), re.I)
+    return match.group(1) if match is not None else None
+
+
+def _clean_customer_name(raw: str) -> str | None:
+    value = re.sub(
+        r"(?i)^(?:RUC|DNI|CE|CARNET|PASAPORTE|DOC\.?\s*NACIONAL\s+DE\s+IDENTIDAD|"
+        r"TIPO\s+DE\s+DOC(?:UMENTO)?|N[°ºO]\s*(?:DE\s+)?DOCUMENTO)\b[\s:]*",
+        "",
+        raw.strip(),
     )
-    items: list[ReceiptItemData] = []
-    for number, unit, description, price, total in pattern.findall(text):
-        clean_description = description.strip()
-        if not clean_description:
+    value = re.sub(r"\b\d{7,11}\b", " ", value).strip(" \t:-#,")
+    if not value or _is_label_line(value) or not re.search(r"[A-Za-zÀ-ÿ]{2,}", value):
+        return None
+    return value[:300]
+
+
+def _customer_name(lines: list[str], start: int) -> str | None:
+    zone = lines[start:]
+    for index, line in enumerate(zone):
+        match = _CUSTOMER_NAME_LABEL.match(_fold(line))
+        if match is None:
             continue
-        items.append(
-            ReceiptItemData(
-                line_number=int(number),
-                quantity=Decimal(number),
-                unit=unit or None,
-                description=clean_description,
-                unit_price=_parse_amount(price),
-                line_total=_parse_amount(total),
+        candidate = _clean_customer_name(line[match.end() :])
+        if candidate is not None:
+            return candidate
+        for following in zone[index + 1 : index + 3]:
+            if _is_label_line(following) or _is_total_section(following):
+                continue
+            candidate = _clean_customer_name(following)
+            if candidate is not None:
+                return candidate
+            break
+    return None
+
+
+def _customer_doc(
+    lines: list[str], start: int, text: str, receipt_type: ReceiptType
+) -> tuple[str | None, str | None]:
+    zone = lines[start:]
+    pending_type: str | None = None
+    for index, line in enumerate(zone):
+        folded = _fold(line)
+        match = _DOC_LABEL.search(folded)
+        if match is None:
+            continue
+        explicit = _doc_type_from_text(folded)
+        effective = explicit or pending_type
+        if explicit is not None:
+            pending_type = explicit
+        tail = line[match.end() :]
+        number = _doc_number(tail, effective)
+        if number is None and index + 1 < len(zone) and not _is_label_line(zone[index + 1]):
+            number = _doc_number(zone[index + 1], effective)
+        if number is None:
+            continue
+        doc_type = effective
+        if doc_type == "DNI" and len(number) == 11:
+            doc_type = "RUC"
+        if doc_type == "RUC" and len(number) == 8:
+            doc_type = "DNI"
+        if doc_type is None:
+            doc_type = "DNI" if len(number) == 8 else "RUC" if len(number) == 11 else "CE"
+        return doc_type, number
+    rucs = re.findall(r"\b\d{11}\b", _fold(text))
+    if receipt_type == "factura" and len(set(rucs)) >= 2:
+        return "RUC", rucs[1]
+    for line in zone:
+        number = _doc_number(line, None)
+        if number is not None:
+            return ("DNI" if len(number) == 8 else "RUC"), number
+    return None, None
+
+
+def _customer_address(lines: list[str], start: int) -> str | None:
+    for index in range(start, len(lines)):
+        if _CUSTOMER_ADDRESS_LABEL.match(_fold(lines[index])) is None:
+            continue
+        match = _CUSTOMER_ADDRESS_LABEL.match(_fold(lines[index]))
+        assert match is not None
+        first = _clean_value(lines[index][match.end() :])
+        if not first or _is_label_line(first) or _is_table_header(first):
+            return None
+        parts = [first]
+        for following in lines[index + 1 :]:
+            stripped = following.strip()
+            if (
+                not stripped
+                or _is_label_line(stripped)
+                or _is_table_header(stripped)
+                or _is_total_section(stripped)
+            ):
+                break
+            parts.append(stripped)
+        return " ".join(parts)[:2000]
+    return None
+
+
+def _is_number(token: str) -> bool:
+    return re.fullmatch(r"\d[\d.,]*", token) is not None
+
+
+def _is_unit(token: str) -> bool:
+    return re.fullmatch(r"[A-Za-zÀ-ÿ]{1,4}\.?", token) is not None
+
+
+def _parse_numeric_tokens(tokens: list[str]) -> list[Decimal | None]:
+    return [_parse_amount(token) for token in tokens if _is_number(token)]
+
+
+def _parse_item_line(line: str) -> tuple[str, str, str, list[Decimal | None]] | None:
+    """Devuelve (descripción, cantidad, unidad, importes) para una línea de ítem."""
+
+    tokens = line.split()
+    if len(tokens) < 4:
+        return None
+    # (1) Retail con código inicial de 8..14 dígitos.
+    if re.fullmatch(r"\d{8,14}", tokens[0]):
+        for index in range(len(tokens) - 2, 0, -1):
+            if (
+                _is_unit(tokens[index])
+                and _is_number(tokens[index - 1])
+                and all(_is_number(token) for token in tokens[index + 1 :])
+            ):
+                description = " ".join(tokens[1 : index - 1])
+                return (
+                    description,
+                    tokens[index - 1],
+                    tokens[index],
+                    _parse_numeric_tokens(tokens[index + 1 :]),
+                )
+        return None
+    if not _is_number(tokens[0]):
+        # (4) Ticket térmico POS: descripción, cantidad, unidad, precio, importe.
+        for index in range(len(tokens) - 2, 1, -1):
+            if (
+                _is_unit(tokens[index])
+                and _is_number(tokens[index - 1])
+                and all(_is_number(token) for token in tokens[index + 1 :])
+            ):
+                return (
+                    " ".join(tokens[: index - 1]),
+                    tokens[index - 1],
+                    tokens[index],
+                    _parse_numeric_tokens(tokens[index + 1 :]),
+                )
+        return None
+    # (3) Factura A4: cantidad, unidad, descripción, precio, importe.
+    if len(tokens[0]) <= 4 and _is_unit(tokens[1]):
+        if _is_number(tokens[-1]) and _is_number(tokens[-2]):
+            return (
+                " ".join(tokens[2:-2]),
+                tokens[0],
+                tokens[1],
+                _parse_numeric_tokens(tokens[-2:]),
             )
+    # (2) OSE / efact: [orden] cantidad descripción [bruto/dscto] UM importe.
+    for index in range(len(tokens) - 2, 1, -1):
+        if not _is_unit(tokens[index]) or not all(
+            _is_number(token) for token in tokens[index + 1 :]
+        ):
+            continue
+        qty_index = 1 if _is_number(tokens[1]) else 0
+        first_number = next(
+            (cursor for cursor in range(qty_index + 1, index) if _is_number(tokens[cursor])),
+            index,
         )
+        amounts = _parse_numeric_tokens(tokens[first_number:index])
+        amounts.extend(_parse_numeric_tokens(tokens[index + 1 :]))
+        return (
+            " ".join(tokens[qty_index + 1 : first_number]),
+            tokens[qty_index],
+            tokens[index],
+            amounts,
+        )
+    return None
+
+
+_LABELED_ITEM_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("quantity", re.compile(r"\bCANT(?:IDAD)?\s*[:=]\s*(\d{1,4})\b", re.I)),
+    ("unit", re.compile(r"\bU\.?\s?M\.?\s*[:=]\s*([A-Za-zÀ-ÿ]{1,4})\b", re.I)),
+    ("unit_price", re.compile(r"\bP\.?\s?UN(?:ITARIO)?\s*[:=]\s*(\d[\d.,]*)\b", re.I)),
+    ("line_total", re.compile(r"\bIMP(?:ORTE)?\s*[:=]\s*(\d[\d.,]*)\b", re.I)),
+)
+
+
+def _parse_labeled_item(line: str) -> dict[str, str] | None:
+    folded = _fold(line)
+    values: dict[str, str] = {}
+    for key, pattern in _LABELED_ITEM_PATTERNS:
+        match = pattern.search(folded)
+        if match is not None:
+            values[key] = match.group(1)
+    return values or None
+
+
+def _items_bounds(lines: list[str]) -> tuple[int, int]:
+    start: int | None = None
+    for index, line in enumerate(lines):
+        if _is_table_header(line):
+            start = index + 1
+            break
+    if start is None:
+        for index, line in enumerate(lines):
+            if _parse_item_line(line.strip()) is not None:
+                start = index
+                break
+    if start is None:
+        return len(lines), len(lines)
+    end = next(
+        (index for index in range(start, len(lines)) if _is_total_section(lines[index])),
+        len(lines),
+    )
+    return start, end
+
+
+def _build_item(
+    description: str,
+    quantity: Decimal | None,
+    unit: str | None,
+    unit_price: Decimal | None,
+    line_total: Decimal | None,
+    line_number: int,
+) -> ReceiptItemData | None:
+    clean = description.strip(" \t:-#,")
+    if len(clean) < 2 or not re.search(r"[A-Za-zÀ-ÿ]{2,}", clean):
+        return None
+    return ReceiptItemData(
+        line_number=line_number,
+        quantity=quantity,
+        unit=unit,
+        description=clean[:2000],
+        unit_price=unit_price,
+        line_total=line_total,
+    )
+
+
+def _extract_items(lines: list[str]) -> tuple[ReceiptItemData, ...]:
+    start, end = _items_bounds(lines)
+    items: list[ReceiptItemData] = []
+    pending_description: str | None = None
+    labeled: dict[str, str] = {}
+    last_was_item = False
+    for line in lines[start:end]:
+        stripped = line.strip()
+        if not stripped or _is_label_line(stripped) or _is_table_header(stripped):
+            continue
+        if _is_total_section(stripped):
+            continue
+        parsed = _parse_item_line(stripped)
+        if parsed is not None:
+            description, quantity, unit, amounts = parsed
+            if pending_description:
+                description = f"{pending_description} {description}"
+                pending_description = None
+            item = _build_item(
+                description,
+                _parse_amount(quantity),
+                unit,
+                amounts[0] if amounts else None,
+                amounts[-1] if amounts else None,
+                len(items) + 1,
+            )
+            if item is not None:
+                items.append(item)
+            last_was_item = True
+            continue
+        labeled_update = _parse_labeled_item(stripped)
+        if labeled_update is not None:
+            labeled.update(labeled_update)
+            if "line_total" in labeled:
+                item = _build_item(
+                    pending_description or "",
+                    _parse_amount(labeled.get("quantity", "")),
+                    labeled.get("unit"),
+                    _parse_amount(labeled.get("unit_price", "")),
+                    _parse_amount(labeled["line_total"]),
+                    len(items) + 1,
+                )
+                if item is not None:
+                    items.append(item)
+                pending_description = None
+                labeled = {}
+            last_was_item = False
+            continue
+        if re.search(r"[A-Za-zÀ-ÿ]{2,}", stripped):
+            if last_was_item and items:
+                previous = items[-1]
+                items[-1] = replace(
+                    previous,
+                    description=f"{previous.description} {stripped}"[:2000],
+                )
+            else:
+                pending_description = stripped
+            last_was_item = False
     return tuple(items)
 
 
@@ -244,7 +831,7 @@ def _confidence(receipt: ReceiptData) -> float:
 
 
 def classify_receipt(text: str) -> ReceiptData:
-    """Clasifica y extrae un comprobante, o rechaza con código estable."""
+    """Clasifica y extrae un comprobante SUNAT, o rechaza con código estable."""
 
     alnum = sum(character.isalnum() for character in text)
     letters = sum(character.isalpha() for character in text)
@@ -264,11 +851,11 @@ def classify_receipt(text: str) -> ReceiptData:
         raise ReceiptRejection("NOT_A_RECEIPT")
     series = re.sub(r"\s+", "", match.group(1)).upper()
     correlative = match.group(2)
-    structural = (
-        bool(_FACTURA_MARKER.search(folded) or _BOLETA_MARKER.search(folded)),
-        bool(_RUC.search(folded)),
-        bool(_AMOUNT_LABEL.search(folded)),
-    )
+    type_marker = bool(_FACTURA_MARKER.search(folded) or _BOLETA_MARKER.search(folded))
+    if _GATEWAY_MARKERS.search(folded) and not type_marker:
+        # Constancia de pasarela de pago: nunca es boleta ni factura SUNAT.
+        raise ReceiptRejection("NOT_A_RECEIPT")
+    structural = (type_marker, bool(_RUC.search(folded)), bool(_AMOUNT_LABEL.search(folded)))
     if not any(structural):
         raise ReceiptRejection("NOT_A_RECEIPT")
 
@@ -279,37 +866,39 @@ def classify_receipt(text: str) -> ReceiptData:
     else:
         receipt_type = "factura" if series[0] in {"F", "E"} else "boleta"
 
-    doc_type, customer_number, customer_name = _extract_customer(text)
+    lines = _lines(text)
+    customer_start = next(
+        (index for index, line in enumerate(lines) if _CUSTOMER_START.match(_fold(line))),
+        len(lines),
+    )
+    doc_type, customer_number = _customer_doc(lines, customer_start, folded, receipt_type)
+    other_charges = sum(
+        (amount for amount in _amounts_for_labels(lines, _OTHER_LABELS) if amount is not None),
+        Decimal(0),
+    )
     receipt = ReceiptData(
         receipt_type=receipt_type,
         series=series,
         correlative=correlative,
         receipt_number=f"{series}-{correlative}",
-        issue_date=_parse_date(
-            _field(
-                text,
-                r"FECHA(?:\s+DE\s+EMISI[OÓ]N)?\s*:?\s*"
-                r"(\d{4}-\d{2}-\d{2}|\d{2}[/-]\d{2}[/-]\d{4})",
-            )
-            or ""
-        ),
-        issue_time=_field(text, r"\b(\d{2}:\d{2})\b"),
-        due_date=_parse_date(_field(text, r"VENCIMIENTO\s*:?\s*(\d{4}-\d{2}-\d{2})") or ""),
-        currency=(_field(text, r"MONEDA\s*:?\s*(PEN|USD|EUR)") or "PEN").upper(),
-        payment_method=_field(text, r"FORMA\s+DE\s+PAGO\s*:?\s*([^\n]+)"),
-        issuer_ruc=_field(text, r"\b(\d{11})\b"),
-        issuer_name=_field(text, r"(?:RAZ[OÓ]N\s+SOCIAL|EMISOR|EMPRESA|PROVEEDOR)\s*:?\s*([^\n]+)"),
-        issuer_address=_field(text, r"(?:DIRECCI[OÓ]N|DOMICILIO)\s*:?\s*([^\n]+)"),
+        issue_date=_extract_date(lines, _DATE_LABELS[0]),
+        issue_time=_extract_time(lines),
+        due_date=_extract_date(lines, _DATE_LABELS[1]),
+        currency=_extract_currency(lines, text),
+        payment_method=_extract_payment_method(lines),
+        issuer_ruc=_issuer_ruc(lines[:customer_start]),
+        issuer_name=_issuer_name(lines[:customer_start]),
+        issuer_address=_issuer_address(lines, customer_start),
         customer_doc_type=doc_type,
         customer_doc_number=customer_number,
-        customer_name=customer_name,
-        customer_address=None,
-        subtotal=_parse_amount(_field(text, r"^\s*SUBTOTAL\s*:?\s*([\d.,]+)") or ""),
-        tax_igv=_parse_amount(_field(text, r"^\s*IGV\s*:?\s*([\d.,]+)") or ""),
-        discount_amount=_parse_amount(_field(text, r"^\s*DESCUENTO\s*:?\s*([\d.,]+)") or ""),
-        other_charges=_parse_amount(_field(text, r"^\s*OTROS\s+CARGOS\s*:?\s*([\d.,]+)") or ""),
-        total_amount=_parse_amount(_field(text, r"^\s*TOTAL\s*:?\s*([\d.,]+)") or ""),
-        items=_extract_items(text),
+        customer_name=_customer_name(lines, customer_start),
+        customer_address=_customer_address(lines, customer_start),
+        subtotal=next(iter(_amounts_for_labels(lines, _SUBTOTAL_LABELS)), None),
+        tax_igv=next(iter(_amounts_for_labels(lines, _IGV_LABELS)), None),
+        discount_amount=next(iter(_amounts_for_labels(lines, _DISCOUNT_LABELS)), None),
+        other_charges=other_charges if other_charges else None,
+        total_amount=next(iter(_amounts_for_labels(lines, _TOTAL_LABELS)), None),
+        items=_extract_items(lines),
     )
     receipt = replace(
         receipt,

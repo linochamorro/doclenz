@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import date
 from pathlib import PurePosixPath
 from typing import Annotated
@@ -72,9 +72,15 @@ from app.modules.ingestion.validation import (
 from app.modules.profiles.routes import patch_document_fields
 from app.modules.profiles.schemas import DocumentFieldsPatch
 from app.modules.receipts.schemas import ReceiptPatchRequest
-from app.modules.receipts.service import apply_receipt_patch, persist_receipt, receipt_response
+from app.modules.receipts.service import (
+    _SUMMARY_CHUNK_INDEX,
+    apply_receipt_patch,
+    overwrite_receipt,
+    persist_receipt,
+    receipt_response,
+)
 from app.modules.settings.routes import _load_system_settings, _storage_adapter
-from app.ports import OcrPort
+from app.ports import OcrPage, OcrPort
 
 ingestion_router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -162,6 +168,47 @@ def _detail(document: Document, user: User, session: Session) -> DocumentDetailR
         created_at=document.created_at,
         updated_at=document.updated_at,
     )
+
+
+def _replace_pages_and_chunks(session: Session, document_id: str, pages: Sequence[OcrPage]) -> None:
+    """Sustituye texto de páginas y chunks de OCR; conserva el chunk de resumen."""
+
+    for chunk in session.scalars(
+        select(DocumentChunk).where(
+            DocumentChunk.document_id == document_id,
+            DocumentChunk.chunk_index != _SUMMARY_CHUNK_INDEX,
+        )
+    ).all():
+        session.delete(chunk)
+    for page in session.scalars(
+        select(DocumentPage).where(DocumentPage.document_id == document_id)
+    ).all():
+        session.delete(page)
+    session.flush()
+    for ocr_page in pages:
+        session.add(
+            DocumentPage(
+                id=str(uuid4()),
+                document_id=document_id,
+                page_number=ocr_page.page_number,
+                extracted_text=ocr_page.text,
+            )
+        )
+        for chunk_index, (content, char_start, char_end) in enumerate(
+            chunk_page_text(ocr_page.text)
+        ):
+            session.add(
+                DocumentChunk(
+                    id=str(uuid4()),
+                    document_id=document_id,
+                    page_number=page.page_number,
+                    chunk_index=chunk_index,
+                    content=content,
+                    char_start=char_start,
+                    char_end=char_end,
+                )
+            )
+    session.flush()
 
 
 def _form_text(form: FormData, field_name: str, *, max_length: int) -> str | None:
@@ -546,6 +593,67 @@ def patch_document_receipt(
         raise HTTPException(status_code=404, detail={"code": "RECEIPT_NOT_FOUND"})
     apply_receipt_patch(session, receipt, payload, user.id)
     session.commit()
+    session.expire_all()
+    document = session.get(Document, document_id)
+    assert document is not None
+    session.refresh(document)
+    return _detail(document, user, session)
+
+
+@ingestion_router.post("/{document_id}/reextract", response_model=DocumentDetailResponse)
+def reextract_document(
+    document_id: str,
+    request: Request,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+) -> DocumentDetailResponse:
+    """Re-ejecuta el extractor SUNAT sobre el archivo almacenado (admin y user).
+
+    La extracción se ejecuta antes de tocar la BD: si el archivo ya no clasifica,
+    se devuelve un `422` estable y los datos anteriores permanecen intactos.
+    """
+
+    require_cookie_write_origin(request, app_settings)
+    document = session.get(Document, document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND"})
+    receipt = session.scalar(select(Receipt).where(Receipt.document_id == document_id))
+    if receipt is None:
+        raise HTTPException(status_code=404, detail={"code": "RECEIPT_NOT_FOUND"})
+
+    row = _load_system_settings(session, app_settings)
+    storage = _storage_adapter(row)
+    try:
+        content = storage.read(document.storage_rel_path)
+    except (FileNotFoundError, OSError, StoragePathError) as error:
+        raise HTTPException(
+            status_code=409, detail={"code": "DOCUMENT_FILE_UNAVAILABLE"}
+        ) from error
+
+    ocr_adapter = _ocr_adapter(request)
+    try:
+        ocr_pages, receipt_data = extract_and_classify(
+            ocr_adapter, content, document.mime_type
+        )
+    except ReceiptRejection as error:
+        raise _receipt_rejection(error.code) from error
+    except Exception as error:
+        raise _receipt_rejection("UNREADABLE_RECEIPT") from error
+
+    overwrite_receipt(session, receipt, document, receipt_data, user_id=user.id)
+    _replace_pages_and_chunks(session, document_id, ocr_pages)
+    document.ocr_status = "ready"
+    document.ocr_engine = (
+        "RapidOCR ONNX CPU" if getattr(ocr_adapter, "ocr_used", False) else "PyMuPDF/UTF-8"
+    )
+    try:
+        session.commit()
+    except Exception as error:
+        session.rollback()
+        raise HTTPException(
+            status_code=500, detail={"code": "DOCUMENT_REEXTRACT_FAILED"}
+        ) from error
     session.expire_all()
     document = session.get(Document, document_id)
     assert document is not None

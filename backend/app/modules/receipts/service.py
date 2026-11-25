@@ -175,6 +175,65 @@ def persist_receipt(
     return receipt
 
 
+def overwrite_receipt(
+    session: Session,
+    receipt: Receipt,
+    document: Document,
+    data: ReceiptData,
+    *,
+    user_id: str,
+) -> Receipt:
+    """Repuebla cabecera, ítems, título y chunk desde una re-extracción.
+
+    No borra la fila de `receipts` (evita huérfanos y mantiene su `id`); los
+    ítems se reemplazan dentro de la misma transacción. La auditoría se fija
+    en servidor y `is_manually_edited` vuelve a `False` (IMP2-T01/CA-03).
+    """
+
+    for field in (
+        "receipt_type",
+        "series",
+        "correlative",
+        "issue_date",
+        "issue_time",
+        "due_date",
+        "currency",
+        "payment_method",
+        "issuer_ruc",
+        "issuer_name",
+        "issuer_address",
+        "customer_doc_type",
+        "customer_doc_number",
+        "customer_name",
+        "customer_address",
+        "subtotal",
+        "tax_igv",
+        "discount_amount",
+        "other_charges",
+        "total_amount",
+    ):
+        setattr(receipt, field, getattr(data, field))
+    receipt.receipt_number = (
+        f"{data.series}-{data.correlative}" if data.series and data.correlative else None
+    )
+    receipt.extraction_confidence = data.extraction_confidence
+    receipt.validation_warnings_json = list(data.validation_warnings_json)
+    receipt.is_manually_edited = False
+    receipt.updated_by = user_id
+    receipt.updated_at = func.now()
+    receipt.items.clear()
+    session.flush()
+    for item in data.items:
+        session.add(_item_row(receipt.id, item))
+    document.profile_id = data.receipt_type
+    document.title = data.title[:300]
+    document.document_date = data.issue_date
+    document.updated_at = func.now()
+    _upsert_summary_chunk(session, document.id, data)
+    session.flush()
+    return receipt
+
+
 def _item_row(receipt_id: str, item: ReceiptItemInput | ReceiptItemData) -> ReceiptItem:
     return ReceiptItem(
         id=str(uuid4()),
@@ -335,8 +394,10 @@ def build_summary(session: Session) -> ReceiptSummaryResponse:
 
 
 __all__ = [
+    "_SUMMARY_CHUNK_INDEX",
     "apply_receipt_patch",
     "build_summary",
+    "overwrite_receipt",
     "persist_receipt",
     "receipt_response",
 ]
