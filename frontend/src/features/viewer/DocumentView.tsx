@@ -102,6 +102,9 @@ export function DocumentView({ documentId }: DocumentViewProps) {
         .filter((chunk) => chunk !== "")
     : [];
   const canDelete = canDeleteDocument(user, detail);
+  // Derivado del DTO: cuando el backend entrega nuevos datos (por ejemplo tras
+  // re-extraer), el editor se remonta con la ficha vigente sin useEffect obsoleto.
+  const receiptSyncKey = detail.receipt ? JSON.stringify(detail.receipt) : "";
 
   async function handleDownload() {
     setDownloading(true);
@@ -197,64 +200,66 @@ export function DocumentView({ documentId }: DocumentViewProps) {
           </ol>
         </section>
 
-        <section className="panel viewer-fields" aria-label={t("viewer.fields")}>
-          <h2>{t("viewer.fields")}</h2>
-          <div className="field-list">
-            {detail.fields.map((field, index) => (
-              <div className="field" key={`${field.name}-${index}`}>
-                <label htmlFor={`field-${index}`}>{field.name}</label>
-                <input
-                  id={`field-${index}`}
-                  value={fieldValues[field.name] ?? field.value}
-                  onChange={(event) =>
-                    setFieldValues((current) => ({
-                      ...current,
-                      [field.name]: event.target.value,
-                    }))
-                  }
-                />
-              </div>
-            ))}
-          </div>
-          <div className="form-actions">
-            <button
-              className="button-primary"
-              type="button"
-              disabled={updateFields.isPending}
-              onClick={() => {
-                void saveFields();
-              }}
-            >
-              {t("viewer.fields.save")}
-            </button>
-            {saved ? (
-              <span className="inline-confirm" role="status">
-                {t("viewer.fields.saved")}
-              </span>
-            ) : null}
-            {saveError ? (
-              <span className="form-error" role="alert">
-                {t(saveError)}
-              </span>
-            ) : null}
-          </div>
-
-          <h3>{t("viewer.history")}</h3>
-          {detail.history && detail.history.length > 0 ? (
-            <ul className="history-list">
-              {detail.history.map((entry, index) => (
-                <li key={`${entry.changed_at}-${index}`}>
-                  {t("viewer.history.by", { who: entry.changed_by, when: entry.changed_at })}
-                </li>
+        {receipt ? (
+          <ReceiptEditor key={receiptSyncKey} source={detail} documentId={id} />
+        ) : (
+          <section className="panel viewer-fields" aria-label={t("viewer.fields")}>
+            <h2>{t("viewer.fields")}</h2>
+            <div className="field-list">
+              {detail.fields.map((field, index) => (
+                <div className="field" key={`${field.name}-${index}`}>
+                  <label htmlFor={`field-${index}`}>{field.name}</label>
+                  <input
+                    id={`field-${index}`}
+                    value={fieldValues[field.name] ?? field.value}
+                    onChange={(event) =>
+                      setFieldValues((current) => ({
+                        ...current,
+                        [field.name]: event.target.value,
+                      }))
+                    }
+                  />
+                </div>
               ))}
-            </ul>
-          ) : (
-            <p className="cell-secondary">{t("viewer.history.empty")}</p>
-          )}
-        </section>
+            </div>
+            <div className="form-actions">
+              <button
+                className="button-primary"
+                type="button"
+                disabled={updateFields.isPending}
+                onClick={() => {
+                  void saveFields();
+                }}
+              >
+                {t("viewer.fields.save")}
+              </button>
+              {saved ? (
+                <span className="inline-confirm" role="status">
+                  {t("viewer.fields.saved")}
+                </span>
+              ) : null}
+              {saveError ? (
+                <span className="form-error" role="alert">
+                  {t(saveError)}
+                </span>
+              ) : null}
+            </div>
+  
+            <h3>{t("viewer.history")}</h3>
+            {detail.history && detail.history.length > 0 ? (
+              <ul className="history-list">
+                {detail.history.map((entry, index) => (
+                  <li key={`${entry.changed_at}-${index}`}>
+                    {t("viewer.history.by", { who: entry.changed_by, when: entry.changed_at })}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="cell-secondary">{t("viewer.history.empty")}</p>
+            )}
+          </section>
+        )}
       </div>
-
-      {receipt ? <ReceiptEditor source={detail} documentId={id} /> : null}
 
       {confirmOpen ? (
         <div className="dialog-backdrop">

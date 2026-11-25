@@ -1,0 +1,111 @@
+# IMP2-T02 — Evidencia de contratos (CA-04)
+
+- Fecha: 2026-11-24 · Rol: Developer · Bloque: P-05-IMP2
+- Tooling: `uv run --project backend python ...`, workdir = `<PROJECT_ROOT>`
+- Rutas del host normalizadas a `<PROJECT_ROOT>` / `<VENV>`; P4 = 0; 100 % datos sintéticos (ningún dato real).
+- Nota: no se emite dictamen `PASSED`/`NO-PASSED`; compete al Tester en `IMP2-T02-tester.md`.
+
+---
+
+## 1. Linea base (antes de regenerar)
+
+Comando: `uv run --project backend python tools/scripts/export-contracts.py --check`
+Salida normalizada:
+  <VENV>/Lib/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID
+  delete_document_api_v1_documents__document_id__delete for function delete_document
+  at <PROJECT_ROOT>/backend/app/modules/ingestion/routes.py
+  Drift detectado: docs/architecture/openapi-v1.json
+EXIT_CODE=1
+
+Interpretacion: drift esperado; IMP2-T01 anadio `POST /api/v1/documents/{document_id}/reextract`
+y los artefactos congelados aun no lo reflejaban.
+
+Comando: `uv run --project backend python tools/scripts/check-hygiene.py`
+Salida: check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+EXIT_CODE=0
+
+---
+
+## 2. Regeneracion unica (sin edicion manual)
+
+Comando: `uv run --project backend python tools/scripts/export-contracts.py`
+Salida normalizada:
+  <VENV>/Lib/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID
+  delete_document_api_v1_documents__document_id__delete for function delete_document
+  at <PROJECT_ROOT>/backend/app/modules/ingestion/routes.py
+  Contratos exportados y hashes validados
+EXIT_CODE=0
+
+Artefactos reescritos por el exportador (una sola ejecucion):
+  docs/architecture/openapi-v1.json
+  frontend/src/shared/api/schema.ts
+  docs/architecture/contracts-manifest.json
+Logica de `tools/scripts/export-contracts.py` NO modificada (sin fallo demostrado).
+
+---
+
+## 3. Verificacion post-regeneracion
+
+### 3.1 Sin drift
+Comando: `uv run --project backend python tools/scripts/export-contracts.py --check`
+Salida: Contratos sincronizados y hashes validos
+EXIT_CODE=0
+
+### 3.2 Guardia SHA-256 (4/4)
+Comando: `uv run --project backend python -m pytest tests/unit/test_contract_guard.py -v`
+Salida normalizada:
+  platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- <VENV>/Scripts/python.exe
+  cachedir: .pytest_cache
+  rootdir: <PROJECT_ROOT>
+  plugins: anyio-4.16.0
+  collecting ... collected 4 items
+
+  tests/unit/test_contract_guard.py::test_current_contract_artifacts_match_manifest  ok [ 25%]
+  tests/unit/test_contract_guard.py::test_guard_rejects_mutated_openapi_bytes         ok [ 50%]
+  tests/unit/test_contract_guard.py::test_guard_rejects_mutated_typescript_bytes      ok [ 75%]
+  tests/unit/test_contract_guard.py::test_sha256_is_calculated_from_exact_read_bytes  ok [100%]
+
+  4 passed in 0.58s
+EXIT_CODE=0
+
+Desglose aritmetico: 4/4 tests del guardia = 4 ejecutados, 4 con resultado ok, 0 fallos.
+Cobertura: (a) artefactos actuales coinciden con el manifiesto, (b) mutacion de OpenAPI rechazada,
+(c) mutacion de TypeScript rechazada, (d) SHA-256 calculado sobre bytes exactos de lectura.
+
+### 3.3 Hashes SHA-256 coherentes
+Calculo: `hashlib.sha256(path.read_bytes())` sobre los tres artefactos, comparado con `manifest.artifacts`.
+
+  docs/architecture/openapi-v1.json
+    sha256   = 7b7bddae87e587fc274a690fa1461cfde66f8d040b6f25d4146e2f819568b713
+    manifest = 7b7bddae87e587fc274a690fa1461cfde66f8d040b6f25d4146e2f819568b713
+
+  frontend/src/shared/api/schema.ts
+    sha256   = 3e6f47308094f841624ecec2703ec6fc58a3a9d1b2b18c446ad69709260417d2
+    manifest = 3e6f47308094f841624ecec2703ec6fc58a3a9d1b2b18c446ad69709260417d2
+
+  docs/architecture/contracts-manifest.json
+    sha256   = 74ceed7048f6a89a853c721776bda6aa7187bc1ef30cbbce048fbd656c9b4fa3
+    (el manifiesto no se auto-hashoa: es la fuente de verdad de los otros dos)
+
+### 3.4 DTO de reextract expuesto
+- `docs/architecture/openapi-v1.json` (linea 3252): `"/api/v1/documents/{document_id}/reextract"`
+  con `operationId` `reextract_document_api_v1_documents__document_id__reextract_post`.
+- La respuesta `200` referencia el schema local `DocumentDetailResponse` (linea 3272).
+- `frontend/src/shared/api/schema.ts` (linea 37) expone `"DocumentDetailResponse"` con sus campos
+  (`receipt`, `pages`, `chunks`, `fields`, `title`, `document_date`, etc.).
+- El hash de `schema.ts` no cambio respecto a la linea base porque el endpoint reutiliza el DTO
+  `DocumentDetailResponse` ya presente en `components.schemas`; el cambio real esta en el OpenAPI
+  (nueva ruta) y en el manifiesto (nuevo hash del OpenAPI). Sin edicion manual del TS.
+
+---
+
+## 4. Higiene tras cada escritura
+
+| Momento | Comando | Resultado |
+|---|---|---|
+| Antes de regenerar | `check-hygiene.py` | 0 findings, EXIT 0 |
+| Tras escribir esta evidencia | `check-hygiene.py` | 0 findings, EXIT 0 |
+| Tras escribir el reporte developer | `check-hygiene.py` | 0 findings, EXIT 0 |
+
+Warning preexistente de operation ID duplicado (OBS-03 del Architect): no funcional, ajeno a este
+cambio; se registro aqui solo como evidencia normalizada, sin rutas del host.

@@ -50,6 +50,12 @@ Lino aprobó el bloque de mejora enfocada **`P-05-IMP2`** (`IMP2-T01..IMP2-T03`,
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
 
+### `2026-11-24` — `Architect (OpenCode / cierre IMP2-T01)`
+- **IMP2-T01 `PASSED`** (CA-01 16 ≥ 8, CA-02 85 ≥ 20, CA-03 11 ≥ 6). Tester con re-collect `archivo::test` sin duplicar: reconstrucción visual `(y, x)` y pesos RUC SUNAT verificados aritméticamente; 4 layouts sintéticos con 2 RUCs en facturas, pasarela rechazada como `422 NOT_A_RECEIPT`, RUCs de fixture válidos módulo 11 y 0 datos reales; `reextract` con efectos reales y sin huérfanos. Suite backend **522/3 skipped/0** en orden canónico e invertido.
+- Checks: ruff 0, mypy --strict 0 (82 archivos), uv audit 0, higiene 0, contratos y frontend intactos, `temporary/` intacto, 0 push, 0 dependencias nuevas, teardown 0 listeners.
+- Observaciones no bloqueantes: OBS-01 (alias `Total Descuentos` pendiente para P-05b), OBS-02 (colisión de conftest al mezclar directorios, tooling), OBS-03 (operation ID duplicado preexistente). Sin `RIESGO ACEPTADO` ni `G-10`.
+- **Commit:** `6069af7 feat: reconstruct visual OCR lines and fix SUNAT receipt extraction` (34 archivos), sin push. En curso: `IMP2-T02` contratos + Visor limpio.
+
 ### `2026-11-24` — `Architect (OpenCode / P-05-IMP2, Paso 0)`
 - **Paso 0 verificado** y registrado en `reports/implementation/IMP2/IMP2-T01-task.md`: cinco contratos de rol y skills `browser-qa`, `impeccable`, `root-cause-diagnosis`, `performance-review` (más `security-audit`) accesibles; cuatro subagentes independientes (Developer, Designer, Tester, Auditor) invocados con la ruta exacta del proyecto **solo en memoria** (`P4 = 0` en disco), sin fallos. Sin `NEEDS_CONTEXT`.
 - El Developer confirmó los dos puntos concretos a modificar: `_recognize()` (solo toma `item[1]`) y `_extract_pdf()` (usa `get_text("text")`) en `backend/app/adapters/ocr/local_ocr.py`.

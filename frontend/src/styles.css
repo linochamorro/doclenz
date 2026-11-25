@@ -1625,6 +1625,26 @@ mark {
   white-space: nowrap;
 }
 
+.viewer-grid > .receipt-editor {
+  min-width: 0;
+}
+
+.receipt-editor-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.receipt-reextract {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .receipt-editor h2 {
   margin-bottom: 6px;
   font-size: 20px;

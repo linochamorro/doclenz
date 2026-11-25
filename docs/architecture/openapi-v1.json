@@ -3249,6 +3249,59 @@
         ]
       }
     },
+    "/api/v1/documents/{document_id}/reextract": {
+      "post": {
+        "description": "Re-ejecuta el extractor SUNAT sobre el archivo almacenado (admin y user).\n\nLa extracción se ejecuta antes de tocar la BD: si el archivo ya no clasifica,\nse devuelve un `422` estable y los datos anteriores permanecen intactos.",
+        "operationId": "reextract_document_api_v1_documents__document_id__reextract_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Origen no permitido."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reextract Document",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
     "/api/v1/evals/runs": {
       "get": {
         "description": "Lista todas las corridas; lectura permitida a ``admin`` y ``user``.",

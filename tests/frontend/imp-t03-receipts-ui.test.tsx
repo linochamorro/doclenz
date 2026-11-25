@@ -100,6 +100,7 @@ const mocks = vi.hoisted(() => ({
   upload: vi.fn(),
   remove: vi.fn(),
   updateReceipt: vi.fn(),
+  reextractReceipt: vi.fn(),
   importMock: vi.fn(),
   role: "admin" as "admin" | "user" | null,
   userId: "u-admin",
@@ -128,6 +129,7 @@ vi.mock("../../frontend/src/shared/api/hooks", () => ({
   useDocument: () => ({ data: mocks.detail, isPending: false, isError: false }),
   useUpdateDocumentFields: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateReceipt: () => ({ mutateAsync: mocks.updateReceipt, isPending: false }),
+  useReextractReceipt: () => ({ mutateAsync: mocks.reextractReceipt, isPending: false }),
   useSearch: (req: AnyRecord) => {
     mocks.searchCalls.push(req);
     return {
@@ -199,6 +201,8 @@ describe("IMP-T03 · CA-07 · biblioteca, importación y visor de comprobantes",
     mocks.remove.mockReset();
     mocks.updateReceipt.mockReset();
     mocks.updateReceipt.mockResolvedValue(receiptFactura);
+    mocks.reextractReceipt.mockReset();
+    mocks.reextractReceipt.mockResolvedValue(docFactura);
     mocks.importMock.mockReset();
     mocks.detail = {
       ...docFactura,

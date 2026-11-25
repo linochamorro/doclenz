@@ -274,6 +274,26 @@ export function useUpdateReceipt(
   });
 }
 
+/**
+ * IMP2-T02: re-extracción SUNAT desde el archivo almacenado. Devuelve el
+ * `DocumentDetailResponse` congelado y refresca todas las vistas derivadas.
+ */
+export function useReextractReceipt(
+  id: string,
+): UseMutationResult<DocumentDetailResponse, Error, void> {
+  const queryClient = useQueryClient();
+  return useMutation<DocumentDetailResponse, Error, void>({
+    mutationFn: () =>
+      request<DocumentDetailResponse>(
+        "POST",
+        `/${["documents", encodeURIComponent(id), "reextract"].join("/")}`,
+      ),
+    onSuccess: () => {
+      invalidateReceiptViews(queryClient, id);
+    },
+  });
+}
+
 export function useDeleteDocument(): UseMutationResult<void, Error, string> {
   const queryClient = useQueryClient();
   return useMutation<void, Error, string>({

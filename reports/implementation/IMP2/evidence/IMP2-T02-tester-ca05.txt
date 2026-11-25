@@ -1,0 +1,88 @@
+# IMP2-T02 — Evidencia independiente del Tester (CA-05)
+
+- Fecha: 2026-11-24 · Rol: Tester independiente · Bloque: `P-05-IMP2`
+- Tooling: `pnpm exec vitest run ...`, workdir = `<PROJECT_ROOT>/frontend` (config `vite.config.ts`).
+- Rutas del host normalizadas a `<PROJECT_ROOT>`; **P4 = 0**; 100 % datos sintéticos (0 datos reales).
+- Re-collect propio por `archivo::test`, sin duplicar conteos; asertos asíncronos (`findBy*`/`waitFor`) verificados en el código de las pruebas.
+
+---
+
+## 1. Re-collect `archivo::test` (16 entradas distintas)
+
+Comando: `pnpm exec vitest run ../tests/frontend/imp2-t02-clean-viewer.test.tsx ../tests/frontend/imp2-t02-reextract-hook.test.ts --reporter=verbose`
+Resultado: `Test Files 2 passed (2)` · `Tests 16 passed (16)` · `EXIT_CODE=0`.
+
+| N.º | `archivo::test` | Resultado |
+|---:|---|:---:|
+| 1 | `tests/frontend/imp2-t02-clean-viewer.test.tsx::1. no muestra la tarjeta heredada «Campos extraídos» en un comprobante` | ✓ |
+| 2 | `tests/frontend/imp2-t02-clean-viewer.test.tsx::2. coloca «Datos del comprobante» en la columna derecha de .viewer-grid` | ✓ |
+| 3 | `tests/frontend/imp2-t02-clean-viewer.test.tsx::3. muestra la cabecera del comprobante con valores poblados` | ✓ |
+| 4 | `tests/frontend/imp2-t02-clean-viewer.test.tsx::4. muestra emisor, cliente y montos con valores poblados` | ✓ |
+| 5 | `tests/frontend/imp2-t02-clean-viewer.test.tsx::5. muestra las alertas de validación del comprobante` | ✓ |
+| 6 | `tests/frontend/imp2-t02-clean-viewer.test.tsx::6. muestra la tabla de ítems con las líneas extraídas` | ✓ |
+| 7 | `tests/frontend/imp2-t02-clean-viewer.test.tsx::7. ofrece «Re-extraer datos» e invoca la mutación con el id del documento` | ✓ |
+| 8 | `tests/frontend/imp2-t02-clean-viewer.test.tsx::8. marca aria-busy y deshabilita el botón mientras re-extrae` | ✓ |
+| 9 | `tests/frontend/imp2-t02-clean-viewer.test.tsx::9. muestra confirmación traducida tras una re-extracción correcta` | ✓ |
+| 10 | `tests/frontend/imp2-t02-clean-viewer.test.tsx::10. muestra error traducido si falla la re-extracción` | ✓ |
+| 11 | `tests/frontend/imp2-t02-clean-viewer.test.tsx::11. refresca campos, ítems y alertas cuando llegan nuevos datos del backend` | ✓ |
+| 12 | `tests/frontend/imp2-t02-clean-viewer.test.tsx::12. traduce al inglés el botón, el estado de carga y la confirmación` | ✓ |
+| 13 | `tests/frontend/imp2-t02-clean-viewer.test.tsx::13. conserva «Campos extraídos» en documentos legacy sin comprobante` | ✓ |
+| 14 | `tests/frontend/imp2-t02-clean-viewer.test.tsx::16. mantiene el grid de una columna en móvil y dos en escritorio, sin gradientes` | ✓ |
+| 15 | `tests/frontend/imp2-t02-reextract-hook.test.ts::14. hace POST al endpoint de re-extracción y devuelve el detalle tipado` | ✓ |
+| 16 | `tests/frontend/imp2-t02-reextract-hook.test.ts::15. invalida detalle, listado, resumen y búsquedas tras el éxito` | ✓ |
+
+Aritmética: 14 + 2 = **16 ≥ 8**, 16/`16` en verde, 0 fallos, ninguna entrada repetida.
+Nota: la numeración literal de los `it()` no es consecutiva (14/15 en el archivo del hook; 16 en el del visor); el recuento es por entradas reales recolectadas, no por etiquetas.
+
+## 2. Anti-flakiness (3 corridas consecutivas)
+
+Mismo comando con `--reporter=dot`, tres veces:
+  RUN_1: Test Files 2 passed (2) · Tests 16 passed (16) · EXIT=0
+  RUN_2: Test Files 2 passed (2) · Tests 16 passed (16) · EXIT=0
+  RUN_3: Test Files 2 passed (2) · Tests 16 passed (16) · EXIT=0
+Sin carreras observadas; los asertos de interfaz usan `findByRole`/`waitFor` (verificado por lectura de `tests/frontend/imp2-t02-clean-viewer.test.tsx`).
+
+## 3. Suite frontend completa (0 regresiones)
+
+Comando: `pnpm test` en `<PROJECT_ROOT>/frontend`
+  Test Files  26 passed (26)
+       Tests  158 passed (158)
+EXIT_CODE=0
+Coincide con lo declarado por el Designer (26 archivos / 158 pruebas). El único archivo heredado tocado
+fue `tests/frontend/imp-t03-receipts-ui.test.tsx` (mock ampliado con `useReextractReceipt`); sus aserciones
+no cambiaron y pasan en la suite completa.
+
+## 4. Checks de tooling (todos en 0)
+
+| Check | Resultado | Exit |
+|---|---|---:|
+| `pnpm typecheck` (`tsc --noEmit`) | sin errores | 0 |
+| `pnpm lint` (`eslint src`) | sin hallazgos | 0 |
+| `pnpm test` | 26 archivos / 158 pruebas / 0 fallos | 0 |
+| `pnpm build` (`tsc --noEmit && vite build`) | 2241 módulos, build correcto | 0 |
+| `pnpm audit` | `No known vulnerabilities found` | 0 |
+
+## 5. Efecto real verificado (no solo ausencia)
+
+Lectura directa de la fuente y asertos positivos de las pruebas:
+1. `frontend/src/features/viewer/DocumentView.tsx` línea 203: `receipt ? <ReceiptEditor key={receiptSyncKey} .../> : <section className="panel viewer-fields">...`.
+   La tarjeta heredada queda **condicionada a `receipt === null`**; para comprobantes el editor ocupa el segundo hijo de `.viewer-grid`
+   (prueba 2: `grid.children` = 2, `children[1]` con clase `receipt-editor`, `.viewer-pages` en `children[0]`).
+2. La ficha nueva se comprueba por **efecto positivo**: encabezado «Datos del comprobante» (prueba 1), serie/correlativo/fecha/moneda/forma de pago poblados (prueba 3), emisor/cliente/montos poblados (prueba 4), alerta de validación traducida (prueba 5), tabla de ítems con fila y valores (prueba 6).
+3. Botón «Re-extraer datos»: `frontend/src/features/viewer/ReceiptEditor.tsx` líneas 135-155 (`ReextractActions`) con `disabled`, `aria-busy`, `role="status"` y `role="alert"`. Pruebas 7-10 verifican click → mutación, `aria-busy="true"` con promesa pendiente, confirmación ES y error ES.
+4. `frontend/src/shared/api/hooks.ts` líneas 281-295: `useReextractReceipt` hace `POST` a `/documents/{id}/reextract` (prefijo `/api/v1` añadido por `client.ts`), con `encodeURIComponent(id)` e invalida detalle/listado/resumen/búsquedas. Prueba 14 comprueba la URL exacta `/api/v1/documents/doc-imp2/reextract` y el DTO devuelto; prueba 15 comprueba los 4 refetch.
+5. Sincronización por `key`: `receiptSyncKey = JSON.stringify(detail.receipt)` en `DocumentView.tsx` línea 107; prueba 11 simula nuevos datos del backend y verifica emisor, ítem y alerta renovados (sin formulario en blanco).
+
+**Cláusula anti-aserción de ausencia:** el requisito SDD de retirar la tarjeta legacy se acredita aquí con el efecto positivo de la ficha nueva (puntos 1-5) y con la condición estructural del render, no con una aserción de ausencia aislada. Las comprobaciones `queryBy*` de las pruebas 1/2/13 son complementarias, no la base del dictamen.
+
+## 6. Estilo, idioma y accesibilidad
+
+- **0 gradientes:** búsqueda `linear-gradient|radial-gradient|conic-gradient` en `frontend/src/**` → 0 coincidencias; prueba 16 y prueba 20 de `imp-t03-receipts-ui.test.tsx` lo confirman sobre fuentes.
+- **Responsive:** `.viewer-grid { display: grid }` (1 columna) y `@media (min-width: 768px)` con `grid-template-columns: minmax(0,1fr) minmax(0,1fr)`; `.viewer-grid > .receipt-editor { min-width: 0 }`, `.receipt-reextract { flex-wrap: wrap }`, tabla en `.table-scroll`. Verificado por prueba 16 y lectura de `frontend/src/styles.css`.
+- **WCAG AA Claro/Oscuro:** tokens semánticos definidos para `:root` y `[data-theme="dark"]`; 9 pares de color calculados por el Tester con la fórmula de contraste WCAG (verificación auxiliar efímera en `temporary/`, no persistente):
+  - CLARO: foreground/fondo 17.06, surface 17.85, muted 6.39, primary 17.85, accent 5.93, destructive 4.83, warning/surface 5.02, success/surface 5.48, accent-soft 14.63 → 0 fallos bajo 4.5:1.
+  - OSCURO: foreground/fondo 17.09, surface 15.59, muted 7.10, primary 8.83, accent 8.83, destructive 7.11, warning/surface 10.23, success/surface 8.89, accent-soft 8.24 → 0 fallos bajo 4.5:1.
+  Foco visible con `:focus-visible` (outline 2 px) en ambos temas. El QA visual en navegador real (390×844 y 1440×900, capturas) pertenece a `IMP2-T03`, no a esta tarea.
+- **Paridad ES/EN:** 4 claves nuevas `viewer.receipt.reextract*` presentes en `es` (líneas 160-163) y `en` (líneas 602-605) con valores no vacíos y distintos; prueba 12 verifica botón/estado/confirmación en inglés; prueba 19 de `imp-t03-receipts-ui.test.tsx` verifica `Object.keys(es).sort() === Object.keys(en).sort()` para todas las claves.
+
+Higiene tras esta escritura: verificar con `check-hygiene.py` = 0.

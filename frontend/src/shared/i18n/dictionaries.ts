@@ -157,6 +157,10 @@ export const es = {
   "viewer.receipt.saving": "Guardando…",
   "viewer.receipt.saved": "Comprobante guardado.",
   "viewer.receipt.saveError": "No se pudo guardar el comprobante.",
+  "viewer.receipt.reextract": "Re-extraer datos",
+  "viewer.receipt.reextracting": "Re-extrayendo…",
+  "viewer.receipt.reextracted": "Datos re-extraídos.",
+  "viewer.receipt.reextractError": "No se pudo re-extraer los datos. Inténtalo de nuevo.",
 
   "receiptField.receipt_type": "Tipo de comprobante",
   "receiptField.series": "Serie",
@@ -595,6 +599,10 @@ export const en: Record<TranslationKey, string> = {
   "viewer.receipt.saving": "Saving…",
   "viewer.receipt.saved": "Receipt saved.",
   "viewer.receipt.saveError": "The receipt could not be saved.",
+  "viewer.receipt.reextract": "Re-extract data",
+  "viewer.receipt.reextracting": "Re-extracting…",
+  "viewer.receipt.reextracted": "Data re-extracted.",
+  "viewer.receipt.reextractError": "The data could not be re-extracted. Please try again.",
 
   "receiptField.receipt_type": "Receipt type",
   "receiptField.series": "Series",

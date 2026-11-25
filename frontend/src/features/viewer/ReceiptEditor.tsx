@@ -7,7 +7,7 @@
 
 import { useState } from "react";
 
-import { useUpdateReceipt } from "../../shared/api/hooks";
+import { useReextractReceipt, useUpdateReceipt } from "../../shared/api/hooks";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
 import {
@@ -118,9 +118,48 @@ function FieldGroup({
   );
 }
 
+/** Controles y estados de la re-extracción, aislados del formulario editable. */
+function ReextractActions({
+  busy,
+  reextracted,
+  error,
+  onReextract,
+}: {
+  busy: boolean;
+  reextracted: boolean;
+  error: TranslationKey | null;
+  onReextract: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="receipt-reextract">
+      <button
+        className="button-secondary"
+        type="button"
+        disabled={busy}
+        aria-busy={busy}
+        onClick={onReextract}
+      >
+        {busy ? t("viewer.receipt.reextracting") : t("viewer.receipt.reextract")}
+      </button>
+      {reextracted ? (
+        <span className="inline-confirm" role="status">
+          {t("viewer.receipt.reextracted")}
+        </span>
+      ) : null}
+      {error ? (
+        <span className="form-error" role="alert">
+          {t(error)}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 export function ReceiptEditor({ source, documentId }: ReceiptEditorProps) {
   const { t } = useI18n();
   const update = useUpdateReceipt(documentId);
+  const reextract = useReextractReceipt(documentId);
   const [receipt, setReceipt] = useState<ReceiptView>(() => {
     const normalized = normalizeReceipt(source);
     if (!normalized) {
@@ -130,6 +169,26 @@ export function ReceiptEditor({ source, documentId }: ReceiptEditorProps) {
   });
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<TranslationKey | null>(null);
+  const [reextracting, setReextracting] = useState(false);
+  const [reextracted, setReextracted] = useState(false);
+  const [reextractError, setReextractError] = useState<TranslationKey | null>(null);
+  const reextractBusy = reextracting || reextract.isPending;
+
+  async function reextractData() {
+    setSaved(false);
+    setSaveError(null);
+    setReextracted(false);
+    setReextractError(null);
+    setReextracting(true);
+    try {
+      await reextract.mutateAsync();
+      setReextracted(true);
+    } catch {
+      setReextractError("viewer.receipt.reextractError");
+    } finally {
+      setReextracting(false);
+    }
+  }
 
   function setField(key: TextFieldKey, value: string) {
     setSaved(false);
@@ -192,8 +251,20 @@ export function ReceiptEditor({ source, documentId }: ReceiptEditorProps) {
 
   return (
     <section className="panel receipt-editor" aria-label={t("viewer.receipt.title")}>
-      <h2>{t("viewer.receipt.title")}</h2>
-      <p className="view-subtitle">{t("viewer.receipt.subtitle")}</p>
+      <div className="receipt-editor-header">
+        <div>
+          <h2>{t("viewer.receipt.title")}</h2>
+          <p className="view-subtitle">{t("viewer.receipt.subtitle")}</p>
+        </div>
+        <ReextractActions
+          busy={reextractBusy}
+          reextracted={reextracted}
+          error={reextractError}
+          onReextract={() => {
+            void reextractData();
+          }}
+        />
+      </div>
 
       {receipt.warnings.length > 0 ? (
         <section

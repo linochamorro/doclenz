@@ -1,0 +1,72 @@
+# IMP2-T02 — Evidencia independiente del Tester (CA-04)
+
+- Fecha: 2026-11-24 · Rol: Tester independiente · Bloque: `P-05-IMP2`
+- Tooling: `uv run --project backend python ...`, workdir = `<PROJECT_ROOT>`
+- Rutas del host normalizadas a `<PROJECT_ROOT>` / `<VENV>`; **P4 = 0**; 100 % datos sintéticos (0 datos reales).
+- Reejecución propia: no se toma como válida la evidencia del Developer sin repetirla.
+
+---
+
+## 1. `export-contracts.py --check` (sin drift)
+
+Comando: `uv run --project backend python tools/scripts/export-contracts.py --check`
+Salida normalizada:
+  Contratos sincronizados y hashes v´lidos
+  <VENV>/Lib/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID
+  delete_document_api_v1_documents__document_id__delete for function delete_document
+  at <PROJECT_ROOT>/backend/app/modules/ingestion/routes.py
+EXIT_CODE=0
+
+El warning de operation ID duplicado es preexistente (OBS-03 del Architect de IMP2-T01), no funcional
+y ajeno a la regeneración; no altera el resultado del `--check`.
+
+## 2. Guardia SHA-256 `test_contract_guard.py` (4/4)
+
+Comando: `uv run --project backend python -m pytest tests/unit/test_contract_guard.py -v`
+Salida normalizada (rootdir `<PROJECT_ROOT>`, python `<VENV>/Scripts/python.exe`):
+  collected 4 items
+  tests/unit/test_contract_guard.py::test_current_contract_artifacts_match_manifest PASSED [ 25%]
+  tests/unit/test_contract_guard.py::test_guard_rejects_mutated_openapi_bytes PASSED [ 50%]
+  tests/unit/test_contract_guard.py::test_guard_rejects_mutated_typescript_bytes PASSED [ 75%]
+  tests/unit/test_contract_guard.py::test_sha256_is_calculated_from_exact_read_bytes PASSED [100%]
+  4 passed in 0.15s
+EXIT_CODE=0
+
+Aritmética verificada por re-collect: 4 recolectados, 4 PASSED, 0 fallos → **4/4**.
+
+## 3. Hashes SHA-256 calculados por el Tester (`hashlib.sha256(path.read_bytes())`)
+
+  docs/architecture/openapi-v1.json
+    calculado = 7b7bddae87e587fc274a690fa1461cfde66f8d040b6f25d4146e2f819568b713
+    manifest  = 7b7bddae87e587fc274a690fa1461cfde66f8d040b6f25d4146e2f819568b713
+    reportado = 7b7bddae...b713 (Developer) → COINCIDE
+  frontend/src/shared/api/schema.ts
+    calculado = 3e6f47308094f841624ecec2703ec6fc58a3a9d1b2b18c446ad69709260417d2
+    manifest  = 3e6f47308094f841624ecec2703ec6fc58a3a9d1b2b18c446ad69709260417d2
+    reportado = 3e6f4730...17d2 (Developer) → COINCIDE
+  docs/architecture/contracts-manifest.json
+    calculado = 74ceed7048f6a89a853c721776bda6aa7187bc1ef30cbbce048fbd656c9b4fa3
+    reportado = 74ceed70...4fa3 (Developer) → COINCIDE
+    (el manifiesto es fuente de verdad de los otros dos; no se auto-hashoa)
+
+Manifest.artifacts contiene exactamente 2 entradas (OpenAPI y schema.ts) y ambas coinciden byte a byte.
+Hash de `schema.ts` estable porque `reextract` reutiliza el DTO `DocumentDetailResponse` ya congelado.
+
+## 4. Endpoint y DTO presentes
+
+- `docs/architecture/openapi-v1.json` línea 3252: `"/api/v1/documents/{document_id}/reextract"`.
+- `operationId` línea 3255: `reextract_document_api_v1_documents__document_id__reextract_post`.
+- Respuesta `200` línea 3272: `$ref` a `[OpenAPI schema reference]DocumentDetailResponse` (puntero local de esquema normalizado; no es ruta de host).
+- Respuestas `403` (`ApiError`) y `422` (`HTTPValidationError`) documentadas.
+- `frontend/src/shared/api/schema.ts` línea 37: `"DocumentDetailResponse"` expuesto en `components.schemas`.
+
+## 5. Alcance (sin cambios ajenos a la regeneración)
+
+`git diff --stat` / `git status --short` (workdir `<PROJECT_ROOT>`):
+- `docs/architecture/openapi-v1.json`: +53 líneas, todas dentro del nuevo objeto de ruta `reextract`.
+- `docs/architecture/contracts-manifest.json`: 1 línea (hash del OpenAPI); el hash de `schema.ts` intacto.
+- `frontend/src/shared/api/schema.ts`: **sin diff** (regenerado byte-idéntico).
+- `backend/**`: **sin diff** (0 archivos).
+- El resto de cambios del árbol corresponden a la parte Visor/frontend de `IMP2-T02` (Designer) y a sus reportes.
+
+Higiene tras esta escritura: verificar con `check-hygiene.py` = 0.
