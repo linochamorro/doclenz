@@ -1,0 +1,14 @@
+IMP2-T03 — REFACTOR / VERIFY: simplificación y reejecución estable.
+
+Refactor aplicado en tests/e2e/** (sin tocar producto):
+  1. _wait_for_receipt_field() centraliza la espera del efecto persistido en la API real; sustituye la espera del cartel efímero .inline-confirm en S19 y S36 (el visor se remonta al invalidar React Query y el cartel puede desaparecer antes de ser observado).
+  2. capture_screens() renueva únicamente las 2 capturas del Visor y verifica las 14 restantes sin reescribirlas; se eliminó la función muerta _remove_obsolete_profile_captures() y la variable obsolete de run_battery.py.
+  3. Corregido el docstring del renderizador del ticket térmico.
+
+Verificación completa:
+  - python tests/e2e/run_battery.py -> 37/37 PASSED, 0 FAILED, 2 capturas renovadas + 14 verificadas.
+  - pytest del envoltorio permanente (38 pruebas = 37 escenarios + test_e2e_screenshots): 38 passed in 158.09s.
+    Nota de tooling: pytest vive en el venv de backend y Playwright en el intérprete del sistema; se usó un shim temporal con ambos paquetes puros bajo tests/.tmp, eliminado al terminar (0 entradas nuevas). No se instalaron dependencias (G-8 intacto).
+  - check-hygiene.py: 0 findings (P4 = 0) tras cada escritura de evidencia.
+  - Teardown: puerto 8000 -> 0 listeners; puerto 5173 -> 0 listeners; workdir del corrido eliminado. tests/.tmp conserva entradas preexistentes de fases anteriores, fuera de alcance.
+  - temporary/ intacto (G-11); 0 git push (G-12); 0 LLM reales (G-5); 0 Docker (G-7); 0 page.route/context.route/mocks/overrides.

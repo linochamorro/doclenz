@@ -92,14 +92,16 @@ class Recorder:
             "network_events": self.network_events,
             "teardown": self.teardown,
         }
-        json_path = self.evidence_dir / "IMP-T04-e2e-results.json"
+        json_path = self.evidence_dir / "IMP2-T03-e2e-results.json"
         json_path.write_text(
             json.dumps(payload, ensure_ascii=False, indent=2, default=str), encoding="utf-8"
         )
+        captured = sum(1 for item in self.screenshots if item.get("mode") == "captured")
         lines = [
-            "IMP-T04 — Gate E2E Human-Like intenso: resultados por escenario",
+            "IMP2-T03 — Gate E2E Human-Like final: resultados por escenario",
             f"Escenarios: {counts['total']} · PASSED: {counts['passed']} · FAILED: {counts['failed']}",
-            f"Capturas verificadas: {counts['screenshots']} / 16",
+            f"Capturas del Visor renovadas (CA-07): {captured} / 2",
+            f"Capturas verificadas en total (2 renovadas + 14 preexistentes): {counts['screenshots']} / 16",
             "",
         ]
         for item in self.results:
@@ -108,10 +110,10 @@ class Recorder:
                 line += "\n    motivo: " + item.reason.replace("\n", "\n    ")
             lines.append(line)
         lines += ["", "Teardown:", *(f"  - {item}" for item in self.teardown)]
-        txt_path = self.evidence_dir / "IMP-T04-e2e-results.txt"
+        txt_path = self.evidence_dir / "IMP2-T03-e2e-results.txt"
         txt_path.write_text(normalize("\n".join(lines)) + "\n", encoding="utf-8")
 
-        console_path = self.evidence_dir / "IMP-T04-e2e-console.txt"
+        console_path = self.evidence_dir / "IMP2-T03-e2e-console.txt"
         console_lines = ["=== Consola del navegador (normalizada) ==="]
         console_lines += self.console_events or ["(sin eventos)"]
         console_lines += ["", "=== Red inesperada (normalizada) ==="]

@@ -18,13 +18,24 @@ from pathlib import Path
 _SCRIPT_DIR = Path(__file__).resolve().parent
 _PROJECT_ROOT = _SCRIPT_DIR.parents[2]
 sys.path.insert(0, str(_PROJECT_ROOT / "backend"))
+# IMP2-T03: los cuatro layouts SUNAT y la constancia negativa se toman del corpus
+# sintético canónico de Evals (tests/evals/synthetic_receipts.py y su dataset).
+sys.path.insert(0, str(_PROJECT_ROOT / "tests" / "evals"))
 
-from sqlalchemy import update  # noqa: E402
-
-from app.adapters.db.engine import make_engine, make_session_factory  # noqa: E402
-from app.adapters.db.models import Base, SystemSettings  # noqa: E402
-from app.adapters.db.seed import seed_database  # noqa: E402
-from app.modules.auth.security import hash_password  # noqa: E402
+from app.adapters.db.engine import make_engine, make_session_factory
+from app.adapters.db.models import Base, SystemSettings
+from app.adapters.db.seed import seed_database
+from app.modules.auth.security import hash_password
+from app.modules.evals.dataset import (
+    PAYMENT_GATEWAY_NOTICE,
+    THERMAL_POS,
+)
+from sqlalchemy import update
+from synthetic_receipts import (
+    SYNTHETIC_BINARY_FIXTURES,
+    render_layout_pdf,
+    render_thermal_png,
+)
 
 FTS_STATEMENTS = (
     "CREATE VIRTUAL TABLE document_chunks_fts USING "
@@ -166,6 +177,34 @@ def _digital_pdf(text: str) -> bytes:
     return payload
 
 
+def _render_thermal_ticket(text: str) -> bytes:
+    """Ticket térmico sintético en PNG: layout vertical, estrecho y con ruido.
+
+    Parte del mismo fixture canónico ``THERMAL_POS`` que consume
+    ``tests/evals/synthetic_receipts.py``. Se renderiza a mayor resolución con
+    tipografía TrueType para que el OCR local lea tildes y ``ñ`` y pueda
+    verificar la extracción completa en pantalla; el PNG canónico de Evals se
+    genera igualmente como ``thermal_canonical_png`` para trazabilidad.
+    """
+
+    from PIL import Image, ImageDraw
+
+    lines = text.splitlines()
+    image = Image.new("RGB", (1100, 70 + 54 * len(lines)), "white")
+    draw = ImageDraw.Draw(image)
+    font = _font(30)
+    for index, line in enumerate(lines):
+        draw.text((28, 24 + index * 54), line, fill="black", font=font)
+    # Ruido visual tenue en el margen derecho (simula impresión térmica): no
+    # interpela las líneas de texto, de modo que el OCR conserva los campos.
+    for index in range(len(lines)):
+        y = 30 + index * 54
+        draw.line((995, y, 1060 + (index % 3) * 8, y), fill=(232, 232, 232), width=2)
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
 def _make_fixtures(fixtures: Path) -> dict[str, str]:
     from PIL import Image, ImageDraw
 
@@ -232,6 +271,33 @@ def _make_fixtures(fixtures: Path) -> dict[str, str]:
     shutil.copy2(borrosa, mixed / "imagen-borrosa.png")
     shutil.copy2(nota, mixed / "nota.txt")
     manifest["mixed_folder"] = mixed.name
+
+    # IMP2-T03 (CA-06): cuatro layouts SUNAT sintéticos del corpus de Evals más
+    # el negativo de pasarela de pago. Todos los RUCs son ficticios y válidos
+    # módulo 11; no se usa ningún dato privado ni archivo real.
+    thermal = fixtures / "boleta-ticket-termico.png"
+    thermal.write_bytes(_render_thermal_ticket(THERMAL_POS))
+    manifest["thermal_png"] = thermal.name
+
+    canonical = fixtures / "boleta-ticket-termico-evals.png"
+    canonical.write_bytes(render_thermal_png(THERMAL_POS))
+    manifest["thermal_canonical_png"] = canonical.name
+
+    ose = fixtures / "boleta-ose-efact.pdf"
+    ose.write_bytes(SYNTHETIC_BINARY_FIXTURES["ose"])
+    manifest["ose_pdf"] = ose.name
+
+    retail = fixtures / "boleta-retail-bh37.pdf"
+    retail.write_bytes(SYNTHETIC_BINARY_FIXTURES["retail"])
+    manifest["retail_pdf"] = retail.name
+
+    a4 = fixtures / "factura-a4-sunat-sol.pdf"
+    a4.write_bytes(SYNTHETIC_BINARY_FIXTURES["a4"])
+    manifest["a4_pdf"] = a4.name
+
+    gateway = fixtures / "constancia-pasarela.pdf"
+    gateway.write_bytes(render_layout_pdf(PAYMENT_GATEWAY_NOTICE))
+    manifest["gateway_pdf"] = gateway.name
 
     return manifest
 

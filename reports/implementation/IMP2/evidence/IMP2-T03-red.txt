@@ -1,0 +1,18 @@
+IMP2-T03 — RED: batería E2E con los 6 escenarios nuevos escritos y el soporte de fixtures aún ausente.
+
+Comando: python tests/e2e/run_battery.py (backend Uvicorn + frontend Vite reales, continue-on-failure, 0 mocks).
+Resultado: 37 resultados · 30 PASSED · 7 FAILED.
+Esperado: S31..S36 fallan por KeyError de los fixtures aún no provisionados; S36 depende de S34.
+Adicional detectado: S19 esperaba un cartel efímero (.inline-confirm) que desaparece cuando el visor se remonta tras la invalidación de React Query. Se corrige en la fase GREEN esperando el efecto persistido en la API real (sin tocar producto).
+
+[S19] FAILED — Visor: edición de cabecera e ítems y persistencia tras F5
+    motivo: Timeout 30000ms esperando .receipt-editor .inline-confirm (estado efímero tras remount).
+[S31] FAILED — KeyError: 'thermal_png'
+[S32] FAILED — KeyError: 'ose_pdf'
+[S33] FAILED — KeyError: 'retail_pdf'
+[S34] FAILED — KeyError: 'a4_pdf'
+[S35] FAILED — KeyError: 'gateway_pdf'
+[S36] FAILED — AssertionError: S34 no produjo la factura A4 sintética
+
+Teardown del corrido RED: puerto 8000 -> 0 listeners; puerto 5173 -> 0 listeners; workdir efímero eliminado.
+Evidencia íntegra (normalizada, P4 = 0): IMP2-T03-e2e-results.json / .txt y IMP2-T03-e2e-console.txt del corrido RED, sustituidos por el corrido GREEN.

@@ -1,0 +1,31 @@
+=== Re-collect aritmética ===
+SCENARIOS en battery.py = 36 (S00-S29 = 30, S31-S36 = 6) + S30 (capturas, anadido en run_battery) = 37
+Previos 31 (S00-S30) + nuevos 6 (S31-S36) = 37 >= 36 y 6 >= 6
+counts reejecucion: total=37 passed=37 failed=0 screenshots=16
+=== Muletas (grep tests/e2e) ===
+Unicas coincidencias de page.route/mocks/overrides/demo son comentarios y el texto de green.txt; 0 llamadas reales en el arnes.
+=== RUCs sinteticos modulo 11 (pesos 5,4,3,2,7,6,5,4,3,2) ===
+20123456786 -> suma 148, 148 mod 11 = 5, diff 6, digito 6 = VALIDO
+20987654326 -> suma 192, 192 mod 11 = 5, diff 6, digito 6 = VALIDO
+=== Efectos S31-S36 (reejecucion) ===
+[S31] PASSED :: {"id":"4469b142-0eeb-43e1-bbbb-ab50d074fb6b","number":"B049-00000123","fields":"{'issuer_name': 'Comercial La Esquina S.A.C.', 'issuer_ruc': '20123456786', 'issuer_address': 'Av. Los Alamos 123 de Surco, Lima', 'customer_doc_type': 'DNI', 'customer_doc_number': '87654321', 'customer_name': 'Ana García', 'subtotal': '11.44', 'tax_igv': '2.06', 'total_amount': '13.50'}","items":2,"warnings":0,"legacy_card":0}
+[S32] PASSED :: {"id":"0eafa00a-5cfd-496f-afa1-5db871650892","number":"E001-00000042","fields":"{'issuer_name': 'Servicios Andinos S.A.C.', 'issuer_ruc': '20123456786', 'issuer_address': 'Av. Industrial 456, Lima', 'customer_doc_type': 'RUC', 'customer_doc_number': '20987654326', 'customer_name': 'Constructora Lima S.A.C.', 'customer_address': 'Jr. Las Flores 78, Miraflores', 'subtotal': '175.00', 'tax_igv': '31.50', 'total_amount': '206.50'}","items":2,"warnings":0,"legacy_card":0}
+[S33] PASSED :: {"id":"bae3bb39-be31-4d6b-a8a0-67f78d7fe8ca","number":"BH37-12345","fields":"{'issuer_name': 'Comercial Moderna S.A.C.', 'issuer_ruc': '20123456786', 'issuer_address': 'Av. Principal 789, San Isidro', 'customer_doc_type': 'RUC', 'customer_doc_number': '20987654326', 'customer_name': 'Constructora Lima S.A.C.', 'subtotal': '39.00', 'tax_igv': '7.02', 'total_amount': '46.02'}","items":2,"warnings":0,"legacy_card":0}
+[S34] PASSED :: {"id":"0b3a5ce3-5b50-4d8a-9f76-1905cda76305","number":"E001-1472","fields":"{'issuer_name': 'Inversiones Ñandú S.A.C.', 'issuer_ruc': '20123456786', 'issuer_address': 'Av. Los Álamos 123, Ñuñoa', 'customer_doc_type': 'RUC', 'customer_doc_number': '20987654326', 'customer_name': 'Juan Pérez', 'customer_address': 'Jr. Miraflores 45, Lima', 'due_date': '2026-09-14', 'payment_method': 'Crédito', 'subtotal': '1100.00', 'tax_igv': '198.00', 'total_amount': '1298.00'}","items":2,"warnings":0,"legacy_card":0,"two_rucs":true,"credit_terms":true}
+[S35] PASSED :: {"status":422,"code":"NOT_A_RECEIPT","ui_error":"El archivo no corresponde a una boleta ni a una factura. DocLenz solo recibe comprobantes de pago o compra.","rows_before":15,"rows_after":15,"files_before":15,"files_after":15}
+[S36] PASSED :: {"id":"0b3a5ce3-5b50-4d8a-9f76-1905cda76305","edited":"Emisor editado a mano E2E","restored":"Inversiones Ñandú S.A.C.","flag_after_edit":true,"flag_after_reextract":false,"persisted_after_f5":true}
+=== Consola/red reejecucion ===
+Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 401 (Unauthorized) | Failed to load resource: the server responded with a status of 401 (Unauthorized) | Failed to load resource: the server responded with a status of 415 (Unsupported Media Type) | Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) | Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)
+RED: HTTP 401 http://127.0.0.1:5173/api/v1/auth/login | HTTP 401 http://127.0.0.1:5173/api/v1/auth/me | HTTP 415 http://127.0.0.1:5173/api/v1/documents | HTTP 422 http://127.0.0.1:5173/api/v1/documents | HTTP 422 http://127.0.0.1:5173/api/v1/documents
+=== S00 health ===
+{"status":"ok","db_backend":"sqlite","llm_enabled":false}
+=== CA-09 teardown / limites ===
+port 8000: 0 listeners
+port 5173: 0 listeners
+propios activos: 0
+%TEMP% artifacts con nombre e2e-*: 21 PREEXISTENTES (01/10 y 13/11, anteriores a esta corrida); 0 nuevos creados por IMP2-T03 o por la reejecucion del Tester (workdir aislado bajo tests/.tmp, eliminado)
+tests/.tmp residuales e2e-*: 0
+temporary/ entries: 0
+git: branch=main remotes=0 status_entries=23
+manifest/lock changes: 0
+head: 979f6d1 feat: clean receipt viewer and add re-extraction action

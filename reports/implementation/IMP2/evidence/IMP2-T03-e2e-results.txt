@@ -1,0 +1,48 @@
+IMP2-T03 — Gate E2E Human-Like final: resultados por escenario
+Escenarios: 37 · PASSED: 37 · FAILED: 0
+Capturas del Visor renovadas (CA-07): 2 / 2
+Capturas verificadas en total (2 renovadas + 14 preexistentes): 16 / 16
+
+[S00] PASSED — Puente real UI (5173) → API (8000) con los comandos del README (1.83s)
+[S01] PASSED — Sin sesión: / → /login sin sidebar, header Login, footer ES/EN (1.16s)
+[S02] PASSED — Sin sesión: /settings redirige a /login sin sidebar (1.09s)
+[S03] PASSED — Cambio de idioma desde el footer de /login persistente tras F5 (1.44s)
+[S04] PASSED — Login fallido: error claro en la UI y 401 real (1.38s)
+[S05] PASSED — Login admin: header con nombre, sidebar sin Perfiles e Inicio real (1.36s)
+[S06] PASSED — Menú de usuario: Configuración y Cerrar sesión vuelven a /login (1.98s)
+[S07] PASSED — Invalidación 401 limpia la sesión sin vista fantasma (1.86s)
+[S08] PASSED — Factura PDF sintética peruana: clasificación, ítems y persistencia visible (2.42s)
+[S09] PASSED — Boleta PNG sintética peruana con OCR real, ítems y filtro de tipo (7.49s)
+[S10] PASSED — Resumen de Inicio coherente con los comprobantes persistidos (0.05s)
+[S11] PASSED — Subir .txt: 415 UNSUPPORTED_MEDIA_TYPE, aviso en UI y 0 filas (2.12s)
+[S12] PASSED — .txt renombrado a .pdf: rechazo por magic bytes y 0 filas (0.08s)
+[S13] PASSED — Carta PDF: 422 NOT_A_RECEIPT, mensaje claro y 0 filas (2.14s)
+[S14] PASSED — Imagen borrosa: 422 UNREADABLE_RECEIPT con sugerencia y 0 filas (0.84s)
+[S15] PASSED — Archivo > 50 MB rechazado por tamaño real (2.31s)
+[S16] PASSED — Lote mixto: imported/failed traducido desde la UI real (8.27s)
+[S17] PASSED — Lote: ruta inexistente → 422 FOLDER_NOT_FOUND (0.03s)
+[S18] PASSED — Lote recursivo y carpeta vacía (3.00s)
+[S19] PASSED — Visor: edición de cabecera e ítems y persistencia tras F5 (2.70s)
+[S20] PASSED — Descarga real autenticada: bytes idénticos y 401 sin credencial (0.05s)
+[S21] PASSED — Búsqueda por tipo de comprobante: Boleta vs Factura (9.53s)
+[S22] PASSED — Búsqueda por RUC, razón social, rango de fechas e ítem + cita al visor (3.19s)
+[S23] PASSED — Consulta local determinista y LLM sin consentimiento bloqueado (0.06s)
+[S24] PASSED — RBAC user: sube, importa y edita; solo borra los propios (10.58s)
+[S25] PASSED — RBAC user: Evals solo lectura, sin Sistema ni Equipo (2.33s)
+[S26] PASSED — Evals ejecutado en vivo por admin (API y UI) (10.05s)
+[S27] PASSED — Tema e idioma desde el footer persistentes tras F5 (autenticado) (10.78s)
+[S28] PASSED — Escritorio 1440×900 y móvil 390×844 sin errores inesperados (9.67s)
+[S29] PASSED — Fix F05-T04-B01: bootstrap real desde cwd=backend con URL relativa (13.94s)
+[S31] PASSED — IMP2: Boleta ticket térmico PNG sintética → visor limpio con todos los campos e ítems (7.06s)
+[S32] PASSED — IMP2: Boleta PDF estilo OSE/efact sintética → campos, 2 RUCs e ítems (3.81s)
+[S33] PASSED — IMP2: Boleta PDF retail sintética BH37-12345 → campos e ítems con código inicial (3.08s)
+[S34] PASSED — IMP2: Factura PDF A4 SUNAT SOL sintética E001-1472 → 2 RUCs, crédito e ítems (3.70s)
+[S35] PASSED — IMP2: constancia de pasarela sintética → rechazo 422 NOT_A_RECEIPT en UI, 0 filas y 0 archivos (2.28s)
+[S36] PASSED — IMP2: «Re-extraer datos» tras edición manual restaura valores y persiste tras F5 (3.97s)
+[S30] PASSED — CA-07: 2 capturas del Visor renovadas (1440x900) + 14 preexistentes verificadas (4.06s)
+
+Teardown:
+  - port 8000: 0 listeners
+  - port 5173: 0 listeners
+  - workdir removed: yes
+  - capturas reescritas: solo imp-05-viewer-receipt-items-{light,dark}.png

@@ -4,11 +4,11 @@
 |---|---|
 | **Última actualización** | `2026-11-24 20:14` |
 | **Estructura del proyecto** | `Canónica completa` |
-| **Fase actual** | `BLOQUE DE MEJORA P-05-IMP2 EN DESPACHO (OPENCODE) — Extractor SUNAT multi-formato + Visor limpio` |
-| **Única tarea o bloque autorizado** | `P-05-IMP2 (IMP2-T01..IMP2-T03) en OpenCode según docs/sdd/packages/P-05-IMP2-sunat-parser-viewer.md; detener al cerrar IMP2-T03 para validación de Lino antes de P-05b (F05-T05, G-11, G-12)` |
-| **Último dictamen verificado** | `P-05-IMP CONFORME (2026-11-23) + Ronda 2 exploratoria de Lino (2026-11-24): detectó fallos del parser en tickets térmicos/PDFs reales, bug de pesos RUC SUNAT y tarjeta vacía legacy en Visor; aprobó P-05-IMP2 (estrictamente Boletas y Facturas SUNAT)` |
+| **Fase actual** | `PAUSA EN VALIDACIÓN DE LINO CON COMPROBANTES REALES — P-05-IMP2 (IMP2-T01..T03) completado conforme` |
+| **Única tarea o bloque autorizado** | `Ninguna en OpenCode: detenido al cerrar IMP2-T03; guía en reports/verification/P05-IMP2-architect.md §5. P-05b (F05-T05, G-11, G-12) queda para después de la validación de Lino` |
+| **Último dictamen verificado** | `P-05-IMP2 PASSED: IMP2-T01..T03 por Tester independiente, 37/37 escenarios E2E reales sin muletas, 522 backend + 158 frontend, guardia 4/4, higiene 0, puertos 8000/5173 libres, 100 % datos sintéticos` |
 | **Harness en curso** | `OpenCode (único harness autorizado para P-05-IMP2)` |
-| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: 20 commits limpios locales en main (hasta b07ffee); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
+| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: 22 commits limpios locales en main (hasta el cierre de P-05-IMP2); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
 | **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-10, G-11 (borrado físico temporary/ en P-05b), G-12 (publicación GitHub doclenz en P-05b)` |
 
 ## 1. Trabajo en curso
@@ -49,6 +49,18 @@ Lino aprobó el bloque de mejora enfocada **`P-05-IMP2`** (`IMP2-T01..IMP2-T03`,
 | `2026-11-20` | `Preparación inicial CTO` | `LISTO PARA INTAKE` | `AGENTS.md`, `STATE.md`, `.agents/roles/architect.md` |
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
+
+### `2026-11-24` — `Architect (OpenCode / cierre de P-05-IMP2)`
+- **IMP2-T03 `PASSED`** (CA-06..09): **37/37 escenarios E2E reales** (31 previos + 6 nuevos `S31`–`S36`), `continue-on-failure`, 0 muletas, reejecutados por el Tester con exit 0. Los 4 layouts SUNAT sintéticos auto-rellenan campos e ítems sin falsa alerta de RUC; constancia de pasarela rechazada `422 NOT_A_RECEIPT` sin guardar; «Re-extraer datos» restaura valores y persiste tras F5. **2/2 capturas** del Visor renovadas.
+- DoD: backend **522/3 skipped/0** en ambos órdenes, frontend **158/158**, guardia 4/4, ruff/mypy/tsc/eslint/build/audits en 0, higiene 0, **0 listeners en 8000 y 5173**, `temporary/` intacto, 0 push, `F05-T05` no ejecutado, 0 datos reales y 0 dependencias nuevas.
+- Observaciones no bloqueantes: INC-01 (cartel efímero en el arnés), INC-04 (contención SQLite no reproducida), OBS-01 (alias `Total Descuentos` para P-05b). Sin `RIESGO ACEPTADO` ni `G-10`.
+- **Entrega:** `reports/verification/P05-IMP2-architect.md` con la guía de validación para Lino (§5). `tasks.md` y este estado actualizados con el cierre. Commit local sin push.
+- **Detención:** OpenCode se detiene aquí. Siguiente paso: validación de Lino con comprobantes reales; después P-05b previa aprobación.
+
+### `2026-11-24` — `Architect (OpenCode / cierre IMP2-T02)`
+- **IMP2-T02 `PASSED`** (CA-04 guardia 4/4 y `--check` 0; CA-05 16 ≥ 8). Visor limpio: sin tarjeta heredada «Campos extraídos», «Datos del comprobante» en columna derecha y botón «Re-extraer datos» con estados ES/EN y `aria-busy`. Tester con re-collect 16 entradas únicas, 3 corridas sin carreras y suite frontend **158/158 en 26 archivos**; veredicto por efecto positivo, no por aserciones de ausencia.
+- WCAG AA verificado (9 pares × 2 temas, mínimo 4.83:1), 0 gradientes, 0 datos reales, higiene 0 y teardown 0 listeners.
+- **Commit:** `979f6d1 feat: clean receipt viewer and add re-extraction action` (23 archivos), sin push. En curso: `IMP2-T03` Gate E2E con 4 layouts sintéticos; después **detención para la validación de Lino** antes de P-05b.
 
 ### `2026-11-24` — `Architect (OpenCode / cierre IMP2-T01)`
 - **IMP2-T01 `PASSED`** (CA-01 16 ≥ 8, CA-02 85 ≥ 20, CA-03 11 ≥ 6). Tester con re-collect `archivo::test` sin duplicar: reconstrucción visual `(y, x)` y pesos RUC SUNAT verificados aritméticamente; 4 layouts sintéticos con 2 RUCs en facturas, pasarela rechazada como `422 NOT_A_RECEIPT`, RUCs de fixture válidos módulo 11 y 0 datos reales; `reextract` con efectos reales y sin huérfanos. Suite backend **522/3 skipped/0** en orden canónico e invertido.

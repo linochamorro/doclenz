@@ -21,7 +21,7 @@ sys.path.insert(0, str(_HERE / "support"))
 from battery import SCENARIOS  # noqa: E402
 from run_battery import EVIDENCE, main as run_battery  # noqa: E402
 
-RESULT_FILE = EVIDENCE / "IMP-T04-e2e-results.json"
+RESULT_FILE = EVIDENCE / "IMP2-T03-e2e-results.json"
 
 
 @pytest.fixture(scope="session")
@@ -41,4 +41,14 @@ def test_e2e_scenario(battery_results: dict[str, Any], scenario_id: str) -> None
 
 
 def test_e2e_screenshots(battery_results: dict[str, Any]) -> None:
+    # CA-07: exactamente 2 capturas renovadas del Visor (Claro/Oscuro), 1440x900
+    # y legibles; las otras 14 se verifican por existencia sin reescribirlas.
+    captured = [item for item in battery_results["screenshots"] if item.get("mode") == "captured"]
+    assert len(captured) == 2, captured
+    assert {item["file"] for item in captured} == {
+        "imp-05-viewer-receipt-items-light.png",
+        "imp-05-viewer-receipt-items-dark.png",
+    }
+    assert all(item["width"] == 1440 and item["height"] == 900 for item in captured), captured
+    assert all(item["bytes"] >= 2500 and item["readable"] for item in captured), captured
     assert battery_results["counts"]["screenshots"] == 16

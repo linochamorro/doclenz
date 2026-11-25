@@ -11,6 +11,7 @@ import json
 import os
 import shutil
 import subprocess
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -30,7 +31,7 @@ try:
     )
     from .support.results import Recorder, normalize_exception
     from .support.runtime import PROJECT_ROOT, E2EEnvironment
-    from .support.screens import capture
+    from .support.screens import _png_size, capture
 except ImportError:  # direct execution
     import sys
 
@@ -51,7 +52,7 @@ except ImportError:  # direct execution
     )
     from results import Recorder, normalize_exception  # type: ignore[no-redef]
     from runtime import PROJECT_ROOT, E2EEnvironment  # type: ignore[no-redef]
-    from screens import capture  # type: ignore[no-redef]
+    from screens import _png_size, capture  # type: ignore[no-redef]
 
 ScenarioFn = Callable[["BatteryContext"], dict[str, Any]]
 SCENARIOS: list[tuple[str, str, ScenarioFn]] = []
@@ -178,6 +179,132 @@ def _prepare_import_folders(env: E2EEnvironment) -> None:
         if target.exists():
             shutil.rmtree(target)
         shutil.copytree(source, target)
+
+
+# ---------------------------------------------------------------------------
+# IMP2-T03 (CA-06/CA-07): helpers de subida real por navegador y visor limpio
+# ---------------------------------------------------------------------------
+
+
+def _storage_file_count(ctx: BatteryContext) -> int:
+    """Cuenta archivos físicos guardados por el almacén real del harness."""
+    return sum(1 for path in ctx.env.storage.rglob("*") if path.is_file())
+
+
+def _upload_via_ui(ctx: BatteryContext, page: Any, fixture_key: str, expected_number: str) -> str:
+    """Sube el fixture sintético desde el navegador y devuelve el id creado."""
+
+    page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+    page.wait_for_selector(".drop-zone input[type=file]", timeout=20_000)
+    page.locator(".drop-zone input[type=file]").set_input_files(str(ctx.fixture(fixture_key)))
+    link = page.locator("table.receipt-table a").filter(has_text=expected_number).first
+    link.wait_for(state="visible", timeout=90_000)
+    href = link.get_attribute("href") or ""
+    assert href.startswith("/documents/"), href
+    return href.rsplit("/", 1)[-1]
+
+
+def _open_viewer(page: Any, document_id: str) -> None:
+    page.goto(UI_BASE + "/documents/" + document_id, wait_until="domcontentloaded")
+    page.wait_for_selector(".receipt-editor .items-table tbody tr", timeout=30_000)
+
+
+def _assert_viewer_fields(page: Any, expected: dict[str, str]) -> dict[str, str]:
+    actual: dict[str, str] = {}
+    for key, value in expected.items():
+        node = page.locator(f"#receipt-{key}")
+        node.wait_for(state="visible", timeout=20_000)
+        actual[key] = node.input_value()
+        assert actual[key] == value, (key, actual[key], value)
+    return actual
+
+
+def _assert_viewer_items(page: Any, descriptions: list[str]) -> int:
+    rows = page.locator(".receipt-editor .items-table tbody tr")
+    count = rows.count()
+    assert count == len(descriptions), (count, len(descriptions))
+    for index, description in enumerate(descriptions):
+        node = page.locator(f"#item-description-{index}")
+        assert node.input_value() == description, (index, node.input_value(), description)
+    return count
+
+
+def _wait_for_receipt_field(
+    ctx: BatteryContext, document_id: str, field: str, expected: str, timeout: float = 45.0
+) -> None:
+    """Espera el efecto persistido en la API real, sin depender de estados efímeros.
+
+    El visor se remonta cuando cambia `receiptSyncKey` tras invalidar React
+    Query, por lo que un cartel de confirmación puede desaparecer antes de que
+    el navegador lo observe. La persistencia es el efecto verificable.
+    """
+
+    deadline = time.monotonic() + timeout
+    last = ""
+    while time.monotonic() < deadline:
+        detail = expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200).json()
+        receipt = detail["receipt"]
+        last = str(receipt.get(field))
+        if last == expected:
+            return
+        time.sleep(0.3)
+    raise AssertionError(f"{field}: se esperaba {expected!r}, último valor {last!r}")
+
+
+def _assert_clean_viewer(page: Any) -> None:
+    """Efecto positivo de «Datos del comprobante» en la columna derecha.
+
+    La ausencia de la tarjeta legacy es un refuerzo explícito del encargo, no la
+    base única del veredicto: primero se exige el panel con campos y ítems.
+    """
+
+    assert page.locator(".viewer-grid > .receipt-editor").count() == 1
+    assert page.locator(".receipt-editor h2").inner_text() == "Datos del comprobante"
+    assert page.locator(".receipt-reextract button").count() == 1
+    assert page.locator(".viewer-grid > .viewer-fields").count() == 0
+
+
+def _verify_synthetic_layout(
+    ctx: BatteryContext,
+    *,
+    fixture_key: str,
+    expected_number: str,
+    fields: dict[str, str],
+    items: list[str],
+    shared_key: str,
+) -> dict[str, Any]:
+    """Sube, abre el visor y comprueba campos/ítems auto-rellenados sin alerta."""
+
+    before = _total(ctx)
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        document_id = _upload_via_ui(ctx, page, fixture_key, expected_number)
+        _open_viewer(page, document_id)
+        actual_fields = _assert_viewer_fields(page, fields)
+        item_count = _assert_viewer_items(page, items)
+        _assert_clean_viewer(page)
+        assert page.locator(".receipt-warnings").count() == 0, "alerta de RUC inesperada"
+
+        detail = expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200).json()
+        receipt = detail["receipt"]
+        assert receipt["validation_warnings_json"] == [], receipt["validation_warnings_json"]
+        assert receipt["receipt_number"] == expected_number, receipt["receipt_number"]
+        assert receipt["issuer_ruc"] == "20123456786", receipt["issuer_ruc"]
+        assert receipt["is_manually_edited"] is False, receipt["is_manually_edited"]
+        assert len(receipt["items"]) == len(items), receipt["items"]
+        assert _total(ctx) == before + 1
+        ctx.shared[shared_key] = document_id
+        return {
+            "id": document_id,
+            "number": expected_number,
+            "fields": actual_fields,
+            "items": item_count,
+            "warnings": 0,
+            "legacy_card": 0,
+        }
+    finally:
+        context.close()
 
 
 # ---------------------------------------------------------------------------
@@ -611,7 +738,9 @@ def s19_viewer_edit(ctx: BatteryContext) -> dict[str, Any]:
         page.fill("#receipt-issuer_name", "Inversiones Ñandú S.A.C. — editada E2E")
         page.fill("#item-description-0", "Servicio corregido E2E")
         page.locator(".receipt-editor .form-actions button.button-primary").click()
-        page.wait_for_selector(".receipt-editor .inline-confirm", timeout=30_000)
+        _wait_for_receipt_field(
+            ctx, document_id, "issuer_name", "Inversiones Ñandú S.A.C. — editada E2E"
+        )
         page.reload(wait_until="domcontentloaded")
         page.wait_for_selector(".receipt-editor #receipt-issuer_name", timeout=20_000)
         assert page.input_value("#receipt-issuer_name") == "Inversiones Ñandú S.A.C. — editada E2E"
@@ -910,68 +1039,236 @@ def s29_bootstrap(ctx: BatteryContext) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# Capturas (CA-10)
+# IMP2-T03 — 6 escenarios nuevos (CA-06): 4 layouts SUNAT, pasarela y reextracción
 # ---------------------------------------------------------------------------
 
 
-def capture_screens(ctx: BatteryContext) -> list[dict[str, Any]]:
-    """Captura las 16 imágenes reales Claro/Oscuro durante la corrida."""
-    results: list[dict[str, Any]] = []
-    document_id = _first_document_id(ctx)
-    plans: list[tuple[str, str, str | None]] = [
-        ("imp-02-home-summary", UI_BASE + "/", None),
-        ("imp-03-library-receipts", UI_BASE + "/library", None),
-        ("imp-04-import-folder", UI_BASE + "/library", "import_dialog"),
-        ("imp-05-viewer-receipt-items", UI_BASE + "/documents/" + document_id, None),
-        ("imp-06-search-citations", UI_BASE + "/search", "search"),
-        ("imp-07-evals", UI_BASE + "/evals", None),
-        ("imp-08-settings-team", UI_BASE + "/team", None),
-    ]
+@scenario("S31", "IMP2: Boleta ticket térmico PNG sintética → visor limpio con todos los campos e ítems")
+def s31_thermal_ticket(ctx: BatteryContext) -> dict[str, Any]:
+    return _verify_synthetic_layout(
+        ctx,
+        fixture_key="thermal_png",
+        expected_number="B049-00000123",
+        fields={
+            "issuer_name": "Comercial La Esquina S.A.C.",
+            "issuer_ruc": "20123456786",
+            "issuer_address": "Av. Los Alamos 123 de Surco, Lima",
+            "customer_doc_type": "DNI",
+            "customer_doc_number": "87654321",
+            "customer_name": "Ana García",
+            "subtotal": "11.44",
+            "tax_igv": "2.06",
+            "total_amount": "13.50",
+        },
+        items=["Cafe con leche Continuacion del item con azucar", "Galletas"],
+        shared_key="thermal_id",
+    )
 
-    login_context, login_page = _ui_context(ctx)
-    try:
-        login_page.goto(UI_BASE + "/login", wait_until="domcontentloaded")
-        login_page.wait_for_selector("form.login-form", timeout=20_000)
-        _language(login_page, "Español")
-        for theme in ("light", "dark"):
-            _theme(login_page, theme)
-            login_page.wait_for_timeout(350)
-            entry = capture(login_page, ctx.images_dir / f"imp-01-login-{theme}.png")
-            ctx.recorder.capture(entry)
-            results.append(entry)
-    finally:
-        login_context.close()
+
+@scenario("S32", "IMP2: Boleta PDF estilo OSE/efact sintética → campos, 2 RUCs e ítems")
+def s32_ose_efact(ctx: BatteryContext) -> dict[str, Any]:
+    return _verify_synthetic_layout(
+        ctx,
+        fixture_key="ose_pdf",
+        expected_number="E001-00000042",
+        fields={
+            "issuer_name": "Servicios Andinos S.A.C.",
+            "issuer_ruc": "20123456786",
+            "issuer_address": "Av. Industrial 456, Lima",
+            "customer_doc_type": "RUC",
+            "customer_doc_number": "20987654326",
+            "customer_name": "Constructora Lima S.A.C.",
+            "customer_address": "Jr. Las Flores 78, Miraflores",
+            "subtotal": "175.00",
+            "tax_igv": "31.50",
+            "total_amount": "206.50",
+        },
+        items=["Servicio de consultoria", "Licencia de software"],
+        shared_key="ose_id",
+    )
+
+
+@scenario("S33", "IMP2: Boleta PDF retail sintética BH37-12345 → campos e ítems con código inicial")
+def s33_retail_bh37(ctx: BatteryContext) -> dict[str, Any]:
+    return _verify_synthetic_layout(
+        ctx,
+        fixture_key="retail_pdf",
+        expected_number="BH37-12345",
+        fields={
+            "issuer_name": "Comercial Moderna S.A.C.",
+            "issuer_ruc": "20123456786",
+            "issuer_address": "Av. Principal 789, San Isidro",
+            "customer_doc_type": "RUC",
+            "customer_doc_number": "20987654326",
+            "customer_name": "Constructora Lima S.A.C.",
+            "subtotal": "39.00",
+            "tax_igv": "7.02",
+            "total_amount": "46.02",
+        },
+        items=["Arroz extra 5 kg", "Azucar rubia 1 kg"],
+        shared_key="retail_id",
+    )
+
+
+@scenario("S34", "IMP2: Factura PDF A4 SUNAT SOL sintética E001-1472 → 2 RUCs, crédito e ítems")
+def s34_a4_sunat_sol(ctx: BatteryContext) -> dict[str, Any]:
+    result = _verify_synthetic_layout(
+        ctx,
+        fixture_key="a4_pdf",
+        expected_number="E001-1472",
+        fields={
+            "issuer_name": "Inversiones Ñandú S.A.C.",
+            "issuer_ruc": "20123456786",
+            "issuer_address": "Av. Los Álamos 123, Ñuñoa",
+            "customer_doc_type": "RUC",
+            "customer_doc_number": "20987654326",
+            "customer_name": "Juan Pérez",
+            "customer_address": "Jr. Miraflores 45, Lima",
+            "due_date": "2026-09-14",
+            "payment_method": "Crédito",
+            "subtotal": "1100.00",
+            "tax_igv": "198.00",
+            "total_amount": "1298.00",
+        },
+        items=["Servicio de consultoría ñ", "Licencia anual"],
+        shared_key="a4_id",
+    )
+    return {**result, "two_rucs": True, "credit_terms": True}
+
+
+@scenario("S35", "IMP2: constancia de pasarela sintética → rechazo 422 NOT_A_RECEIPT en UI, 0 filas y 0 archivos")
+def s35_payment_gateway_rejected(ctx: BatteryContext) -> dict[str, Any]:
+    before_rows = _total(ctx)
+    before_files = _storage_file_count(ctx)
+    response = _upload(ctx.admin, ctx.fixture("gateway_pdf"), filename="constancia-pasarela.pdf")
+    expect(response, 422, "NOT_A_RECEIPT")
 
     context, page = _ui_context(ctx)
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
-        _language(page, "Español")
-        runs = expect(ctx.admin.request("GET", "/api/v1/evals/runs"), 200).json()["items"]
-        if not runs:
-            expect(ctx.admin.request("POST", "/api/v1/evals/runs", json_body={}), 201)
-        for prefix, url, action in plans:
-            for theme in ("light", "dark"):
-                # Se navega y se cambia el tema ANTES de abrir cualquier diálogo:
-                # el backdrop del modal intercepta clics en el theme-switch.
-                page.goto(url, wait_until="domcontentloaded")
-                page.wait_for_selector("button.theme-switch", timeout=20_000)
-                _theme(page, theme)
-                if action == "import_dialog":
-                    page.locator(".library-header button.button-secondary").click(timeout=8_000)
-                    page.wait_for_selector(".import-folder-dialog", timeout=8_000)
-                    page.fill("#import-folder-path", "carpeta-de-ejemplo")
-                elif action == "search":
-                    page.fill("#search-query", "Inversiones")
-                    page.locator(".search-form button[type=submit]").click()
-                    page.wait_for_selector(".citation-link", timeout=20_000)
-                else:
-                    page.wait_for_selector("main#main-content .view", state="visible", timeout=20_000)
-                page.wait_for_timeout(450)
-                entry = capture(page, ctx.images_dir / f"{prefix}-{theme}.png")
-                ctx.recorder.capture(entry)
-                results.append(entry)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector(".drop-zone input[type=file]", timeout=20_000)
+        page.locator(".drop-zone input[type=file]").set_input_files(str(ctx.fixture("gateway_pdf")))
+        page.wait_for_selector(".upload-panel .form-error[role=alert]", timeout=60_000)
+        message = page.locator(".upload-panel .form-error").inner_text().strip()
+        assert "no corresponde a una boleta" in message, message
+        assert "no corresponde a una boleta" in response.json()["error"]["message"]["es"]
+        assert _total(ctx) == before_rows
+        assert _storage_file_count(ctx) == before_files
+        return {
+            "status": response.status,
+            "code": response.code,
+            "ui_error": message[:140],
+            "rows_before": before_rows,
+            "rows_after": _total(ctx),
+            "files_before": before_files,
+            "files_after": _storage_file_count(ctx),
+        }
     finally:
         context.close()
+
+
+@scenario("S36", "IMP2: «Re-extraer datos» tras edición manual restaura valores y persiste tras F5")
+def s36_reextract_after_edit(ctx: BatteryContext) -> dict[str, Any]:
+    document_id = str(ctx.shared.get("a4_id", ""))
+    assert document_id, "S34 no produjo la factura A4 sintética"
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        _open_viewer(page, document_id)
+        original = page.input_value("#receipt-issuer_name")
+        assert original == "Inversiones Ñandú S.A.C.", original
+        sentinel = "Emisor editado a mano E2E"
+        page.fill("#receipt-issuer_name", sentinel)
+        page.locator(".receipt-editor .form-actions button.button-primary").click()
+        _wait_for_receipt_field(ctx, document_id, "issuer_name", sentinel)
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_selector("#receipt-issuer_name", timeout=30_000)
+        assert page.input_value("#receipt-issuer_name") == sentinel
+        edited = expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200).json()
+        assert edited["receipt"]["is_manually_edited"] is True
+
+        page.locator(".receipt-reextract button").click()
+        # Efecto real: el valor extraído vuelve al formulario tras refetch.
+        page.wait_for_function(
+            "(wanted) => document.querySelector('#receipt-issuer_name')?.value === wanted",
+            arg=original,
+            timeout=60_000,
+        )
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_selector("#receipt-issuer_name", timeout=30_000)
+        assert page.input_value("#receipt-issuer_name") == original
+        restored = expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200).json()
+        assert restored["receipt"]["is_manually_edited"] is False
+        assert restored["receipt"]["issuer_name"] == original
+        assert len(restored["receipt"]["items"]) == 2
+        return {
+            "id": document_id,
+            "edited": sentinel,
+            "restored": original,
+            "flag_after_edit": edited["receipt"]["is_manually_edited"],
+            "flag_after_reextract": restored["receipt"]["is_manually_edited"],
+            "persisted_after_f5": True,
+        }
+    finally:
+        context.close()
+
+
+# ---------------------------------------------------------------------------
+# Capturas (CA-07)
+# ---------------------------------------------------------------------------
+
+
+def capture_screens(ctx: BatteryContext) -> list[dict[str, Any]]:
+    """CA-07: renueva SOLO las 2 capturas del Visor y verifica las otras 14.
+
+    Alcance de escritura de imágenes exclusivo de IMP2-T03: las catorce capturas
+    restantes se comprueban por existencia y legibilidad, pero no se reescriben.
+    """
+
+    results: list[dict[str, Any]] = []
+    # Factura A4 sintética E001-1472: campos e ítems auto-completados, sin
+    # edición manual, es la mejor muestra del visor limpio lado a lado.
+    document_id = str(ctx.shared.get("a4_id") or _first_document_id(ctx))
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        _language(page, "Español")
+        for theme in ("light", "dark"):
+            _open_viewer(page, document_id)
+            _theme(page, theme)
+            _assert_clean_viewer(page)
+            assert page.locator("#receipt-issuer_ruc").input_value() == "20123456786"
+            assert page.locator(".receipt-editor .items-table tbody tr").count() == 2
+            page.wait_for_timeout(450)
+            name = f"imp-05-viewer-receipt-items-{theme}.png"
+            entry = capture(page, ctx.images_dir / name)
+            entry["mode"] = "captured"
+            assert entry["width"] == 1440 and entry["height"] == 900, entry
+            ctx.recorder.capture(entry)
+            results.append(entry)
+    finally:
+        context.close()
+
+    captured_names = {item["file"] for item in results}
+    for name in SCREENSHOTS:
+        if name in captured_names:
+            continue
+        path = ctx.images_dir / name
+        assert path.is_file(), f"falta la captura preexistente {name}"
+        size = path.stat().st_size
+        width, height = _png_size(path)
+        assert size >= 2500 and width >= 640 and height >= 480, name
+        entry = {
+            "file": name,
+            "bytes": size,
+            "width": width,
+            "height": height,
+            "readable": True,
+            "mode": "verified_existing",
+        }
+        ctx.recorder.capture(entry)
+        results.append(entry)
 
     assert len(results) == len(SCREENSHOTS), (len(results), len(SCREENSHOTS))
     return results

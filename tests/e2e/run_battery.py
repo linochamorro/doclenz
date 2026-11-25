@@ -49,7 +49,7 @@ except ImportError:  # direct execution
 
 from playwright.sync_api import sync_playwright
 
-EVIDENCE = PROJECT_ROOT / "reports" / "implementation" / "IMP" / "evidence"
+EVIDENCE = PROJECT_ROOT / "reports" / "implementation" / "IMP2" / "evidence"
 IMAGES = PROJECT_ROOT / "docs" / "images"
 
 
@@ -66,23 +66,13 @@ def _ensure_sessions(ctx: BatteryContext, api_base: str) -> None:
     ctx.anon = ApiClient(api_base)
 
 
-def _remove_obsolete_profile_captures() -> list[str]:
-    removed: list[str] = []
-    for image in IMAGES.glob("*.png"):
-        lowered = image.stem.lower()
-        if "perfil" in lowered or "profile" in lowered:
-            image.unlink(missing_ok=True)
-            removed.append(image.name)
-    return removed
-
-
 def main() -> int:
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     IMAGES.mkdir(parents=True, exist_ok=True)
-    obsolete = _remove_obsolete_profile_captures()
+    # IMP2-T03: alcance de escritura de imágenes restringido a las dos capturas
+    # del Visor. No se retiran ni se reescriben otras imágenes de docs/images.
     recorder = Recorder(EVIDENCE)
     environment = None
-    context = None
     try:
         environment = start_environment()
         admin = ApiClient.login(environment.api_base, ADMIN_USERNAME, ADMIN_PASSWORD)
@@ -147,7 +137,7 @@ def main() -> int:
                 recorder.add(
                     _result(
                         "S30",
-                        "CA-10: 16 capturas reales legibles Claro/Oscuro",
+                        "CA-07: 2 capturas del Visor renovadas (1440x900) + 14 preexistentes verificadas",
                         outcome,
                         reason,
                         time.monotonic() - started,
@@ -167,18 +157,29 @@ def main() -> int:
                 tail = backend_log.read_text(encoding="utf-8", errors="replace")[-40000:]
                 recorder.teardown.append("backend.log (colo normalizado): " + normalize(tail.replace("\n", " | ")))
         recorder.teardown.extend(stop_environment(environment))
-        if obsolete:
-            recorder.teardown.append("capturas obsoletas de Perfiles retiradas: " + ", ".join(obsolete))
-        else:
-            recorder.teardown.append("capturas obsoletas de Perfiles: 0")
+        recorder.teardown.append("capturas reescritas: solo imp-05-viewer-receipt-items-{light,dark}.png")
         counts = recorder.counts()
         written = recorder.write()
+        payload = json.loads(written["json"].read_text(encoding="utf-8"))
+        (EVIDENCE / "IMP2-T03-e2e-console.json").write_text(
+            json.dumps(
+                {
+                    "console_events": payload["console_events"],
+                    "network_events": payload["network_events"],
+                    "teardown": payload["teardown"],
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
         if counts["failed"] == 0:
-            (EVIDENCE / "IMP-T04-green.txt").write_text(
-                "IMP-T04 — GREEN: batería E2E completa en navegador real\n"
+            (EVIDENCE / "IMP2-T03-green.txt").write_text(
+                "IMP2-T03 — GREEN: batería E2E Human-Like final en navegador real\n"
                 f"Escenarios: {counts['total']} PASSED / {counts['failed']} FAILED\n"
-                f"Capturas: {counts['screenshots']} / 16\n"
-                "RED documentado en IMP-T04-red.txt; sin page.route, mocks ni overrides.\n",
+                "Previos: 31 (S00-S30) · Nuevos: 6 (S31-S36) · Total: 37\n"
+                "Capturas del Visor renovadas: 2 / 2 (1440x900, Claro/Oscuro)\n"
+                "Sin page.route, mocks, overrides ni credenciales demo.\n",
                 encoding="utf-8",
             )
         print(json.dumps({"counts": counts, "evidence": {k: v.name for k, v in written.items()}}, ensure_ascii=False))
