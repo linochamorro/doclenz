@@ -682,23 +682,30 @@ def s16_mixed_folder(ctx: BatteryContext) -> dict[str, Any]:
         page.wait_for_selector(".import-folder-dialog", timeout=10_000)
         page.fill("#import-folder-path", str(ctx.env.import_path("mixed_folder")))
         page.locator(".import-folder-dialog button[type=submit]").click()
-        try:
-            page.wait_for_selector('[data-testid="import-folder-summary"]', timeout=60_000)
-        except Exception:
-            dialog = page.locator(".import-folder-dialog").inner_text()
-            raise AssertionError(f"el diálogo no mostró el resumen: {dialog[:400]}") from None
-        counts = page.locator(".import-count").all_inner_texts()
-        assert any("Importados: 2" in text for text in counts), counts
-        assert any("Fallidos: 2" in text for text in counts), counts
-        issues = page.locator(".import-issues .issue-reason").all_inner_texts()
-        assert any("no corresponde a una boleta" in text for text in issues), issues
-        assert any("mayor calidad" in text for text in issues), issues
+        # Tras submittear, la app navega a /import-review (diseño IMP3-T02).
+        page.wait_for_url(UI_BASE + "/import-review", timeout=30_000)
+        # Resumen del lote en la página de revisión.
+        page.wait_for_selector(".import-review-summary", timeout=10_000)
+        summary_text = page.locator(".import-review-summary").inner_text()
+        assert "Importados: 2" in summary_text, summary_text
+        assert "Fallidos: 2" in summary_text, summary_text
+        # Filas fallidas de la tabla: nombre + motivo traducido.
+        page.wait_for_selector(".import-review-table tbody tr", timeout=10_000)
+        rows = page.locator(".import-review-table tbody tr").all()
+        failed_rows = [
+            r for r in rows
+            if r.locator(".badge-failed").count() > 0
+        ]
+        assert len(failed_rows) == 2, f"esperadas 2 filas fallidas, encontradas {len(failed_rows)}"
+        failed_text = " ".join(r.inner_text() for r in failed_rows)
+        assert "El archivo no corresponde a una boleta ni a una factura." in failed_text, failed_text
+        assert "No se pudo leer; sube una imagen o PDF con mayor calidad." in failed_text, failed_text
         return {
             "imported": summary["imported"],
             "skipped": len(summary["skipped"]),
             "failed": len(summary["failed"]),
             "reasons": sorted(reasons),
-            "ui_counts": counts,
+            "ui_counts": summary_text,
         }
     finally:
         context.close()
