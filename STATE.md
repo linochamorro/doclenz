@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-11-25 22:00` |
+| **Última actualización** | `2026-11-25 22:30` |
 | **Estructura del proyecto** | `Canónica completa` |
 | **Fase actual** | `BLOQUE DE MEJORA P-05-IMP3 AUTORIZADO EN PI HARNESS (IMP3-T01..IMP3-T03)` |
 | **Única tarea o bloque autorizado** | `Ejecutar docs/sdd/packages/P-05-IMP3-batch-review-igv-limits.md (IMP3-T01..IMP3-T03) en Pi Harness y detenerse al cerrar IMP3-T03 para validación de Lino antes de P-05b` |
@@ -22,6 +22,7 @@ El CTO revisó y aprobó el bloque **`P-05-IMP2`** (`IMP2-T01..IMP2-T03`). **Doc
 | ID / Tarea | Causa del bloqueo (`BLOCKED` / `GATE` / `NEEDS_CONTEXT`) | Quién desbloquea | Desde |
 |---|---|---|---|
 | `P-05b (F05-T05/T06)` | `PAUSA VALIDACIÓN LINO + GATES G-11 y G-12` | `Lino` | `2026-11-24` |
+| `IMP3-T03` (P-05-IMP3) | `BLOCKED` — S39 (`/import-review` filas failed no renderizan); Developer sin entregar corrección tras 2 loops; CA-06 NO-PASSED | `Architect → CTO` | `2026-11-25` |
 
 ## 4. Últimos hitos cerrados
 | Fecha | Fase / Tarea | Veredicto | Reporte verificable |
