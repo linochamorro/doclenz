@@ -13,6 +13,7 @@ const REASON_KEYS: Record<string, TranslationKey> = {
   NOT_A_RECEIPT: "library.importFolder.reason.NOT_A_RECEIPT",
   UNREADABLE_RECEIPT: "library.importFolder.reason.UNREADABLE_RECEIPT",
   FILE_TOO_LARGE: "library.importFolder.reason.FILE_TOO_LARGE",
+  UNSUPPORTED_EXTENSION: "library.importFolder.reason.UNSUPPORTED_MEDIA_TYPE",
   UNSUPPORTED_MEDIA_TYPE: "library.importFolder.reason.UNSUPPORTED_MEDIA_TYPE",
   PATH_OUTSIDE_ROOT: "library.importFolder.reason.PATH_OUTSIDE_ROOT",
   SYMLINK_ESCAPE: "library.importFolder.reason.SYMLINK_ESCAPE",
