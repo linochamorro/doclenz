@@ -355,15 +355,22 @@ def build_summary(session: Session) -> ReceiptSummaryResponse:
 
     counts: dict[str, int] = {}
     for receipt_type, count in session.execute(
-        select(Receipt.receipt_type, func.count()).group_by(Receipt.receipt_type)
+        select(Receipt.receipt_type, func.count())
+        .join(Document, Document.id == Receipt.document_id)
+        .where(Document.review_status == "confirmed")
+        .group_by(Receipt.receipt_type)
     ).all():
         counts[str(receipt_type)] = int(count)
     totals = session.execute(
-        select(Receipt.currency, func.sum(Receipt.total_amount)).group_by(Receipt.currency)
+        select(Receipt.currency, func.sum(Receipt.total_amount))
+        .join(Document, Document.id == Receipt.document_id)
+        .where(Document.review_status == "confirmed")
+        .group_by(Receipt.currency)
     ).all()
     recent = session.scalars(
         select(Receipt)
         .join(Document, Document.id == Receipt.document_id)
+        .where(Document.review_status == "confirmed")
         .order_by(Document.created_at.desc(), Receipt.id)
         .limit(_RECENT_LIMIT)
     ).all()

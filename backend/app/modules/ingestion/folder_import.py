@@ -339,6 +339,7 @@ def run_folder_import(
             return False
 
         document_id = str(uuid4())
+        review_status = "draft" if payload.as_draft else "confirmed"
         document = Document(
             id=document_id,
             profile_id=receipt_data.receipt_type,
@@ -351,6 +352,7 @@ def run_folder_import(
             sha256=digest.hexdigest(),
             storage_rel_path=stored.object_key,
             document_date=receipt_data.issue_date,
+            review_status=review_status,
             ocr_status="ready",
             ocr_engine=(
                 "RapidOCR ONNX CPU" if getattr(ocr, "ocr_used", False) else "PyMuPDF/UTF-8"

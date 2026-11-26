@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -40,6 +40,7 @@ class DocumentSummaryResponse(BaseModel):
     status: str
     page_count: int = 0
     uploaded_by: str
+    review_status: Literal["draft", "confirmed"] = "confirmed"
     receipt: ReceiptResponse | None = None
     created_at: datetime | None = None
 
@@ -65,6 +66,7 @@ class DocumentDetailResponse(BaseModel):
     ocr_status: str
     ocr_engine: str | None = None
     page_count: int | None = None
+    review_status: Literal["draft", "confirmed"] = "confirmed"
     pages: list[DocumentPageResponse]
     chunks: list[DocumentChunkResponse]
     fields: list[DocumentFieldResponse]
@@ -105,6 +107,7 @@ class FolderImportRequest(BaseModel):
     folder_path: str = Field(min_length=1, max_length=MAX_FOLDER_PATH_LENGTH)
     profile_id: str | None = Field(default=None, max_length=100)
     recursive: bool = False
+    as_draft: bool = False
 
 
 class FolderImportItem(BaseModel):

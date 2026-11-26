@@ -34,6 +34,7 @@ def search(
             date_from=payload.date_from,
             date_to=payload.date_to,
             phrase=payload.phrase,
+            review_status="confirmed",
         )
     except SearchValidationError as error:
         raise HTTPException(status_code=422, detail={"code": error.code}) from error

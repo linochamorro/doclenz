@@ -1,0 +1,8 @@
+All checks passed!
+Success: no issues found in 82 source files
+warning: `uv audit` is experimental and may change without warning. Pass `--preview-features audit-command` to disable this warning.
+Resolved 74 packages in 5ms
+Found no known vulnerabilities and no adverse project statuses in 73 packages
+FAIL: reports/implementation/IMP4/evidence/IMP4-T01-ca02-ca03-tests.txt: host path
+FAIL: reports/implementation/IMP4/evidence/IMP4-T01-full-suite-canonical.txt: host path
+check-hygiene: 2 findings

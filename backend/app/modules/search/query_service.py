@@ -43,6 +43,7 @@ _QUERY_LEXICAL_SQL = text(
     "JOIN document_chunks AS c ON c.id = document_chunks_fts.document_chunk_id "
     "JOIN documents AS d ON d.id = c.document_id "
     "WHERE document_chunks_fts MATCH :match "
+    "AND d.review_status = 'confirmed' "
     "ORDER BY bm25(document_chunks_fts) ASC, c.document_id ASC, "
     "c.page_number ASC, c.chunk_index ASC"
 )
@@ -187,6 +188,7 @@ def _candidate(
     document_title: str,
     profile_id: str,
     document_date: date | None,
+    review_status: str,
     page_number: int,
     chunk_index: int,
     char_start: int,
@@ -198,6 +200,7 @@ def _candidate(
         document_title=document_title,
         profile_id=profile_id,
         document_date=document_date,
+        review_status=review_status,
         page_number=page_number,
         chunk_index=chunk_index,
         char_start=char_start,
@@ -222,6 +225,7 @@ def _lexical_hits(
             row.title,
             row.profile_id,
             _as_date(row.document_date),
+            "confirmed",
             int(row.page_number),
             int(row.chunk_index),
             int(row.char_start),
@@ -238,7 +242,9 @@ def _load_chunk_rows(session: Session) -> list[tuple[DocumentChunk, Document]]:
     """Carga una única vez los pares chunk/documento reales de la BD."""
 
     rows = session.execute(
-        select(DocumentChunk, Document).join(Document, DocumentChunk.document_id == Document.id)
+        select(DocumentChunk, Document)
+        .join(Document, DocumentChunk.document_id == Document.id)
+        .where(Document.review_status == "confirmed")
     ).all()
     return [(chunk, document) for chunk, document in rows]
 
@@ -271,6 +277,7 @@ def _semantic_hits(
                     document.title,
                     document.profile_id,
                     document.document_date,
+                    document.review_status,
                     chunk.page_number,
                     chunk.chunk_index,
                     chunk.char_start,
@@ -361,7 +368,12 @@ def _passages_and_grounding(
 def _query_filters(filters: QueryFilters | None) -> SearchFilters:
     if filters is None:
         return build_filters(
-            profile_id=None, date_eq=None, date_from=None, date_to=None, phrase=None
+            profile_id=None,
+            date_eq=None,
+            date_from=None,
+            date_to=None,
+            phrase=None,
+            review_status="confirmed",
         )
     return build_filters(
         profile_id=filters.profile_id,
@@ -369,6 +381,7 @@ def _query_filters(filters: QueryFilters | None) -> SearchFilters:
         date_from=filters.date_from,
         date_to=filters.date_to,
         phrase=None,
+        review_status="confirmed",
     )
 
 

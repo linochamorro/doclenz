@@ -35,6 +35,7 @@ _LEXICAL_SQL = text(
     "JOIN document_chunks AS c ON c.id = document_chunks_fts.document_chunk_id "
     "JOIN documents AS d ON d.id = c.document_id "
     "WHERE document_chunks_fts MATCH :match "
+    "AND d.review_status = 'confirmed' "
     "ORDER BY bm25(document_chunks_fts) ASC, c.document_id ASC, "
     "c.page_number ASC, c.chunk_index ASC"
 )
@@ -66,6 +67,7 @@ def build_filters(
     date_from: str | None,
     date_to: str | None,
     phrase: str | None,
+    review_status: str | None = None,
 ) -> SearchFilters:
     """Construye los filtros de dominio validando las fechas."""
 
@@ -75,6 +77,7 @@ def build_filters(
         date_from=parse_iso_date(date_from),
         date_to=parse_iso_date(date_to),
         phrase=phrase or None,
+        review_status=review_status,
     )
 
 
@@ -117,6 +120,7 @@ def _lexical_candidates(session: Session, match: str) -> list[RetrievalCandidate
             document_title=row.title,
             profile_id=row.profile_id,
             document_date=_coerce_date(row.document_date),
+            review_status="confirmed",
             page_number=int(row.page_number),
             chunk_index=int(row.chunk_index),
             char_start=int(row.char_start),
@@ -141,7 +145,9 @@ def _semantic_candidates(
 
     scored: list[tuple[float, RetrievalCandidate]] = []
     rows = session.execute(
-        select(DocumentChunk, Document).join(Document, DocumentChunk.document_id == Document.id)
+        select(DocumentChunk, Document)
+        .join(Document, DocumentChunk.document_id == Document.id)
+        .where(Document.review_status == "confirmed")
     ).all()
     for chunk, document in rows:
         raw_vector = chunk.embedding_vector
@@ -159,6 +165,7 @@ def _semantic_candidates(
                     document_title=document.title,
                     profile_id=document.profile_id,
                     document_date=document.document_date,
+                    review_status=document.review_status,
                     page_number=chunk.page_number,
                     chunk_index=chunk.chunk_index,
                     char_start=chunk.char_start,

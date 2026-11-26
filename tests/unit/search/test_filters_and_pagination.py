@@ -31,6 +31,7 @@ def candidate(
         document_title=f"Titulo {document_id}",
         profile_id=profile,
         document_date=when,
+        review_status="confirmed",
         page_number=page,
         chunk_index=chunk,
         char_start=3,

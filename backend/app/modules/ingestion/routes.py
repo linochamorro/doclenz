@@ -1,15 +1,19 @@
 from __future__ import annotations
 
+import io
 import re
 from collections.abc import Iterable, Sequence
 from datetime import date
 from pathlib import PurePosixPath
-from typing import Annotated
+from typing import Annotated, Literal, cast
 from urllib.parse import quote
 from uuid import uuid4
 
+import pymupdf
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response, StreamingResponse
+from PIL import Image
+from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
@@ -65,6 +69,7 @@ from app.modules.ingestion.schemas import (
 )
 from app.modules.ingestion.validation import (
     MAX_DOCUMENT_BYTES,
+    MAX_PDF_PAGES,
     DetectedDocument,
     DocumentValidationError,
     validate_staged_upload,
@@ -136,6 +141,7 @@ def _detail(document: Document, user: User, session: Session) -> DocumentDetailR
         ocr_status=document.ocr_status,
         ocr_engine=document.ocr_engine,
         page_count=document.page_count,
+        review_status=cast(Literal["draft", "confirmed"], document.review_status),
         pages=[
             DocumentPageResponse(
                 page_number=page.page_number,
@@ -249,7 +255,7 @@ async def upload_document(
     stored = None
     try:
         form = await parser.parse()
-        if set(form.keys()) - {"file", "profile_id", "title", "document_date"}:
+        if set(form.keys()) - {"file", "profile_id", "title", "document_date", "review_status"}:
             raise HTTPException(status_code=422, detail={"code": "INVALID_FORM_FIELD"})
         file_values = form.getlist("file")
         if len(file_values) != 1 or not isinstance(file_values[0], UploadFile):
@@ -265,6 +271,11 @@ async def upload_document(
             raise HTTPException(
                 status_code=422, detail={"code": "INVALID_DOCUMENT_DATE"}
             ) from error
+        review_status_text = _form_text(form, "review_status", max_length=16)
+        review_status: Literal["draft", "confirmed"] = cast(
+            Literal["draft", "confirmed"],
+            review_status_text if review_status_text in {"draft", "confirmed"} else "confirmed",
+        )
         staged_paths = parser.staged_files
         if len(staged_paths) != 1:
             raise HTTPException(status_code=422, detail={"code": "INVALID_FILE_FIELD"})
@@ -311,6 +322,7 @@ async def upload_document(
             sha256=parser.digest.hexdigest(),
             storage_rel_path=stored.object_key,
             document_date=receipt_data.issue_date or document_date,
+            review_status=review_status,
             ocr_status="ready",
             ocr_engine=(
                 "RapidOCR ONNX CPU" if getattr(ocr_adapter, "ocr_used", False) else "PyMuPDF/UTF-8"
@@ -435,9 +447,13 @@ def list_documents(
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> DocumentListResponse:
-    """Listado paginado que consume la Biblioteca (admin y user)."""
+    """Listado paginado que consume la Biblioteca (admin y user).
+
+    Solo expone comprobantes ``confirmed``; los borradores ``draft``
+    permanecen ocultos hasta ser confirmados.
+    """
     del user
-    statement = select(Document)
+    statement = select(Document).where(Document.review_status == "confirmed")
     if profile_id:
         statement = statement.where(Document.profile_id == profile_id)
     total = session.scalar(select(func.count()).select_from(statement.subquery())) or 0
@@ -456,6 +472,7 @@ def list_documents(
                 status=row.ocr_status,
                 page_count=row.page_count or 0,
                 uploaded_by=row.uploaded_by,
+                review_status=cast(Literal["draft", "confirmed"], row.review_status),
                 receipt=receipt_response(row.receipt, include_items=False)
                 if row.receipt is not None
                 else None,
@@ -592,6 +609,9 @@ def patch_document_receipt(
     if receipt is None:
         raise HTTPException(status_code=404, detail={"code": "RECEIPT_NOT_FOUND"})
     apply_receipt_patch(session, receipt, payload, user.id)
+    document = session.get(Document, document_id)
+    assert document is not None
+    document.review_status = "confirmed"
     session.commit()
     session.expire_all()
     document = session.get(Document, document_id)
@@ -659,3 +679,151 @@ def reextract_document(
     assert document is not None
     session.refresh(document)
     return _detail(document, user, session)
+
+
+@ingestion_router.get("/{document_id}/preview")
+def preview_document(
+    document_id: str,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+    page: Annotated[int, Query(ge=1)] = 1,
+    thumbnail: Annotated[bool, Query()] = False,
+) -> Response:
+    """Vista previa visual del documento (imagen o página renderizada de PDF).
+
+    Requiere autenticación. El archivo se lee mediante ``storage_rel_path`` de
+    BD (sin concatenar entrada del usuario en rutas del sistema).
+    """
+    del user  # la dependencia garantiza la sesión válida
+    document = session.get(Document, document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND"})
+
+    row = _load_system_settings(session, app_settings)
+    storage = _storage_adapter(row)
+    try:
+        content = storage.read(document.storage_rel_path)
+    except (FileNotFoundError, OSError, StoragePathError) as error:
+        raise HTTPException(
+            status_code=404, detail={"code": "DOCUMENT_FILE_NOT_FOUND"}
+        ) from error
+
+    media_type = document.mime_type
+    if media_type.startswith("image/"):
+        return _preview_image(content, document.original_filename, thumbnail=thumbnail)
+    if media_type == "application/pdf":
+        return _preview_pdf(content, document.original_filename, page=page, thumbnail=thumbnail)
+    raise HTTPException(
+        status_code=415, detail={"code": "UNSUPPORTED_MEDIA_TYPE"}
+    )
+
+
+def _preview_image(
+    content: bytes, original_filename: str, *, thumbnail: bool
+) -> Response:
+    """Devuelve la imagen; si ``thumbnail``, la redimensiona a máx. 240x240 en PNG."""
+
+    try:
+        with Image.open(io.BytesIO(content)) as image:
+            image.load()
+            if thumbnail:
+                image.thumbnail((240, 240))
+                buffer = io.BytesIO()
+                image.save(buffer, format="PNG")
+                body = buffer.getvalue()
+                media_type = "image/png"
+            else:
+                body = content
+                media_type = "image/png"
+    except Exception as error:
+        raise HTTPException(
+            status_code=422, detail={"code": "INVALID_IMAGE"}
+        ) from error
+
+    headers = {
+        "Content-Disposition": f'inline; filename="{original_filename}"',
+        "X-Content-Type-Options": "nosniff",
+    }
+    return Response(content=body, media_type=media_type, headers=headers)
+
+
+def _preview_pdf(
+    content: bytes, original_filename: str, *, page: int, thumbnail: bool
+) -> Response:
+    """Renderiza una página de PDF con PyMuPDF y devuelve image/png.
+
+    Valida el rango de página (404 fuera de rango). Respeta
+    ``MAX_PDF_PAGES`` para evitar explosión de memoria.
+    """
+    if page > MAX_PDF_PAGES:
+        raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND"})
+
+    try:
+        pdf_document = pymupdf.open(stream=content, filetype="pdf")  # type: ignore[no-untyped-call]
+    except Exception as error:
+        raise HTTPException(
+            status_code=422, detail={"code": "UNSUPPORTED_MEDIA_TYPE"}
+        ) from error
+
+    try:
+        page_count = len(pdf_document)
+        if page < 1 or page > page_count:
+            raise HTTPException(
+                status_code=404, detail={"code": "DOCUMENT_NOT_FOUND"}
+            )
+
+        pdf_page = pdf_document[page - 1]
+        dpi = 72 if thumbnail else 144
+        zoom = dpi / 72.0
+        mat = pymupdf.Matrix(zoom, zoom)  # type: ignore[no-untyped-call]
+        pix = pdf_page.get_pixmap(matrix=mat)
+        if thumbnail and pix.width > 240:
+            scale = 240.0 / pix.width
+            mat = pymupdf.Matrix(zoom * scale, zoom * scale)  # type: ignore[no-untyped-call]
+            pix = pdf_page.get_pixmap(matrix=mat)
+        body = pix.tobytes("png")  # type: ignore[no-untyped-call]
+    finally:
+        pdf_document.close()  # type: ignore[no-untyped-call]
+
+    headers = {
+        "Content-Disposition": f'inline; filename="{original_filename}.png"',
+        "X-Content-Type-Options": "nosniff",
+    }
+    return Response(content=body, media_type="image/png", headers=headers)
+
+
+class ConfirmBatchRequest(BaseModel):
+    document_ids: list[str]
+
+
+@ingestion_router.post("/confirm-batch")
+def confirm_batch(
+    payload: ConfirmBatchRequest,
+    request: Request,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+) -> dict[str, object]:
+    """Confirma borradores en una transacción única.
+
+    Autenticado, origen protegido. Devuelve ``{ confirmed, document_ids }``.
+    """
+    del user  # cualquier usuario autenticado (admin o user) puede confirmar
+    require_cookie_write_origin(request, app_settings)
+
+    confirmed_ids: list[str] = []
+    try:
+        for document_id in payload.document_ids:
+            document = session.get(Document, document_id)
+            if document is None:
+                continue
+            document.review_status = "confirmed"
+            confirmed_ids.append(document_id)
+        session.commit()
+    except Exception as error:
+        session.rollback()
+        raise HTTPException(
+            status_code=500, detail={"code": "CONFIRM_BATCH_FAILED"}
+        ) from error
+    return {"confirmed": len(confirmed_ids), "document_ids": confirmed_ids}

@@ -123,6 +123,10 @@ class Document(Base):
             "ocr_status IN ('pending', 'processing', 'ready', 'failed')",
             name="ck_documents_ocr_status",
         ),
+        CheckConstraint(
+            "review_status IN ('draft', 'confirmed')",
+            name="ck_documents_review_status",
+        ),
         Index("ix_documents_profile_date", "profile_id", "document_date"),
     )
 
@@ -142,9 +146,17 @@ class Document(Base):
     )
     ocr_engine: Mapped[str | None] = mapped_column(String(80))
     page_count: Mapped[int | None] = mapped_column(Integer)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    review_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="confirmed", server_default="confirmed"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=func.now(), server_default=func.now()
+    )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+        DateTime(timezone=True),
+        default=func.now(),
+        server_default=func.now(),
+        onupdate=func.now(),
     )
     chunks: Mapped[list[DocumentChunk]] = relationship(
         back_populates="document", cascade="all, delete-orphan"

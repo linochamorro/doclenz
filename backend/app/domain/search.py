@@ -32,6 +32,7 @@ class SearchFilters:
     date_from: date | None = None
     date_to: date | None = None
     phrase: str | None = None
+    review_status: str | None = None
 
 
 @dataclass(frozen=True)
@@ -53,6 +54,7 @@ class RetrievalCandidate:
     document_title: str
     profile_id: str
     document_date: date | None
+    review_status: str
     page_number: int
     chunk_index: int
     char_start: int
@@ -168,6 +170,8 @@ def apply_filters(
         ):
             continue
         if filters.phrase is not None and not phrase_matches(candidate.snippet, filters.phrase):
+            continue
+        if filters.review_status is not None and candidate.review_status != filters.review_status:
             continue
         accepted.append(candidate)
     return accepted
