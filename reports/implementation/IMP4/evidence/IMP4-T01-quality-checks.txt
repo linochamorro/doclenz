@@ -1,8 +1,27 @@
-All checks passed!
-Success: no issues found in 82 source files
-warning: `uv audit` is experimental and may change without warning. Pass `--preview-features audit-command` to disable this warning.
-Resolved 74 packages in 5ms
-Found no known vulnerabilities and no adverse project statuses in 73 packages
-FAIL: reports/implementation/IMP4/evidence/IMP4-T01-ca02-ca03-tests.txt: host path
-FAIL: reports/implementation/IMP4/evidence/IMP4-T01-full-suite-canonical.txt: host path
-check-hygiene: 2 findings
+Calidad de código — IMP4-T01 (P-05-IMP4)
+==========================================
+
+1) ruff check
+-------------
+Comando: uv run ruff check .  (desde <PROJECT_ROOT>/backend)
+Resultado: All checks passed!
+Errores: 0
+
+2) mypy --strict
+----------------
+Comando: uv run mypy --strict  (desde <PROJECT_ROOT>/backend)
+Resultado: Success: no issues found in 82 source files
+Errores: 0
+
+3) uv audit
+-----------
+Comando: uv audit  (desde <PROJECT_ROOT>/backend)
+Resultado: Found no known vulnerabilities and no adverse project statuses in 73 packages
+Vulnerabilidades: 0
+
+4) check-hygiene
+----------------
+Comando: python tools/scripts/check-hygiene.py  (desde <PROJECT_ROOT>)
+Resultado: check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+
+Resumen: ruff 0 · mypy --strict 0 · uv audit 0 · check-hygiene 0

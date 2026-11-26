@@ -2,21 +2,22 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-11-25 23:00` |
+| **Última actualización** | `2026-11-26 17:30` |
 | **Estructura del proyecto** | `Canónica completa` |
-| **Fase actual** | `BLOQUE DE MEJORA P-05-IMP3 AUTORIZADO EN PI HARNESS (IMP3-T01..IMP3-T03)` |
-| **Única tarea o bloque autorizado** | `Ejecutar docs/sdd/packages/P-05-IMP3-batch-review-igv-limits.md (IMP3-T01..IMP3-T03) en Pi Harness y detenerse al cerrar IMP3-T03 para validación de Lino antes de P-05b` |
-| **Último dictamen verificado** | `Revisión CTO P-05-IMP2 CONFORME: IMP2-T01..IMP2-T03 PASSED por Tester independiente, 37/37 E2E Human-Like reales sin muletas, 522 backend (ambos órdenes) + 158 frontend, Visor limpio verificado visualmente sin tarjeta vacía y con Re-extraer datos, 100 % datos sintéticos, check-hygiene = 0, teardown = 0` |
-| **Harness en curso** | `Pi Harness (P-05-IMP3)` |
-| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: 23 commits limpios locales en main (hasta 300a7c7); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
+| **Fase actual** | `BLOQUE DE MEJORA P-05-IMP4 AUTORIZADO EN PI HARNESS (IMP4-T01..IMP4-T04)` |
+| `2026-11-26` | `IMP4-T01` (P-05-IMP4): review_status draft/confirmed, /preview, confirm-batch + Auditor PRE/POST | `PASSED (CA-01/CA-02/CA-03)` | `reports/implementation/IMP4/IMP4-T01-architect.md` |
+| **Única tarea o bloque autorizado** | `Ejecutar docs/sdd/packages/P-05-IMP4-ux-draft-preview-batch.md (IMP4-T01..IMP4-T04) en Pi Harness (con Auditor PRE/POST en IMP4-T01) y detenerse al cerrar IMP4-T04 para validación de Lino antes de P-05b` |
+| **Último dictamen verificado** | `Revisión CTO P-05-IMP3 CONFORME: IMP3-T01..IMP3-T03 PASSED por Tester independiente, 39/39 E2E Human-Like reales sin muletas, 537 backend (ambos órdenes) + 171 frontend, fix IGV(18.00) + OBS-01 + UNSUPPORTED_EXTENSION, topes UI y /import-review, check-hygiene = 0 (P4 = 0), teardown = 0, temporary/ intacto, 0 push` |
+| **Harness en curso** | `Pi Harness (P-05-IMP4)` |
+| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: commits locales en main (hasta d1cc9f5); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
 | **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-10, G-11 (borrado físico temporary/ en P-05b), G-12 (publicación GitHub doclenz en P-05b)` |
 
 ## 1. Trabajo en curso
-El CTO revisó y aprobó el bloque **`P-05-IMP2`** (`IMP2-T01..IMP2-T03`). **DocLenz está listo para que Lino valide con sus comprobantes reales** (`reports/verification/P05-IMP2-architect.md §5`).
+El CTO revisó y aprobó el bloque **`P-05-IMP3`** (`IMP3-T01..IMP3-T03`). **DocLenz está listo para que Lino valide los 3 cambios** (`reports/verification/P05-IMP3-architect.md §5`).
 
 ## 2. Pendientes inmediatos (en orden de prioridad)
-1. Validar con comprobantes reales (boletas/facturas + constancia de pasarela rechazada + botón «Re-extraer datos») — Responsable: `Lino`.
-2. Abrir `P-05b`: ajuste menor `OBS-01` (alias `Total Descuentos`) + limpieza de 14 capturas viejas `01-..07-*.png` no usadas en `docs/images/` + 2 erratas mínimas en `README.md` + `LICENSE` MIT + badge CI + `F05-T05` (Auditoría final global e historial Git) + `F05-T06` (`G-11` borrado físico `temporary/` y `G-12` publicación GitHub `doclenz`) — Responsable: `CTO` → `Architect` tras aprobación de Lino.
+1. Validar manualmente: `IGV(18.00): S/ 42.07` (sin falso `TOTAL_MISMATCH`), advertencia multi-archivo en subida, límites de lote y página `/import-review` (`Editar` / `Aceptar`) — Responsable: `Lino`.
+2. Abrir `P-05b`: limpieza de 14 capturas viejas `01-..07-*.png` + restaurar 5 evidencias de `IMP2` + mover/limpiar `playwright` en `backend/pyproject.toml` + 2 erratas mínimas en `README.md` + `LICENSE` MIT + badge CI + `F05-T05` (Auditoría final global e historial Git) + `F05-T06` (`G-11` borrado físico `temporary/` y `G-12` publicación GitHub `doclenz`) — Responsable: `CTO` → `Architect` tras aprobación de Lino.
 
 ## 3. Bloqueos activos
 | ID / Tarea | Causa del bloqueo (`BLOCKED` / `GATE` / `NEEDS_CONTEXT`) | Quién desbloquea | Desde |
@@ -48,6 +49,18 @@ El CTO revisó y aprobó el bloque **`P-05-IMP2`** (`IMP2-T01..IMP2-T03`). **Doc
 | `2026-11-20` | `Preparación inicial CTO` | `LISTO PARA INTAKE` | `AGENTS.md`, `STATE.md`, `.agents/roles/architect.md` |
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
+
+### `2026-11-26 16:08` — `CTO (Atenea)`
+- **Realizado:** tras la revisión UX de Lino, el CTO redactó el paquete **`docs/sdd/packages/P-05-IMP4-ux-draft-preview-batch.md`** (`IMP4-T01..IMP4-T04`) y actualizó `AGENTS.md`, `STATE.md`, `docs/sdd/tasks.md` y `docs/PROJECTS.md` para ejecución en **Pi Harness** (`agentScope: "project"`).
+- **Decidido por Lino:** (1) Opción A — estado real `draft`/`confirmed` en BD (los borradores no aparecen en Inicio, Biblioteca ni Búsqueda hasta pulsar **Guardar**); (2) *Descargar original* solo visible cuando el documento ya está confirmado; (3) archivos ilegibles por mala calidad no se guardan en BD pero muestran la imagen original local + alerta clara + botón *Volver a cargar*; (4) visor con imagen/PDF real a la izquierda (más pestaña `Imagen | Texto OCR`), modo solo lectura al reabrir tras guardar con botones *Editar* y *Eliminar* (que redirige a `/library`), *Añadir ítem* remarcado; (5) barra de progreso en subida individual y lote, `DropZone` estilizado, retirada del selector legacy de Perfil en `ImportFolderDialog`, y `/import-review` ordenado con miniaturas, *Ver completo*, *Volver a cargar*, *Eliminar* y *Guardar lote*.
+- **Pendiente al retomar:** Architect (`Pi Harness`) ejecuta `IMP4-T01..IMP4-T04` (Auditor PRE/POST obligatorio en `IMP4-T01`), entrega `reports/verification/P05-IMP4-architect.md` y se detiene para validación de Lino antes de `P-05b`.
+- **No repetir (caminos descartados):** no sobreescribir `reports/implementation/IMP2/evidence/`, no editar `tests/` desde el rol `tester`, no borrar `temporary/` (`G-11`) ni hacer `git push` (`G-12`).
+
+### `2026-11-26 09:42` — `CTO (Atenea)`
+- **Realizado:** revisión CTO completa de **`P-05-IMP3`** (`reports/verification/P05-IMP3-architect.md`, `reports/implementation/IMP3/IMP3-T03-tester.md`, `git status`, `git log` hasta `d1cc9f5` sin remoto/push, `temporary/` intacto y `check-hygiene.py = 0`).
+- **Decidido / Verificado:** **`P-05-IMP3` APROBADO COMO CONFORME** (`IMP3-T01..IMP3-T03` `PASSED` por Tester independiente, `39/39` escenarios E2E Human-Like reales sin muletas, `537` backend en ambos órdenes + `171` frontend, guardia `4/4`, `ruff`/`mypy --strict`/`tsc`/`eslint`/`pnpm build`/`uv audit`/`pnpm audit`/`check-hygiene` en `0`, fix `IGV(18.00)` + `OBS-01` + `UNSUPPORTED_EXTENSION`, avisos de tope en subida/lote y `/import-review` verificados). Dos notas menores de limpieza del árbol local anotadas para `P-05b` (no bloqueantes para validación manual): (1) restaurar los 5 archivos de `reports/implementation/IMP2/evidence/IMP2-T03-*` que sobreescribió `run_battery.py` y (2) mover/limpiar `playwright>=1.65.2` de `dependencies` en `backend/pyproject.toml`/`uv.lock` a grupo `dev` si corresponde antes de `G-12`.
+- **Pendiente al retomar:** validación manual de Lino (IGV `42.07`, advertencia multi-archivo, límites de lote y `/import-review`), seguida de autorización para abrir `P-05b` (`F05-T05` Auditoría final global + pulidos menores + `G-11` borrado `temporary/` + `G-12` publicación GitHub `doclenz`).
+- **No repetir (caminos descartados):** no borrar `temporary/` ni ejecutar `git push` hasta concluir la validación de Lino y las autorizaciones `G-11`/`G-12`.
 
 ### `2026-11-25 20:38` — `CTO (Atenea)`
 - **Realizado:** tras la validación de Lino en `/library` y el visor, el CTO diagnosticó la causa raíz del IGV erróneo (`18.00` en lugar de `42.07` en `IGV(18.00): S/ 42.07` por la regex de `_amount_from_line()` en `backend/app/domain/receipts.py` que exigía `%` y no limpiaba `(18.00)` sin `%`), redactó el paquete `docs/sdd/packages/P-05-IMP3-batch-review-igv-limits.md` (`IMP3-T01..IMP3-T03`) y actualizó `tasks.md`, `AGENTS.md`, `STATE.md` y `docs/PROJECTS.md` para ejecución en **Pi Harness**.
