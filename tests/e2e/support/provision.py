@@ -130,6 +130,42 @@ Atentamente,
 Ana Núñez
 """
 
+# IMP3-T03 (CA-06): comprobante sintético con IGV(18.00) entre paréntesis sin
+# símbolo de porcentaje. Debe extraer subtotal 233.73, IGV 42.07 y total 275.80
+# sin falso TOTAL_MISMATCH.
+IGV_BOLETA = """\
+BOLETA DE VENTA ELECTRONICA
+RUC: 20123456786
+Emisor: Comercial La Esquina S.A.C.
+Dirección: Jr. Las Gardenias 123, Lima
+Fecha de emisión: 2026-05-16
+Hora: 12:45
+MONEDA: PEN
+Serie B003-00000100
+CLIENTE: DNI 11223344 Luis Torres
+Gravada: S/ 233.73
+IGV(18.00): S/ 42.07
+TOTAL A PAGAR: S/ 275.80
+1 UNI Producto sintético A 100.00 100.00
+2 UNI Producto sintético B 133.73 133.73
+"""
+
+# IMP3-T03 (CA-06): boleta sintética importada con éxito pero con alerta de
+# validación TOTAL_MISMATCH (subtotal + IGV != total) para la página /import-review.
+ALERTA_BOLETA = """\
+BOLETA DE VENTA ELECTRONICA
+RUC: 20123456786
+Emisor: Comercial La Esquina S.A.C.
+Fecha de emisión: 2026-05-16
+MONEDA: PEN
+Serie B003-00000103
+CLIENTE: DNI 11223344 Luis Torres
+Subtotal: S/ 100.00
+IGV: S/ 18.00
+TOTAL: S/ 999.00
+1 UNI Producto de prueba 100.00 100.00
+"""
+
 
 def _font(size: int):
     from PIL import ImageFont
@@ -271,6 +307,24 @@ def _make_fixtures(fixtures: Path) -> dict[str, str]:
     shutil.copy2(borrosa, mixed / "imagen-borrosa.png")
     shutil.copy2(nota, mixed / "nota.txt")
     manifest["mixed_folder"] = mixed.name
+
+    # IMP3-T03 (CA-06): comprobante IGV(18.00) para subida individual al visor.
+    igv = fixtures / "boleta-igv-18.pdf"
+    igv.write_bytes(_digital_pdf(IGV_BOLETA))
+    manifest["igv_pdf"] = igv.name
+
+    # IMP3-T03 (CA-06): carpeta sintética mixta para /import-review:
+    # 2 correctos + 1 con alerta de validación + 1 ilegible + 1 omitido.
+    review = fixtures / "review-folder"
+    review.mkdir(exist_ok=True)
+    shutil.copy2(factura, review / "factura-valida.pdf")
+    shutil.copy2(boleta, review / "boleta-valida.png")
+    alerta = review / "boleta-con-alerta.pdf"
+    alerta.write_bytes(_digital_pdf(ALERTA_BOLETA))
+    shutil.copy2(carta, review / "carta-no-comprobante.pdf")
+    shutil.copy2(borrosa, review / "imagen-borrosa.png")
+    shutil.copy2(nota, review / "nota.txt")
+    manifest["review_folder"] = review.name
 
     # IMP2-T03 (CA-06): cuatro layouts SUNAT sintéticos del corpus de Evals más
     # el negativo de pasarela de pago. Todos los RUCs son ficticios y válidos

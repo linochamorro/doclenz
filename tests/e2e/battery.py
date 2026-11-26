@@ -7,6 +7,7 @@ mocks, overrides ni credenciales demo: las cuentas son las del seed aislado.
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import shutil
@@ -173,7 +174,7 @@ def _document_count(ctx: BatteryContext) -> tuple[int, int]:
 
 
 def _prepare_import_folders(env: E2EEnvironment) -> None:
-    for key in ("mixed_folder", "nested_folder", "empty_folder"):
+    for key in ("mixed_folder", "nested_folder", "empty_folder", "review_folder"):
         source = env.fixtures / env.manifest["fixtures"][key]
         target = env.imports_dir / env.manifest["fixtures"][key]
         if target.exists():
@@ -1209,6 +1210,195 @@ def s36_reextract_after_edit(ctx: BatteryContext) -> dict[str, Any]:
             "flag_after_edit": edited["receipt"]["is_manually_edited"],
             "flag_after_reextract": restored["receipt"]["is_manually_edited"],
             "persisted_after_f5": True,
+        }
+    finally:
+        context.close()
+
+
+# ---------------------------------------------------------------------------
+# IMP3-T03 (CA-06): 3 escenarios nuevos (IGV, multi-archivo, /import-review)
+# ---------------------------------------------------------------------------
+
+
+@scenario(
+    "S37",
+    "IMP3: IGV(18.00) entre paréntesis sin % → IGV 42.07 en el visor y sin falso TOTAL_MISMATCH",
+)
+def s37_igv_no_false_total_mismatch(ctx: BatteryContext) -> dict[str, Any]:
+    """Sube boleta-igv-18.pdf (`IGV(18.00): S/ 42.07`) y comprueba el visor limpio."""
+
+    before = _total(ctx)
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        document_id = _upload_via_ui(ctx, page, "igv_pdf", "B003-00000100")
+        _open_viewer(page, document_id)
+        actual_fields = _assert_viewer_fields(
+            page,
+            {
+                "issuer_name": "Comercial La Esquina S.A.C.",
+                "issuer_ruc": "20123456786",
+                "subtotal": "233.73",
+                "tax_igv": "42.07",
+                "total_amount": "275.80",
+            },
+        )
+        assert page.locator(".receipt-warnings").count() == 0, "el visor no debe mostrar alertas"
+        detail = expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200).json()
+        receipt = detail["receipt"]
+        assert receipt["tax_igv"] == "42.07", receipt
+        assert receipt["subtotal"] == "233.73", receipt
+        assert receipt["total_amount"] == "275.80", receipt
+        warnings = receipt.get("validation_warnings_json") or []
+        assert "TOTAL_MISMATCH" not in warnings, warnings
+        assert _total(ctx) == before + 1
+        return {
+            "id": document_id,
+            "number": "B003-00000100",
+            "igv": actual_fields["tax_igv"],
+            "warnings": len(warnings),
+            "total_mismatch": False,
+        }
+    finally:
+        context.close()
+
+
+@scenario(
+    "S38",
+    "IMP3: DropZone aviso «solo se cargará el primero» y límites de lote en ImportFolderDialog",
+)
+def s38_multi_file_notice_and_batch_limits(ctx: BatteryContext) -> dict[str, Any]:
+    """Soltar varios archivos avisa de carga única; el diálogo expone los topes del lote."""
+
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector(".drop-zone input[type=file]", timeout=20_000)
+
+        # Soltar dos archivos a la vez: el componente acepta el primero y avisa.
+        page.evaluate(
+            """() => {
+                const zone = document.querySelector('.drop-zone');
+                const dt = new DataTransfer();
+                dt.items.add(new File(['sintetico'], 'uno.pdf', {type: 'application/pdf'}));
+                dt.items.add(new File(['contenido-sintetico'], 'dos.png', {type: 'image/png'}));
+                const event = new DragEvent('drop', {bubbles: true, cancelable: true});
+                try {
+                    Object.defineProperty(event, 'dataTransfer', {value: dt, configurable: true});
+                } catch {}
+                zone.dispatchEvent(event);
+            }"""
+        )
+        page.wait_for_selector('.form-notice[role=alert]', timeout=15_000)
+        notice = page.locator('.form-notice[role=alert]').inner_text()
+        assert "2 archivos" in notice, notice
+        assert "Solo se cargará el primero" in notice, notice
+
+        # Diálogo de importación por carpeta: límites del lote visibles.
+        page.locator(".library-header button.button-secondary").click()
+        page.wait_for_selector(".import-folder-dialog", timeout=10_000)
+        limits = page.locator(".import-limits").inner_text()
+        assert "200 archivos" in limits, limits
+        assert "50 MB" in limits, limits
+        assert "512 MB" in limits, limits
+        assert "5 niveles" in limits, limits
+        page.locator(".import-folder-dialog .button-secondary").click()
+
+        return {
+            "multi_file_notice": notice,
+            "limits": {
+                "max_files": 200,
+                "max_file_mb": 50,
+                "max_batch_mb": 512,
+                "max_depth": 5,
+            },
+        }
+    finally:
+        context.close()
+
+
+@scenario(
+    "S39",
+    "IMP3: /import-review: Editar, Aceptar+Editar y motivos traducidos",
+)
+def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
+    """Importar carpeta mixta abre /import-review y expone estados y motivos traducidos."""
+
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector(".library-header button.button-secondary", timeout=20_000)
+        page.locator(".library-header button.button-secondary").click()
+        page.wait_for_selector(".import-folder-dialog", timeout=10_000)
+        page.fill("#import-folder-path", str(ctx.env.import_path("review_folder")))
+        page.locator(".import-folder-dialog button[type=submit]").click()
+        page.wait_for_url(UI_BASE + "/import-review", timeout=180_000)
+        page.wait_for_selector(".import-review-table tbody tr", timeout=20_000)
+
+        def row(nombre: str):
+            locator = page.locator(".import-review-table tbody tr").filter(
+                has=page.locator("span.cell-monospace", has_text=nombre)
+            )
+            assert locator.count() == 1, f"fila no encontrada: {nombre}"
+            return locator
+
+        # Resumen del lote: 6 encontrados, 3 importados, 1 omitido, 2 fallidos.
+        summary = page.locator(".import-review-summary").inner_text()
+        assert "Archivos encontrados: 6" in summary, summary
+        assert "Importados: 3" in summary, summary
+        assert "Omitidos: 1" in summary, summary
+        assert "Fallidos: 2" in summary, summary
+
+        # Correcto: solo Editar, nunca Aceptar.
+        factura = row("factura-valida.pdf")
+        assert "Cargado correctamente" in factura.inner_text(), factura.inner_text()
+        assert factura.locator("a").filter(has_text="Editar").count() == 1
+        assert factura.locator("button").filter(has_text="Aceptar").count() == 0
+
+        # Alerta: Aceptar + Editar; se prueban ambas acciones.
+        alerta = row("boleta-con-alerta.pdf")
+        assert "Con alertas de validación" in alerta.inner_text(), alerta.inner_text()
+        assert (
+            "El total no coincide con la suma de subtotal, IGV, descuentos y cargos."
+            in alerta.inner_text()
+        ), alerta.inner_text()
+        assert alerta.locator("button").filter(has_text="Aceptar").count() == 1
+        assert alerta.locator("a").filter(has_text="Editar").count() == 1
+        edit_href = alerta.locator("a").filter(has_text="Editar").first.get_attribute("href") or ""
+        assert edit_href.startswith("/documents/"), edit_href
+        alerta.locator("button").filter(has_text="Aceptar").first.click()
+        revisada = page.locator(".import-review-table tbody tr").filter(
+            has=page.locator("span.cell-monospace", has_text="boleta-con-alerta.pdf")
+        )
+        assert "Autorizado en la revisión" in revisada.inner_text(), revisada.inner_text()
+        alerta.locator("a").filter(has_text="Editar").first.click()
+        page.wait_for_url("**/documents/*", timeout=20_000)
+        page.wait_for_selector(".receipt-editor .items-table tbody tr", timeout=30_000)
+        assert "/documents/" in page.url, page.url
+
+        # Fallidos: estado y motivo traducido.
+        carta = row("carta-no-comprobante.pdf")
+        assert "Fallido" in carta.inner_text(), carta.inner_text()
+        assert "no corresponde a una boleta" in carta.inner_text(), carta.inner_text()
+        borrosa = row("imagen-borrosa.png")
+        assert "Fallido" in borrosa.inner_text(), borrosa.inner_text()
+        assert "mayor calidad" in borrosa.inner_text(), borrosa.inner_text()
+
+        # Omitido: extensión no admitida con motivo traducido.
+        nota = row("nota.txt")
+        assert "Omitido" in nota.inner_text(), nota.inner_text()
+        assert "Formato de archivo no admitido" in nota.inner_text(), nota.inner_text()
+
+        document_id = edit_href.rsplit("/", 1)[-1]
+        return {
+            "review_url": "/import-review",
+            "found": 6,
+            "imported": 3,
+            "skipped": 1,
+            "failed": 2,
+            "accepted_then_edited": document_id,
         }
     finally:
         context.close()
