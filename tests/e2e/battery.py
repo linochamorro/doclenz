@@ -1380,12 +1380,8 @@ def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
             has=page.locator("span.cell-monospace", has_text="boleta-con-alerta.pdf")
         )
         assert "Autorizado en la revisión" in revisada.inner_text(), revisada.inner_text()
-        alerta.locator("a").filter(has_text="Editar").first.click()
-        page.wait_for_url("**/documents/*", timeout=20_000)
-        page.wait_for_selector(".receipt-editor .items-table tbody tr", timeout=30_000)
-        assert "/documents/" in page.url, page.url
 
-        # Fallidos: estado y motivo traducido.
+        # Fallidos: estado y motivo traducido (verificados ANTES de salir de /import-review).
         carta = row("carta-no-comprobante.pdf")
         assert "Fallido" in carta.inner_text(), carta.inner_text()
         assert "no corresponde a una boleta" in carta.inner_text(), carta.inner_text()
@@ -1393,10 +1389,16 @@ def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
         assert "Fallido" in borrosa.inner_text(), borrosa.inner_text()
         assert "mayor calidad" in borrosa.inner_text(), borrosa.inner_text()
 
-        # Omitido: extensión no admitida con motivo traducido.
+        # Omitido: extensión no admitida con motivo traducido (verificados ANTES de salir de /import-review).
         nota = row("nota.txt")
         assert "Omitido" in nota.inner_text(), nota.inner_text()
         assert "Formato de archivo no admitido" in nota.inner_text(), nota.inner_text()
+
+        # Alerta: Editar → navega al visor del documento.
+        alerta.locator("a").filter(has_text="Editar").first.click()
+        page.wait_for_url("**/documents/*", timeout=20_000)
+        page.wait_for_selector(".receipt-editor .items-table tbody tr", timeout=30_000)
+        assert "/documents/" in page.url, page.url
 
         document_id = edit_href.rsplit("/", 1)[-1]
         return {
