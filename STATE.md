@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-11-25 21:15` |
+| **Última actualización** | `2026-11-25 22:00` |
 | **Estructura del proyecto** | `Canónica completa` |
 | **Fase actual** | `BLOQUE DE MEJORA P-05-IMP3 AUTORIZADO EN PI HARNESS (IMP3-T01..IMP3-T03)` |
 | **Única tarea o bloque autorizado** | `Ejecutar docs/sdd/packages/P-05-IMP3-batch-review-igv-limits.md (IMP3-T01..IMP3-T03) en Pi Harness y detenerse al cerrar IMP3-T03 para validación de Lino antes de P-05b` |
@@ -28,6 +28,7 @@ El CTO revisó y aprobó el bloque **`P-05-IMP2`** (`IMP2-T01..IMP2-T03`). **Doc
 |---|---|---|---|
 | `2026-11-24` | `Bloque de mejora P-05-IMP2 (IMP2-T01..IMP2-T03) + Revisión CTO` | `CONFORME / PASSED` | `reports/verification/P05-IMP2-architect.md` |
 | `2026-11-25` | `IMP3-T01` (P-05-IMP3): fix IGV(18.00) + OBS-01 + imported_items | `PASSED (CA-01/CA-02)` | `reports/implementation/IMP3/IMP3-T01-architect.md` |
+| `2026-11-25` | `IMP3-T02` (P-05-IMP3): contratos OpenAPI/TS + topes UI + página /import-review | `PASSED (CA-03/CA-04/CA-05)` | `reports/implementation/IMP3/IMP3-T02-architect.md` |
 | `2026-11-23` | `Bloque de mejora P-05-IMP (IMP-T01..IMP-T04) + Revisión CTO` | `CONFORME / PASSED` | `reports/verification/P05-IMP-architect.md`, `reports/audits/IMP/IMP-T01-auditor.md` |
 | `2026-11-22` | `Fase Final Bloque 1 (P-05a: F05-T00..F05-T03) + Revisión CTO` | `CONFORME / PASSED` | `reports/verification/F05a-architect.md`, `reports/audits/F05/F05-T00-auditor.md` |
 | `2026-11-22` | `Despacho P-05a (F05 Bloque 1 en OpenCode)` | `APROBADO POR LINO` | `docs/sdd/packages/P-05a-integration-batch-e2e.md` |

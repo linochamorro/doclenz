@@ -1,0 +1,25 @@
+Comando: vitest run tests/frontend/imp3-t02.test.tsx --reporter=verbose
+Directorio: <PROJECT_ROOT>/frontend
+
+Test Files  1 passed (1)
+      Tests  13 passed (13)
+
+Detalle por prueba (re-colecto archivo::test, sin duplicados):
+
+1. imp3-t02.test.tsx > CA-04 > DropZone > tarjeta indica 1 documento por vez (ES) — PASSED
+2. imp3-t02.test.tsx > CA-04 > DropZone > tarjeta indica 1 documento por vez (EN) — PASSED
+3. imp3-t02.test.tsx > CA-04 > DropZone > varios archivos: alerta visible role="alert" y solo files[0] — PASSED
+4. imp3-t02.test.tsx > CA-04 > DropZone > un archivo: sin alerta, se procesa — PASSED
+5. imp3-t02.test.tsx > CA-04 > ImportFolderDialog > límites lote visibles ES (200, 50 MB, 512 MB, 5 niveles) — PASSED
+6. imp3-t02.test.tsx > CA-04 > ImportFolderDialog > límites lote EN — PASSED
+7. imp3-t02.test.tsx > CA-05 > ImportReviewView > sin lote: estado vacío + botón a Biblioteca — PASSED
+8. imp3-t02.test.tsx > CA-05 > ImportReviewView > resumen + cada ítem con estado ES — PASSED
+9. imp3-t02.test.tsx > CA-05 > ImportReviewView > Aceptar marca autorizado en la revisión — PASSED
+10. imp3-t02.test.tsx > CA-05 > ImportReviewView > omitidos/fallidos muestran motivo traducido — PASSED
+11. imp3-t02.test.tsx > CA-05 > ImportReviewView > Editar enlaza a /documents/:id — PASSED
+12. imp3-t02.test.tsx > CA-05 > ImportReviewView > Volver a Biblioteca navega a /library — PASSED
+13. imp3-t02.test.tsx > CA-05 > ImportReviewView > paridad ES/EN claves view.importReview.* — PASSED
+
+Aritmética CA-04: 6 pruebas (requiere ≥ 5) ✓
+Aritmética CA-05: 7 pruebas (requiere ≥ 6) ✓
+Resultado: EXIT 0 — 0 failed

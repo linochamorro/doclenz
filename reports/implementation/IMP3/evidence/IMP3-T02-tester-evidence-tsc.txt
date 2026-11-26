@@ -1,0 +1,4 @@
+Comando: tsc --noEmit
+Directorio: <PROJECT_ROOT>/frontend
+Salida: (sin errores de salida estándar)
+Resultado: EXIT 0 — 0 errores de TypeScript

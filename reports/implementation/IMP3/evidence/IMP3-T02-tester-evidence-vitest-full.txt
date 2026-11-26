@@ -1,0 +1,7 @@
+Comando: vitest run
+Directorio: <PROJECT_ROOT>/frontend
+
+Test Files  27 passed (27)
+      Tests  171 passed (171)
+   0 failed
+Resultado: suite frontend completa 171 passed / 0 failed
