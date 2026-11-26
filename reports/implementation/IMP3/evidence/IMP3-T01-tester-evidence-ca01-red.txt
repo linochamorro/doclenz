@@ -1,0 +1,132 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0
+rootdir: <PROJECT_ROOT>
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 10 items
+
+backend FF.FFF.FF.                                                       [100%]
+
+================================== FAILURES ===================================
+____________ test_igv_tasa_entre_parentesis_sin_simbolo_porcentaje ____________
+
+    def test_igv_tasa_entre_parentesis_sin_simbolo_porcentaje() -> None:
+        receipt = classify_receipt(
+            _comprobante("Gravada: S/ 233.73\nIGV(18.00): S/ 42.07\nTOTAL A PAGAR: S/ 275.80\n")
+        )
+    
+        assert receipt.subtotal == Decimal("233.73")
+>       assert receipt.tax_igv == Decimal("42.07")
+E       AssertionError: assert Decimal('18.00') == Decimal('42.07')
+E        +  where Decimal('18.00') = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...n_confidence=0.7, validation_warnings_json=('TOTAL_MISMATCH',), title='Factura F001-00012345 � Emisor no identificado').tax_igv
+E        +  and   Decimal('42.07') = Decimal('42.07')
+
+tests\unit\ingestion\test_receipts_igv_limits.py:35: AssertionError
+____________ test_igv_con_espacio_y_tasa_parentesis_sin_porcentaje ____________
+
+    def test_igv_con_espacio_y_tasa_parentesis_sin_porcentaje() -> None:
+        receipt = classify_receipt(
+            _comprobante("Gravada: S/ 233.73\nIGV (18.00): 42.07\nTOTAL A PAGAR: S/ 275.80\n")
+        )
+    
+>       assert receipt.tax_igv == Decimal("42.07")
+E       AssertionError: assert Decimal('18.00') == Decimal('42.07')
+E        +  where Decimal('18.00') = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...n_confidence=0.7, validation_warnings_json=('TOTAL_MISMATCH',), title='Factura F001-00012345 � Emisor no identificado').tax_igv
+E        +  and   Decimal('42.07') = Decimal('42.07')
+
+tests\unit\ingestion\test_receipts_igv_limits.py:45: AssertionError
+____________ test_total_descuentos_se_extrae_como_descuento_obs_01 ____________
+
+    def test_total_descuentos_se_extrae_como_descuento_obs_01() -> None:
+        receipt = classify_receipt(
+            _comprobante(
+                "Gravada: S/ 100.00\nTOTAL DESCUENTOS: S/ 10.00\nTOTAL A PAGAR: S/ 90.00\n"
+            )
+        )
+    
+>       assert receipt.discount_amount == Decimal("10.00")
+E       AssertionError: assert None == Decimal('10.00')
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...n_confidence=0.6, validation_warnings_json=('TOTAL_MISMATCH',), title='Factura F001-00012345 � Emisor no identificado').discount_amount
+E        +  and   Decimal('10.00') = Decimal('10.00')
+
+tests\unit\ingestion\test_receipts_igv_limits.py:67: AssertionError
+________ test_recompute_warnings_sin_falso_total_mismatch_caso_exacto _________
+
+    def test_recompute_warnings_sin_falso_total_mismatch_caso_exacto() -> None:
+        receipt = classify_receipt(
+            _comprobante("Gravada: S/ 233.73\nIGV(18.00): S/ 42.07\nTOTAL A PAGAR: S/ 275.80\n")
+        )
+    
+        warnings = recompute_warnings(receipt)
+    
+>       assert "TOTAL_MISMATCH" not in warnings
+E       AssertionError: assert 'TOTAL_MISMATCH' not in ('TOTAL_MISMATCH',)
+
+tests\unit\ingestion\test_receipts_igv_limits.py:78: AssertionError
+____________ test_total_mismatch_sigue_detectandose_quando_es_real ____________
+
+    def test_total_mismatch_sigue_detectandose_quando_es_real() -> None:
+        receipt = classify_receipt(
+            _comprobante("Gravada: S/ 233.73\nIGV(18.00): S/ 42.07\nTOTAL A PAGAR: S/ 999.00\n")
+        )
+    
+        assert "TOTAL_MISMATCH" in receipt.validation_warnings_json
+>       assert receipt.tax_igv == Decimal("42.07")
+E       AssertionError: assert Decimal('18.00') == Decimal('42.07')
+E        +  where Decimal('18.00') = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...n_confidence=0.7, validation_warnings_json=('TOTAL_MISMATCH',), title='Factura F001-00012345 � Emisor no identificado').tax_igv
+E        +  and   Decimal('42.07') = Decimal('42.07')
+
+tests\unit\ingestion\test_receipts_igv_limits.py:89: AssertionError
+______ test_igv_variantes_extraen_42_07[IGV(18.00): S/ 42.07-esperado0] _______
+
+igv_linea = 'IGV(18.00): S/ 42.07', esperado = Decimal('42.07')
+
+    @pytest.mark.parametrize(
+        "igv_linea,esperado",
+        [
+            ("IGV(18.00): S/ 42.07", Decimal("42.07")),
+            ("IGV (18.00): 42.07", Decimal("42.07")),
+            ("IGV(18%): S/ 42.07", Decimal("42.07")),
+        ],
+    )
+    def test_igv_variantes_extraen_42_07(igv_linea: str, esperado: Decimal) -> None:
+        receipt = classify_receipt(
+            _comprobante(f"Gravada: S/ 233.73\n{igv_linea}\nTOTAL A PAGAR: S/ 275.80\n")
+        )
+    
+>       assert receipt.tax_igv == esperado
+E       AssertionError: assert Decimal('18.00') == Decimal('42.07')
+E        +  where Decimal('18.00') = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...n_confidence=0.7, validation_warnings_json=('TOTAL_MISMATCH',), title='Factura F001-00012345 � Emisor no identificado').tax_igv
+
+tests\unit\ingestion\test_receipts_igv_limits.py:111: AssertionError
+_______ test_igv_variantes_extraen_42_07[IGV (18.00): 42.07-esperado1] ________
+
+igv_linea = 'IGV (18.00): 42.07', esperado = Decimal('42.07')
+
+    @pytest.mark.parametrize(
+        "igv_linea,esperado",
+        [
+            ("IGV(18.00): S/ 42.07", Decimal("42.07")),
+            ("IGV (18.00): 42.07", Decimal("42.07")),
+            ("IGV(18%): S/ 42.07", Decimal("42.07")),
+        ],
+    )
+    def test_igv_variantes_extraen_42_07(igv_linea: str, esperado: Decimal) -> None:
+        receipt = classify_receipt(
+            _comprobante(f"Gravada: S/ 233.73\n{igv_linea}\nTOTAL A PAGAR: S/ 275.80\n")
+        )
+    
+>       assert receipt.tax_igv == esperado
+E       AssertionError: assert Decimal('18.00') == Decimal('42.07')
+E        +  where Decimal('18.00') = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...n_confidence=0.7, validation_warnings_json=('TOTAL_MISMATCH',), title='Factura F001-00012345 � Emisor no identificado').tax_igv
+
+tests\unit\ingestion\test_receipts_igv_limits.py:111: AssertionError
+=========================== short test summary info ===========================
+FAILED backend::test_igv_tasa_entre_parentesis_sin_simbolo_porcentaje - Asser...
+FAILED backend::test_igv_con_espacio_y_tasa_parentesis_sin_porcentaje - Asser...
+FAILED backend::test_total_descuentos_se_extrae_como_descuento_obs_01 - Asser...
+FAILED backend::test_recompute_warnings_sin_falso_total_mismatch_caso_exacto
+FAILED backend::test_total_mismatch_sigue_detectandose_quando_es_real - Asser...
+FAILED backend::test_igv_variantes_extraen_42_07[IGV(18.00): S/ 42.07-esperado0]
+FAILED backend::test_igv_variantes_extraen_42_07[IGV (18.00): 42.07-esperado1]
+========================= 7 failed, 3 passed in 0.34s =========================

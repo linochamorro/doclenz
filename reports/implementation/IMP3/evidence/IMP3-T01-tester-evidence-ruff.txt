@@ -1,0 +1,78 @@
+=== RUFF (archivos cambiados por IMP3-T01) ===
+I001 [*] Import block is un-sorted or un-formatted
+  --> tests\integration\ingestion\test_folder_import_api.py:3:1
+   |
+ 1 |   """Ingesta por lote adaptada al pipeline de comprobantes (`RF-02b`)."""
+ 2 |
+ 3 | / from __future__ import annotations
+ 4 | |
+ 5 | | import io
+ 6 | | import os
+ 7 | | import shutil
+ 8 | | import subprocess
+ 9 | | from pathlib import Path
+10 | |
+11 | | import pymupdf
+12 | | import pytest
+13 | | from PIL import Image
+14 | |
+15 | | from app.adapters.db.models import Document
+16 | | from app.modules.ingestion.folder_import import ImportLimits
+17 | | from conftest import StaticOcrAdapter
+   | |_____________________________________^
+help: Organize imports
+   |
+12 | import pytest
+   - from PIL import Image
+   -
+13 | from app.adapters.db.models import Document
+14 | from app.modules.ingestion.folder_import import ImportLimits
+15 | from conftest import StaticOcrAdapter
+16 + from PIL import Image
+17 |
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> tests\integration\ingestion\test_folder_import_api.py:267:5
+    |
+266 |   def test_quota_exhaustion_stops_cleanly_without_orphans(f02_api, monkeypatch) -> None:
+267 | /     from app.adapters.storage.local_quota import MIN_QUOTA_BYTES, LocalQuotaStorageAdapter
+268 | |     from app.modules.ingestion import routes as ingestion_routes
+    | |________________________________________________________________^
+269 |
+270 |       (f02_api.folder_root / "a.pdf").write_bytes(_pdf_bytes())
+    |
+help: Organize imports
+    |
+266 | def test_quota_exhaustion_stops_cleanly_without_orphans(f02_api, monkeypatch) -> None:
+    -     from app.adapters.storage.local_quota import MIN_QUOTA_BYTES, LocalQuotaStorageAdapter
+267 +     from app.adapters.storage.local_quota import (
+268 +         MIN_QUOTA_BYTES,
+269 +         LocalQuotaStorageAdapter,
+270 +     )
+271 |     from app.modules.ingestion import routes as ingestion_routes
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> tests\integration\ingestion\test_folder_import_api.py:291:5
+    |
+290 |   def test_recovers_after_quota_is_released(f02_api, monkeypatch) -> None:
+291 | /     from app.adapters.storage.local_quota import MIN_QUOTA_BYTES, LocalQuotaStorageAdapter
+292 | |     from app.modules.ingestion import routes as ingestion_routes
+    | |________________________________________________________________^
+293 |
+294 |       (f02_api.folder_root / "a.pdf").write_bytes(_pdf_bytes())
+    |
+help: Organize imports
+    |
+290 | def test_recovers_after_quota_is_released(f02_api, monkeypatch) -> None:
+    -     from app.adapters.storage.local_quota import MIN_QUOTA_BYTES, LocalQuotaStorageAdapter
+291 +     from app.adapters.storage.local_quota import (
+292 +         MIN_QUOTA_BYTES,
+293 +         LocalQuotaStorageAdapter,
+294 +     )
+295 |     from app.modules.ingestion import routes as ingestion_routes
+    |
+
+Found 3 errors.
+[*] 3 fixable with `--fix`.
