@@ -42,6 +42,7 @@ from app.modules.ingestion.schemas import (
     FolderImportReason,
     FolderImportRequest,
     FolderImportResponse,
+    FolderImportSuccessItem,
 )
 from app.modules.ingestion.validation import (
     MAX_DOCUMENT_BYTES,
@@ -391,6 +392,15 @@ def run_folder_import(
                     )
             session.commit()
             session.refresh(document)
+            response.imported_items.append(
+                FolderImportSuccessItem(
+                    document_id=document_id,
+                    name=candidate.name,
+                    receipt_type=receipt_data.receipt_type,
+                    receipt_number=receipt_data.receipt_number,
+                    validation_warnings=list(receipt_data.validation_warnings_json),
+                )
+            )
         except Exception:
             session.rollback()
             try:

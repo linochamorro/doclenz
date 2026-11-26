@@ -266,8 +266,13 @@ def _field_from_lines(lines: list[str], pattern: re.Pattern[str]) -> str | None:
 
 def _amount_from_line(line: str, start: int) -> Decimal | None:
     tail = _fold(line)[start:]
-    # `(18.00)` y `(18%)` son tasas de IGV, no importes.
-    tail = re.sub(r"\(?\s*\d{1,3}(?:\.\d+)?\s*%\)?", " ", tail, flags=re.I)
+    # `(18.00)`, `(18)` y `(18%)` son tasas de IGV, no importes.
+    tail = re.sub(
+        r"\(\s*\d{1,3}(?:\.\d+)?\s*%?\s*\)|\b\d{1,3}(?:\.\d+)?\s*%",
+        " ",
+        tail,
+        flags=re.I,
+    )
     for token in _NUMBER_TOKEN.findall(tail):
         amount = _parse_amount(token)
         if amount is not None:
@@ -310,6 +315,7 @@ _DISCOUNT_LABELS = _compile_labels(
     (
         r"^DESCUENTO\s+GLOBAL\b",
         r"^TOTALES\s+DESCUENTOS\b",
+        r"^TOTAL\s+DESCUENTOS\b",
         r"^DESCUENTO\b",
         r"^DSCTO\b",
     )

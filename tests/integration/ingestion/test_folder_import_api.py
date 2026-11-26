@@ -389,6 +389,121 @@ def test_ocr_engine_is_attributed_per_document(f02_api, monkeypatch) -> None:
     assert _documents(f02_api)[0].ocr_engine == "PyMuPDF/UTF-8"
 
 
+_RECEIPT_SIN_RUC = """\
+FACTURA ELECTRÓNICA
+RAZÓN SOCIAL: Empresa Sintética S.A.C.
+FECHA DE EMISIÓN: 14/05/2026
+SERIE F001 CORRELATIVO: 00012345
+Subtotal: 100.00
+IGV: 18.00
+Total: 118.00
+"""
+
+
+def _assert_item_basico(item: dict, document_id: str, name: str) -> None:
+    assert set(item) == {
+        "document_id",
+        "name",
+        "receipt_type",
+        "receipt_number",
+        "validation_warnings",
+    }
+    assert item["document_id"] == document_id
+    assert item["name"] == name
+    assert item["receipt_type"] in {"boleta", "factura"}
+    assert isinstance(item["receipt_number"], str)
+    assert isinstance(item["validation_warnings"], list)
+
+
+def test_imported_items_documento_limpio(f02_api) -> None:
+    (f02_api.folder_root / "factura.pdf").write_bytes(_pdf_bytes())
+
+    response = _import(f02_api)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["imported"] == 1
+    items = body["imported_items"]
+    assert len(items) == 1
+    _assert_item_basico(items[0], body["imported_documents"][0], "factura.pdf")
+    assert items[0]["receipt_type"] == "factura"
+    assert items[0]["receipt_number"] == "F001-00012345"
+    assert items[0]["validation_warnings"] == []
+
+
+def test_imported_items_con_advertencias_de_validacion(f02_api) -> None:
+    (f02_api.folder_root / "factura.pdf").write_bytes(_pdf_bytes())
+    f02_api.client.app.state.receipt_ocr_adapter = StaticOcrAdapter(text=_RECEIPT_SIN_RUC)
+
+    response = _import(f02_api)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["imported"] == 1
+    item = body["imported_items"][0]
+    _assert_item_basico(item, body["imported_documents"][0], "factura.pdf")
+    assert item["receipt_type"] == "factura"
+    assert item["receipt_number"] == "F001-00012345"
+    assert "MISSING_ISSUER_RUC" in item["validation_warnings"]
+
+
+def test_imported_items_varios_documentos(f02_api) -> None:
+    (f02_api.folder_root / "a.pdf").write_bytes(_pdf_bytes())
+    (f02_api.folder_root / "b.pdf").write_bytes(_pdf_bytes())
+
+    response = _import(f02_api)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["imported"] == 2
+    items = body["imported_items"]
+    assert len(items) == 2
+    assert {item["document_id"] for item in items} == set(body["imported_documents"])
+    for item in items:
+        _assert_item_basico(item, item["document_id"], item["name"])
+        assert item["validation_warnings"] == []
+
+
+def test_respuesta_import_folder_conserva_campos_heredados(f02_api) -> None:
+    (f02_api.folder_root / "factura.pdf").write_bytes(_pdf_bytes())
+    (f02_api.folder_root / "nota.txt").write_text("hola", encoding="utf-8")
+
+    response = _import(f02_api)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert set(body) == {
+        "imported",
+        "total_found",
+        "imported_documents",
+        "skipped",
+        "failed",
+        "imported_items",
+    }
+    assert body["imported"] == 1
+    assert body["total_found"] == 2
+    assert body["imported_documents"]
+    assert body["skipped"] == [
+        {"name": "nota.txt", "reason": "UNSUPPORTED_EXTENSION", "detail": None}
+    ]
+    assert len(body["imported_items"]) == 1
+
+
+def test_imported_items_vacío_cuando_no_se_importa_nada(f02_api) -> None:
+    (f02_api.folder_root / "carta.pdf").write_bytes(_pdf_bytes())
+    f02_api.client.app.state.receipt_ocr_adapter = StaticOcrAdapter(
+        text="Estimado señor, le escribo para confirmar nuestra reunión de trabajo."
+    )
+
+    response = _import(f02_api)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["imported"] == 0
+    assert body["imported_items"] == []
+    assert body["failed"][0]["reason"] == "NOT_A_RECEIPT"
+
+
 def test_summary_never_echoes_server_paths_or_exception_text(f02_api) -> None:
     folder = f02_api.folder_root
     (folder / "forged.pdf").write_bytes(b"PK\x03\x04not a pdf")

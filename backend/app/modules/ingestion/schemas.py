@@ -7,7 +7,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.modules.ingestion.path_policy import MAX_FOLDER_PATH_LENGTH
-from app.modules.receipts.schemas import ReceiptResponse
+from app.modules.receipts.schemas import ReceiptResponse, ReceiptType
 
 
 class DocumentPageResponse(BaseModel):
@@ -115,9 +115,20 @@ class FolderImportItem(BaseModel):
     detail: str | None = None
 
 
+class FolderImportSuccessItem(BaseModel):
+    """Ítem importado con éxito: identidad del documento y resultado de extracción."""
+
+    document_id: str
+    name: str
+    receipt_type: ReceiptType
+    receipt_number: str | None = None
+    validation_warnings: list[str] = Field(default_factory=list)
+
+
 class FolderImportResponse(BaseModel):
     imported: int
     total_found: int
     imported_documents: list[str]
     skipped: list[FolderImportItem]
     failed: list[FolderImportItem]
+    imported_items: list[FolderImportSuccessItem] = Field(default_factory=list)
