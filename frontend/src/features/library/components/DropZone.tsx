@@ -18,10 +18,12 @@ export function DropZone({ usedMb, quotaMb, disabled = false, onFile }: DropZone
   const { t } = useI18n();
   const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [multiFile, setMultiFile] = useState<{ count: number; name: string } | null>(null);
   const blocked = quotaLevel(usedMb, quotaMb) === "blocked";
 
   function accept(file: File) {
     setErrorKey(null);
+    setMultiFile(null);
     if (!isAllowedExtension(file.name)) {
       setErrorKey("upload.error.extension");
       return;
@@ -47,8 +49,22 @@ export function DropZone({ usedMb, quotaMb, disabled = false, onFile }: DropZone
   function handleDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     setDragging(false);
-    const file = event.dataTransfer.files?.[0];
-    if (file && !disabled && !blocked) {
+    const files = event.dataTransfer.files ?? [];
+    if (disabled || blocked) {
+      return;
+    }
+    if (files.length > 1) {
+      const first = files[0];
+      if (first) {
+        accept(first);
+      }
+      // `accept()` reinicia el aviso multi-archivo; se vuelve a establecer
+      // tras aceptar el primero para que la advertencia siga visible.
+      setMultiFile({ count: files.length, name: first.name });
+      return;
+    }
+    const file = files[0];
+    if (file) {
       accept(file);
     }
   }
@@ -67,6 +83,11 @@ export function DropZone({ usedMb, quotaMb, disabled = false, onFile }: DropZone
     >
       <strong>{t("library.upload.title")}</strong>
       <p className="drop-zone-hint">{t("library.upload.hint")}</p>
+      {multiFile ? (
+        <p className="form-notice" role="alert">
+          {t("library.upload.multiFileNotice", { count: multiFile.count, name: multiFile.name })}
+        </p>
+      ) : null}
       <input
         type="file"
         accept="application/pdf,image/*"

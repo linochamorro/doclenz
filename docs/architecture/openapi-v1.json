@@ -783,6 +783,13 @@
             "title": "Imported Documents",
             "type": "array"
           },
+          "imported_items": {
+            "items": {
+              "$ref": "#/components/schemas/FolderImportSuccessItem"
+            },
+            "title": "Imported Items",
+            "type": "array"
+          },
           "skipped": {
             "items": {
               "$ref": "#/components/schemas/FolderImportItem"
@@ -803,6 +810,52 @@
           "failed"
         ],
         "title": "FolderImportResponse",
+        "type": "object"
+      },
+      "FolderImportSuccessItem": {
+        "description": "Ítem importado con éxito: identidad del documento y resultado de extracción.",
+        "properties": {
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "receipt_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Number"
+          },
+          "receipt_type": {
+            "enum": [
+              "boleta",
+              "factura"
+            ],
+            "title": "Receipt Type",
+            "type": "string"
+          },
+          "validation_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Validation Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "document_id",
+          "name",
+          "receipt_type"
+        ],
+        "title": "FolderImportSuccessItem",
         "type": "object"
       },
       "HTTPValidationError": {

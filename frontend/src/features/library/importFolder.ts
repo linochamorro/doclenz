@@ -26,8 +26,21 @@ const REASON_KEYS: Record<string, TranslationKey> = {
 };
 
 const UNKNOWN_REASON_KEY: TranslationKey = "library.importFolder.reason.UNKNOWN";
+const UNKNOWN_WARNING_KEY: TranslationKey = "receiptWarning.UNKNOWN";
 const PATH_SEPARATORS = /[\\/]/;
 const MAX_NAME_LENGTH = 120;
+
+const WARNING_KEYS: Record<string, TranslationKey> = {
+  MISSING_ISSUER_RUC: "receiptWarning.MISSING_ISSUER_RUC",
+  TOTAL_MISMATCH: "receiptWarning.TOTAL_MISMATCH",
+  INVALID_RUC_CHECK_DIGIT: "receiptWarning.INVALID_RUC_CHECK_DIGIT",
+  MISSING_ISSUE_DATE: "receiptWarning.MISSING_ISSUE_DATE",
+};
+
+/** Traduce un código de alerta de validación a su clave i18n. */
+export function warningTranslationKey(warning: string): TranslationKey {
+  return WARNING_KEYS[warning] ?? UNKNOWN_WARNING_KEY;
+}
 
 /** Único mensaje de error expuesto en la UI; el servidor nunca se muestra. */
 export const IMPORT_NETWORK_ERROR_KEY: TranslationKey = "library.importFolder.error.network";

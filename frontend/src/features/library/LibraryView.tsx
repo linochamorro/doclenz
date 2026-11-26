@@ -8,6 +8,7 @@
  */
 
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import {
   useDocuments,
@@ -50,9 +51,12 @@ interface LibraryDocument {
   receipt?: unknown;
 }
 
+const IMPORT_REVIEW_STORAGE_KEY = "doclenz.importReviewBatch";
+
 export function LibraryView() {
   const { t } = useI18n();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState<ReceiptFilter>("all");
   const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
@@ -107,7 +111,13 @@ export function LibraryView() {
     setImportState({ kind: "loading" });
     try {
       const summary = await importFolder.mutateAsync(payload);
+      // Conserva el resultado del lote en sessionStorage (acotado) para que la
+      // página de revisión lo lea incluso si el usuario entra a editar un
+      // documento y regresa. Luego navega a /import-review (cierra el modal al
+      // cambiar de ruta en la aplicación real).
+      sessionStorage.setItem(IMPORT_REVIEW_STORAGE_KEY, JSON.stringify(summary));
       setImportState({ kind: "success", summary });
+      navigate("/import-review");
     } catch {
       setImportState({ kind: "error", messageKey: IMPORT_NETWORK_ERROR_KEY });
     }

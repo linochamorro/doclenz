@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MAX_UPLOAD_BYTES } from "../../frontend/src/shared/domain/quotas";
+import { MemoryRouter } from "../../frontend/node_modules/react-router-dom";
 import { I18nProvider } from "../../frontend/src/shared/i18n/I18nProvider";
 
 const mocks = vi.hoisted(() => ({
@@ -28,9 +29,11 @@ import { QuotaBar } from "../../frontend/src/features/library/components/QuotaBa
 
 function renderLibrary() {
   return render(
-    <I18nProvider>
-      <LibraryView />
-    </I18nProvider>,
+    <MemoryRouter>
+      <I18nProvider>
+        <LibraryView />
+      </I18nProvider>
+    </MemoryRouter>,
   );
 }
 

@@ -7,6 +7,7 @@ import { RequireAuth } from "./features/auth/RequireAuth";
 import { EvalsView } from "./features/evals/EvalsView";
 import { HomeView } from "./features/home/HomeView";
 import { LibraryView } from "./features/library/LibraryView";
+import { ImportReviewView } from "./features/library/ImportReviewView";
 import { SearchView } from "./features/search/SearchView";
 import { SettingsView } from "./features/settings/SettingsView";
 import { Footer } from "./features/shell/Footer";
@@ -72,6 +73,14 @@ function AppRoutes() {
         element={
           <RequireAuth>
             <DocumentRoute />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/import-review"
+        element={
+          <RequireAuth>
+            <ImportReviewView />
           </RequireAuth>
         }
       />

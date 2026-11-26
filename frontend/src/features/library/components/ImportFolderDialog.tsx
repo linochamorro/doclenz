@@ -104,6 +104,10 @@ export function ImportFolderDialog({
         <p id="import-folder-description" className="cell-secondary">
           {t("library.importFolder.description")}
         </p>
+        <div className="import-limits" role="note" aria-label={t("library.importFolder.limits.title")}>
+          <strong>{t("library.importFolder.limits.title")}</strong>
+          <p>{t("library.importFolder.limits.text")}</p>
+        </div>
 
         <form onSubmit={handleSubmit}>
           <div className="field">

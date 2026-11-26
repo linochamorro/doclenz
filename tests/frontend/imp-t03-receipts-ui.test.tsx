@@ -17,6 +17,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../frontend/src/shared/api/client";
 import { reasonTranslationKey } from "../../frontend/src/features/library/importFolder";
 import { en, es, type TranslationKey } from "../../frontend/src/shared/i18n/dictionaries";
+import { MemoryRouter } from "../../frontend/node_modules/react-router-dom";
 import { I18nProvider } from "../../frontend/src/shared/i18n/I18nProvider";
 
 interface AnyRecord {
@@ -171,7 +172,11 @@ import { SearchView } from "../../frontend/src/features/search/SearchView";
 import { DocumentView } from "../../frontend/src/features/viewer/DocumentView";
 
 function wrap(node: React.ReactNode) {
-  return <I18nProvider>{node}</I18nProvider>;
+  return (
+    <MemoryRouter>
+      <I18nProvider>{node}</I18nProvider>
+    </MemoryRouter>
+  );
 }
 
 function renderLibrary() {

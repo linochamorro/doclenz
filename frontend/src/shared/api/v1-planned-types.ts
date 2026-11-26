@@ -276,6 +276,15 @@ export interface ImportFolderIssue {
   detail?: string;
 }
 
+/** Ítem importado con éxito: identidad del documento y resultado de extracción. */
+export interface ImportFolderSuccessItem {
+  document_id: string;
+  name: string;
+  receipt_type: "boleta" | "factura";
+  receipt_number: string | null;
+  validation_warnings: string[];
+}
+
 /** Resumen cerrado devuelto por el endpoint de importación por lote. */
 export interface ImportFolderSummary {
   imported: number;
@@ -283,6 +292,7 @@ export interface ImportFolderSummary {
   imported_documents: string[];
   skipped: ImportFolderIssue[];
   failed: ImportFolderIssue[];
+  imported_items: ImportFolderSuccessItem[];
 }
 
 /* --------------- IMP-T02: GET /api/v1/receipts/summary ---------------------- */

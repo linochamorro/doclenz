@@ -51,7 +51,7 @@ Todo agente o harness que trabaje en este proyecto debe leer al inicio:
 | Gate | Estado (`2026-11-21`) | Notas |
 |---|---|---|
 | **G-1 Alcance y SDD** | `APROBADO POR LINO` | SDD, arquitectura y `ADR-001`..`ADR-003` aprobados el `2026-11-21` |
-| **G-2 Apertura de fases** | `BLOQUE DE MEJORA P-05-IMP2 AUTORIZADO EN OPENCODE (2026-11-24)` | `IMP2-T01`..`IMP2-T03` autorizadas (reconstrucción visual OCR/PDF, fix RUC SUNAT, extractor multi-formato estrictamente Boletas y Facturas, `reextract` y Visor limpio); detener al cerrar `IMP2-T03` para validación de Lino antes de `P-05b` |
+| **G-2 Apertura de fases** | `BLOQUE DE MEJORA P-05-IMP3 AUTORIZADO EN PI HARNESS (2026-11-25)` | `IMP3-T01`..`IMP3-T03` autorizadas (fix `IGV(18.00)` + `OBS-01`, notificaciones de topes en subida/lote y página `/import-review` post-lote); detener al cerrar `IMP3-T03` para validación de Lino antes de `P-05b` |
 | **G-3 `.env` y secretos** | `AUTORIZADO LOCAL` | Solo `.env.example` versionable; `.env` local con defaults locales sin claves externas |
 | **G-4 Base de datos** | `AUTORIZADO LOCAL` | SQLite local (`data/`, ignorado por Git) + migraciones Alembic + `seed` idempotente; adaptador Postgres/`pgvector` en CI |
 | **G-5 Servicios externos / APIs LLM** | `PENDIENTE / NO AUTORIZADO` | Adaptadores opcionales detrás de `LlmProviderPort`; 0 llamadas pagas reales |

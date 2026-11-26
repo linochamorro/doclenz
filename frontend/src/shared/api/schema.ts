@@ -132,8 +132,16 @@ export interface components {
       "failed": Array<components["schemas"]["FolderImportItem"]>;
       "imported": number;
       "imported_documents": Array<string>;
+      "imported_items"?: Array<components["schemas"]["FolderImportSuccessItem"]>;
       "skipped": Array<components["schemas"]["FolderImportItem"]>;
       "total_found": number;
+    };
+    "FolderImportSuccessItem":     {
+      "document_id": string;
+      "name": string;
+      "receipt_number"?: string | null;
+      "receipt_type": "boleta" | "factura";
+      "validation_warnings"?: Array<string>;
     };
     "HTTPValidationError":     {
       "detail"?: Array<components["schemas"]["ValidationError"]>;

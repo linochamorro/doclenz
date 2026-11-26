@@ -5,6 +5,7 @@
  */
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "../../frontend/node_modules/react-router-dom";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -72,9 +73,11 @@ import { LibraryView } from "../../frontend/src/features/library/LibraryView";
 function renderLibrary(locale: "es" | "en" = "es") {
   window.localStorage.setItem("doclenz.locale", locale);
   return render(
-    <I18nProvider>
-      <LibraryView />
-    </I18nProvider>,
+    <MemoryRouter>
+      <I18nProvider>
+        <LibraryView />
+      </I18nProvider>
+    </MemoryRouter>,
   );
 }
 
