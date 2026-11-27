@@ -239,6 +239,9 @@ export const es = {
   "library.upload.multiFileNotice": "Se detectaron {count} archivos. Solo se cargará el primero ({name}).",
   "library.upload.profile": "Perfil documental",
   "library.uploading": "Subiendo…",
+  "library.upload.progress": "Progreso de subida",
+  "library.upload.uploading": "Subiendo {percent} %…",
+  "library.upload.processing": "Procesando el documento (OCR)…",
   "upload.error.tooLarge": "El archivo supera el límite de 50 MB.",
   "upload.error.quotaExceeded": "No hay espacio suficiente en la cuota.",
   "upload.error.extension": "Formato de archivo no permitido.",
@@ -310,6 +313,18 @@ export const es = {
   "view.importReview.empty.title": "No hay nada que revisar",
   "view.importReview.empty.description": "Importa una carpeta para revisar el resultado del lote aquí.",
   "view.importReview.empty.button": "Ir a Biblioteca",
+
+  /* --------------------------- /unreadable-review --------------------------- */
+  "view.unreadableReview.title": "Archivo ilegible",
+  "view.unreadableReview.subtitle":
+    "El documento no pudo leerse como comprobante y no se guardó en la biblioteca.",
+  "view.unreadableReview.alert":
+    "Este archivo no se pudo clasificar como comprobante (boleta o factura). No se guardó en la base de datos.",
+  "view.unreadableReview.file": "Archivo",
+  "view.unreadableReview.previewLabel": "Vista previa local de {name}",
+  "view.unreadableReview.button.reload": "Volver a cargar",
+  "view.unreadableReview.button.backToLibrary": "Volver a Biblioteca",
+  "view.unreadableReview.missingFile": "No se encontró el archivo para revisar.",
 
   /* ------------------------ F04-T02: visor y edición ------------------------ */
   "viewer.title": "Documento",
@@ -711,6 +726,9 @@ export const en: Record<TranslationKey, string> = {
   "library.upload.multiFileNotice": "{count} files detected. Only the first will be loaded ({name}).",
   "library.upload.profile": "Document profile",
   "library.uploading": "Uploading…",
+  "library.upload.progress": "Upload progress",
+  "library.upload.uploading": "Uploading {percent} %…",
+  "library.upload.processing": "Processing document (OCR)…",
   "upload.error.tooLarge": "The file exceeds the 50 MB limit.",
   "upload.error.quotaExceeded": "Not enough space left in the quota.",
   "upload.error.extension": "File format not allowed.",
@@ -782,6 +800,18 @@ export const en: Record<TranslationKey, string> = {
   "view.importReview.empty.title": "Nothing to review",
   "view.importReview.empty.description": "Import a folder to see the batch result here.",
   "view.importReview.empty.button": "Go to Library",
+
+  /* --------------------------- /unreadable-review --------------------------- */
+  "view.unreadableReview.title": "Unreadable file",
+  "view.unreadableReview.subtitle":
+    "The document could not be read as a receipt and was not saved to the library.",
+  "view.unreadableReview.alert":
+    "This file could not be classified as a receipt (invoice or bill). It was not saved to the database.",
+  "view.unreadableReview.file": "File",
+  "view.unreadableReview.previewLabel": "Local preview of {name}",
+  "view.unreadableReview.button.reload": "Upload again",
+  "view.unreadableReview.button.backToLibrary": "Back to Library",
+  "view.unreadableReview.missingFile": "No file found to review.",
 
   /* ------------------------ F04-T02: visor y edición ------------------------ */
   "viewer.title": "Document",

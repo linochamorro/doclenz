@@ -1,6 +1,6 @@
-/** Zona de subida con arrastrar/soltar, selector de archivo y validación cliente. */
+/** Zona de subida con arrastrar/soltar, botón de selección de archivo y barra de progreso real. */
 
-import { useState, type ChangeEvent, type DragEvent } from "react";
+import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 
 import { quotaLevel, validateUpload } from "../../../shared/domain/quotas";
 import { isAllowedExtension } from "../../../shared/domain/upload";
@@ -11,15 +11,25 @@ export interface DropZoneProps {
   usedMb: number;
   quotaMb: number;
   disabled?: boolean;
+  /** Progreso de la subida en curso; cuando se omite no se muestra la barra. */
+  progress?: { percent: number; phase: "uploading" | "processing" } | null;
   onFile: (file: File) => void;
 }
 
-export function DropZone({ usedMb, quotaMb, disabled = false, onFile }: DropZoneProps) {
+export function DropZone({
+  usedMb,
+  quotaMb,
+  disabled = false,
+  progress,
+  onFile,
+}: DropZoneProps) {
   const { t } = useI18n();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
   const [dragging, setDragging] = useState(false);
   const [multiFile, setMultiFile] = useState<{ count: number; name: string } | null>(null);
   const blocked = quotaLevel(usedMb, quotaMb) === "blocked";
+  const uploading = progress !== null;
 
   function accept(file: File) {
     setErrorKey(null);
@@ -49,10 +59,10 @@ export function DropZone({ usedMb, quotaMb, disabled = false, onFile }: DropZone
   function handleDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     setDragging(false);
-    const files = event.dataTransfer.files ?? [];
     if (disabled || blocked) {
       return;
     }
+    const files = event.dataTransfer.files ?? [];
     if (files.length > 1) {
       const first = files[0];
       if (first) {
@@ -71,7 +81,7 @@ export function DropZone({ usedMb, quotaMb, disabled = false, onFile }: DropZone
 
   return (
     <div
-      className={`drop-zone${dragging ? " drop-zone-dragging" : ""}${blocked ? " drop-zone-disabled" : ""}`}
+      className={`drop-zone${dragging ? " drop-zone-dragging" : ""}${blocked ? " drop-zone-disabled" : ""}${uploading ? " drop-zone-uploading" : ""}`}
       onDragOver={(event) => {
         event.preventDefault();
         if (!disabled && !blocked) {
@@ -88,13 +98,47 @@ export function DropZone({ usedMb, quotaMb, disabled = false, onFile }: DropZone
           {t("library.upload.multiFileNotice", { count: multiFile.count, name: multiFile.name })}
         </p>
       ) : null}
-      <input
-        type="file"
-        accept="application/pdf,image/*"
-        aria-label={t("library.upload.select")}
-        disabled={disabled || blocked}
-        onChange={handleChange}
-      />
+      <div className="drop-zone-controls">
+        <button
+          type="button"
+          className="button-primary"
+          disabled={disabled || blocked || uploading}
+          aria-controls="dropzone-file-input"
+          onClick={() => {
+            inputRef.current?.click();
+          }}
+        >
+          {t("library.upload.select")}
+        </button>
+        <input
+          ref={inputRef}
+          id="dropzone-file-input"
+          type="file"
+          accept="application/pdf,image/*"
+          aria-label={t("library.upload.select")}
+          hidden
+          tabIndex={-1}
+          disabled={disabled || blocked || uploading}
+          onChange={handleChange}
+        />
+      </div>
+      {progress ? (
+        <div className="drop-zone-progress" role="region" aria-label={t("library.upload.progress")}>
+          <progress
+            role="progressbar"
+            aria-valuenow={progress.percent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            value={progress.percent}
+            max={100}
+          />
+          <span className="drop-zone-progress-text">
+            {progress.phase === "uploading"
+              ? t("library.upload.uploading", { percent: String(progress.percent) })
+              : t("library.upload.processing")}
+          </span>
+        </div>
+      ) : null}
       {errorKey ? (
         <p className="form-error" role="alert">
           {t(errorKey)}

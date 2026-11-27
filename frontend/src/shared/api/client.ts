@@ -13,6 +13,125 @@ export type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 export const API_BASE = "/api/v1";
 const SESSION_KEY = "doclenz.session";
 
+/* ----------------------------------- Progreso ---------------------------------- */
+
+export interface ProgressEvent {
+  phase: "uploading" | "processing";
+  percent: number;
+}
+
+export type ProgressHandler = (event: ProgressEvent) => void;
+
+/**
+ * Guarda un `File` en memoria (sin persistir en BD) para la vista de revisión
+ * de archivo ilegible (`/unreadable-review`) y devuelve una clave de un solo
+ * uso que viaja en la URL. Los archivos no son serializables, por lo que no
+ * caben en el estado de navegación de forma fiable.
+ */
+const unreadableFiles = new Map<string, File>();
+
+export function storeUnreadableFile(file: File): string {
+  const key = crypto.randomUUID();
+  unreadableFiles.set(key, file);
+  return key;
+}
+
+export function takeUnreadableFile(key: string): File | null {
+  const file = unreadableFiles.get(key);
+  if (file !== undefined) {
+    unreadableFiles.delete(key);
+  }
+  return file ?? null;
+}
+
+/**
+ * Sube un cuerpo `FormData` con `XMLHttpRequest` para exponer el porcentaje
+ * real de subida (`upload.onprogress`) y una fase de procesamiento (`processing`
+ * al 100 % mientras el servidor responde). No usa `fetch` porque éste no
+ * expone progreso de subida.
+ */
+export async function requestWithProgress<T>(
+  method: HttpMethod,
+  path: string,
+  body: FormData,
+  onProgress: ProgressHandler,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const token = readAccessToken();
+    const url = `${API_BASE}${path}`;
+
+    xhr.open(method, url, true);
+    if (token) {
+      xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    }
+    // `FormData` lleva su propio `Content-Type` (boundary): no se fija manualmente.
+
+    let settled = false;
+    let uploadFinished = false;
+    const markProcessing = () => {
+      if (!uploadFinished) {
+        uploadFinished = true;
+        onProgress({ phase: "processing", percent: 100 });
+      }
+    };
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) {
+        const percent = Math.round((event.loaded / event.total) * 100);
+        onProgress({ phase: "uploading", percent });
+        if (event.loaded === event.total) {
+          markProcessing();
+        }
+      }
+    };
+    xhr.upload.onload = () => markProcessing();
+
+    const settle = (status: number, ok: boolean, payload: unknown, code?: string) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      if (ok) {
+        resolve(payload as T);
+      } else {
+        reject(new ApiError(status, code ?? `http_${status}`, errorMessage(payload)));
+      }
+    };
+
+    xhr.onload = () => {
+      markProcessing();
+      const status = xhr.status;
+      if (status === 401) {
+        notifyUnauthorized();
+        settle(401, false, null, "unauthorized");
+        return;
+      }
+      let payload: unknown;
+      try {
+        payload = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+      } catch {
+        payload = null;
+      }
+      if (status >= 200 && status < 300) {
+        settle(status, true, payload);
+      } else {
+        settle(status, false, payload, errorCode(payload));
+      }
+    };
+
+    xhr.onerror = () => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      reject(new ApiError(0, "http_error", "Error de red al subir el documento."));
+    };
+
+    xhr.send(body);
+  });
+}
+
 /**
  * Canal de sesión: `client.ts` ya limpia el almacenamiento local en 401.
  * Este evento solo notifica al `AuthProvider` para que baje `isAuthenticated`

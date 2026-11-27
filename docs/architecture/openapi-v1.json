@@ -98,6 +98,22 @@
         "title": "Citation",
         "type": "object"
       },
+      "ConfirmBatchRequest": {
+        "properties": {
+          "document_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Document Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "document_ids"
+        ],
+        "title": "ConfirmBatchRequest",
+        "type": "object"
+      },
       "CurrencyTotal": {
         "properties": {
           "currency": {
@@ -255,6 +271,15 @@
                 "type": "null"
               }
             ]
+          },
+          "review_status": {
+            "default": "confirmed",
+            "enum": [
+              "draft",
+              "confirmed"
+            ],
+            "title": "Review Status",
+            "type": "string"
           },
           "size_bytes": {
             "title": "Size Bytes",
@@ -481,6 +506,15 @@
                 "type": "null"
               }
             ]
+          },
+          "review_status": {
+            "default": "confirmed",
+            "enum": [
+              "draft",
+              "confirmed"
+            ],
+            "title": "Review Status",
+            "type": "string"
           },
           "status": {
             "title": "Status",
@@ -733,6 +767,11 @@
         "additionalProperties": false,
         "description": "DTO de entrada: sin campos de identidad (anti mass-assignment, PRE-06).",
         "properties": {
+          "as_draft": {
+            "default": false,
+            "title": "As Draft",
+            "type": "boolean"
+          },
           "folder_path": {
             "maxLength": 2048,
             "minLength": 1,
@@ -2841,7 +2880,7 @@
     },
     "/api/v1/documents": {
       "get": {
-        "description": "Listado paginado que consume la Biblioteca (admin y user).",
+        "description": "Listado paginado que consume la Biblioteca (admin y user).\n\nSolo expone comprobantes ``confirmed``; los borradores ``draft``\npermanecen ocultos hasta ser confirmados.",
         "operationId": "list_documents_api_v1_documents_get",
         "parameters": [
           {
@@ -2947,6 +2986,60 @@
           }
         },
         "summary": "Upload Document",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/v1/documents/confirm-batch": {
+      "post": {
+        "description": "Confirma borradores en una transacción única.\n\nAutenticado, origen protegido. Devuelve ``{ confirmed, document_ids }``.",
+        "operationId": "confirm_batch_api_v1_documents_confirm_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmBatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Confirm Batch Api V1 Documents Confirm Batch Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Origen no permitido."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Batch",
         "tags": [
           "documents"
         ]
@@ -3234,6 +3327,78 @@
           }
         },
         "summary": "Patch Document Field Values",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/v1/documents/{document_id}/preview": {
+      "get": {
+        "description": "Vista previa visual del documento (imagen o página renderizada de PDF).\n\nRequiere autenticación. El archivo se lee mediante ``storage_rel_path`` de\nBD (sin concatenar entrada del usuario en rutas del sistema).",
+        "operationId": "preview_document_api_v1_documents__document_id__preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "thumbnail",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Thumbnail",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Origen no permitido."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Document",
         "tags": [
           "documents"
         ]

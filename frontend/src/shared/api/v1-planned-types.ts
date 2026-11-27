@@ -28,6 +28,11 @@ export type ReceiptPatchRequest = Frozen["ReceiptPatchRequest"];
 export type ReceiptResponseDto = Frozen["ReceiptResponse"];
 export type ReceiptSummaryResponse = Frozen["ReceiptSummaryResponse"];
 
+/** Cuerpo de `POST /api/v1/documents/confirm-batch` (regenerado en IMP4-T02). */
+export interface ConfirmBatchRequest {
+  document_ids: string[];
+}
+
 /**
  * Filtro de tipo de comprobante ofrecido a la UI. El contrato congelado de
  * búsqueda no incluye un campo `receipt_type`; se traduce a `profile_id`
@@ -46,6 +51,8 @@ export interface DocumentSummary {
   page_count: number;
   uploaded_by: string;
   created_at: string;
+  /** IMP4-T02: `draft` hasta confirmar; la Biblioteca solo expone `confirmed`. */
+  review_status?: "draft" | "confirmed";
   /** IMP-T03: cabecera reducida del comprobante (`DocumentSummaryResponse` del contrato). */
   receipt?: ReceiptResponseDto | null;
 }
@@ -267,6 +274,8 @@ export interface ImportFolderRequest {
   folder_path: string;
   profile_id: string;
   recursive?: boolean;
+  /** IMP4-T02: importar los documentos del lote como borradores (`draft`). */
+  as_draft?: boolean;
 }
 
 /** Un elemento omitido o fallido del resumen; `detail` nunca se muestra en UI. */

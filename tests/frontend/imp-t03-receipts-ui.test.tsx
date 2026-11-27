@@ -112,6 +112,21 @@ const mocks = vi.hoisted(() => ({
   evalsDetail: null as AnyRecord | null,
 }));
 
+/** `UNREADABLE_RECEIPT` ahora navega a `/unreadable-review` con el `File` en
+ * memoria en lugar de mostrar una alerta en la Biblioteca. */
+const storeMock = vi.hoisted(() => vi.fn((file: File) => `key-${file.name}`));
+const navigateMock = vi.hoisted(() => vi.fn());
+
+vi.mock(import("../../frontend/src/shared/api/client"), async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../frontend/src/shared/api/client")>();
+  return { ...actual, storeUnreadableFile: storeMock };
+});
+
+vi.mock(import("../../frontend/node_modules/react-router-dom"), async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react-router-dom")>();
+  return { ...actual, useNavigate: () => navigateMock };
+});
+
 vi.mock("../../frontend/src/shared/api/hooks", () => ({
   useDocuments: () => ({ data: mocks.docs, isPending: false, isError: false }),
   useSystemSettings: () => ({ data: { quota_mb: 512, used_mb: 10 } }),
@@ -296,14 +311,21 @@ describe("IMP-T03 · CA-07 · biblioteca, importación y visor de comprobantes",
     expect(alert).toHaveTextContent("no corresponde a una boleta ni a una factura");
   });
 
-  it("6. traduce UNREADABLE_RECEIPT sugiriendo mayor calidad en ES", async () => {
+  it("6. UNREADABLE_RECEIPT: navega a /unreadable-review con el File en memoria", async () => {
     mocks.upload.mockRejectedValue(new ApiError(422, "UNREADABLE_RECEIPT"));
     renderLibrary();
     await uploadFile("borrosa.png");
 
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("No se pudo leer la información del comprobante");
-    expect(alert).toHaveTextContent("mayor calidad");
+    await waitFor(() => expect(storeMock).toHaveBeenCalledTimes(1));
+    expect(storeMock).toHaveBeenCalledWith(expect.any(File));
+    await waitFor(() =>
+      expect(navigateMock).toHaveBeenCalledWith(
+        expect.stringMatching(/^\/unreadable-review\?file=/),
+      ),
+    );
+    // No se muestra una alerta de rechazo en la Biblioteca: se navega a la
+    // vista de revisión de archivo ilegible.
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("7. traduce UNSUPPORTED_MEDIA_TYPE indicando solo PDF/imágenes", async () => {

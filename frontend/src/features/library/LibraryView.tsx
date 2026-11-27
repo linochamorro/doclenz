@@ -10,6 +10,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { ApiError, ProgressEvent, storeUnreadableFile } from "../../shared/api/client";
 import {
   useDocuments,
   useImportFolder,
@@ -62,6 +63,10 @@ export function LibraryView() {
   const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [importState, setImportState] = useState<ImportFolderState>({ kind: "idle" });
+  const [uploadProgress, setUploadProgress] = useState<{
+    percent: number;
+    phase: "uploading" | "processing";
+  } | null>(null);
 
   const documentsQuery = useDocuments({ page, page_size: PAGE_SIZE });
   const settingsQuery = useSystemSettings();
@@ -85,16 +90,38 @@ export function LibraryView() {
 
   function handleFile(file: File) {
     setErrorKey(null);
+    setUploadProgress({ percent: 0, phase: "uploading" });
     // `profile_id` es un campo legacy que el backend acepta pero ignora: la
     // clasificación boleta/factura es automática. Se envía un centinela corto
-    // para que el hook actual siga construyendo un FormData válido.
+    // para que el hook actual siga construyendo un FormData válido. El
+    // documento se sube como borrador (`review_status: "draft"`).
     void upload
       .mutateAsync({
         file,
         profile_id: "auto",
         title: file.name,
+        onProgress: (event: ProgressEvent) =>
+          setUploadProgress({ percent: event.percent, phase: event.phase }),
       } as unknown as Parameters<typeof upload.mutateAsync>[0])
-      .catch((error: unknown) => setErrorKey(uploadErrorKey(error)));
+      .then((detail) => {
+        setUploadProgress(null);
+        // 201: navegar inmediatamente al visor de revisión del documento,
+        // sin mostrarlo antes en la tabla de Biblioteca.
+        void navigate(`/documents/${encodeURIComponent(detail.id)}`);
+      })
+      .catch((error: unknown) => {
+        setUploadProgress(null);
+        if (error instanceof ApiError && error.status === 422 && error.code === "UNREADABLE_RECEIPT") {
+          // No se guarda en BD: se pasa el `File` en memoria a la vista de
+          // revisión de archivo ilegible.
+          const key = storeUnreadableFile(file);
+          void navigate(`/unreadable-review?file=${encodeURIComponent(key)}`);
+          return;
+        }
+        // `NOT_A_RECEIPT` / `415 UNSUPPORTED_MEDIA_TYPE` y el resto: rechazo
+        // claro mantenido (clave i18n estable, nunca `str(exc)`).
+        setErrorKey(uploadErrorKey(error));
+      });
   }
 
   function openImport() {
@@ -172,11 +199,14 @@ export function LibraryView() {
             usedMb={usedMb}
             quotaMb={quotaMb}
             disabled={upload.isPending}
+            progress={uploadProgress}
             onFile={handleFile}
           />
-          {upload.isPending ? (
+          {uploadProgress ? (
             <p className="state-loading" role="status">
-              {t("library.uploading")}
+              {uploadProgress.phase === "processing"
+                ? t("library.upload.processing")
+                : `${uploadProgress.percent} %`}
             </p>
           ) : null}
           {errorKey ? (

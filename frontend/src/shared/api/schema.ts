@@ -23,6 +23,9 @@ export interface components {
       "snippet": string;
       "title": string;
     };
+    "ConfirmBatchRequest":     {
+      "document_ids": Array<string>;
+    };
     "CurrencyTotal":     {
       "currency": string;
       "total": string;
@@ -50,6 +53,7 @@ export interface components {
       "pages": Array<components["schemas"]["DocumentPageResponse"]>;
       "profile_id": string;
       "receipt"?: components["schemas"]["ReceiptResponse"] | null;
+      "review_status"?: "draft" | "confirmed";
       "size_bytes": number;
       "title": string;
       "updated_at"?: string | null;
@@ -85,6 +89,7 @@ export interface components {
       "page_count"?: number;
       "profile_id": string;
       "receipt"?: components["schemas"]["ReceiptResponse"] | null;
+      "review_status"?: "draft" | "confirmed";
       "status": string;
       "title": string;
       "uploaded_by": string;
@@ -124,6 +129,7 @@ export interface components {
     };
     "FolderImportReason": "UNSUPPORTED_EXTENSION" | "DEPTH_EXCEEDED" | "NOT_A_REGULAR_FILE" | "FOLDER_UNREADABLE" | "UNREADABLE_FILE" | "FILE_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "INVALID_UPLOAD" | "PATH_OUTSIDE_ROOT" | "SYMLINK_ESCAPE" | "QUOTA_EXCEEDED" | "DISK_RESERVE_PROTECTED" | "OCR_FAILED" | "PERSISTENCE_FAILED" | "TOO_MANY_FILES" | "BATCH_TOO_LARGE" | "BATCH_TIME_BUDGET_EXCEEDED" | "NOT_A_RECEIPT" | "UNREADABLE_RECEIPT";
     "FolderImportRequest":     {
+      "as_draft"?: boolean;
       "folder_path": string;
       "profile_id"?: string | null;
       "recursive"?: boolean;

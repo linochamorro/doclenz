@@ -43,6 +43,10 @@ export const endpoints = {
   documentFields: (id: string) => route("documents", id, "fields"),
   /** IMP-T03: edición estructurada de la ficha del comprobante. */
   documentReceipt: (id: string) => route("documents", id, "receipt"),
+  /** IMP4-T02: vista previa visual del documento (imagen o página de PDF). */
+  documentPreview: (id: string) => route("documents", id, "preview"),
+  /** IMP4-T02: confirma borradores en lote. */
+  confirmBatch: () => route("documents", "confirm-batch"),
   importFolder: () => route("documents", "import-folder"),
 
   profiles: () => route("profiles"),

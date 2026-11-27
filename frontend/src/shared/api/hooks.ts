@@ -18,16 +18,22 @@ import {
   adaptProfileList,
   type RawDocumentDetail,
 } from "./adapters";
-import { clearSession, request, writeSession } from "./client";
+import {
+  clearSession,
+  request,
+  requestWithProgress,
+  type ProgressHandler,
+  writeSession,
+} from "./client";
 import { endpoints, type DocumentListParams } from "./endpoints";
 import type {
   BackupRequest,
   BackupResponse,
+  ConfirmBatchRequest,
   DocumentDetail,
   DocumentDetailResponse,
   DocumentFieldsPatch,
   DocumentList,
-  DocumentSummary,
   EvalsRun,
   EvalsRunCreate,
   EvalsRunList,
@@ -214,27 +220,46 @@ export function useDocument(id: string): UseQueryResult<DocumentDetail, Error> {
 }
 
 export function useUploadDocument(): UseMutationResult<
-  DocumentSummary,
+  DocumentDetailResponse,
   Error,
-  { file: File; profile_id: string; title?: string; document_date?: string }
+  {
+    file: File;
+    profile_id: string;
+    title?: string;
+    document_date?: string;
+    onProgress?: ProgressHandler;
+  }
 > {
   const queryClient = useQueryClient();
   return useMutation<
-    DocumentSummary,
+    DocumentDetailResponse,
     Error,
-    { file: File; profile_id: string; title?: string; document_date?: string }
+    {
+      file: File;
+      profile_id: string;
+      title?: string;
+      document_date?: string;
+      onProgress?: ProgressHandler;
+    }
   >({
-    mutationFn: ({ file, profile_id, title, document_date }) => {
+    mutationFn: ({ file, profile_id, title, document_date, onProgress }) => {
       const form = new FormData();
       form.append("file", file);
       form.append("profile_id", profile_id);
+      // Borrador hasta que el usuario confirme explícitamente en el visor.
+      form.append("review_status", "draft");
       if (title !== undefined) {
         form.append("title", title);
       }
       if (document_date !== undefined) {
         form.append("document_date", document_date);
       }
-      return request<DocumentSummary>("POST", endpoints.documents(), form);
+      return requestWithProgress<DocumentDetailResponse>(
+        "POST",
+        endpoints.documents(),
+        form,
+        onProgress ?? (() => {}),
+      );
     },
     onSuccess: () => {
       invalidateReceiptViews(queryClient);
@@ -316,6 +341,30 @@ export function useImportFolder(): UseMutationResult<
   const queryClient = useQueryClient();
   return useMutation<ImportFolderSummary, Error, ImportFolderRequest>({
     mutationFn: (payload) => request<ImportFolderSummary>("POST", endpoints.importFolder(), payload),
+    onSuccess: () => {
+      invalidateReceiptViews(queryClient);
+    },
+  });
+}
+
+/** IMP4-T02: confirma borradores en lote (`POST` a `confirm-batch`). */
+export function useConfirmBatch(): UseMutationResult<
+  { confirmed: number; document_ids: string[] },
+  Error,
+  ConfirmBatchRequest
+> {
+  const queryClient = useQueryClient();
+  return useMutation<
+    { confirmed: number; document_ids: string[] },
+    Error,
+    ConfirmBatchRequest
+  >({
+    mutationFn: (payload) =>
+      request<{ confirmed: number; document_ids: string[] }>(
+        "POST",
+        endpoints.confirmBatch(),
+        payload,
+      ),
     onSuccess: () => {
       invalidateReceiptViews(queryClient);
     },
