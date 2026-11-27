@@ -1,0 +1,30 @@
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:16804) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ ../tests/frontend/imp4-t03-designer.test.tsx > IMP4-T03 · CA-07 · ImportFolderDialog sin perfil > 1. no muestra selector de perfil documental (ES) 110ms
+ ✓ ../tests/frontend/imp4-t03-designer.test.tsx > IMP4-T03 · CA-07 · ImportFolderDialog sin perfil > 2. no muestra selector de perfil documental (EN) 13ms
+ ✓ ../tests/frontend/imp4-t03-designer.test.tsx > IMP4-T03 · CA-07 · ImportFolderDialog sin perfil > 3. mantiene visibles los límites del lote (ES) 15ms
+ ✓ ../tests/frontend/imp4-t03-designer.test.tsx > IMP4-T03 · CA-07 · ImportFolderDialog sin perfil > 4. mantiene visibles los límites del lote (EN) 9ms
+ ✓ ../tests/frontend/imp4-t03-designer.test.tsx > IMP4-T03 · CA-07 · ImportFolderDialog sin perfil > 5. muestra barra de progreso cuando está cargando 32ms
+ ✓ ../tests/frontend/imp4-t03-designer.test.tsx > IMP4-T03 · CA-07 · ImportFolderDialog sin perfil > 6. barra de progreso tiene atributos de accesibilidad 8ms
+ ✓ ../tests/frontend/imp4-t03-designer.test.tsx > IMP4-T03 · CA-07 · ImportFolderDialog sin perfil > 7. envía payload sin profile_id (solo folder_path y recursive) 26ms
+ ✓ ../tests/frontend/imp4-t03-designer.test.tsx > IMP4-T03 · CA-07 · ImportFolderDialog sin perfil > 8. cero gradientes en el código fuente del diálogo 1ms
+ ✓ ../tests/frontend/imp4-t03-designer.test.tsx > IMP4-T03 · CA-07 · ImportReviewView ordenado > 9. muestra resumen con cargados bien, alertas y fallidos (ES) 31ms
+ ✓ ../tests/frontend/imp4-t03-designer.test.tsx > IMP4-T03 · CA-07 · ImportReviewView ordenado > 10. ordena filas: ok primero, luego warnings, al final failed/skipped (ES) 17ms
+ ✓ ../tests/frontend/imp4-t03-designer.test.tsx > IMP4-T03 · CA-07 · ImportReviewView ordenado > 11. filas importadas tienen contenedor de miniatura 16ms
+ ✓ ../tests/frontend/imp4-t03-designer.test.tsx > IMP4-T03 · CA-07 · ImportReviewView ordenado > 12. fila con alertas muestra motivo y botón Volver a cargar 21ms
+ ✓ ../tests/frontend/imp4-t03-designer.test.tsx > IMP4-T03 · CA-07 · ImportReviewView ordenado > 13. fila fallida muestra estado y motivo traducido + Volver a cargar 18ms
+ ✓ ../tests/frontend/imp4-t03-designer.test.tsx > IMP4-T03 · CA-07 · ImportReviewView ordenado > 14. fila cargada correctamente muestra botón Ver completo 18ms
+ ✓ ../tests/frontend/imp4-t03-designer.test.tsx > IMP4-T03 · CA-07 · ImportReviewView ordenado > 15. botón Guardar lote visible 11ms
+ ✓ ../tests/frontend/imp4-t03-designer.test.tsx > IMP4-T03 · CA-07 · ImportReviewView ordenado > 16. paridad ES/EN de claves de import-review 25ms
+ ✓ ../tests/frontend/imp4-t03-designer.test.tsx > IMP4-T03 · CA-07 · ImportReviewView ordenado > 17. accesible en Claro y Oscuro, sin gradientes en styles.css 31ms
+ ✓ ../tests/frontend/imp4-t03-designer.test.tsx > IMP4-T03 · CA-07 · ImportReviewView ordenado > 18. muestra badge de estado correcto para cada tipo de fila 12ms
+ ✓ ../tests/frontend/imp4-t03-designer.test.tsx > IMP4-T03 · CA-07 · ImportFolderDialog ES/EN paridad > 19. claves de importFolder tienen traducción en ES y EN 4ms
+
+ Test Files  1 passed (1)
+      Tests  19 passed (19)
+   Start at  20:57:45
+   Duration  3.31s (transform 358ms, setup 544ms, import 642ms, tests 420ms, environment 1.34s)
+
