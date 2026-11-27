@@ -1339,6 +1339,9 @@ def s37_igv_no_false_total_mismatch(ctx: BatteryContext) -> dict[str, Any]:
         assert receipt["total_amount"] == "275.80", receipt
         warnings = receipt.get("validation_warnings_json") or []
         assert "TOTAL_MISMATCH" not in warnings, warnings
+        # El borrador no cuenta en el listado hasta confirmar (Guardar).
+        page.locator("button:has-text('Guardar')").click()
+        _wait_for_receipt_field(ctx, document_id, "review_status", "confirmed")
         assert _total(ctx) == before + 1
         return {
             "id": document_id,
@@ -1608,6 +1611,7 @@ def s41_unreadable_receipt_alert_view(ctx: BatteryContext) -> dict[str, Any]:
 
         # La app navega a /unreadable-review mostrando la imagen local y la alerta.
         page.wait_for_url("**/unreadable-review", timeout=90_000)
+        page.wait_for_load_state("domcontentloaded")
         page.wait_for_selector(".unreadable-review", timeout=30_000)
 
         # Vista de alerta: título, alerta, imagen local del archivo original.

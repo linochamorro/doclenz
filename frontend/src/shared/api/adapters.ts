@@ -32,6 +32,8 @@ export interface RawDocumentDetail {
   ocr_status: string;
   page_count?: number | null;
   created_at?: string | null;
+  /** IMP4-T02: `draft` hasta confirmar; `undefined` en documentos legacy. */
+  review_status?: "draft" | "confirmed";
   pages?: RawPage[];
   fields?: RawField[];
 }
@@ -71,6 +73,7 @@ export function adaptDocumentDetail(raw: RawDocumentDetail): DocumentDetail {
     page_count: raw.page_count ?? 0,
     uploaded_by: raw.uploaded_by,
     created_at: raw.created_at ?? "",
+    review_status: raw.review_status,
   };
   return {
     ...base,
