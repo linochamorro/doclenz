@@ -2,10 +2,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-11-26 17:30` |
+| **Última actualización** | `2026-11-26 18:15` |
 | **Estructura del proyecto** | `Canónica completa` |
 | **Fase actual** | `BLOQUE DE MEJORA P-05-IMP4 AUTORIZADO EN PI HARNESS (IMP4-T01..IMP4-T04)` |
 | `2026-11-26` | `IMP4-T01` (P-05-IMP4): review_status draft/confirmed, /preview, confirm-batch + Auditor PRE/POST | `PASSED (CA-01/CA-02/CA-03)` | `reports/implementation/IMP4/IMP4-T01-architect.md` |
+| `2026-11-26` | `IMP4-T02` (P-05-IMP4): contratos OpenAPI/TS + progreso + DropZone + Visor lectura/edición con imagen | `PASSED (CA-04/CA-05/CA-06)` | `reports/implementation/IMP4/IMP4-T02-architect.md` |
 | **Única tarea o bloque autorizado** | `Ejecutar docs/sdd/packages/P-05-IMP4-ux-draft-preview-batch.md (IMP4-T01..IMP4-T04) en Pi Harness (con Auditor PRE/POST en IMP4-T01) y detenerse al cerrar IMP4-T04 para validación de Lino antes de P-05b` |
 | **Último dictamen verificado** | `Revisión CTO P-05-IMP3 CONFORME: IMP3-T01..IMP3-T03 PASSED por Tester independiente, 39/39 E2E Human-Like reales sin muletas, 537 backend (ambos órdenes) + 171 frontend, fix IGV(18.00) + OBS-01 + UNSUPPORTED_EXTENSION, topes UI y /import-review, check-hygiene = 0 (P4 = 0), teardown = 0, temporary/ intacto, 0 push` |
 | **Harness en curso** | `Pi Harness (P-05-IMP4)` |
