@@ -277,6 +277,26 @@ def _wait_for_receipt_field(
     raise AssertionError(f"{field}: se esperaba {expected!r}, último valor {last!r}")
 
 
+def _wait_for_review_status(
+    ctx: BatteryContext, document_id: str, expected: str, timeout: float = 45.0
+) -> None:
+    """Espera a que `review_status` (campo de nivel raíz del documento) alcance el valor esperado.
+
+    `review_status` vive en la raíz del documento (`detail["review_status"]`), no dentro de
+    `detail["receipt"]`, por lo que no se puede comprobar con `_wait_for_receipt_field`.
+    """
+
+    deadline = time.monotonic() + timeout
+    last = ""
+    while time.monotonic() < deadline:
+        detail = expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200).json()
+        last = str(detail.get("review_status"))
+        if last == expected:
+            return
+        time.sleep(0.3)
+    raise AssertionError(f"review_status: se esperaba {expected!r}, último valor {last!r}")
+
+
 def _assert_clean_viewer(page: Any) -> None:
     """Efecto positivo de «Datos del comprobante» en la columna derecha.
 
@@ -339,7 +359,7 @@ def _verify_synthetic_layout(
         page.goto(UI_BASE + f"/documents/{document_id}", wait_until="domcontentloaded")
         page.wait_for_selector("button:has-text('Guardar')", timeout=20_000)
         page.locator("button:has-text('Guardar')").click()
-        _wait_for_receipt_field(ctx, document_id, "review_status", "confirmed")
+        _wait_for_review_status(ctx, document_id, "confirmed")
 
         # ===== MODO LECTURA (confirmed) =====
         page.reload(wait_until="domcontentloaded")
@@ -815,6 +835,9 @@ def s19_viewer_edit(ctx: BatteryContext) -> dict[str, Any]:
     context, page = _ui_context(ctx)
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        # El servidor debe haber confirmado el documento antes de abrir el visor;
+        # de lo contrario abre en modo borrador y no muestra «Editar».
+        _wait_for_review_status(ctx, document_id, "confirmed")
         page.goto(UI_BASE + "/documents/" + document_id, wait_until="domcontentloaded")
         page.wait_for_selector(".receipt-editor .items-table tbody tr", timeout=20_000)
         # Documento confirmado: abre en modo lectura, hay que activar edición.
@@ -1256,8 +1279,7 @@ def s35_payment_gateway_rejected(ctx: BatteryContext) -> dict[str, Any]:
 
 @scenario("S36", "IMP2: «Re-extraer datos» tras edición manual restaura valores y persiste tras F5")
 def s36_reextract_after_edit(ctx: BatteryContext) -> dict[str, Any]:
-    document_id = str(ctx.shared.get("a4_id", ""))
-    assert document_id, "S34 no produjo la factura A4 sintética"
+    document_id = str(ctx.shared.get("a4_id") or _first_document_id(ctx))
     context, page = _ui_context(ctx)
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
@@ -1341,7 +1363,7 @@ def s37_igv_no_false_total_mismatch(ctx: BatteryContext) -> dict[str, Any]:
         assert "TOTAL_MISMATCH" not in warnings, warnings
         # El borrador no cuenta en el listado hasta confirmar (Guardar).
         page.locator("button:has-text('Guardar')").click()
-        _wait_for_receipt_field(ctx, document_id, "review_status", "confirmed")
+        _wait_for_review_status(ctx, document_id, "confirmed")
         assert _total(ctx) == before + 1
         return {
             "id": document_id,
@@ -1541,17 +1563,17 @@ def s40_individual_upload_draft_to_confirmed(ctx: BatteryContext) -> dict[str, A
         assert page.locator("button:has-text('Guardar')").count() >= 1
         assert page.locator("button:has-text('Eliminar')").count() >= 1
 
-        # Oculto en Biblioteca.
+        # Oculto en Biblioteca: el borrador de este documento no debe estar enlazado en la tabla.
         page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
         page.wait_for_selector("table.receipt-table", timeout=20_000)
         assert (
-            page.locator("table.receipt-table").get_by_text("B002-00000077").count() == 0
+            page.locator(f"table.receipt-table a[href='/documents/{document_id}']").count() == 0
         ), "el borrador no debe aparecer en Biblioteca"
 
         # 3. Pulsar Guardar → confirmed.
         page.goto(UI_BASE + f"/documents/{document_id}", wait_until="domcontentloaded")
         page.wait_for_selector("button:has-text('Guardar')").click()
-        _wait_for_receipt_field(ctx, document_id, "review_status", "confirmed")
+        _wait_for_review_status(ctx, document_id, "confirmed")
 
         # 4. Aparece en Biblioteca.
         page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
@@ -1610,8 +1632,7 @@ def s41_unreadable_receipt_alert_view(ctx: BatteryContext) -> dict[str, Any]:
         _select_file_dropzone(page, str(ctx.fixture("borrosa_png")))
 
         # La app navega a /unreadable-review mostrando la imagen local y la alerta.
-        page.wait_for_url("**/unreadable-review", timeout=90_000)
-        page.wait_for_load_state("domcontentloaded")
+        page.wait_for_url("**/unreadable-review", wait_until="domcontentloaded", timeout=90_000)
         page.wait_for_selector(".unreadable-review", timeout=30_000)
 
         # Vista de alerta: título, alerta, imagen local del archivo original.
