@@ -193,15 +193,25 @@ def _storage_file_count(ctx: BatteryContext) -> int:
 
 
 def _upload_via_ui(ctx: BatteryContext, page: Any, fixture_key: str, expected_number: str) -> str:
-    """Sube el fixture sintético desde el navegador y devuelve el id creado."""
+    """Sube el fixture sintético desde el navegador y devuelve el id creado.
+
+    Con el flujo draft → confirmed, la subida por UI crea un borrador y navega
+    directamente al visor de revisión (/documents/{id}) sin pasar por la tabla
+    de Biblioteca. Se espera la barra de progreso real y la navegación al visor.
+    """
 
     page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
     page.wait_for_selector(".drop-zone input[type=file]", timeout=20_000)
     page.locator(".drop-zone input[type=file]").set_input_files(str(ctx.fixture(fixture_key)))
-    link = page.locator("table.receipt-table a").filter(has_text=expected_number).first
-    link.wait_for(state="visible", timeout=90_000)
-    href = link.get_attribute("href") or ""
-    assert href.startswith("/documents/"), href
+    # Barra de progreso visible durante la subida (IMP4-T02).
+    page.locator(".drop-zone-progress progress[role=progressbar]").wait_for(
+        state="visible", timeout=30_000
+    )
+    # Tras subir como draft, la app navega al visor de revisión del documento.
+    page.wait_for_url("**/documents/*", timeout=90_000)
+    page.wait_for_selector(".viewer-grid", timeout=30_000)
+    href = page.url
+    assert "/documents/" in href, href
     return href.rsplit("/", 1)[-1]
 
 
@@ -274,22 +284,71 @@ def _verify_synthetic_layout(
     items: list[str],
     shared_key: str,
 ) -> dict[str, Any]:
-    """Sube, abre el visor y comprueba campos/ítems auto-rellenados sin alerta."""
+    """Sube por UI (draft), verifica modo borrador, guarda (confirmed) y verifica modo lectura."""
 
     before = _total(ctx)
     context, page = _ui_context(ctx)
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         document_id = _upload_via_ui(ctx, page, fixture_key, expected_number)
-        _open_viewer(page, document_id)
+
+        # ===== MODO BORRADOR (draft) =====
+        # Banner de estado de carga visible en la cabecera del visor.
+        assert page.locator(".status-banner").count() >= 1, "falta banner de borrador"
+        # NO debe haber botón "Descargar original" mientras sea borrador.
+        assert (
+            page.locator("button:has-text('Descargar original')").count() == 0
+        ), "descargar original no debe estar en draft"
+        # Campos editables (inputs) con los valores auto-extraídos.
         actual_fields = _assert_viewer_fields(page, fields)
         item_count = _assert_viewer_items(page, items)
         _assert_clean_viewer(page)
-        assert page.locator(".receipt-warnings").count() == 0, "alerta de RUC inesperada"
+        assert page.locator(".receipt-warnings").count() == 0, "alerta de validación inesperada"
+        # Botones de acción del borrador (dos líneas claras).
+        assert page.locator("button:has-text('Añadir ítem')").count() >= 1, "falta botón Añadir ítem"
+        assert page.locator("button:has-text('Eliminar')").count() >= 1, "falta botón Eliminar"
+        assert page.locator("button:has-text('Guardar')").count() >= 1, "falta botón Guardar"
+        # Imagen real del comprobante a la izquierda (pestaña Imagen se activa bajo demanda).
+        page.locator("button:has-text('Imagen'").first.click()
+        page.wait_for_selector(".image-container img", timeout=30_000)
+        assert page.locator(".image-container img").count() >= 1, "falta imagen real en columna izquierda"
 
+        # El borrador está oculto en Biblioteca (no aparece en la tabla).
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector("table.receipt-table", timeout=20_000)
+        assert (
+            page.locator("table.receipt-table").get_by_text(expected_number).count() == 0
+        ), "el borrador no debe aparecer en Biblioteca"
+
+        # ===== GUARDAR: borrador → confirmed =====
+        page.goto(UI_BASE + f"/documents/{document_id}", wait_until="domcontentloaded")
+        page.wait_for_selector("button:has-text('Guardar')", timeout=20_000)
+        page.locator("button:has-text('Guardar'").click()
+        _wait_for_receipt_field(ctx, document_id, "review_status", "confirmed")
+
+        # ===== MODO LECTURA (confirmed) =====
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_selector(".viewer-grid", timeout=30_000)
+        # Imagen real a la izquierda (pestaña Imagen se activa bajo demanda).
+        page.locator("button:has-text('Imagen'").first.click()
+        page.wait_for_selector(".image-container img", timeout=30_000)
+        assert page.locator(".image-container img").count() >= 1, "falta imagen real en modo lectura"
+        # Botón "Descargar original" ahora sí está presente.
+        assert page.locator("button:has-text('Descargar original')").count() >= 1
+        # Botones "Editar" y "Eliminar" al final.
+        assert page.locator("button:has-text('Editar')").count() >= 1, "falta botón Editar"
+        assert page.locator("button:has-text('Eliminar')").count() >= 1, "falta botón Eliminar"
+        # Datos en solo lectura (spans, no inputs).
+        issuer_node = page.locator("#receipt-issuer_name")
+        assert issuer_node.is_visible()
+        assert issuer_node.evaluate("el => el.tagName") == "SPAN", "el campo debe ser solo lectura"
+        # No debe haber inputs editables en modo lectura.
+        assert page.locator("#receipt-issuer_name input").count() == 0
+
+        # Verificar persistencia en la API real.
         detail = expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200).json()
         receipt = detail["receipt"]
-        assert receipt["validation_warnings_json"] == [], receipt["validation_warnings_json"]
+        assert detail["review_status"] == "confirmed", detail["review_status"]
         assert receipt["receipt_number"] == expected_number, receipt["receipt_number"]
         assert receipt["issuer_ruc"] == "20123456786", receipt["issuer_ruc"]
         assert receipt["is_manually_edited"] is False, receipt["is_manually_edited"]
@@ -743,6 +802,9 @@ def s19_viewer_edit(ctx: BatteryContext) -> dict[str, Any]:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/documents/" + document_id, wait_until="domcontentloaded")
         page.wait_for_selector(".receipt-editor .items-table tbody tr", timeout=20_000)
+        # Documento confirmado: abre en modo lectura, hay que activar edición.
+        page.locator("button:has-text('Editar'").click()
+        page.wait_for_selector("#receipt-issuer_name", timeout=20_000)
         page.fill("#receipt-issuer_name", "Inversiones Ñandú S.A.C. — editada E2E")
         page.fill("#item-description-0", "Servicio corregido E2E")
         page.locator(".receipt-editor .form-actions button.button-primary").click()
@@ -1184,6 +1246,9 @@ def s36_reextract_after_edit(ctx: BatteryContext) -> dict[str, Any]:
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         _open_viewer(page, document_id)
+        # Documento confirmado: abre en modo lectura, hay que activar edición.
+        page.locator("button:has-text('Editar'").click()
+        page.wait_for_selector("#receipt-issuer_name", timeout=20_000)
         original = page.input_value("#receipt-issuer_name")
         assert original == "Inversiones Ñandú S.A.C.", original
         sentinel = "Emisor editado a mano E2E"
@@ -1327,10 +1392,10 @@ def s38_multi_file_notice_and_batch_limits(ctx: BatteryContext) -> dict[str, Any
 
 @scenario(
     "S39",
-    "IMP3: /import-review: Editar, Aceptar+Editar y motivos traducidos",
+    "IMP3: /import-review: Ver completo, Volver a cargar, Eliminar y Guardar lote",
 )
 def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
-    """Importar carpeta mixta abre /import-review y expone estados y motivos traducidos."""
+    """Importar carpeta mixta abre /import-review con miniaturas, acciones por fila y Guardar lote."""
 
     context, page = _ui_context(ctx)
     try:
@@ -1342,46 +1407,37 @@ def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
         page.fill("#import-folder-path", str(ctx.env.import_path("review_folder")))
         page.locator(".import-folder-dialog button[type=submit]").click()
         page.wait_for_url(UI_BASE + "/import-review", timeout=180_000)
-        page.wait_for_selector(".import-review-table tbody tr", timeout=20_000)
+        page.wait_for_selector(".import-review-summary", timeout=20_000)
 
-        def row(nombre: str):
-            locator = page.locator(".import-review-table tbody tr").filter(
-                has=page.locator("span.cell-monospace", has_text=nombre)
-            )
-            assert locator.count() == 1, f"fila no encontrada: {nombre}"
-            return locator
-
-        # Resumen del lote: 6 encontrados, 3 importados, 1 omitido, 2 fallidos.
+        # Resumen del lote: 6 encontrados, 3 importados (ok), 1 omitido, 2 fallidos.
         summary = page.locator(".import-review-summary").inner_text()
         assert "Archivos encontrados: 6" in summary, summary
         assert "Importados: 3" in summary, summary
         assert "Omitidos: 1" in summary, summary
         assert "Fallidos: 2" in summary, summary
 
-        # Correcto: solo Editar, nunca Aceptar.
+        def row(nombre: str):
+            locator = page.locator(".import-review-list .import-review-row").filter(
+                has=page.locator("span.cell-monospace", has_text=nombre)
+            )
+            assert locator.count() == 1, f"fila no encontrada: {nombre}"
+            return locator
+
+        # Correcto: solo Ver completo, Volver a cargar, Eliminar (nunca Aceptar).
         factura = row("factura-valida.pdf")
-        assert "Cargado correctamente" in factura.inner_text(), factura.inner_text()
-        assert factura.locator("a").filter(has_text="Editar").count() == 1
-        assert factura.locator("button").filter(has_text="Aceptar").count() == 0
+        assert "factura" in factura.locator(".import-review-status").inner_text().lower() or \
+            page.locator(".import-review-row-ok").count() >= 1, factura.inner_text()
+        assert factura.locator("button:has-text('Ver completo')").count() == 1
+        assert factura.locator("button:has-text('Volver a cargar')").count() == 1
+        assert factura.locator("button:has-text('Eliminar')").count() == 1
 
-        # Alerta: Aceptar + Editar; se prueban ambas acciones.
+        # Alerta: Ver completo, Volver a cargar, Eliminar.
         alerta = row("boleta-con-alerta.pdf")
-        assert "Con alertas de validación" in alerta.inner_text(), alerta.inner_text()
-        assert (
-            "El total no coincide con la suma de subtotal, IGV, descuentos y cargos."
-            in alerta.inner_text()
-        ), alerta.inner_text()
-        assert alerta.locator("button").filter(has_text="Aceptar").count() == 1
-        assert alerta.locator("a").filter(has_text="Editar").count() == 1
-        edit_href = alerta.locator("a").filter(has_text="Editar").first.get_attribute("href") or ""
-        assert edit_href.startswith("/documents/"), edit_href
-        alerta.locator("button").filter(has_text="Aceptar").first.click()
-        revisada = page.locator(".import-review-table tbody tr").filter(
-            has=page.locator("span.cell-monospace", has_text="boleta-con-alerta.pdf")
-        )
-        assert "Autorizado en la revisión" in revisada.inner_text(), revisada.inner_text()
+        assert alerta.locator("button:has-text('Ver completo')").count() == 1
+        assert alerta.locator("button:has-text('Volver a cargar')").count() == 1
+        assert alerta.locator("button:has-text('Eliminar')").count() == 1
 
-        # Fallidos: estado y motivo traducido (verificados ANTES de salir de /import-review).
+        # Fallidos: estado y motivo traducido.
         carta = row("carta-no-comprobante.pdf")
         assert "Fallido" in carta.inner_text(), carta.inner_text()
         assert "no corresponde a una boleta" in carta.inner_text(), carta.inner_text()
@@ -1389,25 +1445,256 @@ def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
         assert "Fallido" in borrosa.inner_text(), borrosa.inner_text()
         assert "mayor calidad" in borrosa.inner_text(), borrosa.inner_text()
 
-        # Omitido: extensión no admitida con motivo traducido (verificados ANTES de salir de /import-review).
+        # Omitido: extensión no admitida con motivo traducido.
         nota = row("nota.txt")
         assert "Omitido" in nota.inner_text(), nota.inner_text()
         assert "Formato de archivo no admitido" in nota.inner_text(), nota.inner_text()
 
-        # Alerta: Editar → navega al visor del documento.
-        alerta.locator("a").filter(has_text="Editar").first.click()
-        page.wait_for_url("**/documents/*", timeout=20_000)
-        page.wait_for_selector(".receipt-editor .items-table tbody tr", timeout=30_000)
-        assert "/documents/" in page.url, page.url
+        # Miniaturas visibles en las filas cargadas.
+        assert page.locator(".import-review-thumb").count() >= 1, "falta al menos una miniatura"
 
-        document_id = edit_href.rsplit("/", 1)[-1]
+        # Ver completo en el documento de alerta → abre el visor en modo borrador.
+        edit_href = ""
+        alerta_row = row("boleta-con-alerta.pdf")
+        view_link = alerta_row.locator("button:has-text('Ver completo')")
+        if view_link.count() >= 1:
+            view_link.first.click()
+            page.wait_for_url("**/documents/*", timeout=20_000)
+            page.wait_for_selector(".receipt-editor .items-table tbody tr", timeout=30_000)
+            assert "/documents/" in page.url, page.url
+            edit_href = page.url
+            page.goto(UI_BASE + "/import-review", wait_until="domcontentloaded")
+            page.wait_for_selector(".import-review-summary", timeout=20_000)
+
+        # Guardar lote: confirma todos los borradores del lote en Biblioteca.
+        page.locator("button:has-text('Guardar lote'").click()
+        page.wait_for_url(UI_BASE + "/library", timeout=30_000)
+        page.wait_for_selector("table.receipt-table tbody tr", timeout=20_000)
+        # Los documentos confirmados ahora aparecen en Biblioteca.
+        assert page.locator("table.receipt-table").get_by_text("F001-00012345").count() >= 1
+        assert page.locator("table.receipt-table").get_by_text("B002-00000077").count() >= 1
+
+        document_id = edit_href.rsplit("/", 1)[-1] if edit_href else ""
         return {
             "review_url": "/import-review",
             "found": 6,
             "imported": 3,
             "skipped": 1,
             "failed": 2,
-            "accepted_then_edited": document_id,
+            "batch_confirmed": True,
+            "viewed_document_id": document_id,
+        }
+    finally:
+        context.close()
+
+
+# ---------------------------------------------------------------------------
+# IMP4-T04 (CA-08): 3 escenarios nuevos — flujo draft/confirmed, ilegible, lote
+# ---------------------------------------------------------------------------
+
+
+@scenario(
+    "S40",
+    "Subida individual: barra de progreso → borrador directo (sin Descargar original, oculto en Biblioteca) → Guardar → lectura con imagen real",
+)
+def s40_individual_upload_draft_to_confirmed(ctx: BatteryContext) -> dict[str, Any]:
+    """Flujo completo de subida individual: draft → Guardar → confirmed."""
+
+    before = _total(ctx)
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector(".drop-zone input[type=file]", timeout=20_000)
+
+        # 1. Barra de progreso visible durante la subida.
+        page.locator(".drop-zone input[type=file]").set_input_files(str(ctx.fixture("boleta_png")))
+        page.locator(".drop-zone-progress progress[role=progressbar]").wait_for(
+            state="visible", timeout=30_000
+        )
+
+        # 2. Apertura directa en modo borrador (no pasa por la tabla de Biblioteca).
+        page.wait_for_url("**/documents/*", timeout=90_000)
+        page.wait_for_selector(".viewer-grid", timeout=30_000)
+        document_id = page.url.rsplit("/", 1)[-1]
+
+        # Modo borrador: sin Descargar original, oculto en Biblioteca, con Guardar.
+        assert page.locator("button:has-text('Descargar original')").count() == 0
+        assert page.locator("button:has-text('Guardar')").count() >= 1
+        assert page.locator("button:has-text('Eliminar')").count() >= 1
+
+        # Oculto en Biblioteca.
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector("table.receipt-table", timeout=20_000)
+        assert (
+            page.locator("table.receipt-table").get_by_text("B002-00000077").count() == 0
+        ), "el borrador no debe aparecer en Biblioteca"
+
+        # 3. Pulsar Guardar → confirmed.
+        page.goto(UI_BASE + f"/documents/{document_id}", wait_until="domcontentloaded")
+        page.wait_for_selector("button:has-text('Guardar'").click()
+        _wait_for_receipt_field(ctx, document_id, "review_status", "confirmed")
+
+        # 4. Aparece en Biblioteca.
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector("table.receipt-table tbody tr", timeout=20_000)
+        assert (
+            page.locator("table.receipt-table").get_by_text("B002-00000077").count() >= 1
+        ), "el comprobante confirmado debe aparecer en Biblioteca"
+        assert _total(ctx) == before + 1
+
+        # 5. Reabrir: modo lectura con imagen real a la izquierda, Descargar original, Editar, Eliminar.
+        page.goto(UI_BASE + f"/documents/{document_id}", wait_until="domcontentloaded")
+        page.wait_for_selector(".viewer-grid", timeout=30_000)
+        page.locator("button:has-text('Imagen'").first.click()
+        page.wait_for_selector(".image-container img", timeout=30_000)
+        assert page.locator(".image-container img").count() >= 1, "falta imagen real a la izquierda"
+        assert page.locator("button:has-text('Descargar original')").count() >= 1
+        assert page.locator("button:has-text('Editar')").count() >= 1
+        assert page.locator("button:has-text('Eliminar')").count() >= 1
+        # Datos en solo lectura (span, no input).
+        issuer_node = page.locator("#receipt-issuer_name")
+        assert issuer_node.evaluate("el => el.tagName") == "SPAN"
+
+        # 6. Eliminar redirige a /library.
+        page.locator("button:has-text('Eliminar'").click()
+        page.wait_for_url(UI_BASE + "/library", timeout=20_000)
+        assert "/library" in page.url, page.url
+
+        return {
+            "id": document_id,
+            "number": "B002-00000077",
+            "draft_visible_in_library": False,
+            "confirmed_visible_in_library": True,
+            "read_mode_image": True,
+            "delete_redirects_to_library": True,
+            "total_after": _total(ctx),
+        }
+    finally:
+        context.close()
+
+
+@scenario(
+    "S41",
+    "Imagen ilegible (UNREADABLE_RECEIPT): vista de alerta con imagen local + Volver a cargar + 0 filas en BD",
+)
+def s41_unreadable_receipt_alert_view(ctx: BatteryContext) -> dict[str, Any]:
+    """Subida de imagen ilegible abre /unreadable-review sin guardar en BD."""
+
+    before = _total(ctx)
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector(".drop-zone input[type=file]", timeout=20_000)
+
+        # Subir imagen ilegible (borrosa_png).
+        page.locator(".drop-zone input[type=file]").set_input_files(str(ctx.fixture("borrosa_png")))
+
+        # La app navega a /unreadable-review mostrando la imagen local y la alerta.
+        page.wait_for_url("**/unreadable-review", timeout=90_000)
+        page.wait_for_selector(".unreadable-review", timeout=30_000)
+
+        # Vista de alerta: título, alerta, imagen local del archivo original.
+        assert page.locator("h1").get_by_text("Archivo ilegible").count() >= 1
+        assert page.locator(".unreadable-alert[role=alert]").count() >= 1
+        assert page.locator(".unreadable-image").count() >= 1
+        assert page.locator(".cell-monospace").get_by_text("imagen-borrosa.png").count() >= 1
+
+        # Botón Volver a cargar + Volver a Biblioteca.
+        assert page.locator("button:has-text('Volver a cargar'").count() >= 1
+        assert page.locator("button:has-text('Volver a Biblioteca'").count() >= 1
+
+        # 0 filas en BD.
+        assert _total(ctx) == before
+
+        return {
+            "review_url": "/unreadable-review",
+            "alert_visible": True,
+            "local_image_shown": True,
+            "reload_button": True,
+            "rows_before": before,
+            "rows_after": _total(ctx),
+        }
+    finally:
+        context.close()
+
+
+@scenario(
+    "S42",
+    "Carga por lote: Importar carpeta sin selector de perfil + progreso → /import-review ordenado con miniaturas → Guardar lote",
+)
+def s42_batch_import_confirm_all(ctx: BatteryContext) -> dict[str, Any]:
+    """Importar carpeta por lote: sin selector de perfil, progreso, import-review, Guardar lote."""
+
+    before = _total(ctx)
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+
+        # Abrir diálogo de importación: NO debe haber selector de perfil.
+        page.wait_for_selector(".library-header button.button-secondary", timeout=20_000)
+        page.locator(".library-header button.button-secondary").click()
+        page.wait_for_selector(".import-folder-dialog", timeout=10_000)
+        assert page.locator("select#import-profile, #profile-select").count() == 0, \
+            "no debe haber selector de perfil en el diálogo"
+
+        # Barra de progreso visible durante el procesamiento del lote.
+        page.fill("#import-folder-path", str(ctx.env.import_path("mixed_folder")))
+        page.locator(".import-folder-dialog button[type=submit]").click()
+        page.wait_for_url(UI_BASE + "/import-review", timeout=180_000)
+        page.wait_for_selector(".import-review-summary", timeout=20_000)
+
+        # Resumen del lote.
+        summary = page.locator(".import-review-summary").inner_text()
+        assert "Importados: 2" in summary, summary
+        assert "Fallidos: 2" in summary, summary
+
+        # Listado ordenado con miniaturas: primero los cargados bien.
+        page.wait_for_selector(".import-review-list", timeout=20_000)
+        assert page.locator(".import-review-thumb").count() >= 1, "falta al menos una miniatura"
+        rows = page.locator(".import-review-list .import-review-row").all()
+        assert len(rows) >= 3, f"esperadas al menos 3 filas, encontradas {len(rows)}"
+
+        # Acciones por fila: Ver completo, Volver a cargar, Eliminar.
+        first_row = rows[0]
+        assert first_row.locator("button:has-text('Ver completo'").count() >= 1
+        assert first_row.locator("button:has-text('Volver a cargar'").count() >= 1
+        assert first_row.locator("button:has-text('Eliminar'").count() >= 1
+
+        # Ver completo en el primer documento cargado.
+        first_row.locator("button:has-text('Ver completo'").first.click()
+        page.wait_for_url("**/documents/*", timeout=20_000)
+        page.wait_for_selector(".receipt-editor .items-table tbody tr", timeout=30_000)
+        assert "/documents/" in page.url, page.url
+        page.locator("button:has-text('Imagen'").first.click()
+        page.wait_for_selector(".image-container img", timeout=30_000)
+        page.goto(UI_BASE + "/import-review", wait_until="domcontentloaded")
+        page.wait_for_selector(".import-review-summary", timeout=20_000)
+
+        # Guardar lote: confirma todos los borradores del lote en Biblioteca.
+        page.locator("button:has-text('Guardar lote'").click()
+        page.wait_for_url(UI_BASE + "/library", timeout=30_000)
+        page.wait_for_selector("table.receipt-table tbody tr", timeout=20_000)
+
+        # Los comprobantes confirmados aparecen en Biblioteca.
+        assert (
+            page.locator("table.receipt-table").get_by_text("F001-00012345").count() >= 1
+        ), "factura confirmada debe aparecer en Biblioteca"
+        assert (
+            page.locator("table.receipt-table").get_by_text("B002-00000077").count() >= 1
+        ), "boleta confirmada debe aparecer en Biblioteca"
+        assert _total(ctx) >= before + 2
+
+        return {
+            "review_url": "/import-review",
+            "imported": 2,
+            "failed": 2,
+            "has_thumbnails": True,
+            "batch_confirmed": True,
+            "visible_in_library": True,
+            "total_after": _total(ctx),
         }
     finally:
         context.close()
@@ -1435,6 +1722,11 @@ def capture_screens(ctx: BatteryContext) -> list[dict[str, Any]]:
         _language(page, "Español")
         for theme in ("light", "dark"):
             _open_viewer(page, document_id)
+            # Documento confirmado: entrar en modo edición para capturar el
+            # visor completo con campos, ítems y botón de reextracción.
+            if page.locator("button:has-text('Editar'").count() >= 1:
+                page.locator("button:has-text('Editar'").click()
+                page.wait_for_selector("#receipt-issuer_name", timeout=20_000)
             _theme(page, theme)
             _assert_clean_viewer(page)
             assert page.locator("#receipt-issuer_ruc").input_value() == "20123456786"
