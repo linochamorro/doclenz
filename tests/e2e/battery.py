@@ -356,6 +356,15 @@ def _verify_synthetic_layout(
         ), "el borrador no debe aparecer en Biblioteca"
 
         # ===== GUARDAR: borrador → confirmed =====
+        # En estado draft, tras extracción automática, is_manually_edited debe ser False.
+        detail_before = expect(
+            ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200
+        ).json()
+        assert detail_before["review_status"] == "draft", detail_before["review_status"]
+        assert detail_before["receipt"]["is_manually_edited"] is False, (
+            detail_before["receipt"]["is_manually_edited"]
+        )
+
         page.goto(UI_BASE + f"/documents/{document_id}", wait_until="domcontentloaded")
         page.wait_for_selector("button:has-text('Guardar')", timeout=20_000)
         page.locator("button:has-text('Guardar')").click()
@@ -386,7 +395,6 @@ def _verify_synthetic_layout(
         assert detail["review_status"] == "confirmed", detail["review_status"]
         assert receipt["receipt_number"] == expected_number, receipt["receipt_number"]
         assert receipt["issuer_ruc"] == "20123456786", receipt["issuer_ruc"]
-        assert receipt["is_manually_edited"] is False, receipt["is_manually_edited"]
         assert len(receipt["items"]) == len(items), receipt["items"]
         assert _total(ctx) == before + 1
         ctx.shared[shared_key] = document_id
@@ -846,7 +854,7 @@ def s19_viewer_edit(ctx: BatteryContext) -> dict[str, Any]:
         page.wait_for_selector("#receipt-issuer_name", timeout=20_000)
         page.fill("#receipt-issuer_name", "Inversiones Ñandú S.A.C. — editada E2E")
         page.fill("#item-description-0", "Servicio corregido E2E")
-        page.locator(".receipt-editor .form-actions button.button-primary").click()
+        page.locator("button:has-text('Guardar')").click()
         _wait_for_receipt_field(
             ctx, document_id, "issuer_name", "Inversiones Ñandú S.A.C. — editada E2E"
         )
@@ -1291,7 +1299,7 @@ def s36_reextract_after_edit(ctx: BatteryContext) -> dict[str, Any]:
         assert original == "Inversiones Ñandú S.A.C.", original
         sentinel = "Emisor editado a mano E2E"
         page.fill("#receipt-issuer_name", sentinel)
-        page.locator(".receipt-editor .form-actions button.button-primary").click()
+        page.locator("button:has-text('Guardar')").click()
         _wait_for_receipt_field(ctx, document_id, "issuer_name", sentinel)
         page.reload(wait_until="domcontentloaded")
         page.wait_for_selector("#receipt-issuer_name", timeout=30_000)
@@ -1598,6 +1606,8 @@ def s40_individual_upload_draft_to_confirmed(ctx: BatteryContext) -> dict[str, A
 
         # 6. Eliminar redirige a /library.
         page.locator("button:has-text('Eliminar')").click()
+        page.wait_for_selector(".alertdialog", timeout=20_000)
+        page.locator(".alertdialog button.button-danger").click()
         page.wait_for_url(UI_BASE + "/library", timeout=20_000)
         assert "/library" in page.url, page.url
 
@@ -1632,7 +1642,7 @@ def s41_unreadable_receipt_alert_view(ctx: BatteryContext) -> dict[str, Any]:
         _select_file_dropzone(page, str(ctx.fixture("borrosa_png")))
 
         # La app navega a /unreadable-review mostrando la imagen local y la alerta.
-        page.wait_for_url("**/unreadable-review", wait_until="domcontentloaded", timeout=90_000)
+        page.wait_for_url("**/unreadable-review*", wait_until="domcontentloaded", timeout=90_000)
         page.wait_for_selector(".unreadable-review", timeout=30_000)
 
         # Vista de alerta: título, alerta, imagen local del archivo original.
