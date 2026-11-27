@@ -855,6 +855,12 @@ def s19_viewer_edit(ctx: BatteryContext) -> dict[str, Any]:
         page.fill("#receipt-issuer_name", "Inversiones Ñandú S.A.C. — editada E2E")
         page.fill("#item-description-0", "Servicio corregido E2E")
         page.locator("button:has-text('Guardar')").click()
+        # Esperar a que el valor editado se persista en la API tras Guardar
+        for _ in range(30):
+            detail = ctx.admin.request("GET", f"/api/v1/documents/{document_id}").json()
+            if detail.get("receipt", {}).get("issuer_name") == "Inversiones Ñandú S.A.C. — editada E2E":
+                break
+            time.sleep(1)
         _wait_for_receipt_field(
             ctx, document_id, "issuer_name", "Inversiones Ñandú S.A.C. — editada E2E"
         )
@@ -1301,6 +1307,12 @@ def s36_reextract_after_edit(ctx: BatteryContext) -> dict[str, Any]:
         sentinel = "Emisor editado a mano E2E"
         page.fill("#receipt-issuer_name", sentinel)
         page.locator("button:has-text('Guardar')").click()
+        # Esperar a que el valor editado se persista en la API tras Guardar
+        for _ in range(30):
+            detail = ctx.admin.request("GET", f"/api/v1/documents/{document_id}").json()
+            if detail.get("receipt", {}).get("issuer_name") == sentinel:
+                break
+            time.sleep(1)
         _wait_for_receipt_field(ctx, document_id, "issuer_name", sentinel)
         _wait_for_review_status(ctx, document_id, "confirmed")
         page.reload(wait_until="domcontentloaded")
