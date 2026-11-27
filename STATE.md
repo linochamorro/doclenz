@@ -2,12 +2,13 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-11-27 02:00` |
+| **Última actualización** | `2026-11-27 03:30` |
 | **Estructura del proyecto** | `Canónica completa` |
 | **Fase actual** | `BLOQUE DE MEJORA P-05-IMP4 AUTORIZADO EN PI HARNESS (IMP4-T01..IMP4-T04)` |
 | `2026-11-26` | `IMP4-T01` (P-05-IMP4): review_status draft/confirmed, /preview, confirm-batch + Auditor PRE/POST | `PASSED (CA-01/CA-02/CA-03)` | `reports/implementation/IMP4/IMP4-T01-architect.md` |
 | `2026-11-26` | `IMP4-T02` (P-05-IMP4): contratos OpenAPI/TS + progreso + DropZone + Visor lectura/edición con imagen | `PASSED (CA-04/CA-05/CA-06)` | `reports/implementation/IMP4/IMP4-T02-architect.md` |
 | `2026-11-26` | `IMP4-T03` (P-05-IMP4): ImportFolderDialog sin Perfil + progreso + /import-review miniaturas y Guardar lote | `PASSED (CA-07)` | `reports/implementation/IMP4/IMP4-T03-architect.md` |
+| `IMP4-T04` (P-05-IMP4) | `BLOCKED` — Gate E2E 40/42 PASSED (CA-08 NO-PASSED); S19 y S36 fallan: valor editado en formulario del visor no persiste al hacer clic en `Guardar` (sincronización de estado React en `tests/e2e/battery.py`, código de prueba no editable por Tester ni corregible tras 12+ loops); Developer ha corregido `page.evaluate()` sintaxis, polling, `review_status` mapeo, `editMode`, invalidación React Query, pero el fondo persiste | `Architect → CTO` | `2026-11-27` |
 | `IMP4-T04` (P-05-IMP4) | `BLOCKED` — Gate E2E 34/42 PASSED (CA-08 NO-PASSED); 8 escenarios fallan (S19, S31-S34, S36, S40, S41) por problemas de sincronización de estado en visor/frontend tras correcciones de código de producto; Developer y Designer han corregido todas las causas raíz identificadas, pero el gate E2E no alcanza 100 % | `Architect → CTO` | `2026-11-27` |
 | `IMP4-T04` (P-05-IMP4) | `BLOCKED` — Gate E2E 27/42 PASSED (CA-08 NO-PASSED); defectos de arnés en `tests/e2e/battery.py` reportados por Tester pero persistentes tras correcciones del Developer (commit `aa735ce` verificado); subagent Tester no completa re-ejecución con código actual | `Architect → CTO` | `2026-11-27` |
 | **Única tarea o bloque autorizado** | `Ejecutar docs/sdd/packages/P-05-IMP4-ux-draft-preview-batch.md (IMP4-T01..IMP4-T04) en Pi Harness (con Auditor PRE/POST en IMP4-T01) y detenerse al cerrar IMP4-T04 para validación de Lino antes de P-05b` |
