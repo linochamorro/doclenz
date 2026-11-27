@@ -853,14 +853,13 @@ def s19_viewer_edit(ctx: BatteryContext) -> dict[str, Any]:
         page.locator("button:has-text('Editar')").click()
         page.wait_for_selector("#receipt-issuer_name", timeout=20_000)
         page.evaluate(
-            """(selector, value) => {
+            """([selector, value]) => {
                 const el = document.querySelector(selector);
                 el.value = value;
                 el.dispatchEvent(new Event('input', { bubbles: true }));
                 el.dispatchEvent(new Event('change', { bubbles: true }));
             }""",
-            "#receipt-issuer_name",
-            "Inversiones Ñandú S.A.C. — editada E2E",
+            ["#receipt-issuer_name", "Inversiones Ñandú S.A.C. — editada E2E"],
         )
         page.fill("#item-description-0", "Servicio corregido E2E")
         page.locator("button:has-text('Guardar')").click()
@@ -1315,14 +1314,13 @@ def s36_reextract_after_edit(ctx: BatteryContext) -> dict[str, Any]:
         assert original == "Inversiones Ñandú S.A.C.", original
         sentinel = "Emisor editado a mano E2E"
         page.evaluate(
-            """(selector, value) => {
+            """([selector, value]) => {
                 const el = document.querySelector(selector);
                 el.value = value;
                 el.dispatchEvent(new Event('input', { bubbles: true }));
                 el.dispatchEvent(new Event('change', { bubbles: true }));
             }""",
-            "#receipt-issuer_name",
-            sentinel,
+            ["#receipt-issuer_name", sentinel],
         )
         page.locator("button:has-text('Guardar')").click()
         # Esperar a que el valor editado se persista en la API tras Guardar
