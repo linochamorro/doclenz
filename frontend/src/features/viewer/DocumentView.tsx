@@ -78,7 +78,16 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   const [saveError, setSaveError] = useState<TranslationKey | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<TranslationKey | null>(null);
-  const [editMode, setEditMode] = useState(isLegacy || isDraft);
+  // `detail` es `undefined` mientras la consulta está pendiente, por lo que
+  // inicializar `editMode` con `isLegacy || isDraft` en el primer render
+  // dejaría un documento confirmado bloqueado en modo edición para siempre
+  // (`useState` no se reinicia al llegar los datos). Se sincroniza tras llegar `detail`.
+  const [editMode, setEditMode] = useState(false);
+  useEffect(() => {
+    if (detail) {
+      setEditMode(isLegacy || isDraft);
+    }
+  }, [detail, isLegacy, isDraft]);
   const [viewMode, setViewMode] = useState<"image" | "text">("image");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState<TranslationKey | null>(null);
