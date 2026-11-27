@@ -17,6 +17,7 @@ def make_engine(database_url: str | None = None, **options: Any) -> Engine:
     connect_args: dict[str, Any] = {}
     if make_url(url).get_backend_name() == "sqlite":
         connect_args["check_same_thread"] = False
+        connect_args["timeout"] = 30
     engine = create_engine(url, connect_args=connect_args, **options)
 
     if engine.dialect.name == "sqlite":

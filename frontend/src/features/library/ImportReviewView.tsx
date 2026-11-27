@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { endpoints } from "../../shared/api/endpoints";
 import { requestBlob } from "../../shared/api/client";
 import { useConfirmBatch, useDeleteDocument } from "../../shared/api/hooks";
 import type { ImportFolderSummary } from "../../shared/api/v1-planned-types";
@@ -108,7 +109,7 @@ export function ImportReviewView() {
       return;
     }
     void requestBlob(
-      `/api/v1/documents/${encodeURIComponent(documentId)}/preview?thumbnail=true`,
+      `${endpoints.documentPreview(documentId)}?thumbnail=true`,
     )
       .then(({ blob }) => {
         const url = URL.createObjectURL(blob);

@@ -192,6 +192,21 @@ def _storage_file_count(ctx: BatteryContext) -> int:
     return sum(1 for path in ctx.env.storage.rglob("*") if path.is_file())
 
 
+def _select_file_dropzone(page: Any, path: str) -> None:
+    """Abre el selector nativo del DropZone y asigna el archivo sin `force=True`.
+
+    El input `<input type=file hidden>` del DropZone no admite `set_input_files`
+    con `force` en Playwright 1.65.2. Se hace clic en el botón visible
+    «Seleccionar archivo» para abrir el nativo y luego se asigna el archivo al
+    file chooser.
+    """
+
+    with page.expect_file_chooser() as chooser_info:
+        page.locator("button:has-text('Seleccionar archivo')").click()
+    file_chooser = chooser_info.value
+    file_chooser.set_files(path)
+
+
 def _upload_via_ui(ctx: BatteryContext, page: Any, fixture_key: str, expected_number: str) -> str:
     """Sube el fixture sintético desde el navegador y devuelve el id creado.
 
@@ -202,7 +217,7 @@ def _upload_via_ui(ctx: BatteryContext, page: Any, fixture_key: str, expected_nu
 
     page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
     page.wait_for_selector(".drop-zone input[type=file]", state="attached", timeout=20_000)
-    page.locator(".drop-zone input[type=file]").set_input_files(str(ctx.fixture(fixture_key)), force=True)
+    _select_file_dropzone(page, str(ctx.fixture(fixture_key)))
     # Barra de progreso visible durante la subida (IMP4-T02).
     page.locator(".drop-zone-progress progress[role=progressbar]").wait_for(
         state="visible", timeout=30_000
@@ -644,7 +659,7 @@ def s11_txt_rejected(ctx: BatteryContext) -> dict[str, Any]:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
         page.wait_for_selector(".drop-zone input[type=file]", state="attached", timeout=20_000)
-        page.locator(".drop-zone input[type=file]").set_input_files(str(ctx.fixture("text_txt")), force=True)
+        _select_file_dropzone(page, str(ctx.fixture("text_txt")))
         page.wait_for_selector(".upload-panel .form-error[role=alert]", timeout=30_000)
         message = page.locator(".upload-panel .form-error").inner_text().strip()
         assert "PDF" in message and "imágenes" in message, message
@@ -676,7 +691,7 @@ def s13_not_receipt(ctx: BatteryContext) -> dict[str, Any]:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
         page.wait_for_selector(".drop-zone input[type=file]", state="attached", timeout=20_000)
-        page.locator(".drop-zone input[type=file]").set_input_files(str(ctx.fixture("carta_pdf")), force=True)
+        _select_file_dropzone(page, str(ctx.fixture("carta_pdf")))
         page.wait_for_selector(".upload-panel .form-error[role=alert]", timeout=30_000)
         ui_message = page.locator(".upload-panel .form-error").inner_text().strip()
         assert "no corresponde a una boleta" in ui_message, ui_message
@@ -749,8 +764,8 @@ def s16_mixed_folder(ctx: BatteryContext) -> dict[str, Any]:
         assert "Importados: 2" in summary_text, summary_text
         assert "Fallidos: 3" in summary_text, summary_text
         # Filas fallidas de la tabla: nombre + motivo traducido.
-        page.wait_for_selector(".import-review-table tbody tr", timeout=30_000)
-        rows = page.locator(".import-review-table tbody tr").all()
+        page.wait_for_selector(".import-review-list .import-review-row", timeout=30_000)
+        rows = page.locator(".import-review-list .import-review-row").all()
         failed_rows = [
             r for r in rows
             if r.locator(".badge-failed").count() > 0
@@ -1219,7 +1234,7 @@ def s35_payment_gateway_rejected(ctx: BatteryContext) -> dict[str, Any]:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
         page.wait_for_selector(".drop-zone input[type=file]", state="attached", timeout=20_000)
-        page.locator(".drop-zone input[type=file]").set_input_files(str(ctx.fixture("gateway_pdf")), force=True)
+        _select_file_dropzone(page, str(ctx.fixture("gateway_pdf")))
         page.wait_for_selector(".upload-panel .form-error[role=alert]", timeout=60_000)
         message = page.locator(".upload-panel .form-error").inner_text().strip()
         assert "no corresponde a una boleta" in message, message
@@ -1508,7 +1523,7 @@ def s40_individual_upload_draft_to_confirmed(ctx: BatteryContext) -> dict[str, A
         page.wait_for_selector(".drop-zone input[type=file]", state="attached", timeout=20_000)
 
         # 1. Barra de progreso visible durante la subida.
-        page.locator(".drop-zone input[type=file]").set_input_files(str(ctx.fixture("boleta_png")), force=True)
+        _select_file_dropzone(page, str(ctx.fixture("boleta_png")))
         page.locator(".drop-zone-progress progress[role=progressbar]").wait_for(
             state="visible", timeout=30_000
         )
@@ -1589,7 +1604,7 @@ def s41_unreadable_receipt_alert_view(ctx: BatteryContext) -> dict[str, Any]:
         page.wait_for_selector(".drop-zone input[type=file]", state="attached", timeout=20_000)
 
         # Subir imagen ilegible (borrosa_png).
-        page.locator(".drop-zone input[type=file]").set_input_files(str(ctx.fixture("borrosa_png")), force=True)
+        _select_file_dropzone(page, str(ctx.fixture("borrosa_png")))
 
         # La app navega a /unreadable-review mostrando la imagen local y la alerta.
         page.wait_for_url("**/unreadable-review", timeout=90_000)
