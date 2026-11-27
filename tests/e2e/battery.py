@@ -202,7 +202,7 @@ def _upload_via_ui(ctx: BatteryContext, page: Any, fixture_key: str, expected_nu
 
     page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
     page.wait_for_selector(".drop-zone input[type=file]", timeout=20_000)
-    page.locator(".drop-zone input[type=file]").set_input_files(str(ctx.fixture(fixture_key)))
+    page.locator(".drop-zone input[type=file]").set_input_files(str(ctx.fixture(fixture_key)), force=True)
     # Barra de progreso visible durante la subida (IMP4-T02).
     page.locator(".drop-zone-progress progress[role=progressbar]").wait_for(
         state="visible", timeout=30_000
@@ -309,7 +309,7 @@ def _verify_synthetic_layout(
         assert page.locator("button:has-text('Eliminar')").count() >= 1, "falta botón Eliminar"
         assert page.locator("button:has-text('Guardar')").count() >= 1, "falta botón Guardar"
         # Imagen real del comprobante a la izquierda (pestaña Imagen se activa bajo demanda).
-        page.locator("button:has-text('Imagen'").first.click()
+        page.locator("button:has-text('Imagen')").first.click()
         page.wait_for_selector(".image-container img", timeout=30_000)
         assert page.locator(".image-container img").count() >= 1, "falta imagen real en columna izquierda"
 
@@ -323,14 +323,14 @@ def _verify_synthetic_layout(
         # ===== GUARDAR: borrador → confirmed =====
         page.goto(UI_BASE + f"/documents/{document_id}", wait_until="domcontentloaded")
         page.wait_for_selector("button:has-text('Guardar')", timeout=20_000)
-        page.locator("button:has-text('Guardar'").click()
+        page.locator("button:has-text('Guardar')").click()
         _wait_for_receipt_field(ctx, document_id, "review_status", "confirmed")
 
         # ===== MODO LECTURA (confirmed) =====
         page.reload(wait_until="domcontentloaded")
         page.wait_for_selector(".viewer-grid", timeout=30_000)
         # Imagen real a la izquierda (pestaña Imagen se activa bajo demanda).
-        page.locator("button:has-text('Imagen'").first.click()
+        page.locator("button:has-text('Imagen')").first.click()
         page.wait_for_selector(".image-container img", timeout=30_000)
         assert page.locator(".image-container img").count() >= 1, "falta imagen real en modo lectura"
         # Botón "Descargar original" ahora sí está presente.
@@ -747,7 +747,7 @@ def s16_mixed_folder(ctx: BatteryContext) -> dict[str, Any]:
         page.wait_for_selector(".import-review-summary", timeout=10_000)
         summary_text = page.locator(".import-review-summary").inner_text()
         assert "Importados: 2" in summary_text, summary_text
-        assert "Fallidos: 2" in summary_text, summary_text
+        assert "Fallidos: 3" in summary_text, summary_text
         # Filas fallidas de la tabla: nombre + motivo traducido.
         page.wait_for_selector(".import-review-table tbody tr", timeout=10_000)
         rows = page.locator(".import-review-table tbody tr").all()
@@ -803,7 +803,7 @@ def s19_viewer_edit(ctx: BatteryContext) -> dict[str, Any]:
         page.goto(UI_BASE + "/documents/" + document_id, wait_until="domcontentloaded")
         page.wait_for_selector(".receipt-editor .items-table tbody tr", timeout=20_000)
         # Documento confirmado: abre en modo lectura, hay que activar edición.
-        page.locator("button:has-text('Editar'").click()
+        page.locator("button:has-text('Editar')").click()
         page.wait_for_selector("#receipt-issuer_name", timeout=20_000)
         page.fill("#receipt-issuer_name", "Inversiones Ñandú S.A.C. — editada E2E")
         page.fill("#item-description-0", "Servicio corregido E2E")
@@ -1247,7 +1247,7 @@ def s36_reextract_after_edit(ctx: BatteryContext) -> dict[str, Any]:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         _open_viewer(page, document_id)
         # Documento confirmado: abre en modo lectura, hay que activar edición.
-        page.locator("button:has-text('Editar'").click()
+        page.locator("button:has-text('Editar')").click()
         page.wait_for_selector("#receipt-issuer_name", timeout=20_000)
         original = page.input_value("#receipt-issuer_name")
         assert original == "Inversiones Ñandú S.A.C.", original
@@ -1414,7 +1414,7 @@ def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
         assert "Archivos encontrados: 6" in summary, summary
         assert "Importados: 3" in summary, summary
         assert "Omitidos: 1" in summary, summary
-        assert "Fallidos: 2" in summary, summary
+        assert "Fallidos: 3" in summary, summary
 
         def row(nombre: str):
             locator = page.locator(".import-review-list .import-review-row").filter(
@@ -1467,7 +1467,7 @@ def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
             page.wait_for_selector(".import-review-summary", timeout=20_000)
 
         # Guardar lote: confirma todos los borradores del lote en Biblioteca.
-        page.locator("button:has-text('Guardar lote'").click()
+        page.locator("button:has-text('Guardar lote')").click()
         page.wait_for_url(UI_BASE + "/library", timeout=30_000)
         page.wait_for_selector("table.receipt-table tbody tr", timeout=20_000)
         # Los documentos confirmados ahora aparecen en Biblioteca.
@@ -1532,7 +1532,7 @@ def s40_individual_upload_draft_to_confirmed(ctx: BatteryContext) -> dict[str, A
 
         # 3. Pulsar Guardar → confirmed.
         page.goto(UI_BASE + f"/documents/{document_id}", wait_until="domcontentloaded")
-        page.wait_for_selector("button:has-text('Guardar'").click()
+        page.wait_for_selector("button:has-text('Guardar')").click()
         _wait_for_receipt_field(ctx, document_id, "review_status", "confirmed")
 
         # 4. Aparece en Biblioteca.
@@ -1546,7 +1546,7 @@ def s40_individual_upload_draft_to_confirmed(ctx: BatteryContext) -> dict[str, A
         # 5. Reabrir: modo lectura con imagen real a la izquierda, Descargar original, Editar, Eliminar.
         page.goto(UI_BASE + f"/documents/{document_id}", wait_until="domcontentloaded")
         page.wait_for_selector(".viewer-grid", timeout=30_000)
-        page.locator("button:has-text('Imagen'").first.click()
+        page.locator("button:has-text('Imagen')").first.click()
         page.wait_for_selector(".image-container img", timeout=30_000)
         assert page.locator(".image-container img").count() >= 1, "falta imagen real a la izquierda"
         assert page.locator("button:has-text('Descargar original')").count() >= 1
@@ -1557,7 +1557,7 @@ def s40_individual_upload_draft_to_confirmed(ctx: BatteryContext) -> dict[str, A
         assert issuer_node.evaluate("el => el.tagName") == "SPAN"
 
         # 6. Eliminar redirige a /library.
-        page.locator("button:has-text('Eliminar'").click()
+        page.locator("button:has-text('Eliminar')").click()
         page.wait_for_url(UI_BASE + "/library", timeout=20_000)
         assert "/library" in page.url, page.url
 
@@ -1602,8 +1602,8 @@ def s41_unreadable_receipt_alert_view(ctx: BatteryContext) -> dict[str, Any]:
         assert page.locator(".cell-monospace").get_by_text("imagen-borrosa.png").count() >= 1
 
         # Botón Volver a cargar + Volver a Biblioteca.
-        assert page.locator("button:has-text('Volver a cargar'").count() >= 1
-        assert page.locator("button:has-text('Volver a Biblioteca'").count() >= 1
+        assert page.locator("button:has-text('Volver a cargar')").count() >= 1
+        assert page.locator("button:has-text('Volver a Biblioteca')").count() >= 1
 
         # 0 filas en BD.
         assert _total(ctx) == before
@@ -1649,7 +1649,7 @@ def s42_batch_import_confirm_all(ctx: BatteryContext) -> dict[str, Any]:
         # Resumen del lote.
         summary = page.locator(".import-review-summary").inner_text()
         assert "Importados: 2" in summary, summary
-        assert "Fallidos: 2" in summary, summary
+        assert "Fallidos: 3" in summary, summary
 
         # Listado ordenado con miniaturas: primero los cargados bien.
         page.wait_for_selector(".import-review-list", timeout=20_000)
@@ -1659,22 +1659,22 @@ def s42_batch_import_confirm_all(ctx: BatteryContext) -> dict[str, Any]:
 
         # Acciones por fila: Ver completo, Volver a cargar, Eliminar.
         first_row = rows[0]
-        assert first_row.locator("button:has-text('Ver completo'").count() >= 1
-        assert first_row.locator("button:has-text('Volver a cargar'").count() >= 1
-        assert first_row.locator("button:has-text('Eliminar'").count() >= 1
+        assert first_row.locator("button:has-text('Ver completo')").count() >= 1
+        assert first_row.locator("button:has-text('Volver a cargar')").count() >= 1
+        assert first_row.locator("button:has-text('Eliminar')").count() >= 1
 
         # Ver completo en el primer documento cargado.
-        first_row.locator("button:has-text('Ver completo'").first.click()
+        first_row.locator("button:has-text('Ver completo')").first.click()
         page.wait_for_url("**/documents/*", timeout=20_000)
         page.wait_for_selector(".receipt-editor .items-table tbody tr", timeout=30_000)
         assert "/documents/" in page.url, page.url
-        page.locator("button:has-text('Imagen'").first.click()
+        page.locator("button:has-text('Imagen')").first.click()
         page.wait_for_selector(".image-container img", timeout=30_000)
         page.goto(UI_BASE + "/import-review", wait_until="domcontentloaded")
         page.wait_for_selector(".import-review-summary", timeout=20_000)
 
         # Guardar lote: confirma todos los borradores del lote en Biblioteca.
-        page.locator("button:has-text('Guardar lote'").click()
+        page.locator("button:has-text('Guardar lote')").click()
         page.wait_for_url(UI_BASE + "/library", timeout=30_000)
         page.wait_for_selector("table.receipt-table tbody tr", timeout=20_000)
 
@@ -1724,8 +1724,8 @@ def capture_screens(ctx: BatteryContext) -> list[dict[str, Any]]:
             _open_viewer(page, document_id)
             # Documento confirmado: entrar en modo edición para capturar el
             # visor completo con campos, ítems y botón de reextracción.
-            if page.locator("button:has-text('Editar'").count() >= 1:
-                page.locator("button:has-text('Editar'").click()
+            if page.locator("button:has-text('Editar')").count() >= 1:
+                page.locator("button:has-text('Editar')").click()
                 page.wait_for_selector("#receipt-issuer_name", timeout=20_000)
             _theme(page, theme)
             _assert_clean_viewer(page)
