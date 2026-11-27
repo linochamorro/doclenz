@@ -131,7 +131,7 @@ describe("F05-T00 · CA-03 · Importar carpeta (RF-02b)", () => {
     view.unmount();
   });
 
-  it("3. envía folder_path, profile_id y recursive=false por defecto", async () => {
+  it("3. envía folder_path y recursive=false por defecto (LibraryView añade profile_id)", async () => {
     openDialog();
     fillPath();
     fireEvent.click(screen.getByRole("button", { name: "Importar" }));
@@ -144,22 +144,30 @@ describe("F05-T00 · CA-03 · Importar carpeta (RF-02b)", () => {
     });
   });
 
-  it("4. respeta el perfil elegido y la casilla recursiva", async () => {
+  it("4. envía recursive=true cuando se marca la casilla", async () => {
     openDialog();
     const dialog = screen.getByRole("dialog");
     fillPath();
-    fireEvent.change(within(dialog).getByLabelText("Perfil documental"), {
-      target: { value: "p2" },
-    });
     fireEvent.click(within(dialog).getByLabelText("Incluir subcarpetas (recursivo)"));
     fireEvent.click(within(dialog).getByRole("button", { name: "Importar" }));
 
     await waitFor(() => expect(mocks.importMock).toHaveBeenCalledTimes(1));
     expect(mocks.importMock.mock.calls[0][0]).toEqual({
       folder_path: "Datos/2026",
-      profile_id: "p2",
+      profile_id: "p1",
       recursive: true,
     });
+  });
+
+  it("4b. no muestra selector de perfil documental en el diálogo", () => {
+    openDialog();
+    const dialog = screen.getByRole("dialog");
+    expect(
+      within(dialog).queryByLabelText("Perfil documental"),
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByLabelText("Document profile"),
+    ).not.toBeInTheDocument();
   });
 
   it("5. muestra imported/skipped/failed con razones i18n y sin rutas ni str(exc)", async () => {

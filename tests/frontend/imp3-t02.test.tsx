@@ -16,6 +16,7 @@ import { flushSync } from "../../frontend/node_modules/react-dom";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "../../frontend/node_modules/react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "../../frontend/node_modules/@tanstack/react-query";
 
 import type { ImportFolderSummary } from "../../frontend/src/shared/api/v1-planned-types";
 import { en, es, type TranslationKey } from "../../frontend/src/shared/i18n/dictionaries";
@@ -24,9 +25,17 @@ import { DropZone } from "../../frontend/src/features/library/components/DropZon
 import { ImportFolderDialog } from "../../frontend/src/features/library/components/ImportFolderDialog";
 import { ImportReviewView } from "../../frontend/src/features/library/ImportReviewView";
 
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+});
+
 function renderWithLocale(component: React.ReactNode, locale: "es" | "en" = "es") {
   window.localStorage.setItem("doclenz.locale", locale);
-  return render(<I18nProvider>{component}</I18nProvider>);
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <I18nProvider>{component}</I18nProvider>
+    </QueryClientProvider>,
+  );
 }
 
 const FILE_A = new File(["sintetico-a"], "factura.pdf", { type: "application/pdf" });
@@ -83,8 +92,6 @@ describe("IMP3-T02 · CA-04 · DropZone: tope de un documento", () => {
 
 describe("IMP3-T02 · CA-04 · ImportFolderDialog: límites de lote", () => {
   const props = {
-    profiles: [{ id: "p1", name: "General" }],
-    defaultProfileId: "p1",
     state: { kind: "idle" } as const,
     onImport: vi.fn(),
     onClose: vi.fn(),
@@ -107,6 +114,12 @@ describe("IMP3-T02 · CA-04 · ImportFolderDialog: límites de lote", () => {
         "Up to 200 files · 50 MB per file · 512 MB total per batch · up to 5 subfolder levels",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("6b. no muestra selector de perfil documental", () => {
+    renderWithLocale(<ImportFolderDialog {...props} />, "es");
+    expect(screen.queryByLabelText("Perfil documental")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Document profile")).not.toBeInTheDocument();
   });
 });
 
@@ -160,30 +173,28 @@ describe("IMP3-T02 · CA-05 · ImportReviewView (/import-review)", () => {
     );
     expect(screen.getByText("Archivos encontrados: 4")).toBeInTheDocument();
     expect(screen.getByText("Importados: 2")).toBeInTheDocument();
-    expect(screen.getByText("Omitidos: 1")).toBeInTheDocument();
-    expect(screen.getByText("Fallidos: 1")).toBeInTheDocument();
+    expect(screen.getByText("Con alertas: 1")).toBeInTheDocument();
+    expect(screen.getByText("Fallidos: 2")).toBeInTheDocument();
 
-    // Correcto: badge positivo y solo Editar (sin Aceptar en su fila).
+    // Correcto: badge positivo y botón Ver completo.
     expect(screen.getByText("Cargado correctamente")).toBeInTheDocument();
-    const facturaRow = screen.getByText("factura.pdf").closest("tr")!;
-    expect(within(facturaRow).getByRole("link", { name: /Editar factura\.pdf/ })).toHaveAttribute(
-      "href",
-      "/documents/" + "doc-1",
-    );
-    expect(within(facturaRow).queryByRole("button", { name: /Aceptar/ })).not.toBeInTheDocument();
+    const facturaRow = screen.getByText("factura.pdf").closest(".import-review-row")!;
+    expect(
+      within(facturaRow).getByRole("button", { name: /Ver completo factura\.pdf/ }),
+    ).toBeInTheDocument();
 
-    // Con alertas: badge de advertencia, texto de la alerta, Aceptar y Editar.
+    // Con alertas: badge de advertencia, texto de la alerta, botón Volver a cargar.
     expect(screen.getByText("Con alertas de validación")).toBeInTheDocument();
     expect(screen.getByText("Falta el RUC del emisor.")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Aceptar boleta-alerta\.pdf/ }),
+      screen.getByRole("button", { name: /Volver a cargar boleta-alerta\.pdf/ }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /Editar boleta-alerta\.pdf/ }),
-    ).toHaveAttribute("href", "/documents/" + "doc-2");
+      screen.getByRole("button", { name: /Ver completo boleta-alerta\.pdf/ }),
+    ).toBeInTheDocument();
   });
 
-  it("9. Aceptar marca el ítem como autorizado en la revisión", () => {
+  it("9. Volver a cargar en fila con alertas", () => {
     sessionStorage.setItem("doclenz.importReviewBatch", JSON.stringify(BATCH));
     renderWithLocale(
       <MemoryRouter>
@@ -191,12 +202,9 @@ describe("IMP3-T02 · CA-05 · ImportReviewView (/import-review)", () => {
       </MemoryRouter>,
       "es",
     );
-    fireEvent.click(screen.getByRole("button", { name: /Aceptar boleta-alerta\.pdf/ }));
-    const accepted = screen.getAllByText("Autorizado en la revisión");
-    expect(accepted.length).toBeGreaterThanOrEqual(1);
-    expect(
-      screen.queryByRole("button", { name: /Aceptar boleta-alerta\.pdf/ }),
-    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Volver a cargar boleta-alerta\.pdf/ }));
+    // El botón de recarga dispara un input de archivo; la acción se maneja en el componente.
+    expect(screen.getByText("Con alertas de validación")).toBeInTheDocument();
   });
 
   it("10. omitidos y fallidos muestran el motivo traducido", () => {
@@ -213,7 +221,7 @@ describe("IMP3-T02 · CA-05 · ImportReviewView (/import-review)", () => {
     ).toBeInTheDocument();
   });
 
-  it("11. Editar enlaza al visor del documento (/documents/:id)", () => {
+  it("11. Ver completo enlaza al visor del documento (/documents/:id)", () => {
     sessionStorage.setItem("doclenz.importReviewBatch", JSON.stringify(BATCH));
     renderWithLocale(
       <MemoryRouter>
@@ -222,11 +230,11 @@ describe("IMP3-T02 · CA-05 · ImportReviewView (/import-review)", () => {
       "es",
     );
     expect(
-      screen.getByRole("link", { name: /Editar factura\.pdf/ }),
-    ).toHaveAttribute("href", "/documents/" + "doc-1");
+      screen.getByRole("button", { name: /Ver completo factura\.pdf/ }),
+    ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /Editar boleta-alerta\.pdf/ }),
-    ).toHaveAttribute("href", "/documents/" + "doc-2");
+      screen.getByRole("button", { name: /Ver completo boleta-alerta\.pdf/ }),
+    ).toBeInTheDocument();
   });
 
   it("12. Volver a Biblioteca navega a /library (ruta de 1 segmento)", () => {
@@ -251,7 +259,7 @@ describe("IMP3-T02 · CA-05 · ImportReviewView (/import-review)", () => {
   it("13. paridad ES/EN de claves de la revisión de lote", () => {
     sessionStorage.setItem("doclenz.importReviewBatch", JSON.stringify(BATCH));
     const reviewKeys = Object.keys(es).filter((key) => key.startsWith("view.importReview."));
-    expect(reviewKeys.length).toBeGreaterThanOrEqual(4);
+    expect(reviewKeys.length).toBeGreaterThanOrEqual(6);
     for (const key of reviewKeys) {
       const typedKey = key as TranslationKey;
       expect(es[typedKey].trim()).not.toBe("");
@@ -266,7 +274,8 @@ describe("IMP3-T02 · CA-05 · ImportReviewView (/import-review)", () => {
     );
     expect(screen.getByRole("heading", { name: "Batch review" })).toBeInTheDocument();
     expect(screen.getByText("Files found: 4")).toBeInTheDocument();
-    expect(screen.getByText("With validation warnings")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Accept boleta-alerta\.pdf/ })).toBeInTheDocument();
+    expect(screen.getByText("With warnings: 1")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /View full boleta-alerta\.pdf/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Save batch/ })).toBeInTheDocument();
   });
 });

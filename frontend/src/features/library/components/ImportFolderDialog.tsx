@@ -4,6 +4,8 @@
  * Dirección A · Mesa de trabajo Navy: superficies planas, tokens semánticos,
  * tipografía Lexend/Source Sans 3 y cero gradientes. Muestra únicamente nombres
  * saneados y razones traducidas: nunca rutas del servidor ni `detail`/`str(exc)`.
+ * Sin selector de perfil documental (clasificación automática); con barra de
+ * progreso visible durante la carga del lote.
  */
 
 import { useRef, useState, type FormEvent } from "react";
@@ -11,9 +13,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useFocusTrap } from "../../../shared/a11y/useFocusTrap";
 import type {
   ImportFolderIssue,
-  ImportFolderRequest,
   ImportFolderSummary,
-  Profile,
 } from "../../../shared/api/v1-planned-types";
 import type { TranslationKey } from "../../../shared/i18n/dictionaries";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
@@ -27,10 +27,8 @@ export type ImportFolderState =
   | { kind: "error"; messageKey: TranslationKey };
 
 interface ImportFolderDialogProps {
-  profiles: Profile[];
-  defaultProfileId: string;
   state: ImportFolderState;
-  onImport: (payload: ImportFolderRequest) => void;
+  onImport: (payload: { folder_path: string; recursive: boolean }) => void;
   onClose: () => void;
 }
 
@@ -59,15 +57,12 @@ function IssueList({
 }
 
 export function ImportFolderDialog({
-  profiles,
-  defaultProfileId,
   state,
   onImport,
   onClose,
 }: ImportFolderDialogProps) {
   const { t } = useI18n();
   const [folderPath, setFolderPath] = useState("");
-  const [profileId, setProfileId] = useState(defaultProfileId);
   const [recursive, setRecursive] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const pathRef = useRef<HTMLInputElement>(null);
@@ -83,10 +78,10 @@ export function ImportFolderDialog({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || folderPath.trim() === "" || profileId === "") {
+    if (busy || folderPath.trim() === "") {
       return;
     }
-    onImport({ folder_path: folderPath.trim(), profile_id: profileId, recursive });
+    onImport({ folder_path: folderPath.trim(), recursive });
   }
 
   return (
@@ -129,25 +124,6 @@ export function ImportFolderDialog({
             </span>
           </div>
 
-          <div className="field">
-            <label htmlFor="import-folder-profile">
-              {t("library.importFolder.field.profile")}
-            </label>
-            <select
-              id="import-folder-profile"
-              value={profileId}
-              onChange={(event) => setProfileId(event.target.value)}
-              disabled={busy}
-              required
-            >
-              {profiles.map((profile) => (
-                <option key={profile.id} value={profile.id}>
-                  {profile.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
           <div className="field inline-check">
             <input
               id="import-folder-recursive"
@@ -162,9 +138,21 @@ export function ImportFolderDialog({
           </div>
 
           {state.kind === "loading" ? (
-            <p className="state-loading" role="status">
-              {t("library.importFolder.submitting")}
-            </p>
+            <div className="import-progress" role="status" aria-live="polite">
+              <p className="state-loading">{t("library.importFolder.submitting")}</p>
+              <progress
+                className="import-progress-bar"
+                value={0}
+                max={100}
+                aria-valuenow={0}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={t("library.importFolder.progress.label")}
+              />
+              <span className="import-progress-text">
+                {t("library.importFolder.progress.text")}
+              </span>
+            </div>
           ) : null}
 
           {state.kind === "error" ? (
@@ -197,7 +185,7 @@ export function ImportFolderDialog({
             <button
               type="submit"
               className="button-primary"
-              disabled={busy || folderPath.trim() === "" || profileId === ""}
+              disabled={busy || folderPath.trim() === ""}
             >
               {busy ? t("library.importFolder.submitting") : t("library.importFolder.submit")}
             </button>

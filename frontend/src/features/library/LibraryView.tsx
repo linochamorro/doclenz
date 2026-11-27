@@ -134,10 +134,13 @@ export function LibraryView() {
     setImportState({ kind: "idle" });
   }
 
-  async function handleImport(payload: ImportFolderRequest) {
+  async function handleImport(payload: { folder_path: string; recursive: boolean }) {
     setImportState({ kind: "loading" });
     try {
-      const summary = await importFolder.mutateAsync(payload);
+      const summary = await importFolder.mutateAsync({
+        ...payload,
+        profile_id: selectedProfile,
+      } as ImportFolderRequest);
       // Conserva el resultado del lote en sessionStorage (acotado) para que la
       // página de revisión lo lea incluso si el usuario entra a editar un
       // documento y regresa. Luego navega a /import-review (cierra el modal al
@@ -320,8 +323,6 @@ export function LibraryView() {
 
       {importOpen ? (
         <ImportFolderDialog
-          profiles={profiles}
-          defaultProfileId={selectedProfile}
           state={importState}
           onImport={(payload) => void handleImport(payload)}
           onClose={closeImport}
