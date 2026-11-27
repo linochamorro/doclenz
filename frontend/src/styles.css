@@ -1933,3 +1933,216 @@ mark {
   }
 }
 
+/* ------------------------ IMP4-T02: visor rediseñado ------------------------ */
+
+/* Banner de estado de borrador (cabecera del visor en modo draft) */
+.status-banner {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border: 1px solid;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-banner-success {
+  border-color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 8%, transparent);
+  color: var(--color-success);
+}
+
+.status-banner-warnings {
+  border-color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 8%, transparent);
+  color: var(--color-warning);
+}
+
+/* Tabs secundarios: Imagen | Texto OCR */
+.viewer-tabs {
+  display: flex;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.viewer-tabs [role="tab"] {
+  padding: 8px 16px;
+  border: 0;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.viewer-tabs [role="tab"]:last-child {
+  border-right: 0;
+}
+
+.viewer-tabs [role="tab"][aria-selected="true"] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-foreground);
+}
+
+/* Contenedor de vista previa de imagen */
+.viewer-image-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.image-container {
+  position: relative;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+  min-height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.image-container img {
+  max-width: 100%;
+  max-height: 640px;
+  display: block;
+}
+
+.image-placeholder {
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+  text-align: center;
+}
+
+.ocr-text {
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+  color: var(--color-surface-foreground);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow: auto;
+  max-height: 500px;
+}
+
+.page-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.page-selector button {
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.page-selector button[aria-current="page"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-foreground);
+  font-weight: 600;
+}
+
+/* Botón "Añadir ítem" destacado (borde de acento) */
+.button-add-item {
+  padding: 9px 16px;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-accent);
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.button-add-item:hover {
+  background: var(--color-accent-soft);
+}
+
+.button-add-item:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Línea de acciones del borrador (2 líneas claras) */
+.draft-actions {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.action-line {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.action-line:first-child {
+  justify-content: flex-start;
+}
+
+/* Modo solo lectura: campos como texto plano (sin inputs) */
+.readonly-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.readonly-field label {
+  color: var(--color-foreground);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.readonly-field .readonly-value {
+  padding: 9px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-surface-foreground);
+  font-size: 14px;
+}
+
+.readonly-table td,
+.readonly-table th {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.readonly-table th {
+  background: var(--color-muted);
+  color: var(--color-foreground);
+  font-family: var(--font-heading);
+  font-size: 14px;
+}
+
+/* Columnas del visor en escritorio */
+@media (min-width: 768px) {
+  .viewer-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+
+/* Descargar original oculto en borrador se gestiona desde DocumentView; no hay estilos extra. */
+

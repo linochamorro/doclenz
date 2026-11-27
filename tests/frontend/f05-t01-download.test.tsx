@@ -50,6 +50,7 @@ vi.mock("../../frontend/src/shared/api/hooks", () => ({
   useDocument: () => ({ data: documentDetail, isPending: false, isError: false }),
   useUpdateDocumentFields: () => ({ mutateAsync: docMocks.update, isPending: false }),
   useDeleteDocument: () => ({ mutateAsync: docMocks.remove, isPending: false }),
+  useUpdateReceipt: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 vi.mock("../../frontend/src/features/auth/AuthProvider", () => ({

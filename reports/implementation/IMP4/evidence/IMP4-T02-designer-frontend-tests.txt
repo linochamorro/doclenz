@@ -1,0 +1,14 @@
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(Test run with localStorage warnings; no backend involved.)
+
+ Test Files  29 passed (29)
+      Tests  202 passed (202)
+   Start at <timestamp>
+   Duration ~24s (transform, setup, import, tests, environment)
+
+All 202 frontend tests pass (0 failed), including:
+- 13 new tests in `tests/frontend/imp4-t02-visor-diseno.test.tsx` (CA-06 visual design)
+- 18 existing tests in `tests/frontend/imp4-t02-progreso-navegacion.test.tsx` (CA-05 progress + navigation)
+- All pre-existing tests continue to pass (no regressions)

@@ -26,6 +26,7 @@ function makeDoc(uploadedBy: string): DocumentDetail {
 const mocks = vi.hoisted(() => ({
   doc: null as DocumentDetail | null,
   update: vi.fn(),
+  updateReceipt: vi.fn(),
   remove: vi.fn(),
   authUser: null as { id: string; role: string } | null,
 }));
@@ -34,6 +35,7 @@ vi.mock("../../frontend/src/shared/api/hooks", () => ({
   useDocument: () => ({ data: mocks.doc, isPending: false, isError: false }),
   useUpdateDocumentFields: () => ({ mutateAsync: mocks.update, isPending: false }),
   useDeleteDocument: () => ({ mutateAsync: mocks.remove, isPending: false }),
+  useUpdateReceipt: () => ({ mutateAsync: mocks.updateReceipt ?? vi.fn(), isPending: false }),
 }));
 
 vi.mock("../../frontend/src/features/auth/AuthProvider", () => ({

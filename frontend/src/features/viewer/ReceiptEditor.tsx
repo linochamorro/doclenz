@@ -1,8 +1,8 @@
 /**
- * IMP-T03 — ficha editable de «Datos del comprobante» y tabla editable de
- * ítems. Guarda la cabecera y las líneas completas mediante
- * `useUpdateReceipt(id)` (PATCH /documents/{id}/receipt) y muestra las alertas
- * de validación devueltas por el extractor. Dirección A · cero gradientes.
+ * IMP-T03 + IMP4-T02 — ficha de «Datos del comprobante» en modo edición o
+ * solo lectura. Guarda cabecera e ítems mediante `useUpdateReceipt(id)` y
+ * expone callbacks para que el visor controle los botones de acción.
+ * Dirección A · cero gradientes.
  */
 
 import { useState } from "react";
@@ -18,10 +18,18 @@ import {
   type ReceiptView,
 } from "../receipts/receiptModel";
 
+export type ReceiptEditorMode = "edit" | "read";
+
 export interface ReceiptEditorProps {
   /** Respuesta de detalle del documento; se admite `receipt` anidado o plano. */
   source: unknown;
   documentId: string;
+  /** "edit" muestra inputs editables y botones de acción; "read" muestra texto plano sin inputs. */
+  mode?: ReceiptEditorMode;
+  /** Si es false, no se renderiza el bloque de acciones inferior (lo gestiona DocumentView). */
+  showActions?: boolean;
+  onSave?: () => void;
+  onCancel?: () => void;
 }
 
 type TextFieldKey =
@@ -94,10 +102,12 @@ function FieldGroup({
   receipt,
   fields,
   onChange,
+  editable,
 }: {
   receipt: ReceiptView;
   fields: readonly FieldDef[];
   onChange: (key: TextFieldKey, value: string) => void;
+  editable: boolean;
 }) {
   const { t } = useI18n();
   return (
@@ -105,13 +115,23 @@ function FieldGroup({
       {fields.map((field) => (
         <div className="field" key={field.key}>
           <label htmlFor={`receipt-${field.key}`}>{t(field.label)}</label>
-          <input
-            id={`receipt-${field.key}`}
-            type={field.date ? "date" : "text"}
-            inputMode={field.date ? undefined : "decimal"}
-            value={receipt[field.key]}
-            onChange={(event) => onChange(field.key, event.target.value)}
-          />
+          {editable ? (
+            <input
+              id={`receipt-${field.key}`}
+              type={field.date ? "date" : "text"}
+              inputMode={field.date ? undefined : "decimal"}
+              value={receipt[field.key]}
+              onChange={(event) => onChange(field.key, event.target.value)}
+            />
+          ) : (
+            <span
+              id={`receipt-${field.key}`}
+              className="readonly-value"
+              aria-readonly="true"
+            >
+              {receipt[field.key]}
+            </span>
+          )}
         </div>
       ))}
     </div>
@@ -124,13 +144,18 @@ function ReextractActions({
   reextracted,
   error,
   onReextract,
+  visible,
 }: {
   busy: boolean;
   reextracted: boolean;
   error: TranslationKey | null;
   onReextract: () => void;
+  visible: boolean;
 }) {
   const { t } = useI18n();
+  if (!visible) {
+    return null;
+  }
   return (
     <div className="receipt-reextract">
       <button
@@ -156,8 +181,16 @@ function ReextractActions({
   );
 }
 
-export function ReceiptEditor({ source, documentId }: ReceiptEditorProps) {
+export function ReceiptEditor({
+  source,
+  documentId,
+  mode = "edit",
+  showActions = true,
+  onSave,
+  onCancel,
+}: ReceiptEditorProps) {
   const { t } = useI18n();
+  const editable = mode === "edit";
   const update = useUpdateReceipt(documentId);
   const reextract = useReextractReceipt(documentId);
   const [receipt, setReceipt] = useState<ReceiptView>(() => {
@@ -173,6 +206,7 @@ export function ReceiptEditor({ source, documentId }: ReceiptEditorProps) {
   const [reextracted, setReextracted] = useState(false);
   const [reextractError, setReextractError] = useState<TranslationKey | null>(null);
   const reextractBusy = reextracting || reextract.isPending;
+  const updateBusy = update.isPending;
 
   async function reextractData() {
     setSaved(false);
@@ -239,6 +273,10 @@ export function ReceiptEditor({ source, documentId }: ReceiptEditorProps) {
   async function save() {
     setSaved(false);
     setSaveError(null);
+    if (onSave) {
+      onSave();
+      return;
+    }
     const payload = toPatchPayload(receipt);
     try {
       type Vars = Parameters<typeof update.mutateAsync>[0];
@@ -263,6 +301,7 @@ export function ReceiptEditor({ source, documentId }: ReceiptEditorProps) {
           onReextract={() => {
             void reextractData();
           }}
+          visible={editable}
         />
       </div>
 
@@ -288,24 +327,30 @@ export function ReceiptEditor({ source, documentId }: ReceiptEditorProps) {
             <div className="receipt-field-grid">
               <div className="field">
                 <label htmlFor="receipt-receipt_type">{t("receiptField.receipt_type")}</label>
-                <select
-                  id="receipt-receipt_type"
-                  value={receipt.receipt_type}
-                  onChange={(event) => {
-                    setSaved(false);
-                    setReceipt((current) => ({
-                      ...current,
-                      receipt_type: event.target.value === "boleta" ? "boleta" : "factura",
-                    }));
-                  }}
-                >
-                  <option value="factura">{t("receipt.type.factura")}</option>
-                  <option value="boleta">{t("receipt.type.boleta")}</option>
-                </select>
+                {editable ? (
+                  <select
+                    id="receipt-receipt_type"
+                    value={receipt.receipt_type}
+                    onChange={(event) => {
+                      setSaved(false);
+                      setReceipt((current) => ({
+                        ...current,
+                        receipt_type: event.target.value === "boleta" ? "boleta" : "factura",
+                      }));
+                    }}
+                  >
+                    <option value="factura">{t("receipt.type.factura")}</option>
+                    <option value="boleta">{t("receipt.type.boleta")}</option>
+                  </select>
+                ) : (
+                  <span id="receipt-receipt_type" className="readonly-value" aria-readonly="true">
+                    {receipt.receipt_type}
+                  </span>
+                )}
               </div>
             </div>
           ) : null}
-          <FieldGroup receipt={receipt} fields={section.fields} onChange={setField} />
+          <FieldGroup receipt={receipt} fields={section.fields} onChange={setField} editable={editable} />
         </div>
       ))}
 
@@ -333,96 +378,139 @@ export function ReceiptEditor({ source, documentId }: ReceiptEditorProps) {
                   <label className="sr-only" htmlFor={`item-quantity-${index}`}>
                     {t("receiptItem.quantity")} {index + 1}
                   </label>
-                  <input
-                    id={`item-quantity-${index}`}
-                    inputMode="decimal"
-                    value={item.quantity}
-                    onChange={(event) => setItem(index, "quantity", event.target.value)}
-                  />
+                  {editable ? (
+                    <input
+                      id={`item-quantity-${index}`}
+                      inputMode="decimal"
+                      value={item.quantity}
+                      onChange={(event) => setItem(index, "quantity", event.target.value)}
+                    />
+                  ) : (
+                    <span className="readonly-value" aria-readonly="true">
+                      {item.quantity}
+                    </span>
+                  )}
                 </td>
                 <td>
                   <label className="sr-only" htmlFor={`item-unit-${index}`}>
                     {t("receiptItem.unit")} {index + 1}
                   </label>
-                  <input
-                    id={`item-unit-${index}`}
-                    value={item.unit}
-                    onChange={(event) => setItem(index, "unit", event.target.value)}
-                  />
+                  {editable ? (
+                    <input
+                      id={`item-unit-${index}`}
+                      value={item.unit}
+                      onChange={(event) => setItem(index, "unit", event.target.value)}
+                    />
+                  ) : (
+                    <span className="readonly-value" aria-readonly="true">
+                      {item.unit}
+                    </span>
+                  )}
                 </td>
                 <td>
                   <label className="sr-only" htmlFor={`item-description-${index}`}>
                     {t("receiptItem.description")} {index + 1}
                   </label>
-                  <input
-                    id={`item-description-${index}`}
-                    value={item.description}
-                    onChange={(event) => setItem(index, "description", event.target.value)}
-                  />
+                  {editable ? (
+                    <input
+                      id={`item-description-${index}`}
+                      value={item.description}
+                      onChange={(event) => setItem(index, "description", event.target.value)}
+                    />
+                  ) : (
+                    <span className="readonly-value" aria-readonly="true">
+                      {item.description}
+                    </span>
+                  )}
                 </td>
                 <td>
                   <label className="sr-only" htmlFor={`item-price-${index}`}>
                     {t("receiptItem.unit_price")} {index + 1}
                   </label>
-                  <input
-                    id={`item-price-${index}`}
-                    inputMode="decimal"
-                    value={item.unit_price}
-                    onChange={(event) => setItem(index, "unit_price", event.target.value)}
-                  />
+                  {editable ? (
+                    <input
+                      id={`item-price-${index}`}
+                      inputMode="decimal"
+                      value={item.unit_price}
+                      onChange={(event) => setItem(index, "unit_price", event.target.value)}
+                    />
+                  ) : (
+                    <span className="readonly-value" aria-readonly="true">
+                      {item.unit_price}
+                    </span>
+                  )}
                 </td>
                 <td>
                   <label className="sr-only" htmlFor={`item-total-${index}`}>
                     {t("receiptItem.line_total")} {index + 1}
                   </label>
-                  <input
-                    id={`item-total-${index}`}
-                    inputMode="decimal"
-                    value={item.line_total}
-                    onChange={(event) => setItem(index, "line_total", event.target.value)}
-                  />
+                  {editable ? (
+                    <input
+                      id={`item-total-${index}`}
+                      inputMode="decimal"
+                      value={item.line_total}
+                      onChange={(event) => setItem(index, "line_total", event.target.value)}
+                    />
+                  ) : (
+                    <span className="readonly-value" aria-readonly="true">
+                      {item.line_total}
+                    </span>
+                  )}
                 </td>
                 <td>
-                  <button
-                    type="button"
-                    className="button-danger button-compact"
-                    aria-label={t("receiptItem.remove", { line: index + 1 })}
-                    onClick={() => removeItem(index)}
-                  >
-                    {t("common.delete")}
-                  </button>
+                  {editable ? (
+                    <button
+                      type="button"
+                      className="button-danger button-compact"
+                      aria-label={t("receiptItem.remove", { line: index + 1 })}
+                      onClick={() => removeItem(index)}
+                    >
+                      {t("common.delete")}
+                    </button>
+                  ) : null}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <div className="form-actions">
-        <button type="button" className="button-secondary" onClick={addItem}>
-          {t("receiptItem.add")}
-        </button>
-        <button
-          type="button"
-          className="button-primary"
-          disabled={update.isPending}
-          aria-busy={update.isPending}
-          onClick={() => {
-            void save();
-          }}
-        >
-          {update.isPending ? t("viewer.receipt.saving") : t("viewer.receipt.save")}
-        </button>
-        {saved ? (
-          <span className="inline-confirm" role="status">
-            {t("viewer.receipt.saved")}
-          </span>
-        ) : null}
-        {saveError ? (
-          <span className="form-error" role="alert">
-            {t(saveError)}
-          </span>
-        ) : null}
-      </div>
+      {showActions ? (
+        <div className="form-actions">
+          {editable ? (
+            <button type="button" className="button-add-item" onClick={addItem}>
+              {t("receiptItem.add")}
+            </button>
+          ) : null}
+          {editable ? (
+            <button
+              type="button"
+              className="button-primary"
+              disabled={updateBusy}
+              aria-busy={updateBusy}
+              onClick={() => {
+                void save();
+              }}
+            >
+              {updateBusy ? t("viewer.receipt.saving") : t("viewer.receipt.save")}
+            </button>
+          ) : null}
+          {!editable && onCancel ? (
+            <button type="button" className="button-secondary" onClick={onCancel}>
+              {t("common.cancel")}
+            </button>
+          ) : null}
+          {saved ? (
+            <span className="inline-confirm" role="status">
+              {t("viewer.receipt.saved")}
+            </span>
+          ) : null}
+          {saveError ? (
+            <span className="form-error" role="alert">
+              {t(saveError)}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 }

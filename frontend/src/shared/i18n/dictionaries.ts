@@ -346,6 +346,15 @@ export const es = {
   "viewer.delete.description": "¿Eliminar este documento? Esta acción no se puede deshacer.",
   "viewer.notfound": "No se encontró el documento.",
 
+  /* ----------------------- IMP4-T02: visor borrador/confirmado ----------------------- */
+  "viewer.draft.banner.success": "Cargado correctamente — revisa y guarda para confirmar",
+  "viewer.draft.banner.warnings": "Cargado con alertas de validación — revisa los campos",
+  "viewer.mode.image": "Imagen",
+  "viewer.mode.text": "Texto OCR",
+  "viewer.preview": "Vista previa del comprobante",
+  "viewer.edit.mode": "Modo edición",
+  "viewer.readonly.mode": "Solo lectura",
+
   /* ----------------------- F04-T03: perfiles y reglas ----------------------- */
   "profiles.new": "Nuevo perfil",
   "profiles.edit": "Editar perfil",
@@ -832,6 +841,15 @@ export const en: Record<TranslationKey, string> = {
   "viewer.delete.title": "Delete document",
   "viewer.delete.description": "Delete this document? This action cannot be undone.",
   "viewer.notfound": "Document not found.",
+
+  /* ----------------------- IMP4-T02: visor borrador/confirmado ----------------------- */
+  "viewer.draft.banner.success": "Uploaded correctly — review and save to confirm",
+  "viewer.draft.banner.warnings": "Uploaded with validation warnings — review the fields",
+  "viewer.mode.image": "Image",
+  "viewer.mode.text": "OCR Text",
+  "viewer.preview": "Receipt preview",
+  "viewer.edit.mode": "Edit mode",
+  "viewer.readonly.mode": "Read-only",
 
   /* ----------------------- F04-T03: perfiles y reglas ----------------------- */
   "profiles.new": "New profile",

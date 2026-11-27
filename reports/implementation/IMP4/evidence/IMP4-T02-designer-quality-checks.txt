@@ -1,0 +1,5 @@
+tsc --noEmit (frontend): 0 errores
+eslint src (frontend): 0 errores
+vite build (frontend): 0 errores (build exitoso, dist/ generado)
+Suite frontend vitest run: 202 passed, 0 failed (29 archivos)
+no-gradients.test.ts: 0 gradientes en CSS/TSX

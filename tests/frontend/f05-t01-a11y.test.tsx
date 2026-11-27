@@ -74,6 +74,7 @@ vi.mock("../../frontend/src/shared/api/hooks", () => ({
   useDocument: () => ({ data: documentDetail, isPending: false, isError: false }),
   useUpdateDocumentFields: () => ({ mutateAsync: mocks.updateFields, isPending: false }),
   useDeleteDocument: () => ({ mutateAsync: mocks.removeDoc, isPending: false }),
+  useUpdateReceipt: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useSystemSettings: () => ({ data: settings, isPending: false, isError: false }),
   useUpdateSystemSettings: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useBackup: () => ({ mutateAsync: mocks.backup, isPending: false }),
