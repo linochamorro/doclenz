@@ -17,7 +17,9 @@ import {
   useDocument,
   useUpdateDocumentFields,
   useUpdateReceipt,
+  keys,
 } from "../../shared/api/hooks";
+import { useQueryClient } from "@tanstack/react-query";
 import type { DocumentDetail } from "../../shared/api/v1-planned-types";
 import { canDeleteDocument } from "../../shared/domain/rbac";
 import { useI18n } from "../../shared/i18n/I18nProvider";
@@ -54,6 +56,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   const documentQuery = useDocument(id);
   const updateFields = useUpdateDocumentFields(id);
   const deleteDocument = useDeleteDocument();
+  const queryClient = useQueryClient();
 
   // useUpdateReceipt puede no estar mockeado en pruebas de documentos legacy;
   // se llama de forma segura para no romper cuando falta del mock.
@@ -208,6 +211,8 @@ export function DocumentView({ documentId }: DocumentViewProps) {
       await updateFields.mutateAsync({
         fields: Object.entries(fieldValues).map(([name, value]) => ({ name, value })),
       });
+      // Invalidar explícitamente la consulta del documento tras guardar campos.
+      void queryClient.invalidateQueries({ queryKey: keys.document(id) });
       setSaved(true);
     } catch {
       setSaveError("state.error.title");
@@ -252,6 +257,9 @@ export function DocumentView({ documentId }: DocumentViewProps) {
         })),
       };
       await updateReceipt.mutateAsync(payload as never);
+      // Invalidar explícitamente la consulta del documento para que el visor
+      // se refresque con review_status = "confirmed" tras la confirmación.
+      void queryClient.invalidateQueries({ queryKey: keys.document(id) });
       setSaved(true);
       setEditMode(false);
     } catch {

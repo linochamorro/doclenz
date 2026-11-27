@@ -60,7 +60,7 @@ import type {
   UserUpdate,
 } from "./v1-planned-types";
 
-const keys = {
+export const keys = {
   me: ["auth", "me"] as const,
   users: ["users"] as const,
   documents: ["documents"] as const,

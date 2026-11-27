@@ -13,7 +13,8 @@ import { useNavigate } from "react-router-dom";
 
 import { endpoints } from "../../shared/api/endpoints";
 import { requestBlob } from "../../shared/api/client";
-import { useConfirmBatch, useDeleteDocument } from "../../shared/api/hooks";
+import { useConfirmBatch, useDeleteDocument, keys } from "../../shared/api/hooks";
+import { useQueryClient } from "@tanstack/react-query";
 import type { ImportFolderSummary } from "../../shared/api/v1-planned-types";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
@@ -101,6 +102,7 @@ export function ImportReviewView() {
   const [summary, setSummary] = useState<ImportFolderSummary | null>(null);
   const confirmBatch = useConfirmBatch();
   const deleteDocument = useDeleteDocument();
+  const queryClient = useQueryClient();
   const thumbnailCache = useRef<Map<string, string>>(new Map());
 
   function fetchThumbnail(documentId: string, onLoad: (url: string) => void) {
@@ -197,6 +199,12 @@ export function ImportReviewView() {
     }
     try {
       await confirmBatch.mutateAsync({ document_ids: documentIds });
+      // Invalidar las consultas individuales de cada documento confirmado
+      // para que el visor y la biblioteca reflejen review_status = "confirmed".
+      for (const documentId of documentIds) {
+        void queryClient.invalidateQueries({ queryKey: keys.document(documentId) });
+      }
+      void queryClient.invalidateQueries({ queryKey: keys.documents });
       navigate("/library");
     } catch {
       // Error manejado por la UI.
