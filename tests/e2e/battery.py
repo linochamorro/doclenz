@@ -858,6 +858,7 @@ def s19_viewer_edit(ctx: BatteryContext) -> dict[str, Any]:
         _wait_for_receipt_field(
             ctx, document_id, "issuer_name", "Inversiones Ñandú S.A.C. — editada E2E"
         )
+        _wait_for_review_status(ctx, document_id, "confirmed")
         page.reload(wait_until="domcontentloaded")
         page.wait_for_selector(".receipt-editor #receipt-issuer_name", timeout=20_000)
         assert page.input_value("#receipt-issuer_name") == "Inversiones Ñandú S.A.C. — editada E2E"
@@ -1301,6 +1302,7 @@ def s36_reextract_after_edit(ctx: BatteryContext) -> dict[str, Any]:
         page.fill("#receipt-issuer_name", sentinel)
         page.locator("button:has-text('Guardar')").click()
         _wait_for_receipt_field(ctx, document_id, "issuer_name", sentinel)
+        _wait_for_review_status(ctx, document_id, "confirmed")
         page.reload(wait_until="domcontentloaded")
         page.wait_for_selector("#receipt-issuer_name", timeout=30_000)
         assert page.input_value("#receipt-issuer_name") == sentinel
