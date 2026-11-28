@@ -22,7 +22,7 @@ def _chunks(context: F03ApiContext) -> dict[tuple[str, int, int], DocumentChunk]
 
 def _insert_summary_chunk(context: F03ApiContext) -> None:
     adapter = DeterministicEmbeddingAdapter()
-    content = "resumen invisible sintetico del comprobante"
+    content = "resumen visible sintetico del comprobante"
     vector = adapter.embed([content])[0]
     with context.sessions.begin() as session:
         session.add(
@@ -35,6 +35,72 @@ def _insert_summary_chunk(context: F03ApiContext) -> None:
                 char_start=0,
                 char_end=len(content),
                 embedding_vector=vector,
+            )
+        )
+        # Control positivo N-08: el mismo texto sí existe en un chunk real.
+        session.add(
+            DocumentChunk(
+                id="doc-b-visible-control",
+                document_id="doc-b",
+                page_number=1,
+                chunk_index=0,
+                content=content,
+                char_start=0,
+                char_end=len(content),
+            )
+        )
+
+
+def _insert_header_only_recall_document(context: F03ApiContext) -> None:
+    real_content = "texto OCR base sin el dato corregido"
+    summary_content = "RESUMEN COMPROBANTE EMISOR CABECERA ZETA-9000"
+    with context.sessions.begin() as session:
+        session.add(
+            Document(
+                id="doc-header-recall",
+                profile_id="invoice",
+                uploaded_by="admin-test",
+                title="Documento con cabecera editada",
+                original_filename="cabecera.txt",
+                mime_type="text/plain",
+                detected_format="txt",
+                size_bytes=128,
+                sha256="synthetic" * 8,
+                storage_rel_path="documents/cabecera.txt",
+                review_status="confirmed",
+                ocr_status="ready",
+                page_count=2,
+            )
+        )
+        session.flush()
+        session.add(
+            Receipt(
+                id="receipt-doc-header-recall",
+                document_id="doc-header-recall",
+                receipt_type="factura",
+                issuer_name="EMISOR CABECERA ZETA-9000",
+            )
+        )
+        session.add(
+            DocumentChunk(
+                id="doc-header-recall-chunk",
+                document_id="doc-header-recall",
+                page_number=2,
+                chunk_index=0,
+                content=real_content,
+                char_start=0,
+                char_end=len(real_content),
+            )
+        )
+        session.add(
+            DocumentChunk(
+                id="doc-header-recall-summary",
+                document_id="doc-header-recall",
+                page_number=1,
+                chunk_index=SUMMARY_CHUNK_INDEX,
+                content=summary_content,
+                char_start=0,
+                char_end=len(summary_content),
             )
         )
 
@@ -97,13 +163,16 @@ def test_summary_chunk_is_never_returned_by_search(f03_api: F03ApiContext) -> No
     response = f03_api.client.post(
         "/api/v1/search",
         headers=f03_api.auth(),
-        json=_body("resumen invisible sintetico", mode="hybrid", page_size=200),
+        json=_body("resumen visible sintetico", mode="hybrid", page_size=200),
     )
 
     assert response.status_code == 200
-    assert all(
-        item["chunk_index"] != SUMMARY_CHUNK_INDEX for item in response.json()["items"]
-    )
+    items = response.json()["items"]
+    assert items
+    assert all(item["chunk_index"] != SUMMARY_CHUNK_INDEX for item in items)
+    assert ("doc-b", 1, 0) in {
+        (item["document_id"], item["page"], item["chunk_index"]) for item in items
+    }
 
 
 def test_summary_chunk_is_never_cited_by_query(f03_api: F03ApiContext) -> None:
@@ -113,17 +182,62 @@ def test_summary_chunk_is_never_cited_by_query(f03_api: F03ApiContext) -> None:
         "/api/v1/query",
         headers=f03_api.auth(),
         json={
-            "question": "resumen invisible sintetico",
+            "question": "resumen visible sintetico",
             "mode": "local_extractive",
             "external_llm_consent": False,
         },
     )
 
     assert response.status_code == 200
+    citations = response.json()["citations"]
+    assert citations
     assert all(
-        citation["chunk_index"] != SUMMARY_CHUNK_INDEX
-        for citation in response.json()["citations"]
+        citation["chunk_index"] != SUMMARY_CHUNK_INDEX for citation in citations
     )
+    assert ("doc-b", 1, 0) in {
+        (citation["document_id"], citation["page"], citation["chunk_index"])
+        for citation in citations
+    }
+
+
+def test_edited_header_is_recalled_through_a_real_chunk(f03_api: F03ApiContext) -> None:
+    _insert_header_only_recall_document(f03_api)
+
+    search = f03_api.client.post(
+        "/api/v1/search",
+        headers=f03_api.auth(),
+        json=_body("ZETA-9000", mode="lexical", page_size=200),
+    )
+    assert search.status_code == 200
+    hits = [
+        item
+        for item in search.json()["items"]
+        if item["document_id"] == "doc-header-recall"
+    ]
+    assert len(hits) == 1
+    hit = hits[0]
+    assert (hit["page"], hit["chunk_index"]) == (2, 0)
+    assert hit["chunk_index"] != SUMMARY_CHUNK_INDEX
+    assert hit["snippet"] == "texto OCR base sin el dato corregido"
+
+    query = f03_api.client.post(
+        "/api/v1/query",
+        headers=f03_api.auth(),
+        json={
+            "question": "ZETA-9000",
+            "mode": "local_extractive",
+            "external_llm_consent": False,
+        },
+    )
+    assert query.status_code == 200
+    citations = [
+        citation
+        for citation in query.json()["citations"]
+        if citation["document_id"] == "doc-header-recall"
+    ]
+    assert len(citations) == 1
+    assert (citations[0]["page"], citations[0]["chunk_index"]) == (2, 0)
+    assert citations[0]["snippet"] == "texto OCR base sin el dato corregido"
 
 
 def test_document_without_receipt_is_excluded_from_every_channel(

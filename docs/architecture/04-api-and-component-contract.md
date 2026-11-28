@@ -16,6 +16,8 @@ El archivo `openapi-v1.json` contiene exclusivamente operaciones montadas por la
 - `GET /api/v1/auth/me` — Perfil actual, rol y preferencias (`es`/`en`, `light`/`dark`).
 - `PATCH /api/v1/auth/me/preferences` — Actualizar preferencias o contraseña propia.
 
+> **Revocación de sesión (`IMP5-T01`, `C-16`):** `POST /api/v1/auth/logout` incrementa `session_version`, por lo que invalida **todos** los tokens vigentes del usuario (cookie del navegador y Bearer de CLI/pestañas). Es intencional para el equipo local; no existe denylist por `jti`.
+
 ### Usuarios
 - `GET /api/v1/users` y `POST /api/v1/users` — Listar y crear cuentas (solo `admin`).
 - `PATCH /api/v1/users/{user_id}` — Actualizar una cuenta con restricciones RBAC.

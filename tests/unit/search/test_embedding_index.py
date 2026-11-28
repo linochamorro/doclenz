@@ -60,6 +60,18 @@ def test_safe_embed_never_raises_and_handles_count_mismatch() -> None:
     assert safe_embed(too_few, ["a", "b"]) == [None, None]
 
 
+def test_safe_embed_contains_overflow_and_non_numeric_vectors() -> None:
+    huge = _FixedAdapter([[10**400] * 384])
+    non_numeric = _FixedAdapter([[object()] * 384])
+
+    assert safe_embed(huge, ["texto"]) == [None]
+    assert safe_embed(non_numeric, ["texto"]) == [None]
+
+    chunks = [_Chunk("texto")]
+    assert assign_embeddings(chunks, huge) == 0
+    assert chunks[0].embedding_vector is None
+
+
 def test_null_embedding_adapter_yields_none_vectors() -> None:
     assert safe_embed(NullEmbeddingAdapter(), ["uno", "dos"]) == [None, None]
 

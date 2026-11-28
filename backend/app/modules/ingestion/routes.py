@@ -110,6 +110,16 @@ def _content_disposition(kind: str, filename: str) -> str:
     return f"{kind}; filename=\"{fallback}\"; filename*=UTF-8''{encoded}"
 
 
+def _vectorize_upload_chunks(
+    request: Request, semantic_enabled: bool, chunks: Sequence[DocumentChunk]
+) -> int:
+    """Resuelve el adaptador y vectoriza fuera del event loop (N-02)."""
+
+    return assign_embeddings(
+        chunks, adapter_for_request(request, semantic_enabled=semantic_enabled)
+    )
+
+
 def _ocr_adapter(request: Request) -> OcrPort:
     """Punto de inyección para pruebas; producción usa el OCR local real."""
 
@@ -334,10 +344,6 @@ async def upload_document(
             for page in ocr_pages
         ]
         chunk_rows = build_page_chunks(document_id, ocr_pages)
-        assign_embeddings(
-            chunk_rows,
-            adapter_for_request(request, semantic_enabled=row.semantic_enabled),
-        )
         document = Document(
             id=document_id,
             profile_id=receipt_data.receipt_type,
@@ -358,6 +364,12 @@ async def upload_document(
             page_count=len(ocr_pages) if ocr_pages else detected.page_count,
         )
         try:
+            await run_in_threadpool(
+                _vectorize_upload_chunks,
+                request,
+                row.semantic_enabled,
+                chunk_rows,
+            )
             session.add(document)
             session.flush()
             persist_receipt(

@@ -249,6 +249,17 @@ def test_logout_revokes_bearer_and_clears_cookie(client: TestClient) -> None:
     assert client.get("/api/v1/auth/me", headers=_auth(token)).status_code == 401
 
 
+def test_logout_revokes_every_token_of_the_same_user(client: TestClient) -> None:
+    first = _login(client)
+    second = _login(client)
+
+    response = client.post("/api/v1/auth/logout", headers=_auth(first))
+
+    assert response.status_code == 204
+    assert client.get("/api/v1/auth/me", headers=_auth(first)).status_code == 401
+    assert client.get("/api/v1/auth/me", headers=_auth(second)).status_code == 401
+
+
 def test_logout_clears_expired_cookie_without_authentication(
     client: TestClient,
 ) -> None:

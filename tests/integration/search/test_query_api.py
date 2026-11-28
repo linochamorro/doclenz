@@ -5,10 +5,28 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from collections.abc import Sequence
+
 from app.adapters.db.models import Document, DocumentChunk
 from app.domain.citations import EMPTY_ANSWER
 from conftest import F03ApiContext
 from sqlalchemy import select
+
+
+class _CountingEmbeddingAdapter:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        self.calls += 1
+        return [[0.0] * 384 for _ in texts]
+
+    def available(self) -> bool:
+        return True
+
+    @property
+    def dimension(self) -> int:
+        return 384
 
 
 def _body(question: str, **extra: Any) -> dict[str, Any]:
@@ -123,6 +141,22 @@ def test_query_without_matches_returns_empty_citations(f03_api: F03ApiContext) -
     payload = response.json()
     assert payload["citations"] == []
     assert payload["answer"] == EMPTY_ANSWER
+
+
+def test_query_respects_semantic_disabled_without_calling_embeddings(
+    f03_api: F03ApiContext,
+) -> None:
+    f03_api.set_semantic_enabled(False)
+    adapter = _CountingEmbeddingAdapter()
+    f03_api.client.app.state.search_embedding_adapter = adapter
+
+    response = f03_api.client.post(
+        "/api/v1/query", headers=f03_api.auth(), json=_body("Suiza Labs")
+    )
+
+    assert response.status_code == 200
+    assert response.json()["citations"]
+    assert adapter.calls == 0
 
 
 def test_query_requires_authentication(f03_api: F03ApiContext) -> None:

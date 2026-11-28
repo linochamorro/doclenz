@@ -34,7 +34,12 @@ from app.domain.search import (
     to_search_hit,
 )
 from app.modules.search.schemas import QueryFilters
-from app.modules.search.service import SearchValidationError, build_filters
+from app.modules.search.semantic_gate import semantic_enabled_for_session
+from app.modules.search.service import (
+    SearchValidationError,
+    build_filters,
+    summary_recall_candidates,
+)
 from app.ports import EmbeddingPort, LlmProviderPort, RetrievedPassage
 
 _QUERY_LEXICAL_SQL = text(
@@ -240,7 +245,16 @@ def _lexical_hits(
         )
         for row in rows
     ]
-    accepted = apply_filters(candidates, filters)
+    candidates.extend(summary_recall_candidates(session, match))
+    deduped: list[RetrievalCandidate] = []
+    seen: set[tuple[str, int, int]] = set()
+    for candidate in candidates:
+        key = (candidate.document_id, candidate.page_number, candidate.chunk_index)
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(candidate)
+    accepted = apply_filters(deduped, filters)
     return [to_search_hit(item, score=1.0, match_type="lexical") for item in accepted]
 
 
@@ -423,7 +437,11 @@ def run_query(
 
     terms = question_terms(question)
     lexical = _lexical_hits(session, terms, search_filters)
-    semantic = _semantic_hits(session, adapter, " ".join(terms), search_filters)
+    semantic = (
+        _semantic_hits(session, adapter, " ".join(terms), search_filters)
+        if semantic_enabled_for_session(session)
+        else []
+    )
     rankings = [ranking for ranking in (lexical, semantic) if ranking]
     hits = reciprocal_rank_fusion(rankings)
 

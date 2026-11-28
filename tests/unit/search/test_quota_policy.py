@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.domain.quota import WARNING_THRESHOLD, quota_snapshot
+from app.domain.quota import WARNING_THRESHOLD, assess_storage, quota_snapshot
 
 _MIB = 1024 * 1024
 _QUOTA = 1000 * _MIB
@@ -44,6 +44,20 @@ def test_quota_used_mb_rounds_to_one_decimal() -> None:
     snapshot = quota_snapshot(used_bytes=int(1.25 * _MIB), quota_bytes=_QUOTA)
 
     assert snapshot.used_mb == 1.2
+
+
+def test_assess_storage_and_quota_snapshot_share_the_warning_threshold() -> None:
+    used = _QUOTA * 85 // 100
+    decision = assess_storage(
+        quota_bytes=_QUOTA,
+        used_bytes=used,
+        incoming_bytes=0,
+        disk_free_bytes=10 * 1024 * _MIB,
+    )
+    snapshot = quota_snapshot(used_bytes=used, quota_bytes=_QUOTA)
+
+    assert decision.warning is True
+    assert snapshot.warning is True
 
 
 def test_quota_snapshot_rejects_invalid_measurements() -> None:

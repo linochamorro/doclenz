@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
+import threading
 from collections.abc import Sequence
 from typing import Any
 
@@ -62,8 +64,32 @@ class _RaisingAdapter:
         return 384
 
 
+class _ThreadProbeAdapter:
+    """Registra si `embed` corre dentro del event loop (N-02)."""
+
+    def __init__(self) -> None:
+        self.event_loop_flags: list[bool] = []
+        self.thread_ids: list[int] = []
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        try:
+            asyncio.get_running_loop()
+            self.event_loop_flags.append(True)
+        except RuntimeError:
+            self.event_loop_flags.append(False)
+        self.thread_ids.append(threading.get_ident())
+        return [[1.0 / 384] * 384 for _ in texts]
+
+    def available(self) -> bool:
+        return True
+
+    @property
+    def dimension(self) -> int:
+        return 384
+
+
 class _InvalidVectorAdapter:
-    def __init__(self, vector: Sequence[float]) -> None:
+    def __init__(self, vector: Sequence[object]) -> None:
         self.vector = vector
 
     def embed(self, texts: Sequence[str]) -> list[Sequence[float]]:
@@ -214,17 +240,30 @@ def test_raising_adapter_never_loses_document_or_file(f02_api: F02ApiContext) ->
         [0.1, 0.2],
         [float("nan")] * 384,
         [float("inf")] * 384,
+        [10**400] * 384,
     ],
 )
 def test_invalid_vectors_are_discarded_without_rollback(
-    f02_api: F02ApiContext, vector: list[float]
+    f02_api: F02ApiContext, vector: list[object]
 ) -> None:
     f02_api.client.app.state.ingestion_embedding_adapter = _InvalidVectorAdapter(vector)
     created = _upload(f02_api, name="invalid-vector.pdf")
 
     _assert_vectors(f02_api, created["id"], expected=False)
     with f02_api.sessions() as session:
-        assert session.query(Document).filter(Document.id == created["id"]).one()
+        document = session.query(Document).filter(Document.id == created["id"]).one()
+        assert (f02_api.storage_root / document.storage_rel_path).is_file()
+
+
+def test_upload_vectorizes_outside_the_event_loop(f02_api: F02ApiContext) -> None:
+    adapter = _ThreadProbeAdapter()
+    f02_api.client.app.state.ingestion_embedding_adapter = adapter
+
+    created = _upload(f02_api, name="threadpool.pdf")
+
+    assert created["id"]
+    assert adapter.event_loop_flags == [False]
+    _assert_vectors(f02_api, created["id"], expected=True)
 
 
 def test_folder_import_indexes_vectors_per_document(f02_api: F02ApiContext) -> None:

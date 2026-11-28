@@ -10,7 +10,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.orm import Session
 
-from app.adapters.db.models import Document, DocumentChunk, Receipt, SystemSettings
+from app.adapters.db.models import Document, DocumentChunk, Receipt
 from app.adapters.db.types import VECTOR_DIMENSIONS
 from app.adapters.db.vectors import cosine_similarity
 from app.domain.chunks import SUMMARY_CHUNK_INDEX
@@ -25,6 +25,7 @@ from app.domain.search import (
     reciprocal_rank_fusion,
     to_search_hit,
 )
+from app.modules.search.semantic_gate import semantic_enabled_for_session
 from app.ports import EmbeddingPort
 
 _FTS_TOKEN = re.compile(r"\w+", re.UNICODE)
@@ -41,6 +42,18 @@ _LEXICAL_SQL = text(
     "AND c.chunk_index <> :summary_chunk_index "
     "ORDER BY bm25(document_chunks_fts) ASC, c.document_id ASC, "
     "c.page_number ASC, c.chunk_index ASC"
+)
+
+_SUMMARY_RECALL_SQL = text(
+    "SELECT c.document_id, d.title, d.profile_id, d.document_date, c.content "
+    "FROM document_chunks_fts "
+    "JOIN document_chunks AS c ON c.id = document_chunks_fts.document_chunk_id "
+    "JOIN documents AS d ON d.id = c.document_id "
+    "JOIN receipts AS r ON r.document_id = d.id "
+    "WHERE document_chunks_fts MATCH :match "
+    "AND d.review_status = 'confirmed' "
+    "AND c.chunk_index = :summary_chunk_index "
+    "ORDER BY bm25(document_chunks_fts) ASC, c.document_id ASC"
 )
 
 
@@ -112,6 +125,75 @@ def _coerce_date(value: object) -> date | None:
     return None
 
 
+def _dedupe_candidates(
+    candidates: list[RetrievalCandidate],
+) -> list[RetrievalCandidate]:
+    seen: set[tuple[str, int, int]] = set()
+    unique: list[RetrievalCandidate] = []
+    for candidate in candidates:
+        key = (candidate.document_id, candidate.page_number, candidate.chunk_index)
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(candidate)
+    return unique
+
+
+def summary_recall_candidates(session: Session, match: str) -> list[RetrievalCandidate]:
+    """Resuelve coincidencias del resumen a un chunk real citable (N-03).
+
+    El resumen nunca se emite como cita: si su texto coincide, se devuelve el
+    primer chunk real del documento (menor página, menor índice) para que
+    página, offsets y snippet sigan siendo verificables.
+    """
+
+    try:
+        rows = session.execute(
+            _SUMMARY_RECALL_SQL,
+            {"match": match, "summary_chunk_index": SUMMARY_CHUNK_INDEX},
+        ).all()
+    except (OperationalError, ProgrammingError):
+        return []
+    if not rows:
+        return []
+    document_ids = list(dict.fromkeys(row.document_id for row in rows))
+    first_chunks = session.scalars(
+        select(DocumentChunk)
+        .where(
+            DocumentChunk.document_id.in_(document_ids),
+            DocumentChunk.chunk_index != SUMMARY_CHUNK_INDEX,
+        )
+        .order_by(
+            DocumentChunk.document_id,
+            DocumentChunk.page_number,
+            DocumentChunk.chunk_index,
+        )
+    ).all()
+    first_by_document: dict[str, DocumentChunk] = {}
+    for chunk in first_chunks:
+        first_by_document.setdefault(chunk.document_id, chunk)
+    candidates: list[RetrievalCandidate] = []
+    for row in rows:
+        first_chunk = first_by_document.get(row.document_id)
+        if first_chunk is None:
+            continue
+        candidates.append(
+            RetrievalCandidate(
+                document_id=row.document_id,
+                document_title=row.title,
+                profile_id=row.profile_id,
+                document_date=_coerce_date(row.document_date),
+                review_status="confirmed",
+                page_number=first_chunk.page_number,
+                chunk_index=first_chunk.chunk_index,
+                char_start=first_chunk.char_start,
+                char_end=first_chunk.char_end,
+                snippet=first_chunk.content,
+            )
+        )
+    return _dedupe_candidates(candidates)
+
+
 def _lexical_candidates(session: Session, match: str) -> list[RetrievalCandidate]:
     try:
         rows = session.execute(
@@ -120,7 +202,7 @@ def _lexical_candidates(session: Session, match: str) -> list[RetrievalCandidate
         ).all()
     except (OperationalError, ProgrammingError):
         return []
-    return [
+    direct = [
         RetrievalCandidate(
             document_id=row.document_id,
             document_title=row.title,
@@ -135,6 +217,7 @@ def _lexical_candidates(session: Session, match: str) -> list[RetrievalCandidate
         )
         for row in rows
     ]
+    return _dedupe_candidates([*direct, *summary_recall_candidates(session, match)])
 
 
 def _semantic_candidates(
@@ -195,11 +278,6 @@ def _semantic_candidates(
     return scored
 
 
-def _semantic_enabled(session: Session) -> bool:
-    value = session.scalar(select(SystemSettings.semantic_enabled).limit(1))
-    return True if value is None else bool(value)
-
-
 def _adapter_available(adapter: EmbeddingPort) -> bool:
     probe = getattr(adapter, "available", None)
     if not callable(probe):
@@ -216,7 +294,7 @@ def run_search(*, session: Session, adapter: EmbeddingPort, query: SearchQuery) 
     filters = query.filters
     semantic_ok = (
         query.mode in {"hybrid", "semantic"}
-        and _semantic_enabled(session)
+        and semantic_enabled_for_session(session)
         and _adapter_available(adapter)
     )
     use_lexical = query.mode in {"hybrid", "lexical"} or not semantic_ok

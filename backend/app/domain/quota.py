@@ -86,5 +86,5 @@ def assess_storage(
         return StorageDecision(False, False, "DISK_RESERVE_PROTECTED")
     return StorageDecision(
         True,
-        projected_usage * 100 >= quota_bytes * 85,
+        projected_usage * 100 >= quota_bytes * WARNING_PERCENT,
     )

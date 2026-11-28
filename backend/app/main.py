@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.adapters.db.engine import make_engine, make_session_factory
 from app.core.config import Settings, settings
+from app.core.dependencies import SESSION_COOKIE
 from app.modules.auth.routes import router as auth_router
 from app.modules.users.routes import router as users_router
 
@@ -67,10 +68,11 @@ def create_app(
         request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
+        api_prefix = active_settings.api_prefix.rstrip("/") + "/"
         if (
             request.method in {"POST", "PUT", "PATCH", "DELETE"}
-            and request.url.path.startswith("/api/v1/")
-            and request.cookies.get("doclenz_session")
+            and request.url.path.startswith(api_prefix)
+            and request.cookies.get(SESSION_COOKIE)
             and request.headers.get("authorization") is None
             and request.headers.get("origin") not in active_settings.cors_allowed_origins
         ):

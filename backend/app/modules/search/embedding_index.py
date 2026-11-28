@@ -16,10 +16,8 @@ from uuid import uuid4
 
 import numpy as np
 from fastapi import Request
-from sqlalchemy import select
-from sqlalchemy.orm import Session
 
-from app.adapters.db.models import DocumentChunk, SystemSettings
+from app.adapters.db.models import DocumentChunk
 from app.adapters.db.types import VECTOR_DIMENSIONS
 from app.adapters.embeddings import (
     DEFAULT_CACHE_DIR,
@@ -61,13 +59,6 @@ def get_cached_embedding_adapter(
         return _cached_adapter
 
 
-def semantic_enabled_for_session(session: Session) -> bool:
-    """Lee `SystemSettings.semantic_enabled` sin crear la fila si no existe."""
-
-    value = session.scalar(select(SystemSettings.semantic_enabled).limit(1))
-    return True if value is None else bool(value)
-
-
 def adapter_for_request(request: Request, *, semantic_enabled: bool) -> EmbeddingPort:
     """Resuelve el adaptador de ingesta: inyectado, cacheado o Null."""
 
@@ -80,13 +71,15 @@ def adapter_for_request(request: Request, *, semantic_enabled: bool) -> Embeddin
 
 
 def _validate_vector(vector: object) -> list[float] | None:
+    """Valida un vector aislado; ninguna conversión puede propagar excepción."""
+
     try:
         array = np.asarray(vector, dtype=np.float32)
-    except (TypeError, ValueError):
+        if array.shape != (VECTOR_DIMENSIONS,) or not np.isfinite(array).all():
+            return None
+        return [float(value) for value in array]
+    except Exception:
         return None
-    if array.shape != (VECTOR_DIMENSIONS,) or not np.isfinite(array).all():
-        return None
-    return [float(value) for value in array]
 
 
 def safe_embed(
@@ -152,5 +145,4 @@ __all__ = [
     "get_cached_embedding_adapter",
     "reset_embedding_cache",
     "safe_embed",
-    "semantic_enabled_for_session",
 ]

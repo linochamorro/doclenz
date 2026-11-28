@@ -157,3 +157,66 @@ Los 3 skips son preexistentes y justificados: 2 symlinks no permitidos en Window
 - `reports/implementation/IMP5/evidence/IMP5-T01-dev-static.txt`
 - `reports/implementation/IMP5/evidence/IMP5-T01-dev-embeddings-real.txt`
 - `reports/implementation/IMP5/evidence/IMP5-T01-dev-hygiene.txt`
+
+---
+
+## 9. Loop 2 — Remediación del Auditor POST (`N-01`, `N-02`, `N-03`, `N-05` + LOW)
+
+- **Base:** `HEAD d980426` · **Fecha:** `2026-11-28` · **Estado:** `DONE` — 4 `MEDIUM` resueltos; `N-04`, `N-06`, `N-07`, `N-08`, `N-09` y `N-13` atendidos.
+
+### 9.1 `N-01` — `OverflowError` y archivo huérfano
+
+- `embedding_index._validate_vector` envuelve **toda** la conversión/validación en `try/except Exception`, incluyendo `OverflowError`; un vector con `10**400` u objetos no numéricos devuelve `None` y `safe_embed` continúa.
+- En `upload_document`, la resolución del adaptador y `assign_embeddings` se ejecutan **dentro** del `try` que hace `session.rollback()` y `storage.delete(...)`; cualquier fallo inesperado ya no deja el objeto publicado sin fila.
+- Pruebas: unitaria `test_safe_embed_contains_overflow_and_non_numeric_vectors`; integración `test_invalid_vectors_are_discarded_without_rollback[10**400]` verifica `201`, documento y archivo presentes, vectores `None`.
+
+### 9.2 `N-02` — vectorización fuera del event loop
+
+- `_vectorize_upload_chunks()` resuelve `adapter_for_request` y llama `assign_embeddings` dentro de `await run_in_threadpool(...)` en `upload_document`; lote/reextracción/patch siguen siendo rutas síncronas.
+- Prueba `test_upload_vectorizes_outside_the_event_loop` usa un adaptador que registra `asyncio.get_running_loop()`: todas las observaciones son `False`.
+- La medición de latencia fría/caliente sigue planificada para `T04`; no se extrapola.
+
+### 9.3 `N-03` — recall del chunk resumen sin citarlo
+
+- `search/service.py` añade `summary_recall_candidates()`: si el texto del resumen coincide, resuelve el hit al **primer chunk real** del documento (menor `page_number`, menor `chunk_index`) para `page`, `chunk_index`, `char_start/end` y `snippet`.
+- Deduplica por `(document_id, page_number, chunk_index)` y nunca emite `chunk_index = 1_000_000` como hit ni cita. `query_service.py` reutiliza la misma pasada y mantiene la validación autoritativa contra chunks reales.
+- Prueba `test_edited_header_is_recalled_through_a_real_chunk`: un emisor `ZETA-9000` que solo existe en la cabecera editada aparece en búsqueda y consulta con `page=2`, `chunk_index=0` y snippet del chunk OCR real.
+- **Alcance declarado:** el resumen sigue sin vectorizarse; el recall semántico de cabecera editada queda fuera de T01 y no se silencia.
+
+### 9.4 `N-05` / `N-06` — gate semántico único en `search` y `query`
+
+- Nuevo `backend/app/modules/search/semantic_gate.py` con `semantic_enabled_for_session()`; usado por `search/service.py`, `query_service.py` y la ingesta.
+- `run_query` solo ejecuta `_semantic_hits` si el toggle está activo; con `semantic_enabled=false` responde por léxico sin invocar el adaptador.
+- Prueba `test_query_respects_semantic_disabled_without_calling_embeddings`: adaptador contador con `calls == 0` y citas léxicas presentes.
+
+### 9.5 LOW atendidos
+
+| ID | Cambio |
+|---|---|
+| `N-04` | `assess_storage` usa `WARNING_PERCENT`; prueba compara `assess_storage` y `quota_snapshot` al 85 % |
+| `N-06` | Gate semántico unificado en `semantic_gate.py`; eliminado el helper muerto de `embedding_index` |
+| `N-07` | Middleware CSRF usa `SESSION_COOKIE` y `Settings.api_prefix`; prueba con prefijo `/custom` |
+| `N-08` | Prueba del resumen con control positivo: chunk normal con el mismo texto aparece; el resumen nunca |
+| `N-09` | Prueba de dos tokens del mismo usuario: logout invalida ambos; nota de revocación global en `docs/architecture/04-api-and-component-contract.md` |
+| `N-13` | Matriz CSRF con códigos explícitos por endpoint (`201/200/204/404/422`) en lugar de `!= 403` |
+
+### 9.6 Verificación Loop 2
+
+| Comprobación | Resultado |
+|---|---|
+| Suite canónica (`unit → integration → evals`) | **626 passed, 3 skipped, 0 failed** |
+| Suite invertida (`evals → integration → unit`) | **626 passed, 3 skipped, 0 failed** |
+| Focalizadas N-01/N-02/N-03/N-05/N-07/N-08/N-09/N-13 | **todas en verde** |
+| `ruff check .` | 0 |
+| `mypy --strict` | 0 (84 archivos) |
+| `export-contracts.py --check` + guardia | 0 drift, SHA-256 `4/4` (sin cambios de DTO) |
+| `check-hygiene.py` | 0 findings (P4 = 0) |
+
+Evidencias: `evidence/IMP5-T01-dev-loop2-focused.txt`, `IMP5-T01-dev-loop2-suite-canonical.txt`, `IMP5-T01-dev-loop2-suite-inverted.txt`, `IMP5-T01-dev-loop2-static.txt`, `IMP5-T01-dev-loop2-hygiene.txt`.
+
+### 9.7 Residuales Loop 2
+
+- **Semántica de cabecera editada:** el recall léxico del resumen está resuelto; la variante semántica sigue fuera porque el resumen no se vectoriza (decisión `C-08`, no se silencia).
+- **Backfill de embeddings:** sigue pendiente de decisión CTO/Lino (R-03), sin `G-10`.
+- **Medición de latencia de ingesta:** `T04`; Loop 2 elimina el bloqueo del event loop, no publica benchmark.
+- **INFO `N-10`/`N-11`/`N-12`:** diferidos a T02/T04 (OpenAPI de logout, coste O(n) de cuota y duplicación de adaptadores), sin aceptación de riesgo.

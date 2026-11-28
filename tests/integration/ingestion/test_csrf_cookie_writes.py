@@ -45,35 +45,63 @@ def _request(api, method: str, path: str, *, origin: str | None, **kwargs: Any):
 
 
 WRITE_CALLS = [
-    ("post", "/api/v1/documents", {"files": {"file": ("csrf.pdf", _pdf_bytes(), "application/pdf")}}),
+    (
+        "post",
+        "/api/v1/documents",
+        {"files": {"file": ("csrf.pdf", _pdf_bytes(), "application/pdf")}},
+        201,
+    ),
     (
         "post",
         "/api/v1/documents/import-folder",
         {"json": {"folder_path": "placeholder"}},
+        200,
     ),
-    ("post", "/api/v1/documents/confirm-batch", {"json": {"document_ids": []}}),
-    ("delete", "/api/v1/documents/missing-document", {}),
-    ("patch", "/api/v1/documents/missing-document/receipt", {"json": {}}),
-    ("patch", "/api/v1/documents/missing-document/fields", {"json": {}}),
-    ("post", "/api/v1/documents/missing-document/reextract", {}),
+    ("post", "/api/v1/documents/confirm-batch", {"json": {"document_ids": []}}, 422),
+    ("delete", "/api/v1/documents/missing-document", {}, 404),
+    (
+        "patch",
+        "/api/v1/documents/missing-document/receipt",
+        {"json": {"receipt_type": "boleta"}},
+        404,
+    ),
+    (
+        "patch",
+        "/api/v1/documents/missing-document/fields",
+        {"json": {"fields": [{"key": "issuer_ruc", "corrected_value": "20123456786"}]}},
+        404,
+    ),
+    ("post", "/api/v1/documents/missing-document/reextract", {}, 404),
     (
         "post",
         "/api/v1/users",
-        {"json": {"username": "csrf-user", "display_name": "CSRF", "password": "Synthetic-Password-123!"}},
+        {
+            "json": {
+                "username": "csrf-user",
+                "display_name": "CSRF",
+                "password": "Synthetic-Password-123!",
+            }
+        },
+        201,
     ),
-    ("patch", "/api/v1/users/user-test", {"json": {}}),
-    ("delete", "/api/v1/users/user-test", {}),
-    ("patch", "/api/v1/settings/system", {"json": {}}),
-    ("post", "/api/v1/settings/backup", {}),
-    ("post", "/api/v1/evals/runs", {"json": {"profile_id": 123}}),
-    ("patch", "/api/v1/auth/me/preferences", {"json": {"preferred_theme": "dark"}}),
-    ("post", "/api/v1/auth/logout", {}),
+    ("patch", "/api/v1/users/user-test", {"json": {}}, 422),
+    ("delete", "/api/v1/users/user-test", {}, 204),
+    ("patch", "/api/v1/settings/system", {"json": {}}, 200),
+    ("post", "/api/v1/settings/backup", {}, 200),
+    ("post", "/api/v1/evals/runs", {"json": {"profile_id": 123}}, 422),
+    (
+        "patch",
+        "/api/v1/auth/me/preferences",
+        {"json": {"preferred_theme": "dark"}},
+        200,
+    ),
+    ("post", "/api/v1/auth/logout", {}, 204),
 ]
 
 
 def test_every_cookie_write_rejects_missing_and_invalid_origin(f02_api) -> None:
     f02_api.client.app.state.receipt_ocr_adapter = StaticOcrAdapter(text=RECEIPT_TEXT)
-    for method, path, kwargs in WRITE_CALLS:
+    for method, path, kwargs, _expected in WRITE_CALLS:
         missing = _request(f02_api, method, path, origin=None, **kwargs)
         invalid = _request(f02_api, method, path, origin=INVALID_ORIGIN, **kwargs)
         assert missing.status_code == 403, (method, path, missing.text)
@@ -83,6 +111,13 @@ def test_every_cookie_write_rejects_missing_and_invalid_origin(f02_api) -> None:
 
 
 def test_cookie_writes_accept_the_exact_local_origin(f02_api) -> None:
+    from app.modules.evals import evals_router
+
+    if not any(
+        getattr(route, "path", "").endswith("evals/runs")
+        for route in f02_api.client.app.routes
+    ):
+        f02_api.client.app.include_router(evals_router, prefix="/api/v1")
     f02_api.client.app.state.receipt_ocr_adapter = StaticOcrAdapter(text=RECEIPT_TEXT)
     (f02_api.folder_root / "csrf.pdf").write_bytes(_pdf_bytes())
     calls = [
@@ -92,12 +127,13 @@ def test_cookie_writes_accept_the_exact_local_origin(f02_api) -> None:
             {**kwargs, "json": {**kwargs.get("json", {}), "folder_path": str(f02_api.folder_root)}}
             if path.endswith("import-folder")
             else kwargs,
+            expected,
         )
-        for method, path, kwargs in WRITE_CALLS
+        for method, path, kwargs, expected in WRITE_CALLS
     ]
-    for method, path, kwargs in calls:
+    for method, path, kwargs, expected in calls:
         response = _request(f02_api, method, path, origin=ALLOWED_ORIGIN, **kwargs)
-        assert response.status_code != 403, (method, path, response.text)
+        assert response.status_code == expected, (method, path, response.text)
 
 
 def test_bearer_writes_do_not_require_origin(f02_api) -> None:
