@@ -16,7 +16,6 @@ import {
   useDeleteDocument,
   useDocument,
   useUpdateDocumentFields,
-  useUpdateReceipt,
   keys,
 } from "../../shared/api/hooks";
 import { useQueryClient } from "@tanstack/react-query";
@@ -57,14 +56,6 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   const updateFields = useUpdateDocumentFields(id);
   const deleteDocument = useDeleteDocument();
   const queryClient = useQueryClient();
-
-  // useUpdateReceipt puede no estar mockeado en pruebas de documentos legacy;
-  // se llama de forma segura para no romper cuando falta del mock.
-  let updateReceiptResult;
-  if (typeof useUpdateReceipt === "function") {
-    updateReceiptResult = useUpdateReceipt(id);
-  }
-  const updateReceipt = updateReceiptResult ?? ({ mutateAsync: undefined, isPending: false } as never);
 
   const detail = documentQuery.data as DetailWithHistory | undefined;
   const receipt = detail ? normalizeReceipt(detail) : null;
@@ -219,54 +210,6 @@ export function DocumentView({ documentId }: DocumentViewProps) {
     }
   }
 
-  async function saveReceipt() {
-    setSaved(false);
-    setSaveError(null);
-    if (!receipt || !updateReceipt.mutateAsync) {
-      return;
-    }
-    try {
-      const payload = {
-        receipt_type: receipt.receipt_type,
-        series: receipt.series || null,
-        correlative: receipt.correlative || null,
-        issue_date: receipt.issue_date || null,
-        issue_time: receipt.issue_time || null,
-        due_date: receipt.due_date || null,
-        currency: receipt.currency || "PEN",
-        payment_method: receipt.payment_method || null,
-        issuer_ruc: receipt.issuer_ruc || null,
-        issuer_name: receipt.issuer_name || null,
-        issuer_address: receipt.issuer_address || null,
-        customer_doc_type: receipt.customer_doc_type || null,
-        customer_doc_number: receipt.customer_doc_number || null,
-        customer_name: receipt.customer_name || null,
-        customer_address: receipt.customer_address || null,
-        subtotal: receipt.subtotal || null,
-        tax_igv: receipt.tax_igv || null,
-        discount_amount: receipt.discount_amount || null,
-        other_charges: receipt.other_charges || null,
-        total_amount: receipt.total_amount || null,
-        items: receipt.items.map((item, index) => ({
-          line_number: item.line_number > 0 ? item.line_number : index + 1,
-          quantity: item.quantity || null,
-          unit: item.unit || null,
-          description: item.description.trim() || "-",
-          unit_price: item.unit_price || null,
-          line_total: item.line_total || null,
-        })),
-      };
-      await updateReceipt.mutateAsync(payload as never);
-      // Invalidar explícitamente la consulta del documento para que el visor
-      // se refresque con review_status = "confirmed" tras la confirmación.
-      void queryClient.invalidateQueries({ queryKey: keys.document(id) });
-      setSaved(true);
-      setEditMode(false);
-    } catch {
-      setSaveError("viewer.receipt.saveError");
-    }
-  }
-
   function handleDelete() {
     setConfirmOpen(true);
   }
@@ -332,64 +275,6 @@ export function DocumentView({ documentId }: DocumentViewProps) {
           ) : null}
         </div>
       </header>
-
-      {/* Botones de acción del borrador (dos líneas claras) */}
-      {isDraft && receipt ? (
-        <div className="draft-actions">
-          <div className="action-line">
-            <button type="button" className="button-add-item" onClick={() => {
-              setSaved(false);
-            }}>
-              {t("receiptItem.add")}
-            </button>
-          </div>
-          <div className="action-line">
-            <button className="button-danger" type="button" onClick={handleDelete}>
-              {t("common.delete")}
-            </button>
-            <button
-              className="button-primary"
-              type="button"
-              disabled={updateReceipt.isPending || updateFields.isPending}
-              aria-busy={updateReceipt.isPending || updateFields.isPending}
-              onClick={() => {
-                void saveReceipt();
-              }}
-            >
-              {t("common.save")}
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Botones de acción cuando se edita un documento confirmado */}
-      {isConfirmed && editMode && receipt ? (
-        <div className="draft-actions">
-          <div className="action-line">
-            <button type="button" className="button-add-item" onClick={() => {
-              setSaved(false);
-            }}>
-              {t("receiptItem.add")}
-            </button>
-          </div>
-          <div className="action-line">
-            <button className="button-secondary" type="button" onClick={() => setEditMode(false)}>
-              {t("common.cancel")}
-            </button>
-            <button
-              className="button-primary"
-              type="button"
-              disabled={updateReceipt.isPending}
-              aria-busy={updateReceipt.isPending}
-              onClick={() => {
-                void saveReceipt();
-              }}
-            >
-              {updateReceipt.isPending ? t("viewer.receipt.saving") : t("common.save")}
-            </button>
-          </div>
-        </div>
-      ) : null}
 
       <div className="viewer-grid">
         {/* Columna izquierda: páginas + vista previa + OCR */}
@@ -485,8 +370,17 @@ export function DocumentView({ documentId }: DocumentViewProps) {
             key={receiptSyncKey}
             source={detail}
             documentId={id}
-            mode={canEdit ? "edit" : "read"}
-            showActions={isLegacy}
+            mode={isDraft || editMode ? "edit" : "read"}
+            showActions={true}
+            isDraft={isDraft}
+            canDelete={canDeleteDocument(user, detail)}
+            onEdit={() => setEditMode(true)}
+            onCancel={() => setEditMode(false)}
+            onDelete={handleDelete}
+            onSaved={() => {
+              void queryClient.invalidateQueries({ queryKey: keys.document(id) });
+              setEditMode(false);
+            }}
           />
         ) : (
           <section className="panel viewer-fields" aria-label={t("viewer.fields")}>

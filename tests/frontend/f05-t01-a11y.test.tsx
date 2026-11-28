@@ -16,6 +16,8 @@ import { ImportFolderDialog } from "../../frontend/src/features/library/componen
 import { ProfilesView } from "../../frontend/src/features/profiles/ProfilesView";
 import { SystemTab } from "../../frontend/src/features/settings/components/SystemTab";
 import { DocumentView } from "../../frontend/src/features/viewer/DocumentView";
+import { MemoryRouter } from "../../frontend/node_modules/react-router-dom";
+import { QueryProvider } from "../../frontend/src/shared/api/QueryProvider";
 import type {
   DocumentDetail,
   Profile,
@@ -100,7 +102,13 @@ vi.mock("../../frontend/src/features/auth/AuthProvider", () => ({
 }));
 
 function wrap(node: ReactNode) {
-  return <I18nProvider>{node}</I18nProvider>;
+  return (
+    <QueryProvider>
+      <MemoryRouter initialEntries={["/"]}>
+        <I18nProvider>{node}</I18nProvider>
+      </MemoryRouter>
+    </QueryProvider>
+  );
 }
 
 /** Simula el breakpoint móvil (`max-width: 767px`) sin depender del CSS. */

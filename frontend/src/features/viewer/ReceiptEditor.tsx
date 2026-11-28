@@ -28,8 +28,15 @@ export interface ReceiptEditorProps {
   mode?: ReceiptEditorMode;
   /** Si es false, no se renderiza el bloque de acciones inferior (lo gestiona DocumentView). */
   showActions?: boolean;
+  /** Indica si el documento es borrador (draft). */
+  isDraft?: boolean;
+  /** Indica si el usuario puede eliminar el documento. */
+  canDelete?: boolean;
   onSave?: () => void;
   onCancel?: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
+  onSaved?: () => void;
 }
 
 type TextFieldKey =
@@ -186,8 +193,12 @@ export function ReceiptEditor({
   documentId,
   mode = "edit",
   showActions = true,
+  isDraft = false,
   onSave,
   onCancel,
+  onEdit,
+  onDelete,
+  onSaved,
 }: ReceiptEditorProps) {
   const { t } = useI18n();
   const editable = mode === "edit";
@@ -477,27 +488,55 @@ export function ReceiptEditor({
       {showActions ? (
         <div className="form-actions">
           {editable ? (
-            <button type="button" className="button-add-item" onClick={addItem}>
-              {t("receiptItem.add")}
-            </button>
+            <>
+              <button type="button" className="button-add-item" onClick={addItem}>
+                {t("receiptItem.add")}
+              </button>
+              {onDelete ? (
+                <button
+                  type="button"
+                  className="button-danger"
+                  onClick={onDelete}
+                >
+                  {t("common.delete")}
+                </button>
+              ) : null}
+              {!isDraft && onCancel ? (
+                <button type="button" className="button-secondary" onClick={onCancel}>
+                  {t("common.cancel")}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="button-primary"
+                disabled={updateBusy}
+                aria-busy={updateBusy}
+                onClick={() => {
+                  void save();
+                  void onSaved?.();
+                }}
+              >
+                {updateBusy ? t("viewer.receipt.saving") : t("common.save")}
+              </button>
+            </>
           ) : null}
-          {editable ? (
-            <button
-              type="button"
-              className="button-primary"
-              disabled={updateBusy}
-              aria-busy={updateBusy}
-              onClick={() => {
-                void save();
-              }}
-            >
-              {updateBusy ? t("viewer.receipt.saving") : t("viewer.receipt.save")}
-            </button>
-          ) : null}
-          {!editable && onCancel ? (
-            <button type="button" className="button-secondary" onClick={onCancel}>
-              {t("common.cancel")}
-            </button>
+          {!editable ? (
+            <>
+              {onEdit ? (
+                <button type="button" className="button-secondary" onClick={onEdit}>
+                  {t("common.edit")}
+                </button>
+              ) : null}
+              {onDelete ? (
+                <button
+                  type="button"
+                  className="button-danger"
+                  onClick={onDelete}
+                >
+                  {t("common.delete")}
+                </button>
+              ) : null}
+            </>
           ) : null}
           {saved ? (
             <span className="inline-confirm" role="status">

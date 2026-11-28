@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { endpoints } from "../../frontend/src/shared/api/endpoints";
 import type { DocumentDetail } from "../../frontend/src/shared/api/v1-planned-types";
+import type { ReactNode } from "react";
 import {
   ApiError,
   clearSession,
@@ -20,6 +21,8 @@ import {
   requestBlob,
   writeSession,
 } from "../../frontend/src/shared/api/client";
+import { MemoryRouter } from "../../frontend/node_modules/react-router-dom";
+import { QueryProvider } from "../../frontend/src/shared/api/QueryProvider";
 import { I18nProvider } from "../../frontend/src/shared/i18n/I18nProvider";
 
 const SESSION = {
@@ -78,6 +81,20 @@ function binaryResponse(disposition: string | null, status = 200): Response {
     headers,
     blob: async () => new Blob(["contenido"], { type: "application/pdf" }),
   } as Response;
+}
+
+function wrap(node: ReactNode) {
+  return (
+    <QueryProvider>
+      <MemoryRouter initialEntries={["/"]}>
+        <I18nProvider>{node}</I18nProvider>
+      </MemoryRouter>
+    </QueryProvider>
+  );
+}
+
+function renderViewer() {
+  return render(wrap(<DocumentView documentId="doc-1" />));
 }
 
 describe("F05-T01 · INFO-01 · descarga autenticada", () => {
@@ -155,11 +172,7 @@ describe("F05-T01 · INFO-01 · descarga autenticada", () => {
         binaryResponse('attachment; filename="factura.pdf"; filename*=UTF-8\'\'factura%20enero.pdf'),
       ),
     );
-    render(
-      <I18nProvider>
-        <DocumentView documentId="doc-1" />
-      </I18nProvider>,
-    );
+    renderViewer();
 
     const button = screen.getByRole("button", { name: "Descargar original" });
     expect(screen.queryByRole("link", { name: "Descargar original" })).not.toBeInTheDocument();
@@ -186,11 +199,7 @@ describe("F05-T01 · INFO-01 · descarga autenticada", () => {
     });
     vi.stubGlobal("fetch", vi.fn().mockReturnValue(pending));
 
-    render(
-      <I18nProvider>
-        <DocumentView documentId="doc-1" />
-      </I18nProvider>,
-    );
+    renderViewer();
 
     const button = screen.getByRole("button", { name: "Descargar original" });
     await user.click(button);
@@ -208,11 +217,7 @@ describe("F05-T01 · INFO-01 · descarga autenticada", () => {
   it("7. un 401 durante la descarga limpia la sesión", async () => {
     const user = userEvent.setup();
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(binaryResponse(null, 401)));
-    render(
-      <I18nProvider>
-        <DocumentView documentId="doc-1" />
-      </I18nProvider>,
-    );
+    renderViewer();
 
     await user.click(screen.getByRole("button", { name: "Descargar original" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Sesión caducada");

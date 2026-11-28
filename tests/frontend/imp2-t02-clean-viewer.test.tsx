@@ -10,6 +10,19 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "../../frontend/node_modules/react-router-dom";
+import { QueryProvider } from "../../frontend/src/shared/api/QueryProvider";
+import { I18nProvider } from "../../frontend/src/shared/i18n/I18nProvider";
+
+const navigateMock = vi.hoisted(() => vi.fn());
+
+vi.mock(import("../../frontend/node_modules/react-router-dom"), async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react-router-dom")>();
+  return {
+    ...actual,
+    useNavigate: () => navigateMock,
+  };
+});
 
 interface AnyRecord {
   [key: string]: unknown;
@@ -99,7 +112,13 @@ import { DocumentView } from "../../frontend/src/features/viewer/DocumentView";
 import { I18nProvider } from "../../frontend/src/shared/i18n/I18nProvider";
 
 function wrap(node: ReactNode) {
-  return <I18nProvider>{node}</I18nProvider>;
+  return (
+    <QueryProvider>
+      <MemoryRouter initialEntries={["/"]}>
+        <I18nProvider>{node}</I18nProvider>
+      </MemoryRouter>
+    </QueryProvider>
+  );
 }
 
 function renderViewer() {

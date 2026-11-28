@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DocumentDetail } from "../../frontend/src/shared/api/v1-planned-types";
+import type { ReactNode } from "react";
+import { MemoryRouter } from "../../frontend/node_modules/react-router-dom";
+import { QueryProvider } from "../../frontend/src/shared/api/QueryProvider";
 import { I18nProvider } from "../../frontend/src/shared/i18n/I18nProvider";
 
 function makeDoc(uploadedBy: string): DocumentDetail {
@@ -50,12 +53,18 @@ vi.mock("../../frontend/src/features/auth/AuthProvider", () => ({
 
 import { DocumentView } from "../../frontend/src/features/viewer/DocumentView";
 
-function renderViewer() {
-  return render(
-    <I18nProvider>
-      <DocumentView documentId="doc-1" />
-    </I18nProvider>,
+function wrap(node: ReactNode) {
+  return (
+    <QueryProvider>
+      <MemoryRouter initialEntries={["/"]}>
+        <I18nProvider>{node}</I18nProvider>
+      </MemoryRouter>
+    </QueryProvider>
   );
+}
+
+function renderViewer() {
+  return render(wrap(<DocumentView documentId="doc-1" />));
 }
 
 describe("F04-T02 · visor y edición", () => {
