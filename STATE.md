@@ -2,17 +2,21 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-11-28` (Auditoría adversaria `IMP4-T05` + correcciones `IMP4-T05-fix` **CONFORME / PASSED**: 7/7 FIX resueltos, 14/20 escenarios OK, 0 regresiones; Gate E2E **44/44** sobre `41a542e`; pausa para validación manual de Lino antes de `P-05b`) |
+| **Última actualización** | `2026-11-28` (cierre `IMP4-T06` **CONFORME / PASSED**: Inicio ↔ Biblioteca consistentes, borrado `204` sin archivo físico, BD local saneada; backend 558+558, frontend 238/238, E2E 44/44 sobre `a0d756e`) |
 | **Estructura del proyecto** | `Canónica completa` |
-| **Fase actual** | `PAUSA EN VALIDACIÓN FINAL DE LINO — P-05-IMP4 APROBADO POR CTO + IMP4-T05-fix CONFORME` |
-| **Única tarea o bloque autorizado** | `Validación manual de Lino siguiendo reports/verification/P05-IMP4-architect.md §5 (7 puntos) y reports/verification/P05-IMP4-chaos-architect.md §9; P-05b (F05-T05 Auditoría final global + pulidos menores + diferidos D03/D06/D07/D08/U03/U05 + OBS-IMP4-02, G-11 borrado temporary/ y G-12 publicación) espera visto bueno de Lino` |
-| **Último dictamen verificado** | `IMP4-T05-fix CONFORME / PASSED (Tester independiente, HEAD 41a542e): D01/D02/D05/D10/D04/U01/U04 resueltos con efecto real, 7/7 FIX PASSED, 14/20 escenarios OK y 0 regresiones; Gate E2E 44/44, frontend 238/238, backend 556+556, contratos 0 drift y guardia 4/4, ruff/mypy/tsc/eslint/build/audits/higiene en 0 (P4 = 0), 0 pageerror, 0 HTTP 5xx, teardown 0, temporary/ intacto, 0 push` |
+| **Fase actual** | `PAUSA EN VALIDACIÓN FINAL DE LINO — P-05-IMP4 + IMP4-T05-fix + IMP4-T06 CONFORMES` |
+| **Única tarea o bloque autorizado** | `Validación manual de Lino siguiendo reports/verification/P05-IMP4-architect.md §5 (7 puntos), reports/verification/P05-IMP4-chaos-architect.md §9 y reports/implementation/IMP4/IMP4-T06-architect.md (Inicio/Biblioteca 0/0); P-05b (F05-T05 Auditoría final global + pulidos menores + diferidos D03/D06/D07/D08/U03/U05 + OBS-IMP4-02 + operación duplicada delete_document, G-11 borrado temporary/ y G-12 publicación) espera visto bueno de Lino` |
+| **Último dictamen verificado** | `IMP4-T06 CONFORME / PASSED (Tester independiente, HEAD a0d756e): CA-01..CA-04 PASSED; list_documents exige Receipt (0/0 con Inicio); DELETE con archivo ausente 204 + cascada sin huérfanos; BD local 2→0 documentos y 1 usuario intacto; backend 558+558, frontend 238/238, E2E 44/44, contrato 0 drift y guardia 4/4, ruff/mypy/tsc/eslint/build/audits/higiene en 0 (P4 = 0), teardown 0, temporary/ intacto, 0 push` |
 | **Harness en curso** | `Ninguno (pausa de validación de Lino)` |
-| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: commits locales en main (hasta 41a542e + commit de cierre); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
+| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: commits locales en main (hasta a0d756e + commit de cierre); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
 | **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-10, G-11 (borrado físico temporary/ en P-05b), G-12 (publicación GitHub doclenz en P-05b)` |
 
 ## 1. Trabajo en curso
-**`P-05-IMP4` cerrado como `CONFORME / PASSED`** (4/4 tareas, 9/9 criterios) y **`IMP4-T05-fix` CONFORME / PASSED**. **DocLenz está listo para que Lino valide el flujo UX renovado** con la guía de `reports/verification/P05-IMP4-architect.md §5` y el addendum de la auditoría en `reports/verification/P05-IMP4-chaos-architect.md §9`: subida individual → borrador → *Guardar* → confirmado, imagen ilegible, edición/Re-extraer con F5, lote con miniaturas y permisos `user`.
+**`IMP4-T06` cerrado como `CONFORME / PASSED` (`2026-11-28`, HEAD `a0d756e`)** — inconsistencia real detectada por Lino: Inicio mostraba 0 comprobantes y `/library` 2 filas huérfanas (`receipt = null`). Correcciones: `list_documents` exige `JOIN receipts` (`CA-01`, 0/0 con Inicio), `DELETE` devuelve `204` y borra en cascada cuando el archivo físico falta (`CA-02`), saneamiento respaldado de `data/doclenz.db` (`CA-03`: 2→0 documentos, 1 usuario intacto) y 2 pruebas TDD nuevas + test legacy adaptado (`CA-04`). Verificación independiente: backend **558+558**, frontend **238/238**, Gate E2E **44/44**, higiene 0 (P4 = 0), teardown 0, 0 push.
+
+**Paso 0 — `IMP4-T06` en OpenCode Harness (`2026-11-28`):** acceso operativo real confirmado y declarado en `reports/implementation/IMP4/IMP4-T06-task.md §1` — cinco contratos de rol legibles en `.agents/roles/`, invocación efectiva de subagentes independientes `Developer` y `Tester` (sesiones hijas separadas, sin suplantación, ruta del proyecto solo en memoria) y seis skills presentes/expuestas (`.agents/skills/`): `root-cause-diagnosis`, `browser-qa`, `security-audit`, `performance-review`, `impeccable`, `ui-ux-pro-max`. Sin `NEEDS_CONTEXT`.
+
+**`P-05-IMP4` cerrado como `CONFORME / PASSED`** (4/4 tareas, 9/9 criterios), **`IMP4-T05-fix` CONFORME / PASSED** e **`IMP4-T06` CONFORME / PASSED**. **DocLenz está listo para que Lino valide el flujo UX renovado** con la guía de `reports/verification/P05-IMP4-architect.md §5`, el addendum de la auditoría en `reports/verification/P05-IMP4-chaos-architect.md §9` y `reports/implementation/IMP4/IMP4-T06-architect.md` (Inicio y Biblioteca en 0/0).
 
 **Auditoría adversaria y correcciones (`2026-11-27` → `2026-11-28`):** el Tester independiente ejecutó 20 escenarios de «humano que falla constantemente» con Playwright CLI real: 10 OK, 7 DEFECTO y 3 MEJORA UX; 0 HTTP 5xx y 1 `pageerror`. Lino/CTO aprobaron la **Opción A**; Developer + Designer corrigieron los 7 hallazgos priorizados bajo TDD (15 pruebas nuevas): D01 recarga real en `/import-review`, D02 reconciliación tras F5, D05 RBAC de «Eliminar» + 403 controlado, D10 imagen visible en la primera vista de ilegible, D04 `/team` en solo lectura, U01 validación por campo de montos y U04 mínimo de contraseña 12. Re-verificación: **7/7 FIX PASSED, 14/20 escenarios OK, 0 regresiones, 0 pageerror, 0 HTTP 5xx**, Gate E2E **44/44**, frontend **238/238**, backend **556+556**. Commits locales `7780741` (auditoría) y `41a542e` (fixes), sin push.
 
@@ -32,6 +36,7 @@
 ## 4. Últimos hitos cerrados
 | Fecha | Fase / Tarea | Veredicto | Reporte verificable |
 |---|---|---|---|
+| `2026-11-28` | `IMP4-T06` — consistencia Inicio ↔ Biblioteca + borrado tolerante sin archivo físico + BD local saneada | `CONFORME / PASSED` (CA-01..04, E2E 44/44) | `reports/implementation/IMP4/IMP4-T06-architect.md` |
 | `2026-11-28` | `IMP4-T05 / IMP4-T05-fix` — auditoría adversaria 20 escenarios + correcciones D01/D02/D05/D10/D04/U01/U04 | `CONFORME / PASSED` (7/7 FIX, 0 regresiones, E2E 44/44) | `reports/verification/P05-IMP4-chaos-architect.md` |
 | `2026-11-27` | `Bloque de mejora P-05-IMP4 (IMP4-T01..IMP4-T04)` — flujo draft/confirmado, visor con imagen, lote, Gate E2E 44/44 | `APROBADO POR CTO` (validación Lino pendiente) | `reports/verification/P05-IMP4-architect.md` |
 | `2026-11-24` | `Bloque de mejora P-05-IMP2 (IMP2-T01..IMP2-T03) + Revisión CTO` | `CONFORME / PASSED` | `reports/verification/P05-IMP2-architect.md` |
@@ -56,6 +61,14 @@
 | `2026-11-20` | `Preparación inicial CTO` | `LISTO PARA INTAKE` | `AGENTS.md`, `STATE.md`, `.agents/roles/architect.md` |
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
+
+### `2026-11-28` — `Architect (OpenCode / cierre IMP4-T06)`
+- **Defecto real de Lino:** Inicio 0 comprobantes vs `/library` 2 filas huérfanas (`receipt = null`). Causa confirmada: `list_documents` no exigía `Receipt`; `DELETE` devolvía `409` si faltaba el archivo físico.
+- **Corrección `a0d756e` (solo backend + tests):** `JOIN receipts` en `list_documents` (total y filas), `FileNotFoundError` → `204` con cascada y sin intentar restaurar un binario inexistente, test legacy adaptado al dominio y 2 pruebas TDD nuevas. RED real 2/2 → GREEN 3/3.
+- **BD local:** backup SHA-256 verificado en `temporary/IMP4-T06-backup/doclenz.db.bak`; saneada de 2→0 documentos y 0 receipts, **1 usuario intacto** y 0 huérfanos.
+- **Verificación independiente:** CA-01..CA-04 **PASSED**; backend **558+558**, frontend **238/238**, Gate E2E **44/44**, ruff/mypy/tsc/eslint/build/contratos/guardia 4/4/audits en 0, higiene 0 (P4 = 0), teardown 0, `IMP`/`IMP2`/`docs/images` restaurados, `temporary/` intacto, 0 push.
+- **Observación no bloqueante para `P-05b`:** warning preexistente de *operation ID* duplicado `delete_document` (ingestion vs contracts), sin efecto en pruebas.
+- **Detención:** pausa para revisión CTO y validación de Lino antes de `P-05b`.
 
 ### `2026-11-28` — `Architect (OpenCode / auditoría IMP4-T05 y cierre IMP4-T05-fix)`
 - **Auditoría adversaria:** Tester independiente con Playwright CLI real sobre Uvicorn + Vite y SQLite aislada; **20/20 escenarios** (10 OK, 7 DEFECTO, 3 MEJORA UX), **0 HTTP 5xx**, 1 `pageerror`. Informe: `IMP4-T05-chaos-tester.md`; consolidado: `reports/verification/P05-IMP4-chaos-architect.md`.

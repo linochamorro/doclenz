@@ -1,0 +1,21 @@
+IMP4-T06 · Tester · Higiene y teardown
+Fecha: 2026-11-28
+
+Higiene:
+  uv run --project backend python tools/scripts/check-hygiene.py
+  → check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files) · exit 0
+
+Teardown:
+- Listeners en 8000/5173: 0.
+- Procesos propios (uvicorn/vite/node/pytest) activos: 0.
+- `docs/images`: sin cambios (`git status --porcelain docs/images` vacío).
+- `temporary/`: no se borró (G-11); crece de 49 a 65+ entradas por evidencias de scratch del Tester.
+- `git push`: 0 (0 remotos configurados; G-12 respetado).
+- Commit ejecutado por Tester: 0.
+- `%TEMP%`: el Tester no escribió evidencias ni scratch. Solo existe la base automática de
+  pytest `pytest-of-<usuario>` (creada 2026-09-20, gestionada por pytest, no por esta tarea).
+
+Normalización P4:
+- Evidencias del Tester con rutas relativas y `<PROJECT_ROOT>`; sin rutas absolutas de host,
+  sin marcadores Vite de sistema de archivos, sin secretos, sin correos ni datos reales.
+- `check-hygiene.py` re-ejecutado tras las escrituras → 0 findings.

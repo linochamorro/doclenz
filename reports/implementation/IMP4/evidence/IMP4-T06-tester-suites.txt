@@ -1,0 +1,27 @@
+IMP4-T06 · Tester · Suites y DoD (CA-04)
+Fecha: 2026-11-28
+
+| Verificación | Comando | Resultado | Exit |
+|---|---|---|---|
+| Focalizado ingesta | `cd backend && uv run python -m pytest ../tests/integration/ingestion/test_documents_consistency.py ../tests/integration/ingestion/test_document_list_route.py -q` | 3 passed | 0 |
+| Backend canónico | `cd backend && uv run python -m pytest ../tests/unit ../tests/integration ../tests/evals -q` | 558 passed, 3 skipped, 0 failed (266.29 s) | 0 |
+| Backend invertido | `cd backend && uv run python -m pytest ../tests/evals ../tests/integration ../tests/unit -q` | 558 passed, 3 skipped, 0 failed (259.51 s) | 0 |
+| Frontend | `cd frontend && pnpm test -- --run` | 238 passed / 238, 32 archivos, 0 failed | 0 |
+| Typecheck | `cd frontend && pnpm run typecheck` | sin errores | 0 |
+| Lint | `cd frontend && pnpm run lint` | sin errores | 0 |
+| Build | `cd frontend && pnpm run build` | built in 26.75 s | 0 |
+| Ruff | `cd backend && uv run ruff check .` | All checks passed | 0 |
+| Mypy | `cd backend && uv run mypy --strict` | Success: no issues in 82 source files | 0 |
+| Contratos | `uv run --project backend python tools/scripts/export-contracts.py --check` | Contratos sincronizados y hashes válidos (0 drift) | 0 |
+| Guardia SHA-256 | `cd backend && uv run python -m pytest ../tests/unit/test_contract_guard.py -q` | 4 passed (4/4) | 0 |
+| E2E | `uv run --project backend pytest tests/e2e/test_e2e_battery.py -v --tb=short` | 44 passed (216.17 s) | 0 |
+| Higiene | `uv run --project backend python tools/scripts/check-hygiene.py` | 0 findings (P4=0) | 0 |
+
+Aritmética backend: base 556 passed + 2 pruebas nuevas = 558 passed; 3 skipped constantes;
+561 recolectadas efectivas. El orden invertido produce el mismo conteo (sin dependencia de orden).
+
+Warning no bloqueante preexistente (no introducido por el commit): Operation ID duplicado
+`delete_document_api_v1_documents__document_id__delete` entre `modules/ingestion/routes.py`
+y `modules/contracts/routes.py`; no afecta a pruebas ni contratos.
+
+Dictamen CA-04: PASSED
