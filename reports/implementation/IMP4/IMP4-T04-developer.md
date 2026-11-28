@@ -134,3 +134,51 @@ Limpieza de residuos de intentos previos en `reports/implementation/IMP4/evidenc
 ### 8.5 Estado
 
 `DONE` — los 3 nodos quedan corregidos en la batería sin relajar aserciones ni tocar código de producto. Commit local en `main` sin push, limitado a `tests/e2e/battery.py` y este reporte.
+
+---
+
+## 9. Loop E2E 2 sobre `c4f406e` (2026-11-27)
+
+### 9.1 Contexto
+
+El Tester independiente reportó `CA-08`/`CA-09` como `NO-PASSED` sobre `HEAD c4f406e`: 42/44 nodos `PASSED` y S19/S36 fallando de forma determinista tras `page.reload`. La persistencia del producto ya estaba verificada contra la API real; el fallo era de la aserción del arnés, no del producto.
+
+### 9.2 Causa raíz
+
+`frontend/src/features/viewer/DocumentView.tsx:79` mantiene `editMode` como estado local inicializado en `false` y lo reinicia al remontar; tras F5 un comprobante `confirmed` se renderiza en modo lectura (`ReceiptEditor mode="read"`). En ese modo `ReceiptEditor` pinta `#receipt-issuer_name` como `<span class="readonly-value">` (`ReceiptEditor.tsx:134-141`) y `page.input_value()` lanza `Node is not an <input>`. Además, `.receipt-reextract button` sólo se monta cuando `editable` es `true` (`ReceiptEditor.tsx:163`, `visible={editable}`), por lo que S36 debía reactivar edición antes de re-extraer. El producto no garantiza que el modo edición sobreviva a la recarga y el SDD no lo exige: la corrección corresponde solo a la batería.
+
+### 9.3 Cambios exactos en `tests/e2e/battery.py`
+
+| Escenario | Cambio |
+|---|---|
+| S19 (líneas 870-881) | Se conserva la espera `.receipt-editor #receipt-issuer_name`; se añade `assert page.locator("#receipt-issuer_name").inner_text() == "Inversiones Ñandú S.A.C. — editada E2E"` (efecto visible real tras F5), luego `button:has-text('Editar')` + espera `input#receipt-issuer_name` antes de los dos `input_value` (`#receipt-issuer_name` e `#item-description-0`), con los mismos valores esperados. |
+| S36 (líneas 1330-1352) | Primer reload: espera `.receipt-editor #receipt-issuer_name` y `inner_text() == sentinel` en lugar de `input_value`; después pulsa «Editar» y espera `input#receipt-issuer_name` antes de `.receipt-reextract button`. El `wait_for_function` apunta a `input#receipt-issuer_name` (`arg=original`, timeout 60 s). Segundo reload: espera `.receipt-editor #receipt-issuer_name`, `inner_text() == original`, pulsa «Editar», espera el input y conserva `input_value == original` antes de las aserciones de API (`is_manually_edited is False`, `issuer_name == original`, `len(items) == 2`). |
+
+Sin cambios en el resto de escenarios ni en aserciones de producto; `backend/` y `frontend/` intactos.
+
+### 9.4 Verificaciones ejecutadas (desde `<PROJECT_ROOT>`)
+
+| Comando | Resultado |
+|---|---|
+| `uv run --project backend python -m py_compile tests/e2e/battery.py` | exit 0 |
+| `uv run --project backend pytest tests/e2e/test_e2e_battery.py -v --tb=short` | **44 passed / 0 failed** en 189,14 s (`42 escenarios + S30 + test_e2e_screenshots`) |
+| `uv run --project backend python tools/scripts/check-hygiene.py` | `0 findings (P4=0)` |
+| `git diff -- reports/implementation/IMP2/` tras restaurar | vacío (respaldado en `temporary/IMP4-T04-dev-imp2-backup/`, 26 archivos) |
+| `git diff -- reports/implementation/IMP/` tras restaurar | vacío (también reescrito por S29 en esta corrida) |
+
+Evidencia normalizada (`P4 = 0`, rutas de host → `<PROJECT_ROOT>`): `reports/implementation/IMP4/evidence/IMP4-T04-e2e-dev-loop2.txt`. Las 2 capturas de `docs/images/` fueron reescritas por S30 de forma intencional y no se revirtieron.
+
+### 9.5 Conteo aritmético
+
+| Grupo | Total | PASSED | FAILED |
+|---|---|---|---|
+| Escenarios `S00..S42` (sin S30) | 42 | 42 | 0 |
+| S30 (CA-07: capturas del Visor) | 1 | 1 | 0 |
+| `test_e2e_screenshots` | 1 | 1 | 0 |
+| **Total nodos** | **44** | **44** | **0** |
+
+`42 + 1 + 1 = 44`.
+
+### 9.6 Estado
+
+`DONE` — gate E2E en 44/44 sin relajar aserciones ni tocar código de producto. Commit local en `main` sin push limitado a `tests/e2e/battery.py`, este reporte y la evidencia `IMP4-T04-e2e-dev-loop2.txt`.

@@ -869,6 +869,14 @@ def s19_viewer_edit(ctx: BatteryContext) -> dict[str, Any]:
         _wait_for_review_status(ctx, document_id, "confirmed")
         page.reload(wait_until="domcontentloaded")
         page.wait_for_selector(".receipt-editor #receipt-issuer_name", timeout=20_000)
+        # Tras F5 el visor reinicia `editMode` y abre en modo lectura: el valor se
+        # representa como `<span class="readonly-value">`, no como `<input>`.
+        assert page.locator("#receipt-issuer_name").inner_text() == (
+            "Inversiones Ñandú S.A.C. — editada E2E"
+        )
+        # Reactivar edición para leer los valores con `input_value`.
+        page.locator("button:has-text('Editar')").click()
+        page.wait_for_selector("input#receipt-issuer_name", timeout=20_000)
         assert page.input_value("#receipt-issuer_name") == "Inversiones Ñandú S.A.C. — editada E2E"
         assert page.input_value("#item-description-0") == "Servicio corregido E2E"
         detail = expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200).json()
@@ -1320,20 +1328,27 @@ def s36_reextract_after_edit(ctx: BatteryContext) -> dict[str, Any]:
         _wait_for_receipt_field(ctx, document_id, "issuer_name", sentinel)
         _wait_for_review_status(ctx, document_id, "confirmed")
         page.reload(wait_until="domcontentloaded")
-        page.wait_for_selector("#receipt-issuer_name", timeout=30_000)
-        assert page.input_value("#receipt-issuer_name") == sentinel
+        page.wait_for_selector(".receipt-editor #receipt-issuer_name", timeout=30_000)
+        # Tras F5 el visor abre en modo lectura (`<span class="readonly-value">`).
+        assert page.locator("#receipt-issuer_name").inner_text() == sentinel
         edited = expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200).json()
         assert edited["receipt"]["is_manually_edited"] is True
 
+        # Reactivar edición: hace visible `.receipt-reextract button` y habilita el formulario.
+        page.locator("button:has-text('Editar')").click()
+        page.wait_for_selector("input#receipt-issuer_name", timeout=20_000)
         page.locator(".receipt-reextract button").click()
         # Efecto real: el valor extraído vuelve al formulario tras refetch.
         page.wait_for_function(
-            "(wanted) => document.querySelector('#receipt-issuer_name')?.value === wanted",
+            "(wanted) => document.querySelector('input#receipt-issuer_name')?.value === wanted",
             arg=original,
             timeout=60_000,
         )
         page.reload(wait_until="domcontentloaded")
-        page.wait_for_selector("#receipt-issuer_name", timeout=30_000)
+        page.wait_for_selector(".receipt-editor #receipt-issuer_name", timeout=30_000)
+        assert page.locator("#receipt-issuer_name").inner_text() == original
+        page.locator("button:has-text('Editar')").click()
+        page.wait_for_selector("input#receipt-issuer_name", timeout=20_000)
         assert page.input_value("#receipt-issuer_name") == original
         restored = expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200).json()
         assert restored["receipt"]["is_manually_edited"] is False
