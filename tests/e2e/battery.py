@@ -852,15 +852,9 @@ def s19_viewer_edit(ctx: BatteryContext) -> dict[str, Any]:
         page.wait_for_selector("button:has-text('Editar')", timeout=20_000)
         page.locator("button:has-text('Editar')").click()
         page.wait_for_selector("#receipt-issuer_name", timeout=20_000)
-        page.evaluate(
-            """([selector, value]) => {
-                const el = document.querySelector(selector);
-                el.value = value;
-                el.dispatchEvent(new Event('input', { bubbles: true }));
-                el.dispatchEvent(new Event('change', { bubbles: true }));
-            }""",
-            ["#receipt-issuer_name", "Inversiones Ñandú S.A.C. — editada E2E"],
-        )
+        # `page.fill` dispara los eventos que React necesita para actualizar el
+        # value tracker y el estado del formulario antes de «Guardar».
+        page.fill("#receipt-issuer_name", "Inversiones Ñandú S.A.C. — editada E2E")
         page.fill("#item-description-0", "Servicio corregido E2E")
         page.locator("button:has-text('Guardar')").click()
         # Esperar a que el valor editado se persista en la API tras Guardar
@@ -1040,7 +1034,7 @@ def s24_user_rbac(ctx: BatteryContext) -> dict[str, Any]:
             page.wait_for_selector("main#main-content .view", timeout=20_000)
             assert page.locator(".document-actions button.button-danger").count() == 0
         page.goto(UI_BASE + "/documents/" + own_id, wait_until="domcontentloaded")
-        page.wait_for_selector(".document-actions button.button-danger", timeout=20_000)
+        page.wait_for_selector(".receipt-editor .form-actions button.button-danger", timeout=20_000)
     finally:
         context.close()
     expect(ctx.user.request("DELETE", f"/api/v1/documents/{own_id}"), 204)
@@ -1313,15 +1307,9 @@ def s36_reextract_after_edit(ctx: BatteryContext) -> dict[str, Any]:
         original = page.input_value("#receipt-issuer_name")
         assert original == "Inversiones Ñandú S.A.C.", original
         sentinel = "Emisor editado a mano E2E"
-        page.evaluate(
-            """([selector, value]) => {
-                const el = document.querySelector(selector);
-                el.value = value;
-                el.dispatchEvent(new Event('input', { bubbles: true }));
-                el.dispatchEvent(new Event('change', { bubbles: true }));
-            }""",
-            ["#receipt-issuer_name", sentinel],
-        )
+        # `page.fill` mantiene el value tracker de React sincronizado con el
+        # formulario, a diferencia de asignar `el.value` directamente.
+        page.fill("#receipt-issuer_name", sentinel)
         page.locator("button:has-text('Guardar')").click()
         # Esperar a que el valor editado se persista en la API tras Guardar
         for _ in range(30):

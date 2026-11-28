@@ -1,0 +1,23 @@
+# IMP4-T04 · Loop E2E (S19/S36/S24) · verificaciones estáticas
+# Fecha: 2026-11-27 · HEAD base: 4395937
+# Ejecutado desde <PROJECT_ROOT>
+
+## 1. py_compile de la batería
+$ uv run --project backend python -m py_compile tests/e2e/battery.py
+exit 0
+
+## 2. Higiene
+$ uv run --project backend python tools/scripts/check-hygiene.py
+check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+exit 0
+
+## 3. Reportes protegidos intactos
+$ git diff -- reports/implementation/IMP/ reports/implementation/IMP2/
+(vacío)
+
+## 4. Limpieza de residuos de intentos previos
+- reports/implementation/IMP4/evidence/IMP2-evidence-backup-T04-final/  -> eliminado
+- reports/implementation/IMP4/evidence/IMP4-T04-e2e-42-42-raw.txt      -> eliminado
+
+## 5. Batería E2E completa
+NO ejecutada en esta sesión (corresponde al Tester independiente).
