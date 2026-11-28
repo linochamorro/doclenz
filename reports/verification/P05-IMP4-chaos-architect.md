@@ -133,3 +133,56 @@ Causa raíz comprobada por el Architect en código de solo lectura (sin modifica
 - Architect: `architect` (OpenCode Harness, `agentScope: "project"`)
 - Fecha: `2026-11-27`
 - Datos: 100 % sintéticos · Sin Docker · Sin LLM reales · Sin dependencias nuevas · Sin `%TEMP%` · `temporary/` intacto
+
+---
+
+## 9. Addendum — `IMP4-T05-fix` aplicado (Opción A) y verificación final (`2026-11-28`)
+
+**Autorización:** Lino/CTO eligieron la **Opción A** el `2026-11-27`. El bloqueo `CONFORME` de §6 se ejecutó como micro-tarea `IMP4-T05-fix` (riesgo 2, TDD), sin tocar backend ni contratos.
+
+**Commits locales (sin push):**
+- `7780741` — auditoría `IMP4-T05` (informe, evidencias y este documento).
+- `41a542e` — correcciones `D01`, `D02`, `D05`, `D10`, `D04`, `U01`, `U04` + 15 pruebas de regresión (8 archivos frontend + 3 tests).
+
+**Dictamen independiente del Tester sobre `41a542e`:** **`CONFORME / PASSED`** (`reports/implementation/IMP4/IMP4-T05-fix-tester.md`).
+
+### 9.1 Resultado antes / después
+
+| Métrica | Línea base `e32d16a` | Final `41a542e` |
+|---|---|---|
+| `OK` | 10 | **14** |
+| `DEFECTO` | 7 escenarios (2 `ALTA`) | **4 escenarios, todos diferidos** |
+| `MEJORA UX` | 3 escenarios | **2 escenarios, diferidas** |
+| `pageerror` | 1 | **0** |
+| `console.error` | 30 (0 JS de app) | **22** (0 JS de app) |
+| HTTP `5xx` | 0 | **0** |
+| Regresiones / defectos nuevos | — | **0 / 0** |
+
+**`FIX-01..07`: 7/7 `PASSED`** con efecto real:
+- `FIX-01`: 1 `POST /documents`; fila reemplazada por `boleta-sunat.png` con comprobante, miniatura y borrador real; incluida y confirmada en «Guardar lote»; 0 filas del ilegible.
+- `FIX-02`: 0 botones «Eliminar» en comprobante ajeno; `403` forzado sin `pageerror`; el admin conserva la acción.
+- `FIX-03`: primera vista de `/unreadable-review` con `naturalWidth=900`; 0 `ERR_FILE_NOT_FOUND` del blob.
+- `FIX-04`: F5 conserva 4 filas, 0 resucitadas, 0 `404` de miniatura; contadores 4/2/0/2.
+- `FIX-05`: `/team` muestra aviso de solo lectura sin `GET /users` fallido ni error genérico.
+- `FIX-06`: 8 y 11 caracteres bloqueados con «al menos 12» sin `PATCH`; 12+ funciona (ES/EN).
+- `FIX-07`: `abc`/`-5` bloqueados con error por campo y `aria-invalid`, 0 `PATCH`; válidos → 1 `PATCH`.
+
+### 9.2 Gate E2E y DoD sobre `41a542e`
+
+- **Gate E2E Human-Like: 44/44 PASSED**, 0 failed (42 escenarios + S30 + `test_e2e_screenshots`).
+- Backend: **556/3/0** en orden canónico y **556/3/0** invertido.
+- Frontend: **238/238** (32 archivos, 15 pruebas nuevas).
+- `typecheck`/`lint`/`build` 0; `ruff` 0; `mypy --strict` 0 (82 archivos); contratos 0 drift; guardia SHA-256 4/4; `uv audit` 0/72; `pnpm audit` 0; `check-hygiene = 0 findings (P4 = 0)`.
+- Teardown: 0 listeners en 8000/5173, 0 procesos propios, 0 artefactos propios en `%TEMP%`, `temporary/` intacto, `IMP`/`IMP2` y `docs/images` restaurados, 0 push.
+
+### 9.3 Residuales autorizados para `P-05b`
+
+`D03` (ítems vacíos como «-»), `D06` (favicon 404), `D07`/`D09` (cookie vs bearer), `D08` (aviso genérico de importación), `U03` (consulta vacía), `U05` (mensajes de corruptos). **Ninguno nuevo.**
+
+### 9.4 Dictamen final
+
+**`IMP4-T05-fix` = `CONFORME / PASSED`.** El estado `NO CONFORME` de §1 queda superseded: aplicaba a la línea base `e32d16a`; sobre `41a542e` los 7 defectos priorizados están resueltos con efecto real, sin regresiones y con el Gate E2E en 44/44. `P-05-IMP4` sigue **APROBADO POR CTO** y queda listo para la **validación de Lino** y, después, `P-05b`.
+
+**Evidencias:** `reports/implementation/IMP4/evidence/IMP4-T05-fix-verify-{chaos-results.json,console.txt,network.txt,pageerrors.txt,e2e.txt,quality.txt,teardown.txt,scope.txt}` + capturas de los 7 fixes.
+
+- Architect: `architect` (OpenCode Harness, `agentScope: "project"`) · `2026-11-28`
