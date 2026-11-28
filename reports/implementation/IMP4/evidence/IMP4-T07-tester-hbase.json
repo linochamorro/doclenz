@@ -1,0 +1,32 @@
+=== H-BASE-01/02/03 ===
+{
+  "H-BASE-01-initial": true,
+  "H-BASE-02-initial": true,
+  "H-BASE-01-evidence": {
+    "placeholder": "No se encontró el documento.",
+    "image": null,
+    "preview_requests": []
+  },
+  "H-BASE-02-evidence": {
+    "pageButtons": [
+      "Página 1"
+    ],
+    "chunkCount": 1,
+    "selectedTab": "Imagen"
+  },
+  "H-BASE-01-multipage": true,
+  "H-BASE-03": true,
+  "H-BASE-03-evidence": {
+    "blob_sha_page1": "6810e84d51fd6bd6",
+    "blob_sha_page2": "6810e84d51fd6bd6",
+    "clicked_request_url": "<ORIGIN>/api/v1/documents/35ea65e0-de98-4349-ac24-8a307329cb68/preview",
+    "preview_urls": [
+      "<ORIGIN>/api/v1/documents/35ea65e0-de98-4349-ac24-8a307329cb68/preview",
+      "<ORIGIN>/api/v1/documents/35ea65e0-de98-4349-ac24-8a307329cb68/preview"
+    ],
+    "response_sha": [
+      "6810e84d51fd6bd6",
+      "6810e84d51fd6bd6"
+    ]
+  }
+}

@@ -1,0 +1,2 @@
+=== Imágenes con naturalWidth === 0 ===
+(sin imágenes rotas)

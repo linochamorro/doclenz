@@ -2,21 +2,25 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-11-28` (cierre `IMP4-T06` **CONFORME / PASSED**: Inicio ↔ Biblioteca consistentes, borrado `204` sin archivo físico, BD local saneada; backend 558+558, frontend 238/238, E2E 44/44 sobre `a0d756e`) |
+| **Última actualización** | `2026-11-28` (auditoría integral `IMP4-T07` **CERRADA — NO CONFORME**: 0 CRÍTICA / 7 ALTA / 13 MEDIA / 8 BAJA + 7 diferidos; pendiente autorizar el bloque correctivo único antes de `P-05b`) |
 | **Estructura del proyecto** | `Canónica completa` |
-| **Fase actual** | `PAUSA EN VALIDACIÓN FINAL DE LINO — P-05-IMP4 + IMP4-T05-fix + IMP4-T06 CONFORMES` |
-| **Única tarea o bloque autorizado** | `Validación manual de Lino siguiendo reports/verification/P05-IMP4-architect.md §5 (7 puntos), reports/verification/P05-IMP4-chaos-architect.md §9 y reports/implementation/IMP4/IMP4-T06-architect.md (Inicio/Biblioteca 0/0); P-05b (F05-T05 Auditoría final global + pulidos menores + diferidos D03/D06/D07/D08/U03/U05 + OBS-IMP4-02 + operación duplicada delete_document, G-11 borrado temporary/ y G-12 publicación) espera visto bueno de Lino` |
-| **Último dictamen verificado** | `IMP4-T06 CONFORME / PASSED (Tester independiente, HEAD a0d756e): CA-01..CA-04 PASSED; list_documents exige Receipt (0/0 con Inicio); DELETE con archivo ausente 204 + cascada sin huérfanos; BD local 2→0 documentos y 1 usuario intacto; backend 558+558, frontend 238/238, E2E 44/44, contrato 0 drift y guardia 4/4, ruff/mypy/tsc/eslint/build/audits/higiene en 0 (P4 = 0), teardown 0, temporary/ intacto, 0 push` |
+| **Fase actual** | `AUDITORÍA IMP4-T07 CERRADA — BLOQUE CORRECTIVO PENDIENTE DE AUTORIZACIÓN` |
+| **Única tarea o bloque autorizado** | `Esperando decisión de Lino/CTO sobre el bloque correctivo único de IMP4-T07 (ALTA primero), la decisión de búsqueda híbrida/embeddings (A06) y la fuente de sesión (D07/D09); después P-05b (F05-T05, G-11 y G-12)` |
+| **Último dictamen verificado** | `IMP4-T07 auditoría integral (HEAD 8f12288): Tester en vivo 58 escenarios (42 OK/10 FALLO/6 OBS) + Auditor estático READY_WITH_CONCERNS. H-BASE-01/02/03 CONFIRMADOS (imagen no auto-carga, OCR visible en pestaña Imagen, multipágina siempre página 1). 7 ALTA: visor, multipágina, lote confirmado antes de Guardar, Volver a cargar borra, citas no verificables, búsqueda híbrida sin embeddings, cuota/403. 0 HTTP 5xx, 0 pageerror, higiene 0 (P4 = 0), teardown 0, 0 push` |
 | **Harness en curso** | `Ninguno (pausa de validación de Lino)` |
 | **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: commits locales en main (hasta a0d756e + commit de cierre); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
 | **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-10, G-11 (borrado físico temporary/ en P-05b), G-12 (publicación GitHub doclenz en P-05b)` |
 
 ## 1. Trabajo en curso
+**`IMP4-T07` cerrado (`2026-11-28`, HEAD `8f12288`) — auditoría integral de solo lectura: `NO CONFORME` para `P-05b` sin correcciones.** `Tester` en vivo (58 escenarios, escritorio/móvil, Claro/Oscuro, ES/EN, 0 muletas) y `Auditor` estático entregaron un inventario deduplicado de **0 `CRÍTICA` / 7 `ALTA` / 13 `MEDIA` / 8 `BAJA`** más 7 diferidos. Se confirmaron `H-BASE-01` (imagen no auto-carga), `H-BASE-02` (OCR visible en pestaña Imagen) y `H-BASE-03` (multipágina siempre página 1). Los `ALTA` incluyen lote confirmado antes de «Guardar lote», «Volver a cargar» que borra, citas no verificables, búsqueda híbrida sin embeddings y cuota/403. **0 HTTP 5xx, 0 `pageerror`**; higiene 0 (P4 = 0), teardown 0, 0 push.
+
+**Paso 0 — `IMP4-T07` en OpenCode Harness (`2026-11-28`):** acceso operativo real confirmado y declarado en `reports/implementation/IMP4/IMP4-T07-audit-task.md §1` — cinco contratos de rol legibles en `.agents/roles/`, invocación efectiva de subagentes independientes `Auditor` y `Tester` (sesiones hijas separadas, sin suplantación, ruta del proyecto solo en memoria) y seis skills presentes/expuestas (`.agents/skills/`): `browser-qa`, `impeccable`, `root-cause-diagnosis`, `security-audit`, `performance-review`, `ui-ux-pro-max`. Sin `NEEDS_CONTEXT`.
+
 **`IMP4-T06` cerrado como `CONFORME / PASSED` (`2026-11-28`, HEAD `a0d756e`)** — inconsistencia real detectada por Lino: Inicio mostraba 0 comprobantes y `/library` 2 filas huérfanas (`receipt = null`). Correcciones: `list_documents` exige `JOIN receipts` (`CA-01`, 0/0 con Inicio), `DELETE` devuelve `204` y borra en cascada cuando el archivo físico falta (`CA-02`), saneamiento respaldado de `data/doclenz.db` (`CA-03`: 2→0 documentos, 1 usuario intacto) y 2 pruebas TDD nuevas + test legacy adaptado (`CA-04`). Verificación independiente: backend **558+558**, frontend **238/238**, Gate E2E **44/44**, higiene 0 (P4 = 0), teardown 0, 0 push.
 
 **Paso 0 — `IMP4-T06` en OpenCode Harness (`2026-11-28`):** acceso operativo real confirmado y declarado en `reports/implementation/IMP4/IMP4-T06-task.md §1` — cinco contratos de rol legibles en `.agents/roles/`, invocación efectiva de subagentes independientes `Developer` y `Tester` (sesiones hijas separadas, sin suplantación, ruta del proyecto solo en memoria) y seis skills presentes/expuestas (`.agents/skills/`): `root-cause-diagnosis`, `browser-qa`, `security-audit`, `performance-review`, `impeccable`, `ui-ux-pro-max`. Sin `NEEDS_CONTEXT`.
 
-**`P-05-IMP4` cerrado como `CONFORME / PASSED`** (4/4 tareas, 9/9 criterios), **`IMP4-T05-fix` CONFORME / PASSED** e **`IMP4-T06` CONFORME / PASSED**. **DocLenz está listo para que Lino valide el flujo UX renovado** con la guía de `reports/verification/P05-IMP4-architect.md §5`, el addendum de la auditoría en `reports/verification/P05-IMP4-chaos-architect.md §9` y `reports/implementation/IMP4/IMP4-T06-architect.md` (Inicio y Biblioteca en 0/0).
+**`P-05-IMP4` cerrado como `CONFORME / PASSED`** (4/4 tareas, 9/9 criterios), **`IMP4-T05-fix` CONFORME / PASSED** e **`IMP4-T06` CONFORME / PASSED**. La auditoría integral `IMP4-T07` concluyó **`NO CONFORME` para abrir `P-05b` sin correcciones**: inventario en `reports/verification/P05-IMP4-full-audit-architect.md`. Las guías previas siguen vigentes para validación manual (`P05-IMP4-architect.md §5`, `P05-IMP4-chaos-architect.md §9`, `IMP4-T06-architect.md`).
 
 **Auditoría adversaria y correcciones (`2026-11-27` → `2026-11-28`):** el Tester independiente ejecutó 20 escenarios de «humano que falla constantemente» con Playwright CLI real: 10 OK, 7 DEFECTO y 3 MEJORA UX; 0 HTTP 5xx y 1 `pageerror`. Lino/CTO aprobaron la **Opción A**; Developer + Designer corrigieron los 7 hallazgos priorizados bajo TDD (15 pruebas nuevas): D01 recarga real en `/import-review`, D02 reconciliación tras F5, D05 RBAC de «Eliminar» + 403 controlado, D10 imagen visible en la primera vista de ilegible, D04 `/team` en solo lectura, U01 validación por campo de montos y U04 mínimo de contraseña 12. Re-verificación: **7/7 FIX PASSED, 14/20 escenarios OK, 0 regresiones, 0 pageerror, 0 HTTP 5xx**, Gate E2E **44/44**, frontend **238/238**, backend **556+556**. Commits locales `7780741` (auditoría) y `41a542e` (fixes), sin push.
 
@@ -25,8 +29,9 @@
 **Paso 0 — `IMP4-T04`/`IMP4-T05` en OpenCode Harness (`2026-11-27`):** acceso operativo real confirmado y declarado en `reports/implementation/IMP4/IMP4-T04-task.md §1.1` y `IMP4-T05-chaos-task.md §1` — cinco contratos de rol legibles en `.agents/roles/`, invocación efectiva de subagentes independientes `Developer`, `Designer` y `Tester` (sesiones hijas separadas, sin suplantación, ruta del proyecto solo en memoria) y seis skills presentes/expuestas (`.agents/skills/`): `browser-qa`, `impeccable`, `root-cause-diagnosis`, `performance-review`, `security-audit`, `ui-ux-pro-max`. Sin `NEEDS_CONTEXT`.
 
 ## 2. Pendientes inmediatos (en orden de prioridad)
-1. **Validación manual de Lino** con las guías §5 (7 puntos: borrador/confirmado, visor lectura/edición + F5, re-extraer, ilegible, lote con miniaturas, permisos `user`, temas/idioma) y el addendum de la auditoría (§9: recarga real de lote, 403 de ajeno, imagen de ilegible, `/team`, montos y contraseña) — Responsable: `Lino`.
-2. Abrir `P-05b` tras la validación: limpieza de 14 capturas viejas `01-..07-*.png` + 2 erratas mínimas en `README.md` + `LICENSE` MIT + badge CI + `playwright` a `dev` + `OBS-IMP4-02` (parametrizar evidencias E2E a `IMP4/evidence/`) + diferidos de la auditoría `D03` (ítems «-»), `D06` (favicon), `D07`/`D09` (cookie vs bearer), `D08` (aviso de importación), `U03` (consulta vacía), `U05` (mensajes de corruptos) + `F05-T05` (auditoría final global e historial Git) + `F05-T06` (`G-11` borrado físico `temporary/` y `G-12` publicación GitHub `doclenz`) — Responsable: `CTO` → `Architect` tras aprobación de Lino.
+1. **Autorizar el bloque correctivo único de `IMP4-T07`** (`reports/verification/P05-IMP4-full-audit-architect.md`): Bloque 1 funcional (`A01` visor auto-carga, `A02` multipágina, `A03` lote `as_draft`, `A04` recarga sin borrado, `A07` cuota/403, `M01` pestañas, `M02` Cancelar, `M03` respaldo, `M04` Equipo, `M05` overflow), Bloque 2 contratos (`A05` citas + `chunk_index`, `M09` confirm-batch, `M10` `operation_id`, `M11` search/query con `Receipt`) — Responsable: `Lino/CTO` → `Architect`.
+2. **Decisiones materiales de Lino:** `A06` búsqueda híbrida (indexar embeddings en ingesta con backfill vs declarar búsqueda léxica) y `D07`/`D09` fuente única de sesión (Bearer recomendado vs cookie) — Responsable: `Lino`.
+3. Tras el bloque correctivo y su verificación (TDD + Gate E2E + auditoría de regresión), abrir `P-05b`: limpieza de capturas viejas + erratas `README.md` + `LICENSE` MIT + badge CI + `playwright` a `dev` + `OBS-IMP4-02` + diferidos `D03/D06/D08/U03/U05` + `F05-T05` (auditoría final global e historial Git) + `F05-T06` (`G-11` borrado físico `temporary/` y `G-12` publicación GitHub `doclenz`) — Responsable: `CTO` → `Architect`.
 
 ## 3. Bloqueos activos
 | ID / Tarea | Causa del bloqueo (`BLOCKED` / `GATE` / `NEEDS_CONTEXT`) | Quién desbloquea | Desde |
@@ -36,6 +41,7 @@
 ## 4. Últimos hitos cerrados
 | Fecha | Fase / Tarea | Veredicto | Reporte verificable |
 |---|---|---|---|
+| `2026-11-28` | `IMP4-T07` — auditoría integral (Tester en vivo + Auditor estático) | `COMPLETADA — NO CONFORME` (0 C/7 A/13 M/8 B + 7 diferidos) | `reports/verification/P05-IMP4-full-audit-architect.md` |
 | `2026-11-28` | `IMP4-T06` — consistencia Inicio ↔ Biblioteca + borrado tolerante sin archivo físico + BD local saneada | `CONFORME / PASSED` (CA-01..04, E2E 44/44) | `reports/implementation/IMP4/IMP4-T06-architect.md` |
 | `2026-11-28` | `IMP4-T05 / IMP4-T05-fix` — auditoría adversaria 20 escenarios + correcciones D01/D02/D05/D10/D04/U01/U04 | `CONFORME / PASSED` (7/7 FIX, 0 regresiones, E2E 44/44) | `reports/verification/P05-IMP4-chaos-architect.md` |
 | `2026-11-27` | `Bloque de mejora P-05-IMP4 (IMP4-T01..IMP4-T04)` — flujo draft/confirmado, visor con imagen, lote, Gate E2E 44/44 | `APROBADO POR CTO` (validación Lino pendiente) | `reports/verification/P05-IMP4-architect.md` |
@@ -61,6 +67,14 @@
 | `2026-11-20` | `Preparación inicial CTO` | `LISTO PARA INTAKE` | `AGENTS.md`, `STATE.md`, `.agents/roles/architect.md` |
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
+
+### `2026-11-28` — `Architect (OpenCode / auditoría integral IMP4-T07)`
+- **Vía A — Tester en vivo:** 58 escenarios con Playwright CLI real (escritorio/móvil, Claro/Oscuro, ES/EN, 0 muletas): 42 OK, 10 FALLO, 6 observaciones; 0 `pageerror`, 0 HTTP 5xx, 11 `console.error` (red 4xx esperada/favicon). Confirmó `H-BASE-01/02/03`.
+- **Vía B — Auditor estático:** 0 `CRÍTICA`, 7 `ALTA`, 12 `MEDIA`, 4 `BAJA`; `READY_WITH_CONCERNS`, sin `G-10`. Confirmó los 3 hallazgos base con archivo:línea y añadió lote `confirmed`, recarga que borra, citas, embeddings, cuota, estado del visor, filtros, `confirm-batch`, `operation_id` duplicado, search/query, Evals e i18n.
+- **Consolidado:** `reports/verification/P05-IMP4-full-audit-architect.md` con 28 hallazgos deduplicados (0 C/7 A/13 M/8 B), causa raíz y fix; 7 diferidos verificados. Recomendación: bloque correctivo en 4 fases antes de `P-05b`.
+- **Decisiones pendientes de Lino:** `A06` (indexar embeddings vs búsqueda léxica declarada) y `D07`/`D09` (Bearer vs cookie como fuente única de sesión).
+- **Higiene/teardown:** `check-hygiene = 0` (P4 = 0), 0 listeners 8000/5173, 0 procesos, `temporary/` intacto, `IMP`/`IMP2`/`docs/images` sin tocar, 0 push. Sin cambios de código ni tests.
+- **Detención:** se entrega el inventario al CTO y a Lino para autorizar el bloque correctivo.
 
 ### `2026-11-28` — `Architect (OpenCode / cierre IMP4-T06)`
 - **Defecto real de Lino:** Inicio 0 comprobantes vs `/library` 2 filas huérfanas (`receipt = null`). Causa confirmada: `list_documents` no exigía `Receipt`; `DELETE` devolvía `409` si faltaba el archivo físico.

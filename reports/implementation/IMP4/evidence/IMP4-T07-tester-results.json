@@ -1,0 +1,1480 @@
+{
+  "meta": {
+    "head": "8f1228866a61",
+    "started": "2026-11-28T13:32:04.835428+00:00",
+    "finished": "2026-11-28T13:34:33.640819+00:00",
+    "seconds": 148.7,
+    "status": "COMPLETADO",
+    "database": "SQLite aislada en tests/.tmp/e2e-<uuid>",
+    "llm_enabled": false,
+    "viewports": [
+      "1440x900",
+      "390x844"
+    ],
+    "browser": "Chromium/Edge headless (Playwright CLI)",
+    "mocks": 0,
+    "route_interception": 0,
+    "only": []
+  },
+  "counts": {
+    "scenarios": 58,
+    "ok": 42,
+    "fallo": 10,
+    "obs": 6,
+    "omitido": 0,
+    "console_errors": 11,
+    "pageerrors": 0,
+    "http_4xx_5xx_total": 10,
+    "http_4xx_5xx_unexpected": 4,
+    "broken_images": 0,
+    "screenshots": 15,
+    "preview_requests": 16
+  },
+  "hbase": {
+    "H-BASE-01-initial": true,
+    "H-BASE-02-initial": true,
+    "H-BASE-01-evidence": {
+      "placeholder": "No se encontró el documento.",
+      "image": null,
+      "preview_requests": []
+    },
+    "H-BASE-02-evidence": {
+      "pageButtons": [
+        "Página 1"
+      ],
+      "chunkCount": 1,
+      "selectedTab": "Imagen"
+    },
+    "H-BASE-01-multipage": true,
+    "H-BASE-03": true,
+    "H-BASE-03-evidence": {
+      "blob_sha_page1": "6810e84d51fd6bd6",
+      "blob_sha_page2": "6810e84d51fd6bd6",
+      "clicked_request_url": "<ORIGIN>/api/v1/documents/35ea65e0-de98-4349-ac24-8a307329cb68/preview",
+      "preview_urls": [
+        "<ORIGIN>/api/v1/documents/35ea65e0-de98-4349-ac24-8a307329cb68/preview",
+        "<ORIGIN>/api/v1/documents/35ea65e0-de98-4349-ac24-8a307329cb68/preview"
+      ],
+      "response_sha": [
+        "6810e84d51fd6bd6",
+        "6810e84d51fd6bd6"
+      ]
+    }
+  },
+  "scenarios": [
+    {
+      "id": "A01.1",
+      "title": "Sin sesión, / redirige a /login sin sidebar (0.0s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "url": "<UI>/login",
+        "h1": "Iniciar sesión",
+        "sidebar": 0,
+        "loginLink": 1,
+        "footerLanguages": 2
+      }
+    },
+    {
+      "id": "A01.2",
+      "title": "Envío vacío muestra error obligatorio traducido (0.1s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "error": "Introduce usuario y contraseña."
+      }
+    },
+    {
+      "id": "A01.3",
+      "title": "Selector ES/EN del footer traduce el error en vivo (0.7s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "before": "Introduce usuario y contraseña.",
+        "es_label": "Introduce usuario y contraseña.",
+        "after_en_switch": "Enter a username and password.",
+        "lang_attr": "en",
+        "back_es": "Introduce usuario y contraseña."
+      }
+    },
+    {
+      "id": "A01.4",
+      "title": "Credenciales erróneas: mensaje claro y 401 esperado (1.3s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "error": "Usuario o contraseña incorrectos.",
+        "still_login": true
+      }
+    },
+    {
+      "id": "A01.5",
+      "title": "Login real admin y cabecera con nombre de usuario (0.6s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "login": null,
+        "url": "<UI>/",
+        "h1": "Inicio",
+        "userTrigger": "Administrator",
+        "sidebar": 1
+      }
+    },
+    {
+      "id": "A02.1",
+      "title": "Inicio vacío (0/0) con acción y accesos rápidos (0.0s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "h1": "Inicio",
+        "emptyTitle": "Todavía no hay comprobantes",
+        "emptyAction": "Subir tu primer comprobante",
+        "quickLinks": 3,
+        "countsShown": 0
+      }
+    },
+    {
+      "id": "A02.2",
+      "title": "Biblioteca vacía con cuota, DropZone y 0 filas (1.0s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "h1": "Biblioteca",
+        "quota": "0 MB de 2048 MB usados (0 %).",
+        "dropzone": "Subir documento",
+        "emptyTitle": "Todavía no hay documentos",
+        "rows": 0,
+        "importButton": 1
+      }
+    },
+    {
+      "id": "A03.1",
+      "title": "Primera pintura del borrador: Imagen activa sin preview (H-BASE-01/02) (0.0s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "upload_progress_samples": [
+          {
+            "text": "Subiendo 0 %…",
+            "value": "0"
+          },
+          {
+            "text": "Procesando el documento (OCR)…",
+            "value": "100"
+          }
+        ],
+        "initial_tabs": [
+          {
+            "text": "Imagen",
+            "selected": "true"
+          },
+          {
+            "text": "Texto OCR",
+            "selected": "false"
+          }
+        ],
+        "initial_image": null,
+        "initial_placeholder": "No se encontró el documento.",
+        "pageButtons": [
+          "Página 1"
+        ],
+        "chunksVisible": true,
+        "chunkCount": 1,
+        "headings": [
+          "Fragmentos",
+          "Cabecera",
+          "Emisor",
+          "Cliente",
+          "Montos",
+          "Ítems del comprobante"
+        ],
+        "preview_requests_before_click": [],
+        "download_button_present": 0,
+        "draft_banner": "Cargado correctamente — revisa y guarda para confirmar",
+        "save_button": 1,
+        "add_item": 1,
+        "delete_rows": 2,
+        "selected_tab": "Imagen",
+        "hbase01_placeholder_without_click": true,
+        "hbase02_page_and_chunks_in_image_tab": true
+      }
+    },
+    {
+      "id": "A03.1b",
+      "title": "F5 en borrador conserva borrador y modo edición (1.7s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "draft_banner": "Cargado correctamente — revisa y guarda para confirmar",
+        "editable_inputs": 1,
+        "readonly_spans": 0,
+        "placeholder": "No se encontró el documento.",
+        "image": null,
+        "preview_requests": []
+      }
+    },
+    {
+      "id": "A03.2",
+      "title": "Al pulsar Imagen se carga la vista previa real (2.0s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "image": {
+          "naturalWidth": 1190,
+          "src": "blob:<BLOB>"
+        },
+        "placeholder": null,
+        "preview_requests": [
+          {
+            "scene": "A03-borrador-guardado",
+            "url": "<ORIGIN>/api/v1/documents/d2023318-7e32-40c8-ae1f-b976a9162e08/preview",
+            "status": 200,
+            "sha16": "bb8120c9824b76e8",
+            "has_page_param": false
+          }
+        ],
+        "broken_images": []
+      }
+    },
+    {
+      "id": "A03.3",
+      "title": "Pestañas Imagen/Texto OCR, Añadir ítem y Eliminar fila (1.0s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "text_mode_image": null,
+        "text_mode_pageButtons": [
+          "Página 1"
+        ],
+        "text_mode_chunkCount": 1,
+        "ocrTextLength": 406,
+        "ocrContainsIssuer": true,
+        "rows_before": 2,
+        "rows_after_add": 3,
+        "rows_after_remove": 2
+      }
+    },
+    {
+      "id": "A03.4",
+      "title": "Guardar confirma el borrador y pasa a solo lectura (1.1s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "issuer_original": "Inversiones Ñandú S.A.C.",
+        "issuer_after_save": "Inversiones Ñandú S.A.C. QA",
+        "patch_status": 200,
+        "draft_banner_absent": true,
+        "download_present": 1,
+        "edit_present": 1,
+        "inputs_editable": 1,
+        "readonly_spans": 30,
+        "saved_confirmation_visible": true
+      }
+    },
+    {
+      "id": "A03.4b",
+      "title": "El mensaje «Comprobante guardado» sí se ve (sin defecto reproducible)",
+      "status": "OBS",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "saved_confirmation_visible": true
+      }
+    },
+    {
+      "id": "A03.5",
+      "title": "F5 mantiene solo lectura y Editar/Cancelar no persisten (1.8s)",
+      "status": "FALLO",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "after_f5_placeholder": "No se encontró el documento.",
+        "after_f5_image": null,
+        "draft_banner_absent": true,
+        "readonly_value_count": 30,
+        "download_present": 1,
+        "cancel_restores_value": false,
+        "read_value_after_cancel": "Inversiones Ñandú S.A.C. QA CANCEL",
+        "persisted_issuer": "Inversiones Ñandú S.A.C. QA",
+        "db_kept_saved_value": true,
+        "ui_shows_unsaved_value": true,
+        "edit_mode_value": "Inversiones Ñandú S.A.C. QA CANCEL"
+      }
+    },
+    {
+      "id": "A03.6",
+      "title": "Re-extraer restaura datos y Descargar original baja bytes reales (1.8s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "reextract_status": 200,
+        "issuer_after_reextract": "Inversiones Ñandú S.A.C.",
+        "reextract_removed_temporary": true,
+        "reextract_confirmation_visible": true,
+        "edit_mode_after_reextract": false,
+        "download_filename": "factura-sunat.pdf",
+        "download_bytes": 3525
+      }
+    },
+    {
+      "id": "A03.6b",
+      "title": "Re-extraer devuelve a solo lectura (comportamiento estable, sin pérdida visible)",
+      "status": "OBS",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "edit_mode_after_reextract": false,
+        "reextract_confirmation_visible": true,
+        "issuer_after_reextract": "Inversiones Ñandú S.A.C."
+      }
+    },
+    {
+      "id": "A04.1",
+      "title": "PDF multipágina: primera pintura y doble navegación de páginas (0.0s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "initial_tabs": [
+          {
+            "text": "Imagen",
+            "selected": "true"
+          },
+          {
+            "text": "Texto OCR",
+            "selected": "false"
+          }
+        ],
+        "initial_placeholder": "No se encontró el documento.",
+        "initial_image": null,
+        "pageButtons": [
+          "Página 1",
+          "Página 2",
+          "Página 1",
+          "Página 2"
+        ],
+        "selector_buttons": 2,
+        "list_buttons": 2,
+        "preview_requests": [],
+        "hbase01_multipage": true
+      }
+    },
+    {
+      "id": "A04.1b",
+      "title": "El visor multipágina duplica la navegación de páginas (selector + lista)",
+      "status": "OBS",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "selector_buttons": 2,
+        "list_buttons": 2,
+        "labels": [
+          "Página 1",
+          "Página 2",
+          "Página 1",
+          "Página 2"
+        ]
+      }
+    },
+    {
+      "id": "A04.2",
+      "title": "Cambiar a Página 2 de un PDF: ¿cambia la imagen? (H-BASE-03) (1.5s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "selected_page": "Página 2",
+        "selector_page_buttons": 2,
+        "list_page_buttons": 2,
+        "preview_before": [
+          {
+            "scene": "A04-multipagina",
+            "url": "<ORIGIN>/api/v1/documents/35ea65e0-de98-4349-ac24-8a307329cb68/preview",
+            "status": 200,
+            "sha16": "6810e84d51fd6bd6",
+            "has_page_param": false
+          }
+        ],
+        "preview_after": [
+          {
+            "scene": "A04-multipagina",
+            "url": "<ORIGIN>/api/v1/documents/35ea65e0-de98-4349-ac24-8a307329cb68/preview",
+            "status": 200,
+            "sha16": "6810e84d51fd6bd6",
+            "has_page_param": false
+          },
+          {
+            "scene": "A04-multipagina",
+            "url": "<ORIGIN>/api/v1/documents/35ea65e0-de98-4349-ac24-8a307329cb68/preview",
+            "status": 200,
+            "sha16": "6810e84d51fd6bd6",
+            "has_page_param": false
+          }
+        ],
+        "clicked_request_url": "<ORIGIN>/api/v1/documents/35ea65e0-de98-4349-ac24-8a307329cb68/preview",
+        "clicked_request_has_page_param": false,
+        "blob_sha_page1": "6810e84d51fd6bd6",
+        "blob_sha_page2": "6810e84d51fd6bd6",
+        "displayed_image_changed": false,
+        "hbase03_confirmed": true
+      }
+    },
+    {
+      "id": "A04.3",
+      "title": "En Texto OCR, cambiar de página dispara una petición de preview innecesaria",
+      "status": "OBS",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "preview_requests_added_in_text_mode": 1,
+        "ocr_has_pagina_dos": true,
+        "ocr_length": 108
+      }
+    },
+    {
+      "id": "A04.4",
+      "title": "Guardar el PDF multipágina lo confirma (1.6s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "draft_banner_absent": true,
+        "download_present": 1
+      }
+    },
+    {
+      "id": "A04.5",
+      "title": "El backend sí distingue ?page= (la causa está en el frontend) (0.2s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "page1_status": 200,
+        "page2_status": 200,
+        "page1_sha16": "6810e84d51fd6bd6",
+        "page2_sha16": "8dd645e522c93e2a",
+        "backend_returns_different_pages": true
+      }
+    },
+    {
+      "id": "A05.1",
+      "title": "Ilegible: imagen local en la primera pintura, alerta y acciones (0.0s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "alert": "Este archivo no se pudo clasificar como comprobante (boleta o factura). No se guardó en la base de datos.",
+        "file_line": "Archivo: imagen-borrosa.png",
+        "image": [
+          {
+            "src": "blob:<BLOB>",
+            "naturalWidth": 900,
+            "complete": true,
+            "cls": "unreadable-image",
+            "alt": ""
+          }
+        ],
+        "image_loaded": true,
+        "reload_button": 1,
+        "back_button": 1,
+        "rows_before": 0
+      }
+    },
+    {
+      "id": "A05.2",
+      "title": "Volver a cargar reintenta y mantiene la vista de ilegible (1.5s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "still_unreadable": true,
+        "image_after_reload": [
+          {
+            "src": "blob:<BLOB>",
+            "naturalWidth": 900,
+            "complete": true,
+            "cls": "unreadable-image",
+            "alt": ""
+          }
+        ],
+        "image_loaded": true,
+        "alert": "Este archivo no se pudo clasificar como comprobante (boleta o factura). No se guardó en la base de datos."
+      }
+    },
+    {
+      "id": "A05.3",
+      "title": "El ilegible no se guarda en Biblioteca (0.4s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "library_rows": 2,
+        "unreadable_persisted": false
+      }
+    },
+    {
+      "id": "A06.1",
+      "title": "Modal de lote sin selector de Perfil y con topes visibles (0.1s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "has_profile_selector": 0,
+        "profile_mentions": 0,
+        "limits": "Límites del lote\n\nHasta 200 archivos · 50 MB por archivo · 512 MB en total por lote · hasta 5 niveles de subcarpetas",
+        "fields": 2,
+        "submit_disabled_empty": true
+      }
+    },
+    {
+      "id": "A06.2",
+      "title": "Importación real del lote, orden, contadores y miniaturas (6.0s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "target": "<IMPORTS_DIR>/review-folder",
+        "rows": [
+          {
+            "cls": "import-review-row import-review-row-ok",
+            "name": "boleta-valida.png",
+            "status": "Cargado correctamente",
+            "fields": "Tipo: BoletaComprobante: B002-00000077Emisor: Comercial La Esquina S.A.C.Fecha: 2026-05-15Moneda y total: 59.00",
+            "thumbNaturalWidth": 240,
+            "hasDocumentActions": true
+          },
+          {
+            "cls": "import-review-row import-review-row-ok",
+            "name": "factura-valida.pdf",
+            "status": "Cargado correctamente",
+            "fields": "Tipo: FacturaComprobante: F001-00012345Emisor: Inversiones Ñandú S.A.C.Fecha: 2026-05-14Moneda y total: 1180.00",
+            "thumbNaturalWidth": 240,
+            "hasDocumentActions": true
+          },
+          {
+            "cls": "import-review-row import-review-row-warnings",
+            "name": "boleta-con-alerta.pdf",
+            "status": "Con alertas de validación",
+            "fields": "Tipo: BoletaComprobante: B003-00000103Emisor: Comercial La Esquina S.A.C.Fecha: 2026-05-16Moneda y total: 999.00",
+            "thumbNaturalWidth": 240,
+            "hasDocumentActions": true
+          },
+          {
+            "cls": "import-review-row import-review-row-skipped",
+            "name": "nota.txt",
+            "status": "Omitido",
+            "fields": "Formato de archivo no admitido.",
+            "thumbNaturalWidth": null,
+            "hasDocumentActions": true
+          },
+          {
+            "cls": "import-review-row import-review-row-failed",
+            "name": "carta-no-comprobante.pdf",
+            "status": "Fallido",
+            "fields": "El archivo no corresponde a una boleta ni a una factura.",
+            "thumbNaturalWidth": null,
+            "hasDocumentActions": true
+          },
+          {
+            "cls": "import-review-row import-review-row-failed",
+            "name": "imagen-borrosa.png",
+            "status": "Fallido",
+            "fields": "No se pudo leer; sube una imagen o PDF con mayor calidad.",
+            "thumbNaturalWidth": null,
+            "hasDocumentActions": true
+          }
+        ],
+        "row_count": 6,
+        "counts": "Resumen del lote\n\nArchivos encontrados: 6\n\nImportados: 3\n\nCon alertas: 1\n\nFallidos: 3",
+        "batch_progress_value": "0",
+        "batch_progress_text": "Importando…\n\nProcesando carpeta…",
+        "thumbnails_loaded": 3,
+        "order": [
+          "Cargado correctamente",
+          "Cargado correctamente",
+          "Con alertas de validación",
+          "Omitido",
+          "Fallido",
+          "Fallido"
+        ],
+        "save_batch_button": 1
+      }
+    },
+    {
+      "id": "A06.2b",
+      "title": "El resumen del lote cuenta los omitidos como fallidos (0.0s)",
+      "status": "FALLO",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "rows_skipped": 1,
+        "rows_failed": 2,
+        "summary_failed_shown": 3,
+        "expected_failed_shown": 2,
+        "skipped_counted_as_failed": true
+      }
+    },
+    {
+      "id": "A06.2c",
+      "title": "La barra de progreso del lote es decorativa (aria-valuenow fijo)",
+      "status": "OBS",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "batch_progress_value": "0",
+        "batch_progress_text": "Importando…\n\nProcesando carpeta…"
+      }
+    },
+    {
+      "id": "A06.3",
+      "title": "Los borradores del lote no aparecen en Biblioteca antes de guardar (2.8s)",
+      "status": "FALLO",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "library_rows": 5,
+        "api_total_confirmed": 5,
+        "before_upload_total": 2,
+        "review_status_in_listing": [
+          "confirmed",
+          "confirmed",
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "expected_rows_while_draft": 2,
+        "drafts_visible_in_library": true
+      }
+    },
+    {
+      "id": "A06.4",
+      "title": "Ver completo abre el visor y al volver el lote sigue ahí (3.0s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "row": "boleta-valida.png",
+        "viewer_url_has_documents": true,
+        "rows_after_back": 6
+      }
+    },
+    {
+      "id": "A06.5",
+      "title": "Eliminar fila con alerta y F5 sin resurrección (3.5s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "deleted_row": "boleta-con-alerta.pdf",
+        "rows_before": 6,
+        "rows_after": 5,
+        "rows_after_f5": 5,
+        "deleted_still_present_after_f5": false,
+        "counts_after_f5": "Resumen del lote\n\nArchivos encontrados: 5\n\nImportados: 2\n\nCon alertas: 0\n\nFallidos: 3"
+      }
+    },
+    {
+      "id": "A06.6",
+      "title": "Volver a cargar en una fila cargada: ¿reemplaza o descarta el archivo? (2.6s)",
+      "status": "FALLO",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "row": "factura-valida.pdf",
+        "rows_before": 5,
+        "rows_after": 4,
+        "confirmed_docs_before": 4,
+        "confirmed_docs_after": 3,
+        "row_replaced": false,
+        "document_replaced": false,
+        "chosen_file": "factura-sunat.pdf",
+        "upload_request_sent": false
+      }
+    },
+    {
+      "id": "A06.7",
+      "title": "Guardar lote confirma y se refleja en Biblioteca e Inicio (2.6s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "url": "<UI>/",
+        "confirmed_before": 3,
+        "confirmed_after": 3,
+        "library_rows": 3,
+        "home_total_card": "3",
+        "home_boletas_card": "2",
+        "home_facturas_card": "1",
+        "api_summary": {
+          "total_count": 3,
+          "boleta_count": 2,
+          "factura_count": 1,
+          "currencies": [
+            {
+              "currency": "PEN",
+              "total": "1298.00"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "A06.8",
+      "title": "Filtro rápido Boletas/Facturas de Biblioteca coincide con Inicio (2.0s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "all_rows": 3,
+        "boleta_rows": 2,
+        "factura_rows": 1,
+        "api_boleta_count": 2,
+        "api_factura_count": 1
+      }
+    },
+    {
+      "id": "A06.9",
+      "title": "Eliminar desde el visor redirige a /library y actualiza Inicio (5.5s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "deleted_title": "B002-00000077",
+        "rows_before": 3,
+        "rows_after": 2,
+        "url_after_delete": "<UI>/library",
+        "home_total_card": "2"
+      }
+    },
+    {
+      "id": "A07.1",
+      "title": "Búsqueda por texto con resultados y citas (4.0s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "status": 200,
+        "payload": {
+          "query": "Inversiones",
+          "date_eq": null,
+          "date_from": null,
+          "date_to": null,
+          "phrase": null,
+          "mode": "hybrid",
+          "page": 1,
+          "page_size": 20,
+          "profile_id": null
+        },
+        "total": 2,
+        "items": 2,
+        "counter": "1–2 de 2",
+        "cards": 2,
+        "citations": 2,
+        "first_citation": "[Factura F001-00012345 — Inversiones Ñandú S.A.C., pág. 1, frag. 0]",
+        "first_title": "Factura F001-00012345 — Inversiones Ñandú S.A.C."
+      }
+    },
+    {
+      "id": "A07.2",
+      "title": "Filtros por tipo, fecha exacta, rango y frase (4.1s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "cases": {
+          "boleta": {
+            "status": 200,
+            "payload": {
+              "query": "Comercial",
+              "date_eq": null,
+              "date_from": null,
+              "date_to": null,
+              "phrase": null,
+              "mode": "hybrid",
+              "page": 1,
+              "page_size": 20,
+              "profile_id": "boleta"
+            },
+            "total": 2,
+            "items": 2,
+            "counter": "1–2 de 2",
+            "cards": 2,
+            "consistent": true
+          },
+          "factura": {
+            "status": 200,
+            "payload": {
+              "query": "Comercial",
+              "date_eq": null,
+              "date_from": null,
+              "date_to": null,
+              "phrase": null,
+              "mode": "hybrid",
+              "page": 1,
+              "page_size": 20,
+              "profile_id": "factura"
+            },
+            "total": 0,
+            "items": 0,
+            "counter": "0–0 de 0",
+            "cards": 0,
+            "consistent": true
+          },
+          "date_eq": {
+            "status": 200,
+            "payload": {
+              "query": "Comercial",
+              "date_eq": "2026-05-15",
+              "date_from": null,
+              "date_to": null,
+              "phrase": null,
+              "mode": "hybrid",
+              "page": 1,
+              "page_size": 20,
+              "profile_id": null
+            },
+            "total": 0,
+            "items": 0,
+            "counter": "0–0 de 0",
+            "cards": 0,
+            "consistent": true
+          },
+          "date_range": {
+            "status": 200,
+            "payload": {
+              "query": "Comercial",
+              "date_eq": null,
+              "date_from": "2026-05-01",
+              "date_to": "2026-05-31",
+              "phrase": null,
+              "mode": "hybrid",
+              "page": 1,
+              "page_size": 20,
+              "profile_id": null
+            },
+            "total": 2,
+            "items": 2,
+            "counter": "1–2 de 2",
+            "cards": 2,
+            "consistent": true
+          },
+          "phrase": {
+            "status": 200,
+            "payload": {
+              "query": "",
+              "date_eq": null,
+              "date_from": null,
+              "date_to": null,
+              "phrase": "Licencia anual",
+              "mode": "hybrid",
+              "page": 1,
+              "page_size": 20,
+              "profile_id": null
+            },
+            "total": 2,
+            "items": 2,
+            "counter": "1–2 de 2",
+            "cards": 2,
+            "consistent": true
+          }
+        },
+        "boleta_payload_type": "boleta",
+        "factura_payload_type": "factura",
+        "date_eq_payload": "2026-05-15",
+        "range_payload": [
+          "2026-05-01",
+          "2026-05-31"
+        ],
+        "phrase_payload": "Licencia anual"
+      }
+    },
+    {
+      "id": "A07.3",
+      "title": "Consulta sin coincidencias (0.8s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "status": 200,
+        "payload": {
+          "query": "zzzz-no-existe-2026",
+          "date_eq": null,
+          "date_from": null,
+          "date_to": null,
+          "phrase": null,
+          "mode": "hybrid",
+          "page": 1,
+          "page_size": 20,
+          "profile_id": null
+        },
+        "total": 0,
+        "items": 0,
+        "counter": "0–0 de 0",
+        "cards": 0,
+        "empty_title": "Sin coincidencias"
+      }
+    },
+    {
+      "id": "A07.4",
+      "title": "Cita [documento, página, fragmento] abre el visor en página/fragmento (2.5s)",
+      "status": "FALLO",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "status": 200,
+        "payload": {
+          "query": "PAGINA DOS",
+          "date_eq": null,
+          "date_from": null,
+          "date_to": null,
+          "phrase": null,
+          "mode": "lexical",
+          "page": 1,
+          "page_size": 20,
+          "profile_id": null
+        },
+        "total": 2,
+        "items": 2,
+        "counter": "1–2 de 2",
+        "cards": 2,
+        "citation_text": "[Boleta B009-00000456 — Comercial La Esquina S.A.C., pág. 2, frag. 0]",
+        "href": "<UI>/documents/35ea65e0-de98-4349-ac24-8a307329cb68?page=2&chunk=0",
+        "url": "<UI>/documents/35ea65e0-de98-4349-ac24-8a307329cb68?page=2&chunk=0",
+        "selected_page_after_click": "Página 1",
+        "image_placeholder": "No se encontró el documento.",
+        "chunk_count_page1": 1,
+        "url_declares_page": true,
+        "viewer_honors_page": false
+      }
+    },
+    {
+      "id": "A07.5",
+      "title": "Consulta local determinista con citas y bloqueo LLM en la UI (3.6s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "answer_length": 2417,
+        "answer_excerpt": "1. RESUMEN COMPROBANTE | factura | F001-00012345 | Inversiones Ñandú S.A.C. | 20123456786 | Juan Pérez | 87654321 | 2026-05-14 | 1180.00 | PEN | Servicio de consultoría ñ | Licenci",
+        "mode": "Local",
+        "citations": 4,
+        "llm_toggle_present": 0,
+        "llm_notice": ""
+      }
+    },
+    {
+      "id": "A07.6",
+      "title": "API rechaza llm_assisted con LLM_ENABLED=false (0.0s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "status": 422,
+        "code": "LLM_DISABLED",
+        "body_excerpt": "{\"error\":{\"code\":\"LLM_DISABLED\"}}"
+      }
+    },
+    {
+      "id": "A08.1",
+      "title": "Ejecutar corrida de Evals real y ver métricas (8.8s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "rows_before": 0,
+        "rows_after": 1,
+        "metrics_values": [
+          "43.1 %",
+          "45.4 %",
+          "72.2 %",
+          "85.0 %",
+          "100.0 %",
+          "58.3 %"
+        ],
+        "dataset_regions": 4
+      }
+    },
+    {
+      "id": "A09.1",
+      "title": "Configuración Personal: idioma, tema y validaciones de contraseña (1.4s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "tabs": [
+          "Personal",
+          "Sistema"
+        ],
+        "language_value": "es",
+        "theme_value": "light",
+        "empty_submit": "Introduce la contraseña actual y la nueva.",
+        "short_submit": "La nueva contraseña debe tener al menos 12 caracteres.",
+        "wrong_current": "No se pudo cambiar la contraseña."
+      }
+    },
+    {
+      "id": "A09.2",
+      "title": "Sistema: cuota mínima, guardado, respaldo y LLM solo lectura (4.1s)",
+      "status": "FALLO",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "min_quota_error": "La cuota mínima es de 512 MB.",
+        "saved_message": "Configuración guardada.",
+        "backup_message": "Respaldo undefined iniciado (undefined).",
+        "backup_message_has_undefined": true,
+        "backend_backup_status": 200,
+        "backend_backup_keys": [
+          "artifact_name",
+          "backup_id",
+          "integrity_verified",
+          "objects_checked",
+          "retained",
+          "sha256",
+          "size_bytes"
+        ],
+        "llm_status": "Estado: Desactivado (modo local)\ndisabled",
+        "llm_readonly_note": "La activación requiere autorización (G-5); este panel es solo de lectura.",
+        "reserve_note": "Se reservan 2 GB libres en el volumen de destino."
+      }
+    },
+    {
+      "id": "A09.3",
+      "title": "RBAC: user no puede PATCH de configuración del sistema (0.0s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "status": 403,
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "id": "A10.1",
+      "title": "Equipo: límite de 4, alta/baja y único admin protegido (5.0s)",
+      "status": "FALLO",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "counter_initial": "2 de 4 activos",
+        "headers": [
+          "Nombre visible",
+          "Correo electrónico",
+          "Rol",
+          "Acciones",
+          "Acciones"
+        ],
+        "duplicate_actions_header": 2,
+        "admin_role_select_disabled": true,
+        "after_add_counter": "4 de 4 activos",
+        "add_disabled_at_limit": true,
+        "delete_statuses": [
+          204,
+          204
+        ],
+        "counter_after_delete": "4 de 4 activos",
+        "rows_after_delete": 4,
+        "active_rows_after_delete": 2,
+        "rows_after_delete_detail": [
+          {
+            "text": "Administrator @admin — Usuario Administrador Sí Eliminar",
+            "checked": true
+          },
+          {
+            "text": "QA qa1 @qa1_audit — Usuario Administrador No Eliminar",
+            "checked": false
+          },
+          {
+            "text": "QA qa2 @qa2_audit — Usuario Administrador No Eliminar",
+            "checked": false
+          },
+          {
+            "text": "User @user — Usuario Administrador Sí Eliminar",
+            "checked": true
+          }
+        ],
+        "add_disabled_after_delete": true
+      }
+    },
+    {
+      "id": "A10.2",
+      "title": "Cabecera de tabla de Equipo duplica «Acciones» y no rotula la columna activo",
+      "status": "OBS",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "headers": [
+          "Nombre visible",
+          "Correo electrónico",
+          "Rol",
+          "Acciones",
+          "Acciones"
+        ]
+      }
+    },
+    {
+      "id": "A11.1",
+      "title": "RBAC visual de user en /team, /settings, /evals y /library (4.6s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "team_readonly": "Solo el administrador puede gestionar el equipo.",
+        "team_add_buttons": 0,
+        "settings_tabs": [
+          "Personal"
+        ],
+        "settings_notice": "Solo el administrador puede administrar el sistema.",
+        "evals_notice": "Solo puedes ver los resultados. Solo el administrador puede ejecutar corridas.",
+        "evals_execute_buttons": 0,
+        "library_delete_buttons": 0,
+        "library_quota_text": "0 MB de 512 MB usados (0 %).",
+        "library_rows": 2
+      }
+    },
+    {
+      "id": "A11.4",
+      "title": "La Biblioteca de user muestra la cuota real (no 512 MB por defecto) (2.2s)",
+      "status": "FALLO",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "quota_text": "0 MB de 512 MB usados (0 %).",
+        "shows_admin_quota_2048": false,
+        "shows_default_quota_512": true,
+        "settings_system_http_observed": [
+          {
+            "scene": "A11-rbac-user",
+            "kind": "http",
+            "method": "GET",
+            "url": "<ORIGIN>/api/v1/settings/system",
+            "status": 403,
+            "expected": false
+          },
+          {
+            "scene": "A11-rbac-user",
+            "kind": "http",
+            "method": "GET",
+            "url": "<ORIGIN>/api/v1/settings/system",
+            "status": 403,
+            "expected": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "A11.2",
+      "title": "user no ve Eliminar en visor ajeno y la API responde 403 (2.5s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "viewer_delete_buttons": 0,
+        "viewer_download_buttons": 1,
+        "api_delete_status": 403,
+        "api_delete_code": "FORBIDDEN"
+      }
+    },
+    {
+      "id": "A11.3",
+      "title": "Cierre de sesión real y re-login admin (0.8s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "url": "<UI>/"
+      }
+    },
+    {
+      "id": "A12.1",
+      "title": "Móvil 390×844: overflow por pantalla y menú lateral (5.8s)",
+      "status": "FALLO",
+      "viewport": "390x844",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "home": {
+          "scrollWidth": 502,
+          "clientWidth": 390,
+          "delta": 112
+        },
+        "library": {
+          "scrollWidth": 390,
+          "clientWidth": 390,
+          "delta": 0
+        },
+        "search": {
+          "scrollWidth": 390,
+          "clientWidth": 390,
+          "delta": 0
+        },
+        "settings": {
+          "scrollWidth": 390,
+          "clientWidth": 390,
+          "delta": 0
+        },
+        "menu": {
+          "open": true,
+          "closed": true,
+          "sidebar_box": {
+            "x": 0,
+            "y": 64,
+            "width": 248,
+            "height": 780
+          },
+          "click_x": 380
+        },
+        "broken_images": [],
+        "overflow_ok": false
+      }
+    },
+    {
+      "id": "A12.2",
+      "title": "Visor en móvil: primera pintura y preview tras clic (2.8s)",
+      "status": "FALLO",
+      "viewport": "390x844",
+      "theme": "light",
+      "locale": "es",
+      "details": {
+        "overflow": {
+          "scrollWidth": 537,
+          "clientWidth": 390,
+          "delta": 147
+        },
+        "initial_placeholder": "No se encontró el documento.",
+        "initial_image": null,
+        "page_buttons": 4,
+        "image_after_click": [
+          {
+            "src": "blob:<BLOB>",
+            "naturalWidth": 1190,
+            "complete": true,
+            "cls": "",
+            "alt": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "A12.3",
+      "title": "Tema Oscuro en móvil: contraste WCAG y sin mezcla de idiomas (2.8s)",
+      "status": "OK",
+      "viewport": "390x844",
+      "theme": "dark",
+      "locale": "es",
+      "details": {
+        "theme": "dark",
+        "html_theme": "dark",
+        "home_contrast_failures": [],
+        "search_contrast_failures": [],
+        "mixing_en": []
+      }
+    },
+    {
+      "id": "A12.4",
+      "title": "Biblioteca en Oscuro: contraste y overflow (1.0s)",
+      "status": "OK",
+      "viewport": "390x844",
+      "theme": "dark",
+      "locale": "es",
+      "details": {
+        "contrast_failures": [],
+        "overflow": {
+          "scrollWidth": 390,
+          "clientWidth": 390,
+          "delta": 0
+        }
+      }
+    },
+    {
+      "id": "A13.1",
+      "title": "Interfaz EN: pantallas principales sin restos en español (7.0s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "en",
+      "details": {
+        "home": {
+          "h1": "Home",
+          "mixing_es": []
+        },
+        "library": {
+          "h1": "Library",
+          "mixing_es": []
+        },
+        "search": {
+          "h1": "Search",
+          "mixing_es": []
+        },
+        "settings": {
+          "h1": "Settings",
+          "mixing_es": []
+        },
+        "team": {
+          "h1": "Team",
+          "mixing_es": []
+        },
+        "evals": {
+          "h1": "Evals",
+          "mixing_es": []
+        }
+      }
+    },
+    {
+      "id": "A13.2",
+      "title": "Visor EN: pestañas y acciones traducidas (1.8s)",
+      "status": "OK",
+      "viewport": "1440x900",
+      "theme": "light",
+      "locale": "en",
+      "details": {
+        "tabs": [
+          "Image",
+          "OCR Text"
+        ],
+        "buttons_sample": [
+          "Administrator",
+          "Delete",
+          "Download original",
+          "Edit",
+          "English",
+          "Español",
+          "Page 1"
+        ],
+        "mixing_es": []
+      }
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "IMP4-T07-tester-login-es-light.png",
+      "view": "A01-login"
+    },
+    {
+      "name": "IMP4-T07-tester-home-empty-light.png",
+      "view": "A02-inicio-biblioteca-vacia"
+    },
+    {
+      "name": "IMP4-T07-tester-viewer-draft-initial.png",
+      "view": "A03-borrador-guardado"
+    },
+    {
+      "name": "IMP4-T07-tester-viewer-image-loaded.png",
+      "view": "A03-borrador-guardado"
+    },
+    {
+      "name": "IMP4-T07-tester-viewer-multipage-page2.png",
+      "view": "A04-multipagina"
+    },
+    {
+      "name": "IMP4-T07-tester-unreadable-first-paint.png",
+      "view": "A05-ilegible"
+    },
+    {
+      "name": "IMP4-T07-tester-import-review.png",
+      "view": "A06-lote"
+    },
+    {
+      "name": "IMP4-T07-tester-library-after-batch.png",
+      "view": "A06-lote"
+    },
+    {
+      "name": "IMP4-T07-tester-search-citation-viewer.png",
+      "view": "A07-busqueda"
+    },
+    {
+      "name": "IMP4-T07-tester-evals-admin.png",
+      "view": "A08-evals"
+    },
+    {
+      "name": "IMP4-T07-tester-settings-system.png",
+      "view": "A09-configuracion"
+    },
+    {
+      "name": "IMP4-T07-tester-mobile-home-overflow.png",
+      "view": "A12-movil"
+    },
+    {
+      "name": "IMP4-T07-tester-mobile-library.png",
+      "view": "A12-movil"
+    },
+    {
+      "name": "IMP4-T07-tester-dark-home.png",
+      "view": "A12-movil"
+    },
+    {
+      "name": "IMP4-T07-tester-en-library.png",
+      "view": "A13-english"
+    }
+  ],
+  "teardown": [
+    "port 8000: 0 listeners",
+    "port 5173: 0 listeners",
+    "workdir removed: yes"
+  ]
+}
