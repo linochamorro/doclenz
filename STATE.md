@@ -2,28 +2,34 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-11-27` (Parte 2 de 2: cierre IMP4-T04 / P-05-IMP4) |
+| **Última actualización** | `2026-11-27` (cierre `IMP4-T04` / `P-05-IMP4`: Gate E2E **44/44 PASSED** sobre `6e9b034`, CA-08/CA-09 `PASSED`, dictamen del bloque `CONFORME / PASSED`; detenido para revisión CTO y validación de Lino antes de `P-05b`) |
 | **Estructura del proyecto** | `Canónica completa` |
-| **Fase actual** | `BLOQUE DE MEJORA P-05-IMP4 AUTORIZADO EN PI HARNESS (IMP4-T01..IMP4-T04)` |
+| **Fase actual** | `P-05-IMP4 CERRADO (CONFORME / PASSED) — espera revisión CTO + validación de Lino antes de P-05b` |
 | `2026-11-26` | `IMP4-T01` (P-05-IMP4): review_status draft/confirmed, /preview, confirm-batch + Auditor PRE/POST | `PASSED (CA-01/CA-02/CA-03)` | `reports/implementation/IMP4/IMP4-T01-architect.md` |
 | `2026-11-26` | `IMP4-T02` (P-05-IMP4): contratos OpenAPI/TS + progreso + DropZone + Visor lectura/edición con imagen | `PASSED (CA-04/CA-05/CA-06)` | `reports/implementation/IMP4/IMP4-T02-architect.md` |
 | `2026-11-26` | `IMP4-T03` (P-05-IMP4): ImportFolderDialog sin Perfil + progreso + /import-review miniaturas y Guardar lote | `PASSED (CA-07)` | `reports/implementation/IMP4/IMP4-T03-architect.md` |
+| `2026-11-27` | `IMP4-T04` (P-05-IMP4): Gate E2E Human-Like real 44/44 (42 escenarios + S30 + capturas), DoD 18/18, capturas CA-07 renovadas | `PASSED (CA-08/CA-09)` — HEAD `6e9b034` | `reports/implementation/IMP4/IMP4-T04-architect.md` |
 | `IMP4-T04` (P-05-IMP4) | `BLOCKED` — Gate E2E 40/42 PASSED (CA-08 NO-PASSED); S19 y S36 fallan: valor editado en formulario del visor no persiste al hacer clic en `Guardar` (sincronización de estado React en `tests/e2e/battery.py`, código de prueba no editable por Tester ni corregible tras 12+ loops); Developer ha corregido `page.evaluate()` sintaxis, polling, `review_status` mapeo, `editMode`, invalidación React Query, pero el fondo persiste | `Architect → CTO` | `2026-11-27` |
 | `IMP4-T04` (P-05-IMP4) | `BLOCKED` — Gate E2E 34/42 PASSED (CA-08 NO-PASSED); 8 escenarios fallan (S19, S31-S34, S36, S40, S41) por problemas de sincronización de estado en visor/frontend tras correcciones de código de producto; Developer y Designer han corregido todas las causas raíz identificadas, pero el gate E2E no alcanza 100 % | `Architect → CTO` | `2026-11-27` |
 | `IMP4-T04` (P-05-IMP4) | `BLOCKED` — Gate E2E 27/42 PASSED (CA-08 NO-PASSED); defectos de arnés en `tests/e2e/battery.py` reportados por Tester pero persistentes tras correcciones del Developer (commit `aa735ce` verificado); subagent Tester no completa re-ejecución con código actual | `Architect → CTO` | `2026-11-27` |
 | `IMP4-T04` (P-05-IMP4) | `NO-PASSED` — Gate E2E 39/44 PASSED sobre HEAD `0b87845` (CA-08/CA-09 NO-PASSED); S19, S36, S40, S30 y `test_e2e_screenshots` fallan: `review_status="confirmed"` del backend no se refleja en el visor frontend (no muestra "Editar"/"Eliminar" ni modo read de `ReceiptEditor`); límite anti-bucle agotado (12+ loops sin progreso real). Detenido para validación de Lino antes de `P-05b`. | `Architect` | `2026-11-27` |
-| **Única tarea o bloque autorizado** | `Ejecutar docs/sdd/packages/P-05-IMP4-ux-draft-preview-batch.md (IMP4-T01..IMP4-T04) en Pi Harness (con Auditor PRE/POST en IMP4-T01) y detenerse al cerrar IMP4-T04 para validación de Lino antes de P-05b` |
-| **Último dictamen verificado** | `Revisión CTO P-05-IMP3 CONFORME: IMP3-T01..IMP3-T03 PASSED por Tester independiente, 39/39 E2E Human-Like reales sin muletas, 537 backend (ambos órdenes) + 171 frontend, fix IGV(18.00) + OBS-01 + UNSUPPORTED_EXTENSION, topes UI y /import-review, check-hygiene = 0 (P4 = 0), teardown = 0, temporary/ intacto, 0 push` |
-| **Harness en curso** | `Pi Harness (P-05-IMP4)` |
-| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: commits locales en main (hasta d1cc9f5); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
+| **Única tarea o bloque autorizado** | `P-05-IMP4 (IMP4-T01..IMP4-T04) CERRADO en OpenCode Harness con Auditor PRE/POST en IMP4-T01; detenido al cerrar IMP4-T04 para revisión CTO y validación de Lino antes de P-05b` |
+| **Último dictamen verificado** | `P-05-IMP4 CONFORME / PASSED (Architect OpenCode): IMP4-T01..IMP4-T04 PASSED por Tester independiente, Gate E2E Human-Like real 44/44 (42 escenarios + S30 + capturas) sobre HEAD 6e9b034, fix solo en tests/e2e/battery.py (page.fill S19/S36, modo lectura/edición tras F5, selector S24), backend 556+556 (ambos órdenes) + frontend 223/223, contratos 0 drift y guardia 4/4, ruff/mypy/tsc/eslint/build/uv audit/pnpm audit en 0, check-hygiene = 0 (P4 = 0), teardown 0, IMP/IMP2 evidence restaurados, temporary/ intacto, 0 push` |
+| **Harness en curso** | `OpenCode (P-05-IMP4 cerrado; relevo a CTO/Lino)` |
+| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: commits locales en main (IMP4 hasta 6e9b034 + commit de cierre); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
 | **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-10, G-11 (borrado físico temporary/ en P-05b), G-12 (publicación GitHub doclenz en P-05b)` |
 
 ## 1. Trabajo en curso
-El CTO revisó y aprobó el bloque **`P-05-IMP3`** (`IMP3-T01..IMP3-T03`). **DocLenz está listo para que Lino valide los 3 cambios** (`reports/verification/P05-IMP3-architect.md §5`).
+**`P-05-IMP4` cerrado como `CONFORME / PASSED`** (4/4 tareas, 9/9 criterios). **DocLenz está listo para que Lino valide el flujo UX renovado** con la guía de `reports/verification/P05-IMP4-architect.md §5`: subida individual → borrador → *Guardar* → confirmado, imagen ilegible, edición/Re-extraer con F5, lote con miniaturas y permisos `user`.
+
+**Cierre técnico `IMP4-T04` (`2026-11-27`):** Gate E2E Human-Like real **44/44 PASSED / 0 FAILED** sobre HEAD `6e9b034` (42 escenarios + S30 + `test_e2e_screenshots`), con Uvicorn + Vite reales, `continue-on-failure` y 0 muletas. DoD 18/18 en verde. Los 3 fallos finales eran del arnés (`tests/e2e/battery.py`), no del producto: `page.fill` para el value tracker de React (S19/S36), lectura de `inner_text()` en modo lectura + reactivación de «Editar» tras F5 (S19/S36) y selector `.receipt-editor .form-actions` para «Eliminar» (S24). Cero cambios de producto entre `c4f406e` y `6e9b034`.
+
+**Paso 0 — `IMP4-T04` en OpenCode Harness (`2026-11-27`):** acceso operativo real confirmado y declarado en `reports/implementation/IMP4/IMP4-T04-task.md §1.1` — cinco contratos de rol legibles en `.agents/roles/`, invocación efectiva de subagentes independientes `Developer` y `Tester` (sesiones hijas separadas, sin suplantación, ruta del proyecto solo en memoria) y seis skills presentes/expuestas (`.agents/skills/`): `browser-qa`, `impeccable`, `root-cause-diagnosis`, `performance-review`, `security-audit`, `ui-ux-pro-max`. Sin `NEEDS_CONTEXT`.
 
 ## 2. Pendientes inmediatos (en orden de prioridad)
-1. Validar manualmente: `IGV(18.00): S/ 42.07` (sin falso `TOTAL_MISMATCH`), advertencia multi-archivo en subida, límites de lote y página `/import-review` (`Editar` / `Aceptar`) — Responsable: `Lino`.
-2. Abrir `P-05b`: limpieza de 14 capturas viejas `01-..07-*.png` + restaurar 5 evidencias de `IMP2` + mover/limpiar `playwright` en `backend/pyproject.toml` + 2 erratas mínimas en `README.md` + `LICENSE` MIT + badge CI + `F05-T05` (Auditoría final global e historial Git) + `F05-T06` (`G-11` borrado físico `temporary/` y `G-12` publicación GitHub `doclenz`) — Responsable: `CTO` → `Architect` tras aprobación de Lino.
+1. **Revisión CTO** de `reports/verification/P05-IMP4-architect.md` y `reports/implementation/IMP4/IMP4-T04-architect.md` — Responsable: `CTO`.
+2. **Validación manual de Lino** con la guía §5 (7 puntos: borrador/confirmado, visor lectura/edición + F5, re-extraer, ilegible, lote con miniaturas, permisos `user`, temas/idioma) — Responsable: `Lino`.
+3. Abrir `P-05b` tras ambas: limpieza de 14 capturas viejas `01-..07-*.png` + 2 erratas mínimas en `README.md` + `LICENSE` MIT + badge CI + `playwright` a `dev` + `OBS-IMP4-01` (ocultar «Eliminar» cuando `canDelete=false`) + `OBS-IMP4-02` (parametrizar evidencias E2E a `IMP4/evidence/`) + `F05-T05` (auditoría final global e historial Git) + `F05-T06` (`G-11` borrado físico `temporary/` y `G-12` publicación GitHub `doclenz`) — Responsable: `CTO` → `Architect` tras aprobación de Lino.
 
 ## 3. Bloqueos activos
 | ID / Tarea | Causa del bloqueo (`BLOCKED` / `GATE` / `NEEDS_CONTEXT`) | Quién desbloquea | Desde |
@@ -33,6 +39,7 @@ El CTO revisó y aprobó el bloque **`P-05-IMP3`** (`IMP3-T01..IMP3-T03`). **Doc
 ## 4. Últimos hitos cerrados
 | Fecha | Fase / Tarea | Veredicto | Reporte verificable |
 |---|---|---|---|
+| `2026-11-27` | `Bloque de mejora P-05-IMP4 (IMP4-T01..IMP4-T04)` — flujo draft/confirmado, visor con imagen, lote, Gate E2E 44/44 | `CONFORME / PASSED` (pendiente revisión CTO + validación Lino) | `reports/verification/P05-IMP4-architect.md` |
 | `2026-11-24` | `Bloque de mejora P-05-IMP2 (IMP2-T01..IMP2-T03) + Revisión CTO` | `CONFORME / PASSED` | `reports/verification/P05-IMP2-architect.md` |
 | `2026-11-25` | `IMP3-T01` (P-05-IMP3): fix IGV(18.00) + OBS-01 + imported_items | `PASSED (CA-01/CA-02)` | `reports/implementation/IMP3/IMP3-T01-architect.md` |
 | `2026-11-25` | `IMP3-T02` (P-05-IMP3): contratos OpenAPI/TS + topes UI + página /import-review | `PASSED (CA-03/CA-04/CA-05)` | `reports/implementation/IMP3/IMP3-T02-architect.md` |
@@ -55,6 +62,15 @@ El CTO revisó y aprobó el bloque **`P-05-IMP3`** (`IMP3-T01..IMP3-T03`). **Doc
 | `2026-11-20` | `Preparación inicial CTO` | `LISTO PARA INTAKE` | `AGENTS.md`, `STATE.md`, `.agents/roles/architect.md` |
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
+
+### `2026-11-27` — `Architect (OpenCode / cierre IMP4-T04 y P-05-IMP4)`
+- **Paso 0 verificado:** cinco contratos en `.agents/roles/` y seis skills en `.agents/skills/` accesibles; subagentes `Developer` y `Tester` invocados en sesiones independientes con la ruta del proyecto solo en memoria (`P4 = 0`). Declarado en `IMP4-T04-task.md §1.1` y en este estado. Sin `NEEDS_CONTEXT`.
+- **Inspección directa (Loop 2):** se leyó `DocumentView.tsx`/`ReceiptEditor.tsx`/`battery.py` y se demostró que el producto persistía; los fallos eran del arnés (value tracker de React y `input_value` sobre `<span>` en modo lectura).
+- **Correcciones solo en `tests/e2e/battery.py`:** `c4f406e` (`page.fill` en S19/S36 + selector `.receipt-editor .form-actions` en S24) y `6e9b034` (`inner_text()` en modo lectura + pulsar «Editar» + espera de `input#receipt-issuer_name`; S36 activa edición antes de re-extraer). **0 cambios de producto** entre ambos commits.
+- **Dictamen independiente:** **CA-08 = PASSED · CA-09 = PASSED**. Gate E2E real **44/44 nodos PASSED / 0 FAILED** sobre `6e9b034` (42 escenarios + S30 + `test_e2e_screenshots`), capturas CA-07 2/2 renovadas. DoD 18/18: backend 556+556 (ambos órdenes), frontend 223/223, ruff/mypy/tsc/eslint/build/contratos/guardia 4/4/audits en 0, `check-hygiene = 0` (P4 = 0), teardown 0, `IMP`/`IMP2` evidence restaurados, `temporary/` intacto, 0 push.
+- **Reportes:** `reports/implementation/IMP4/IMP4-T04-architect.md`, `reports/implementation/IMP4/IMP4-T04-tester.md §20`, `reports/verification/P05-IMP4-architect.md` (guía de Lino en §5); `docs/sdd/tasks.md` y `STATE.md` actualizados. Commit local de cierre sin push.
+- **Observaciones no bloqueantes para `P-05b`:** `OBS-IMP4-01` (ocultar «Eliminar» del visor cuando `canDelete=false`; el backend ya responde `403`) y `OBS-IMP4-02` (parametrizar la ruta de evidencias E2E a `IMP4/evidence/`).
+- **Detención:** se detiene aquí para revisión CTO y validación de Lino antes de `P-05b`. No borrar `temporary/` (G-11); no `git push` (G-12).
 
 ### `2026-11-27` — `Architect (Pi Harness)`
 - **Realizado:** ejecutó la Parte 2 de IMP4-T04 sobre HEAD `0b87845`: Gate E2E Human-Like real (`uv run --project backend pytest tests/e2e/test_e2e_battery.py`, continue-on-failure, 0 muletas). Resultado 39 PASSED / 5 FAILED de 44 nodos (S19, S36, S40, S30, test_e2e_screenshots). Causa raíz (inspección directa): `review_status="confirmed"` del backend no se refleja en el visor frontend (no muestra "Editar"/"Eliminar" ni modo read de `ReceiptEditor`); límite anti-bucle agotado (12+ loops sin progreso real). Escritura normalizada en `reports/implementation/IMP4/evidence/IMP4-T04-e2e-final.txt` (P4=0). check-hygiene.py = 0; teardown 0 listeners en 8000/5173; `temporary/` intacto.

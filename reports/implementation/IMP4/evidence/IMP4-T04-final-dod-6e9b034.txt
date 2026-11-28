@@ -1,0 +1,131 @@
+================================================================================
+IMP4-T04 - Controles DoD re-ejecutados sobre HEAD 6e9b034
+Proyecto: DocLenz | <PROJECT_ROOT> | Fecha: 2026-11-27
+Rol: Tester independiente | P4 = 0 (rutas normalizadas, sin secretos)
+================================================================================
+
+CONTEXTO: `git diff c4f406e 6e9b034 -- backend frontend docs/sdd tools` produce
+0 cambios. El unico cambio de codigo del commit es `tests/e2e/battery.py`
+(S19/S36), que no interviene en las suites backend/frontend ni en contratos.
+Por eso se REUTILIZAN de la seccion 19 (mismo codigo de producto, mismos
+lockfiles) los controles backend canonico/invertido y los dos audits; el resto
+se RE-EJECUTA en esta sesion.
+
+--------------------------------------------------------------------------------
+1) cd backend && uv run ruff check .
+--------------------------------------------------------------------------------
+All checks passed!
+--------------------------------------------------------------------------------
+2) cd backend && uv run mypy --strict
+--------------------------------------------------------------------------------
+Success: no issues found in 82 source files
+--------------------------------------------------------------------------------
+3) cd backend && uv run python -m pytest ../tests/unit/test_contract_guard.py -q
+--------------------------------------------------------------------------------
+....                                                                     [100%]
+4 passed in 0.06s
+--------------------------------------------------------------------------------
+4) uv run --project backend python tools/scripts/export-contracts.py --check
+--------------------------------------------------------------------------------
+<PROJECT_ROOT>\backend\.venv\Lib\site-packages\fastapi\openapi\utils.py:295: UserWarning: Duplicate Operation ID delete_document_api_v1_documents__document_id__delete for function delete_document at <PROJECT_ROOT>\backend\app\modules\ingestion\routes.py
+  warnings.warn(message, stacklevel=1)
+Contratos sincronizados y hashes vßlidos
+--------------------------------------------------------------------------------
+5) cd frontend && pnpm test -- --run
+--------------------------------------------------------------------------------
+$ vitest run --run
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:7944) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13340) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8852) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18096) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16160) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8228) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11596) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7672) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15876) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11368) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17916) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:12408) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11144) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16352) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7436) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:6024) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8416) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:12036) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17944) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16088) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15416) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10280) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8508) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14672) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15508) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3436) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13620) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10740) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16116) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16164) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  30 passed (30)
+      Tests  223 passed (223)
+   Start at  22:30:37
+   Duration  27.77s (transform 5.97s, setup 33.09s, import 21.77s, tests 27.41s, environment 83.42s)
+--------------------------------------------------------------------------------
+6) cd frontend && pnpm run typecheck ; pnpm run lint ; pnpm run build
+--------------------------------------------------------------------------------
+$ tsc --noEmit
+$ eslint src
+$ tsc --noEmit && vite build
+vite v7.3.8 building client environment for production...
+transforming...
+Ô£ô 2243 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.44 kB Ôöé gzip:   0.29 kB
+dist/assets/index-BcJkPlUY.css   33.92 kB Ôöé gzip:   5.73 kB
+dist/assets/index-YW3RfD1W.js   445.39 kB Ôöé gzip: 130.51 kB
+Ô£ô built in 8.26s
+--------------------------------------------------------------------------------
+7) REUTILIZADOS de la seccion 19 (mismo codigo; diff de commits vacio)
+--------------------------------------------------------------------------------
+- Backend canonico: 556 passed, 3 skipped, 0 failed
+  (IMP4-T04-final-backend-canonical.txt)
+- Backend invertido: 556 passed, 3 skipped, 0 failed
+  (IMP4-T04-final-backend-inverted.txt)
+- uv audit --project backend: 0 vulnerabilidades (72 paquetes)
+- pnpm audit: 0 vulnerabilidades
+  (IMP4-T04-final-quality.txt)
+
+RESULTADO: todos los controles en 0 errores.

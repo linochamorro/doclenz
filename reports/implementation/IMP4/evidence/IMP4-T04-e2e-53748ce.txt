@@ -1,0 +1,73 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- <VENV>\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: <PROJECT_ROOT>
+plugins: anyio-4.16.0
+collecting ... collected 44 items
+
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S00] PASSED             [  2%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S01] PASSED             [  4%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S02] PASSED             [  6%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S03] PASSED             [  9%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S04] PASSED             [ 11%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S05] PASSED             [ 13%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S06] PASSED             [ 15%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S07] PASSED             [ 18%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S08] PASSED             [ 20%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S09] PASSED             [ 22%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S10] PASSED             [ 25%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S11] PASSED             [ 27%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S12] PASSED             [ 29%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S13] PASSED             [ 31%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S14] PASSED             [ 34%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S15] PASSED             [ 36%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S16] PASSED             [ 38%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S17] PASSED             [ 40%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S18] PASSED             [ 43%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S19] FAILED             [ 45%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S20] PASSED             [ 47%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S21] PASSED             [ 50%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S22] PASSED             [ 52%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S23] PASSED             [ 54%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S24] PASSED             [ 56%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S25] PASSED             [ 59%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S26] PASSED             [ 61%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S27] PASSED             [ 63%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S28] PASSED             [ 65%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S29] PASSED             [ 68%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S31] PASSED             [ 70%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S32] PASSED             [ 72%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S33] PASSED             [ 75%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S34] PASSED             [ 77%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S35] PASSED             [ 79%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S36] FAILED             [ 81%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S37] PASSED             [ 84%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S38] PASSED             [ 86%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S39] PASSED             [ 88%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S40] PASSED             [ 90%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S41] PASSED             [ 93%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S42] PASSED             [ 95%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S30] PASSED             [ 97%]
+tests/e2e/test_e2e_battery.py::test_e2e_screenshots PASSED               [100%]
+
+================================== FAILURES ===================================
+___________________________ test_e2e_scenario[S19] ____________________________
+tests\e2e\test_e2e_battery.py:40: in test_e2e_scenario
+    assert result["outcome"] == "PASSED", f"{scenario_id}: {result['reason']}"
+E   AssertionError: S19: AssertionError: issuer_name: se esperaba 'Inversiones �and� S.A.C. � editada E2E', �ltimo valor 'Inversiones �and� S.A.C.'
+E   assert 'FAILED' == 'PASSED'
+E     
+E     - PASSED
+E     + FAILED
+___________________________ test_e2e_scenario[S36] ____________________________
+tests\e2e\test_e2e_battery.py:40: in test_e2e_scenario
+    assert result["outcome"] == "PASSED", f"{scenario_id}: {result['reason']}"
+E   AssertionError: S36: AssertionError: issuer_name: se esperaba 'Emisor editado a mano E2E', �ltimo valor 'Inversiones �and� S.A.C.'
+E   assert 'FAILED' == 'PASSED'
+E     
+E     - PASSED
+E     + FAILED
+=========================== short test summary info ===========================
+FAILED tests/e2e/test_e2e_battery.py::test_e2e_scenario[S19] - AssertionError...
+FAILED tests/e2e/test_e2e_battery.py::test_e2e_scenario[S36] - AssertionError...
+================== 2 failed, 42 passed in 309.85s (0:05:09) ===================

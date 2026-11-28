@@ -1,0 +1,69 @@
+================================================================================
+IMP4-T04 - Teardown y estado neto final sobre HEAD c4f406e
+Proyecto: DocLenz | <PROJECT_ROOT> | Fecha: 2026-11-27
+================================================================================
+
+1) Puertos propios (Uvicorn 8000 / Vite 5173)
+   - Listeners activos: 0 / 0 (Get-NetTCPConnection -State Listen)
+   - Procesos uvicorn: 0
+   - Procesos node con "vite" en la l�nea de comandos: 0
+   (el arn�s E2E ejecuta stop_environment al final de la bater�a)
+
+2) %TEMP%
+   - Escrituras propias de esta sesi�n: 0 al finalizar.
+   - La primera ejecuci�n de control de las suites backend (sin redirecci�n)
+     hizo que pytest creara sus directorios internos tmp_path en
+     %TEMP%\pytest-of-<usuario>\pytest-137 y pytest-138 (comportamiento
+     est�ndar de pytest, no escritura manual del Tester).
+   - Se eliminaron esos dos directorios (creados por esta sesi�n) y se
+     re-ejecutaron ambas suites con TEMP=TMP=PYTEST_DEBUG_TEMPROOT apuntando a
+     temporary/IMP4-T04-tester/pytest-tmp (material ef�mero permitido).
+   - Estado final de %TEMP%: solo permanece pytest-136 del 2026-11-26
+     (ajeno a esta sesi�n) y archivos de sistema ajenos (Office, runtime bun,
+     anteriores al inicio de la corrida). 0 artefactos nuevos del Tester.
+
+3) temporary/
+   - No se borr� (G-11 respetado). Contiene material ef�mero de esta sesi�n:
+     IMP4-T04-tester-imp2-backup/, IMP4-T04-tester/ (salidas crudas,
+     normalizador y pytest-tmp).
+   - Sin dependencias desde producto/tests hacia temporary/.
+
+4) reports/implementation/IMP2/evidence/ (ruta EVIDENCE del arn�s)
+   - Respaldo previo en temporary/IMP4-T04-tester-imp2-backup/ (26 archivos).
+   - Tras la corrida: git checkout -- reports/implementation/IMP2/
+   - git status --porcelain -- reports/implementation/IMP2/ -> VAC�O
+   - git diff -- reports/implementation/IMP2/ -> VAC�O (0 l�neas)
+   - Hashes SHA-256 de los 26 archivos id�nticos al respaldo previo.
+
+5) reports/implementation/IMP/evidence/ (segunda ruta tocada por S29)
+   - El escenario S29 del arn�s reescribe IMP-T04-bootstrap.{json,txt} en esta
+     carpeta al ejecutar el probe de bootstrap real.
+   - Tras la corrida: git checkout -- reports/implementation/IMP/evidence/
+   - git status --porcelain -- reports/implementation/IMP/ -> VAC�O
+   - git diff -- reports/implementation/IMP/ -> VAC�O (0 l�neas)
+
+6) Git local
+   - HEAD verificado: c4f406e (git rev-parse --short HEAD).
+   - Remotos configurados: ninguno (git remote -v vac�o).
+   - git push: NO ejecutado (G-12).
+   - No se cre� commit (el cierre corresponde al Architect).
+
+7) Ediciones de producto / pruebas / snapshots
+   - backend/: sin cambios (git status vac�o).
+   - frontend/: sin cambios (git status vac�o; dist/ ignorado por Git).
+   - tests/: sin cambios (git status vac�o).
+   - snapshots: sin cambios.
+   - docs/images/: las 2 capturas CA-07 del Visor
+     (imp-05-viewer-receipt-items-{light,dark}.png) son reescritas por el
+     arn�s oficial en cada corrida (CA-07); ya estaban modificadas al iniciar
+     la sesi�n y el Tester no las edit� a mano.
+   - docs/sdd/tasks.md y STATE.md: no editados por el Tester.
+
+8) Recursos externos
+   - Docker: no usado (G-7).
+   - APIs LLM reales: no usadas (G-5).
+   - Dependencias nuevas: no instaladas (G-8).
+   - Datos: 100 % sint�ticos del seed aislado; ning�n dato privado real.
+
+RESULTADO: teardown conforme salvo el hallazgo de %TEMP% ya subsanado
+(0 artefactos propios al final). Sin push.

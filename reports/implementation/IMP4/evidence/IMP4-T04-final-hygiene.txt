@@ -1,0 +1,24 @@
+================================================================================
+IMP4-T04 - check-hygiene.py (P4 = 0) sobre HEAD c4f406e
+Proyecto: DocLenz | <PROJECT_ROOT> | Fecha: 2026-11-27
+================================================================================
+
+COMANDO: uv run --project backend python tools/scripts/check-hygiene.py
+
+Salida (re-ejecutada despu�s de CADA escritura de evidencia de esta sesi�n):
+  check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+  exit code: 0
+
+Controles P4 sobre los archivos de evidencia nuevos:
+  - IMP4-T04-e2e-opencode-final.txt ..... 0 rutas absolutas, 0 /@fs/ con ruta, 0 secretos
+  - IMP4-T04-final-backend-canonical.txt  0 rutas absolutas, 0 /@fs/ con ruta, 0 secretos
+  - IMP4-T04-final-backend-inverted.txt .. 0 rutas absolutas, 0 /@fs/ con ruta, 0 secretos
+  - IMP4-T04-final-frontend.txt ......... 0 rutas absolutas, 0 /@fs/ con ruta, 0 secretos
+  - IMP4-T04-final-quality.txt .......... 0 rutas absolutas, 0 /@fs/ con ruta, 0 secretos
+  - IMP4-T04-final-teardown.txt ......... 0 rutas absolutas, 0 /@fs/ con ruta, 0 secretos
+
+Normalizaci�n aplicada: rutas del host -> <PROJECT_ROOT> / <HOST_PATH>;
+secuencias ANSI eliminadas; sin stack traces con rutas absolutas.
+No se escribi� ning�n secreto real ni dato privado.
+
+RESULTADO: CUMPLE (0 findings, P4 = 0).

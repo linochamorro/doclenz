@@ -1,0 +1,184 @@
+...................F..........FFFF.FF..FF...                             [100%]
+================================== FAILURES ===================================
+___________________________ test_e2e_scenario[S19] ____________________________
+
+battery_results = {'generated_at': '2026-11-27T04:07:16.915699+00:00', 'counts': {'total': 43, 'passed': 34, 'failed': 9, 'screenshots':...ht': 900, ...}, {'file': 'imp-02-home-summary-dark.png', 'bytes': 72344, 'width': 1440, 'height': 900, ...}, ...], ...}
+scenario_id = 'S19'
+
+    @pytest.mark.parametrize("scenario_id", [item[0] for item in SCENARIOS] + ["S30"])
+    def test_e2e_scenario(battery_results: dict[str, Any], scenario_id: str) -> None:
+        result = next(
+            (item for item in battery_results["scenarios"] if item["id"] == scenario_id), None
+        )
+        assert result is not None, f"escenario {scenario_id} no ejecutado"
+>       assert result["outcome"] == "PASSED", f"{scenario_id}: {result['reason']}"
+E       AssertionError: S19:   - waiting for locator("button:has-text('Editar')") to be visible
+E       assert 'FAILED' == 'PASSED'
+E         
+E         - PASSED
+E         + FAILED
+
+tests\e2e\test_e2e_battery.py:40: AssertionError
+___________________________ test_e2e_scenario[S31] ____________________________
+
+battery_results = {'generated_at': '2026-11-27T04:07:16.915699+00:00', 'counts': {'total': 43, 'passed': 34, 'failed': 9, 'screenshots':...ht': 900, ...}, {'file': 'imp-02-home-summary-dark.png', 'bytes': 72344, 'width': 1440, 'height': 900, ...}, ...], ...}
+scenario_id = 'S31'
+
+    @pytest.mark.parametrize("scenario_id", [item[0] for item in SCENARIOS] + ["S30"])
+    def test_e2e_scenario(battery_results: dict[str, Any], scenario_id: str) -> None:
+        result = next(
+            (item for item in battery_results["scenarios"] if item["id"] == scenario_id), None
+        )
+        assert result is not None, f"escenario {scenario_id} no ejecutado"
+>       assert result["outcome"] == "PASSED", f"{scenario_id}: {result['reason']}"
+E       AssertionError: S31: AssertionError: falta banner de borrador
+E       assert 'FAILED' == 'PASSED'
+E         
+E         - PASSED
+E         + FAILED
+
+tests\e2e\test_e2e_battery.py:40: AssertionError
+___________________________ test_e2e_scenario[S32] ____________________________
+
+battery_results = {'generated_at': '2026-11-27T04:07:16.915699+00:00', 'counts': {'total': 43, 'passed': 34, 'failed': 9, 'screenshots':...ht': 900, ...}, {'file': 'imp-02-home-summary-dark.png', 'bytes': 72344, 'width': 1440, 'height': 900, ...}, ...], ...}
+scenario_id = 'S32'
+
+    @pytest.mark.parametrize("scenario_id", [item[0] for item in SCENARIOS] + ["S30"])
+    def test_e2e_scenario(battery_results: dict[str, Any], scenario_id: str) -> None:
+        result = next(
+            (item for item in battery_results["scenarios"] if item["id"] == scenario_id), None
+        )
+        assert result is not None, f"escenario {scenario_id} no ejecutado"
+>       assert result["outcome"] == "PASSED", f"{scenario_id}: {result['reason']}"
+E       AssertionError: S32: AssertionError: falta banner de borrador
+E       assert 'FAILED' == 'PASSED'
+E         
+E         - PASSED
+E         + FAILED
+
+tests\e2e\test_e2e_battery.py:40: AssertionError
+___________________________ test_e2e_scenario[S33] ____________________________
+
+battery_results = {'generated_at': '2026-11-27T04:07:16.915699+00:00', 'counts': {'total': 43, 'passed': 34, 'failed': 9, 'screenshots':...ht': 900, ...}, {'file': 'imp-02-home-summary-dark.png', 'bytes': 72344, 'width': 1440, 'height': 900, ...}, ...], ...}
+scenario_id = 'S33'
+
+    @pytest.mark.parametrize("scenario_id", [item[0] for item in SCENARIOS] + ["S30"])
+    def test_e2e_scenario(battery_results: dict[str, Any], scenario_id: str) -> None:
+        result = next(
+            (item for item in battery_results["scenarios"] if item["id"] == scenario_id), None
+        )
+        assert result is not None, f"escenario {scenario_id} no ejecutado"
+>       assert result["outcome"] == "PASSED", f"{scenario_id}: {result['reason']}"
+E       AssertionError: S33: AssertionError: falta banner de borrador
+E       assert 'FAILED' == 'PASSED'
+E         
+E         - PASSED
+E         + FAILED
+
+tests\e2e\test_e2e_battery.py:40: AssertionError
+___________________________ test_e2e_scenario[S34] ____________________________
+
+battery_results = {'generated_at': '2026-11-27T04:07:16.915699+00:00', 'counts': {'total': 43, 'passed': 34, 'failed': 9, 'screenshots':...ht': 900, ...}, {'file': 'imp-02-home-summary-dark.png', 'bytes': 72344, 'width': 1440, 'height': 900, ...}, ...], ...}
+scenario_id = 'S34'
+
+    @pytest.mark.parametrize("scenario_id", [item[0] for item in SCENARIOS] + ["S30"])
+    def test_e2e_scenario(battery_results: dict[str, Any], scenario_id: str) -> None:
+        result = next(
+            (item for item in battery_results["scenarios"] if item["id"] == scenario_id), None
+        )
+        assert result is not None, f"escenario {scenario_id} no ejecutado"
+>       assert result["outcome"] == "PASSED", f"{scenario_id}: {result['reason']}"
+E       AssertionError: S34: AssertionError: falta banner de borrador
+E       assert 'FAILED' == 'PASSED'
+E         
+E         - PASSED
+E         + FAILED
+
+tests\e2e\test_e2e_battery.py:40: AssertionError
+___________________________ test_e2e_scenario[S36] ____________________________
+
+battery_results = {'generated_at': '2026-11-27T04:07:16.915699+00:00', 'counts': {'total': 43, 'passed': 34, 'failed': 9, 'screenshots':...ht': 900, ...}, {'file': 'imp-02-home-summary-dark.png', 'bytes': 72344, 'width': 1440, 'height': 900, ...}, ...], ...}
+scenario_id = 'S36'
+
+    @pytest.mark.parametrize("scenario_id", [item[0] for item in SCENARIOS] + ["S30"])
+    def test_e2e_scenario(battery_results: dict[str, Any], scenario_id: str) -> None:
+        result = next(
+            (item for item in battery_results["scenarios"] if item["id"] == scenario_id), None
+        )
+        assert result is not None, f"escenario {scenario_id} no ejecutado"
+>       assert result["outcome"] == "PASSED", f"{scenario_id}: {result['reason']}"
+E       AssertionError: S36: AssertionError: S34 no produjo la factura A4 sintética
+E       assert 'FAILED' == 'PASSED'
+E         
+E         - PASSED
+E         + FAILED
+
+tests\e2e\test_e2e_battery.py:40: AssertionError
+___________________________ test_e2e_scenario[S37] ____________________________
+
+battery_results = {'generated_at': '2026-11-27T04:07:16.915699+00:00', 'counts': {'total': 43, 'passed': 34, 'failed': 9, 'screenshots':...ht': 900, ...}, {'file': 'imp-02-home-summary-dark.png', 'bytes': 72344, 'width': 1440, 'height': 900, ...}, ...], ...}
+scenario_id = 'S37'
+
+    @pytest.mark.parametrize("scenario_id", [item[0] for item in SCENARIOS] + ["S30"])
+    def test_e2e_scenario(battery_results: dict[str, Any], scenario_id: str) -> None:
+        result = next(
+            (item for item in battery_results["scenarios"] if item["id"] == scenario_id), None
+        )
+        assert result is not None, f"escenario {scenario_id} no ejecutado"
+>       assert result["outcome"] == "PASSED", f"{scenario_id}: {result['reason']}"
+E       AssertionError: S37: AssertionError
+E       assert 'FAILED' == 'PASSED'
+E         
+E         - PASSED
+E         + FAILED
+
+tests\e2e\test_e2e_battery.py:40: AssertionError
+___________________________ test_e2e_scenario[S40] ____________________________
+
+battery_results = {'generated_at': '2026-11-27T04:07:16.915699+00:00', 'counts': {'total': 43, 'passed': 34, 'failed': 9, 'screenshots':...ht': 900, ...}, {'file': 'imp-02-home-summary-dark.png', 'bytes': 72344, 'width': 1440, 'height': 900, ...}, ...], ...}
+scenario_id = 'S40'
+
+    @pytest.mark.parametrize("scenario_id", [item[0] for item in SCENARIOS] + ["S30"])
+    def test_e2e_scenario(battery_results: dict[str, Any], scenario_id: str) -> None:
+        result = next(
+            (item for item in battery_results["scenarios"] if item["id"] == scenario_id), None
+        )
+        assert result is not None, f"escenario {scenario_id} no ejecutado"
+>       assert result["outcome"] == "PASSED", f"{scenario_id}: {result['reason']}"
+E       AssertionError: S40: AssertionError
+E       assert 'FAILED' == 'PASSED'
+E         
+E         - PASSED
+E         + FAILED
+
+tests\e2e\test_e2e_battery.py:40: AssertionError
+___________________________ test_e2e_scenario[S41] ____________________________
+
+battery_results = {'generated_at': '2026-11-27T04:07:16.915699+00:00', 'counts': {'total': 43, 'passed': 34, 'failed': 9, 'screenshots':...ht': 900, ...}, {'file': 'imp-02-home-summary-dark.png', 'bytes': 72344, 'width': 1440, 'height': 900, ...}, ...], ...}
+scenario_id = 'S41'
+
+    @pytest.mark.parametrize("scenario_id", [item[0] for item in SCENARIOS] + ["S30"])
+    def test_e2e_scenario(battery_results: dict[str, Any], scenario_id: str) -> None:
+        result = next(
+            (item for item in battery_results["scenarios"] if item["id"] == scenario_id), None
+        )
+        assert result is not None, f"escenario {scenario_id} no ejecutado"
+>       assert result["outcome"] == "PASSED", f"{scenario_id}: {result['reason']}"
+E       AssertionError: S41: ============================================================
+E       assert 'FAILED' == 'PASSED'
+E         
+E         - PASSED
+E         + FAILED
+
+tests\e2e\test_e2e_battery.py:40: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/e2e/test_e2e_battery.py::test_e2e_scenario[S19] - AssertionError...
+FAILED tests/e2e/test_e2e_battery.py::test_e2e_scenario[S31] - AssertionError...
+FAILED tests/e2e/test_e2e_battery.py::test_e2e_scenario[S32] - AssertionError...
+FAILED tests/e2e/test_e2e_battery.py::test_e2e_scenario[S33] - AssertionError...
+FAILED tests/e2e/test_e2e_battery.py::test_e2e_scenario[S34] - AssertionError...
+FAILED tests/e2e/test_e2e_battery.py::test_e2e_scenario[S36] - AssertionError...
+FAILED tests/e2e/test_e2e_battery.py::test_e2e_scenario[S37] - AssertionError...
+FAILED tests/e2e/test_e2e_battery.py::test_e2e_scenario[S40] - AssertionError...
+FAILED tests/e2e/test_e2e_battery.py::test_e2e_scenario[S41] - AssertionError...
+9 failed, 35 passed in 258.92s (0:04:18)

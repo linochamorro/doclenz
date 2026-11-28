@@ -1,0 +1,83 @@
+================================================================================
+IMP4-T04 - Re-verificacion final Gate E2E Human-Like sobre HEAD 6e9b034
+Proyecto: DocLenz | <PROJECT_ROOT> | Fecha: 2026-11-27
+Rol: Tester independiente | Rama local: main (sin push; G-12)
+Comando: uv run --project backend pytest tests/e2e/test_e2e_battery.py -v --tb=short
+Uvicorn + Vite reales (comandos del README), SQLite aislado, seed sintetico,
+Chromium real, continue-on-failure, sin mocks ni page.route/context.route.
+Salida normalizada (P4 = 0): rutas absolutas de host -> <PROJECT_ROOT> / <HOST_PATH>;
+ANSI eliminado; sin secretos, sin datos privados, sin /@fs/ con ruta.
+================================================================================
+
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- <PROJECT_ROOT>\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: <PROJECT_ROOT>
+plugins: anyio-4.16.0
+collecting ... collected 44 items
+
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S00] PASSED             [  2%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S01] PASSED             [  4%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S02] PASSED             [  6%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S03] PASSED             [  9%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S04] PASSED             [ 11%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S05] PASSED             [ 13%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S06] PASSED             [ 15%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S07] PASSED             [ 18%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S08] PASSED             [ 20%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S09] PASSED             [ 22%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S10] PASSED             [ 25%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S11] PASSED             [ 27%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S12] PASSED             [ 29%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S13] PASSED             [ 31%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S14] PASSED             [ 34%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S15] PASSED             [ 36%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S16] PASSED             [ 38%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S17] PASSED             [ 40%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S18] PASSED             [ 43%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S19] PASSED             [ 45%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S20] PASSED             [ 47%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S21] PASSED             [ 50%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S22] PASSED             [ 52%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S23] PASSED             [ 54%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S24] PASSED             [ 56%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S25] PASSED             [ 59%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S26] PASSED             [ 61%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S27] PASSED             [ 63%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S28] PASSED             [ 65%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S29] PASSED             [ 68%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S31] PASSED             [ 70%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S32] PASSED             [ 72%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S33] PASSED             [ 75%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S34] PASSED             [ 77%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S35] PASSED             [ 79%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S36] PASSED             [ 81%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S37] PASSED             [ 84%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S38] PASSED             [ 86%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S39] PASSED             [ 88%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S40] PASSED             [ 90%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S41] PASSED             [ 93%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S42] PASSED             [ 95%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S30] PASSED             [ 97%]
+tests/e2e/test_e2e_battery.py::test_e2e_screenshots PASSED               [100%]
+
+======================= 44 passed in 166.29s (0:02:46) ========================
+
+--------------------------------------------------------------------------------
+RESUMEN (datos de IMP2-T03-e2e-results.json generado por esta corrida)
+--------------------------------------------------------------------------------
+collected: 44 items
+44 PASSED / 0 FAILED / 0 SKIPPED (166,29 s)
+  - Escenarios S00..S42 (sin S30): 42/42 PASSED
+  - S30 (CA-07: capturas del Visor): PASSED
+  - test_e2e_screenshots: PASSED
+Conteo del arnes: total 43 escenarios (42 + S30), passed 43, failed 0,
+screenshots 16; capturadas (CA-07) 2:
+  - imp-05-viewer-receipt-items-light.png 1440x900 legible
+  - imp-05-viewer-receipt-items-dark.png 1440x900 legible
+Teardown del arnes: port 8000 0 listeners, port 5173 0 listeners,
+workdir removed: yes.
+
+Conteo aritmetico: 42 + 1 (S30) + 1 (test_e2e_screenshots) = 44 nodos;
+44 PASSED / 0 FAILED.
+Dictamen CA-08: PASSED.
