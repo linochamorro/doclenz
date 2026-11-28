@@ -293,6 +293,7 @@ export function ReceiptEditor({
       type Vars = Parameters<typeof update.mutateAsync>[0];
       await update.mutateAsync(payload as unknown as Vars);
       setSaved(true);
+      void onSaved?.();
     } catch {
       setSaveError("viewer.receipt.saveError");
     }
@@ -513,7 +514,6 @@ export function ReceiptEditor({
                 aria-busy={updateBusy}
                 onClick={() => {
                   void save();
-                  void onSaved?.();
                 }}
               >
                 {updateBusy ? t("viewer.receipt.saving") : t("common.save")}

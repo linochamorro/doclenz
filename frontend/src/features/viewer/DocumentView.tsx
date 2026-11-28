@@ -253,7 +253,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
                   {t(downloadError)}
                 </span>
               ) : null}
-              {isConfirmed && !editMode ? (
+              {receipt === null && isConfirmed && !editMode ? (
                 <button
                   className="button-secondary"
                   type="button"
@@ -264,7 +264,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
               ) : null}
             </>
           )}
-          {!isDraft && canDelete ? (
+          {!receipt && !isDraft && canDelete ? (
             <button
               className="button-danger"
               type="button"
