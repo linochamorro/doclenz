@@ -97,6 +97,32 @@ const AMOUNT_FIELDS: readonly FieldDef[] = [
   { key: "total_amount", label: "receiptField.total_amount" },
 ];
 
+type AmountFieldKey = (typeof AMOUNT_FIELDS)[number]["key"];
+
+/**
+ * FIX-07 (`U01`): validación local por campo antes del PATCH. El modelo admite
+ * vacío (se envía como `null`), pero un importe informado debe ser un decimal
+ * no negativo; se rechazan texto, signos y separadores no admitidos por el API.
+ */
+function validateAmount(value: string): TranslationKey | null {
+  const text = value.trim();
+  if (text === "") {
+    return null;
+  }
+  if (!/^\d+(?:\.\d+)?$/.test(text)) {
+    return "viewer.receipt.amountInvalid";
+  }
+  const numeric = Number(text);
+  if (!Number.isFinite(numeric) || numeric < 0) {
+    return "viewer.receipt.amountInvalid";
+  }
+  return null;
+}
+
+function isAmountField(key: TextFieldKey): key is AmountFieldKey {
+  return AMOUNT_FIELDS.some((field) => field.key === key);
+}
+
 /** Secciones renderizadas de forma uniforme (cabecera, emisor, cliente, montos). */
 const FIELD_SECTIONS: readonly { title: TranslationKey; fields: readonly FieldDef[] }[] = [
   { title: "viewer.receipt.section.header", fields: HEADER_FIELDS },
@@ -108,39 +134,55 @@ const FIELD_SECTIONS: readonly { title: TranslationKey; fields: readonly FieldDe
 function FieldGroup({
   receipt,
   fields,
+  errors,
   onChange,
   editable,
 }: {
   receipt: ReceiptView;
   fields: readonly FieldDef[];
+  errors: Partial<Record<TextFieldKey, TranslationKey>>;
   onChange: (key: TextFieldKey, value: string) => void;
   editable: boolean;
 }) {
   const { t } = useI18n();
   return (
     <div className="receipt-field-grid">
-      {fields.map((field) => (
-        <div className="field" key={field.key}>
-          <label htmlFor={`receipt-${field.key}`}>{t(field.label)}</label>
-          {editable ? (
-            <input
-              id={`receipt-${field.key}`}
-              type={field.date ? "date" : "text"}
-              inputMode={field.date ? undefined : "decimal"}
-              value={receipt[field.key]}
-              onChange={(event) => onChange(field.key, event.target.value)}
-            />
-          ) : (
-            <span
-              id={`receipt-${field.key}`}
-              className="readonly-value"
-              aria-readonly="true"
-            >
-              {receipt[field.key]}
-            </span>
-          )}
-        </div>
-      ))}
+      {fields.map((field) => {
+        const error = editable ? errors[field.key] : undefined;
+        const inputId = `receipt-${field.key}`;
+        const errorId = `${inputId}-error`;
+        return (
+          <div className="field" key={field.key}>
+            <label htmlFor={inputId}>{t(field.label)}</label>
+            {editable ? (
+              <>
+                <input
+                  id={inputId}
+                  type={field.date ? "date" : "text"}
+                  inputMode={field.date ? undefined : "decimal"}
+                  value={receipt[field.key]}
+                  aria-invalid={error ? "true" : undefined}
+                  aria-describedby={error ? errorId : undefined}
+                  onChange={(event) => onChange(field.key, event.target.value)}
+                />
+                {error ? (
+                  <span id={errorId} className="form-error" role="alert">
+                    {t(error)}
+                  </span>
+                ) : null}
+              </>
+            ) : (
+              <span
+                id={inputId}
+                className="readonly-value"
+                aria-readonly="true"
+              >
+                {receipt[field.key]}
+              </span>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -194,6 +236,7 @@ export function ReceiptEditor({
   mode = "edit",
   showActions = true,
   isDraft = false,
+  canDelete = true,
   onSave,
   onCancel,
   onEdit,
@@ -213,6 +256,9 @@ export function ReceiptEditor({
   });
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<TranslationKey | null>(null);
+  const [amountErrors, setAmountErrors] = useState<
+    Partial<Record<TextFieldKey, TranslationKey>>
+  >({});
   const [reextracting, setReextracting] = useState(false);
   const [reextracted, setReextracted] = useState(false);
   const [reextractError, setReextractError] = useState<TranslationKey | null>(null);
@@ -237,6 +283,17 @@ export function ReceiptEditor({
 
   function setField(key: TextFieldKey, value: string) {
     setSaved(false);
+    if (isAmountField(key)) {
+      // Al corregir un monto, se retira su error hasta el próximo guardado.
+      setAmountErrors((current) => {
+        if (!(key in current)) {
+          return current;
+        }
+        const next = { ...current };
+        delete next[key];
+        return next;
+      });
+    }
     setReceipt((current) => ({ ...current, [key]: value }));
   }
 
@@ -284,6 +341,18 @@ export function ReceiptEditor({
   async function save() {
     setSaved(false);
     setSaveError(null);
+    const errors: Partial<Record<TextFieldKey, TranslationKey>> = {};
+    for (const field of AMOUNT_FIELDS) {
+      const error = validateAmount(receipt[field.key]);
+      if (error) {
+        errors[field.key] = error;
+      }
+    }
+    setAmountErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      // FIX-07 (`U01`): no se emite PATCH con montos inválidos.
+      return;
+    }
     if (onSave) {
       onSave();
       return;
@@ -362,7 +431,13 @@ export function ReceiptEditor({
               </div>
             </div>
           ) : null}
-          <FieldGroup receipt={receipt} fields={section.fields} onChange={setField} editable={editable} />
+          <FieldGroup
+            receipt={receipt}
+            fields={section.fields}
+            errors={amountErrors}
+            onChange={setField}
+            editable={editable}
+          />
         </div>
       ))}
 
@@ -493,7 +568,7 @@ export function ReceiptEditor({
               <button type="button" className="button-add-item" onClick={addItem}>
                 {t("receiptItem.add")}
               </button>
-              {onDelete ? (
+              {onDelete && canDelete ? (
                 <button
                   type="button"
                   className="button-danger"
@@ -527,7 +602,7 @@ export function ReceiptEditor({
                   {t("common.edit")}
                 </button>
               ) : null}
-              {onDelete ? (
+              {onDelete && canDelete ? (
                 <button
                   type="button"
                   className="button-danger"

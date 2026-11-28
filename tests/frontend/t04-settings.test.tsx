@@ -174,18 +174,18 @@ describe("F04-T04 · CA-08 — configuración Personal vs Sistema", () => {
     await user.type(screen.getByLabelText("Current password"), "oldpass");
     await user.type(screen.getByLabelText("New password"), "abc123");
     await user.click(screen.getByRole("button", { name: "Change password" }));
-    expect(screen.getByText("The new password must be at least 8 characters long.")).toBeInTheDocument();
+    expect(screen.getByText("The new password must be at least 12 characters long.")).toBeInTheDocument();
     expect(mocks.request).not.toHaveBeenCalled();
 
     await user.clear(screen.getByLabelText("New password"));
-    await user.type(screen.getByLabelText("New password"), "newpassword");
+    await user.type(screen.getByLabelText("New password"), "newpassword12");
     await user.click(screen.getByRole("button", { name: "Change password" }));
 
     await waitFor(() => expect(mocks.request).toHaveBeenCalledTimes(1));
     expect(mocks.request).toHaveBeenCalledWith(
       "PATCH",
       endpoints.preferences(),
-      { current_password: "oldpass", new_password: "newpassword" },
+      { current_password: "oldpass", new_password: "newpassword12" },
     );
     expect(screen.getByText("Password updated.")).toBeInTheDocument();
   });

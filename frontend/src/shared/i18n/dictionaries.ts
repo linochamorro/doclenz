@@ -157,6 +157,7 @@ export const es = {
   "viewer.receipt.saving": "Guardando…",
   "viewer.receipt.saved": "Comprobante guardado.",
   "viewer.receipt.saveError": "No se pudo guardar el comprobante.",
+  "viewer.receipt.amountInvalid": "El importe debe ser un número mayor o igual a 0.",
   "viewer.receipt.reextract": "Re-extraer datos",
   "viewer.receipt.reextracting": "Re-extrayendo…",
   "viewer.receipt.reextracted": "Datos re-extraídos.",
@@ -352,6 +353,8 @@ export const es = {
   "viewer.download.expired": "Sesión caducada. Vuelve a iniciar sesión.",
   "viewer.delete.title": "Eliminar documento",
   "viewer.delete.description": "¿Eliminar este documento? Esta acción no se puede deshacer.",
+  "viewer.delete.forbidden": "No tienes permiso para eliminar este documento.",
+  "viewer.delete.error": "No se pudo eliminar el documento. Inténtalo de nuevo.",
   "viewer.notfound": "No se encontró el documento.",
 
   /* ----------------------- IMP4-T02: visor borrador/confirmado ----------------------- */
@@ -479,7 +482,7 @@ export const es = {
   "settings.personal.password.submit": "Cambiar contraseña",
   "settings.personal.password.saving": "Guardando…",
   "settings.personal.password.required": "Introduce la contraseña actual y la nueva.",
-  "settings.personal.password.short": "La nueva contraseña debe tener al menos 8 caracteres.",
+  "settings.personal.password.short": "La nueva contraseña debe tener al menos 12 caracteres.",
   "settings.personal.password.success": "Contraseña actualizada.",
   "settings.personal.password.error": "No se pudo cambiar la contraseña.",
   "settings.system.title": "Administración del sistema",
@@ -662,6 +665,7 @@ export const en: Record<TranslationKey, string> = {
   "viewer.receipt.saving": "Saving…",
   "viewer.receipt.saved": "Receipt saved.",
   "viewer.receipt.saveError": "The receipt could not be saved.",
+  "viewer.receipt.amountInvalid": "The amount must be a number greater than or equal to 0.",
   "viewer.receipt.reextract": "Re-extract data",
   "viewer.receipt.reextracting": "Re-extracting…",
   "viewer.receipt.reextracted": "Data re-extracted.",
@@ -856,6 +860,8 @@ export const en: Record<TranslationKey, string> = {
   "viewer.download.expired": "Session expired. Please sign in again.",
   "viewer.delete.title": "Delete document",
   "viewer.delete.description": "Delete this document? This action cannot be undone.",
+  "viewer.delete.forbidden": "You do not have permission to delete this document.",
+  "viewer.delete.error": "The document could not be deleted. Try again.",
   "viewer.notfound": "Document not found.",
 
   /* ----------------------- IMP4-T02: visor borrador/confirmado ----------------------- */
@@ -982,7 +988,7 @@ export const en: Record<TranslationKey, string> = {
   "settings.personal.password.submit": "Change password",
   "settings.personal.password.saving": "Saving…",
   "settings.personal.password.required": "Enter the current and new password.",
-  "settings.personal.password.short": "The new password must be at least 8 characters long.",
+  "settings.personal.password.short": "The new password must be at least 12 characters long.",
   "settings.personal.password.success": "Password updated.",
   "settings.personal.password.error": "Could not change the password.",
   "settings.system.title": "System administration",

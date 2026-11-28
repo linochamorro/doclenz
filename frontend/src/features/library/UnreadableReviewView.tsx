@@ -8,7 +8,7 @@
  * y «Volver a Biblioteca».
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { ApiError, ProgressEvent, storeUnreadableFile, takeUnreadableFile } from "../../shared/api/client";
@@ -31,24 +31,44 @@ export function UnreadableReviewView() {
     phase: "uploading" | "processing";
   } | null>(null);
   const upload = useUploadDocument();
+  // La clave de `?file=` es de un solo uso: se cachea el `File` recuperado
+  // para que una segunda ejecución del efecto (StrictMode en desarrollo)
+  // pueda recrear un `ObjectURL` válido en lugar de marcar «archivo ausente».
+  const recoveredRef = useRef<{ key: string; file: File } | null>(null);
+  // Solo se revoca el último URL al desmontar: revocarlo en el cleanup de cada
+  // ejecución invalidaba el `blob:` antes de que el `<img>` terminara de cargar.
+  const latestUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!fileKey) {
       setErrorKey("view.unreadableReview.missingFile");
       return;
     }
-    const recovered = takeUnreadableFile(fileKey);
-    if (!recovered) {
-      setErrorKey("view.unreadableReview.missingFile");
-      return;
+    let recovered = recoveredRef.current;
+    if (!recovered || recovered.key !== fileKey) {
+      const taken = takeUnreadableFile(fileKey);
+      if (!taken) {
+        setErrorKey("view.unreadableReview.missingFile");
+        return;
+      }
+      recovered = { key: fileKey, file: taken };
+      recoveredRef.current = recovered;
     }
-    setFile(recovered);
-    const url = URL.createObjectURL(recovered);
+    setFile(recovered.file);
+    const url = URL.createObjectURL(recovered.file);
+    latestUrlRef.current = url;
     setObjectUrl(url);
-    return () => {
-      URL.revokeObjectURL(url);
-    };
   }, [fileKey]);
+
+  useEffect(
+    () => () => {
+      if (latestUrlRef.current) {
+        URL.revokeObjectURL(latestUrlRef.current);
+        latestUrlRef.current = null;
+      }
+    },
+    [],
+  );
 
   function handleReload() {
     if (!file) {

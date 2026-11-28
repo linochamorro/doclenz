@@ -91,7 +91,10 @@ function MemberRow({ member, adminCount, canManage, onDelete }: MemberRowProps) 
 export function TeamView() {
   const { t } = useI18n();
   const { user } = useAuth();
-  const usersQuery = useUsers();
+  // FIX-05 (`D04`): `GET /users` es solo `admin`; para `user` la consulta se
+  // deshabilita y la vista queda en solo lectura (sin 403 ni error genérico).
+  const canManage = canManageTeam(user);
+  const usersQuery = useUsers(canManage);
   const createUser = useCreateUser();
   const deleteUser = useDeleteUser();
 
@@ -101,7 +104,6 @@ export function TeamView() {
   const [password, setPassword] = useState("");
   const [formError, setFormError] = useState<TranslationKey | null>(null);
 
-  const canManage = canManageTeam(user);
   const members = usersQuery.data ?? [];
   const adminCount = members.filter((member) => member.role === "admin").length;
   const canAdd = canAddTeamMember(user, members.length);
@@ -126,6 +128,25 @@ export function TeamView() {
     } catch {
       setFormError("state.error.title");
     }
+  }
+
+  if (!canManage) {
+    return (
+      <section className="view">
+        <header className="view-header">
+          <h1>{t("view.team.title")}</h1>
+          <p className="view-subtitle">{t("view.team.subtitle")}</p>
+        </header>
+        <p className="notice" role="note">
+          {t("team.readonly.notice")}
+        </p>
+        <div className="form-actions">
+          <a className="button-secondary" href="/">
+            {t("nav.home")}
+          </a>
+        </div>
+      </section>
+    );
   }
 
   if (usersQuery.isPending) {

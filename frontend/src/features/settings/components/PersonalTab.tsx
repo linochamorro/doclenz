@@ -17,7 +17,7 @@ import type {
 } from "../../../shared/i18n/dictionaries";
 import { useTheme } from "../../../shared/theme/ThemeProvider";
 
-const MIN_PASSWORD_LENGTH = 8;
+const MIN_PASSWORD_LENGTH = 12;
 
 export function PersonalTab() {
   const { t, locale, setLocale } = useI18n();
@@ -111,6 +111,7 @@ export function PersonalTab() {
             id="settings-new-password"
             type="password"
             autoComplete="new-password"
+            minLength={MIN_PASSWORD_LENGTH}
             value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)}
           />

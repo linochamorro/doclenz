@@ -12,12 +12,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { endpoints } from "../../shared/api/endpoints";
-import { requestBlob } from "../../shared/api/client";
-import { useConfirmBatch, useDeleteDocument, keys } from "../../shared/api/hooks";
+import { ApiError, request, requestBlob } from "../../shared/api/client";
+import {
+  useConfirmBatch,
+  useDeleteDocument,
+  useUploadDocument,
+  keys,
+} from "../../shared/api/hooks";
 import { useQueryClient } from "@tanstack/react-query";
-import type { ImportFolderSummary } from "../../shared/api/v1-planned-types";
+import type {
+  DocumentDetailResponse,
+  ImportFolderSummary,
+} from "../../shared/api/v1-planned-types";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
+import { formatMoney, uploadErrorKey } from "../receipts/receiptModel";
 import { reasonTranslationKey, warningTranslationKey } from "./importFolder";
 
 const STORAGE_KEY = "doclenz.importReviewBatch";
@@ -29,6 +38,9 @@ interface ReviewRow {
   name: string;
   receiptType?: "boleta" | "factura" | null;
   receiptNumber?: string | null;
+  issuerName?: string | null;
+  issueDate?: string | null;
+  totalAmount?: string | null;
   warnings?: string[];
   reason?: string | null;
   documentId?: string | null;
@@ -95,15 +107,103 @@ function buildRows(data: ImportFolderSummary): ReviewRow[] {
   return rows;
 }
 
+function sortRows(rows: ReviewRow[]): ReviewRow[] {
+  return [...rows].sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
+}
+
+function saveBatch(data: ImportFolderSummary): void {
+  if (typeof sessionStorage === "undefined") {
+    return;
+  }
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // Sin persistencia local la revisión sigue funcionando en memoria.
+  }
+}
+
+/**
+ * Resume las filas vigentes con la misma forma que devuelve el backend. Se usa
+ * para persistir el lote tras reemplazar un archivo o descartar un documento
+ * que ya no existe, de modo que F5 no reconstruya filas obsoletas.
+ */
+function toSummary(rows: ReviewRow[]): ImportFolderSummary {
+  const documentRows = rows.filter(
+    (row) => (row.kind === "ok" || row.kind === "warnings") && row.documentId,
+  );
+  return {
+    imported: documentRows.length,
+    total_found: rows.length,
+    imported_documents: documentRows.map((row) => row.documentId!),
+    imported_items: documentRows.map((row) => ({
+      document_id: row.documentId!,
+      name: row.name,
+      receipt_type: row.receiptType ?? "boleta",
+      receipt_number: row.receiptNumber ?? null,
+      validation_warnings: row.warnings ?? [],
+    })),
+    skipped: rows
+      .filter((row) => row.kind === "skipped")
+      .map((row) => ({ name: row.name, reason: row.reason ?? "" })),
+    failed: rows
+      .filter((row) => row.kind === "failed")
+      .map((row) => ({ name: row.name, reason: row.reason ?? "" })),
+  };
+}
+
+/** Fila real a partir de la respuesta 201 de `POST /documents`. */
+function buildReloadedRow(file: File, detail: DocumentDetailResponse): ReviewRow {
+  const receipt = detail.receipt ?? null;
+  const warnings = receipt?.validation_warnings_json ?? [];
+  return {
+    kind: warnings.length > 0 ? "warnings" : "ok",
+    name: file.name,
+    receiptType: receipt?.receipt_type ?? null,
+    receiptNumber: receipt?.receipt_number ?? null,
+    issuerName: receipt?.issuer_name ?? null,
+    issueDate: receipt?.issue_date ?? null,
+    totalAmount: receipt?.total_amount ?? null,
+    warnings,
+    reason: null,
+    documentId: detail.id,
+    accepted: false,
+    thumbnailUrl: null,
+    thumbnailError: false,
+  };
+}
+
+/** FIX-04: refresca los datos de una fila con el documento vigente en la BD. */
+function mergeDetail(row: ReviewRow, detail: DocumentDetailResponse): ReviewRow {
+  const receipt = detail.receipt ?? null;
+  const warnings = receipt?.validation_warnings_json ?? row.warnings ?? [];
+  return {
+    ...row,
+    kind: warnings.length > 0 ? "warnings" : "ok",
+    receiptType: receipt?.receipt_type ?? row.receiptType ?? null,
+    receiptNumber: receipt?.receipt_number ?? row.receiptNumber ?? null,
+    issuerName: receipt?.issuer_name ?? row.issuerName ?? null,
+    issueDate: receipt?.issue_date ?? row.issueDate ?? null,
+    totalAmount: receipt?.total_amount ?? row.totalAmount ?? null,
+    warnings,
+    documentId: detail.id,
+  };
+}
+
 export function ImportReviewView() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [rows, setRows] = useState<ReviewRow[]>([]);
   const [summary, setSummary] = useState<ImportFolderSummary | null>(null);
+  const [reloadErrorKey, setReloadErrorKey] = useState<TranslationKey | null>(null);
   const confirmBatch = useConfirmBatch();
   const deleteDocument = useDeleteDocument();
+  const upload = useUploadDocument();
   const queryClient = useQueryClient();
   const thumbnailCache = useRef<Map<string, string>>(new Map());
+  const hydratedRef = useRef(false);
+  // Espejo sincrónico de `rows` para que la subida asíncrona de FIX-01 no
+  // reemplace sobre una lista obsoleta ni resucite filas reconciliadas.
+  const rowsRef = useRef<ReviewRow[]>([]);
 
   function fetchThumbnail(documentId: string, onLoad: (url: string) => void) {
     if (thumbnailCache.current.has(documentId)) {
@@ -128,23 +228,101 @@ export function ImportReviewView() {
   }, []);
 
   useEffect(() => {
+    rowsRef.current = rows;
+  }, [rows]);
+
+  useEffect(() => {
+    if (hydratedRef.current) {
+      return;
+    }
     const data = loadBatch();
-    if (data && summary === null && rows.length === 0) {
-      setSummary(data);
-      const initialRows = buildRowsCb(data);
-      setRows(initialRows);
-      initialRows.forEach((row) => {
-        if (row.documentId) {
-          fetchThumbnail(row.documentId, (url) => {
+    if (!data) {
+      return;
+    }
+    hydratedRef.current = true;
+    setSummary(data);
+    const initialRows = buildRowsCb(data);
+    setRows(initialRows);
+
+    // FIX-04 (D02): F5 reconstruía el resumen desde `sessionStorage` y
+    // resucitaba documentos ya eliminados. Se reconcilia cada fila con la BD:
+    // 404 ⇒ se descarta la fila y se ajustan contadores/lote persistido;
+    // existe ⇒ se refrescan sus datos. La miniatura se pide después, solo para
+    // documentos vigentes, evitando 404 de `preview`.
+    const removals = new Set<string>();
+    const updates = new Map<string, ReviewRow>();
+    const tasks = initialRows.map(async (row) => {
+      const documentId = row.documentId;
+      if (!documentId) {
+        return;
+      }
+      try {
+        const detail = await request<DocumentDetailResponse>(
+          "GET",
+          endpoints.document(documentId),
+        );
+        updates.set(documentId, mergeDetail(row, detail));
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) {
+          removals.add(documentId);
+        }
+        // Otros errores: se conserva la fila con los datos locales.
+      }
+    });
+
+    void Promise.all(tasks).then(() => {
+      if (updates.size > 0) {
+        setRows((current) =>
+          sortRows(
+            current.map((row) =>
+              row.documentId && updates.has(row.documentId)
+                ? { ...updates.get(row.documentId)!, name: row.name }
+                : row,
+            ),
+          ),
+        );
+        for (const documentId of updates.keys()) {
+          fetchThumbnail(documentId, (url) => {
             setRows((current) =>
               current.map((r) =>
-                r.documentId === row.documentId ? { ...r, thumbnailUrl: url } : r,
+                r.documentId === documentId ? { ...r, thumbnailUrl: url } : r,
               ),
             );
           });
         }
-      });
-    }
+      }
+
+      if (removals.size > 0) {
+        setRows((current) =>
+          sortRows(
+            current.filter((row) => !(row.documentId && removals.has(row.documentId))),
+          ),
+        );
+        setSummary((current) =>
+          current
+            ? {
+                ...current,
+                imported: Math.max(0, current.imported - removals.size),
+                total_found: Math.max(0, current.total_found - removals.size),
+              }
+            : current,
+        );
+        const stored = loadBatch();
+        if (stored) {
+          saveBatch({
+            ...stored,
+            imported: Math.max(0, stored.imported - removals.size),
+            total_found: Math.max(0, stored.total_found - removals.size),
+            imported_documents: stored.imported_documents.filter(
+              (documentId) => !removals.has(documentId),
+            ),
+            imported_items: (stored.imported_items ?? []).filter(
+              (item) => !removals.has(item.document_id),
+            ),
+          });
+        }
+      }
+    });
   }, [buildRowsCb]);
 
   function goToLibrary() {
@@ -155,30 +333,62 @@ export function ImportReviewView() {
     navigate(`/documents/${encodeURIComponent(documentId)}`);
   }
 
-  function handleReload(row: ReviewRow) {
+  function handleReload(row: ReviewRow, index: number) {
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "application/pdf,image/*";
     input.onchange = async (event) => {
       const file = (event.target as HTMLInputElement).files?.[0];
       if (!file) return;
-      try {
-        if (row.kind === "failed" || row.kind === "skipped") {
-          // Subida directa al lote: el componente padre gestiona el reemplazo.
-          // Aquí se marca visualmente como recargado.
-          setRows((current) =>
-            current.map((r) =>
-              r.name === row.name && r.kind === row.kind
-                ? { ...r, kind: "warnings", accepted: false }
-                : r,
+      if (row.kind === "failed" || row.kind === "skipped") {
+        // FIX-01 (D01): subir de verdad el archivo elegido y sustituir la fila
+        // por el documento real para que «Guardar lote» lo incluya.
+        setReloadErrorKey(null);
+        try {
+          const detail = await upload.mutateAsync({
+            file,
+            profile_id: "auto",
+            title: file.name,
+          });
+          const replacement = buildReloadedRow(file, detail);
+          const currentRows = rowsRef.current;
+          const byIdentity = currentRows.findIndex((candidate) => candidate === row);
+          const byName = currentRows.findIndex(
+            (candidate) =>
+              candidate.name === row.name &&
+              candidate.kind === row.kind &&
+              !candidate.documentId,
+          );
+          const targetIndex = byIdentity >= 0 ? byIdentity : byName;
+          const next = sortRows(
+            currentRows.map((currentRow, currentIndex) =>
+              currentIndex === (targetIndex >= 0 ? targetIndex : index)
+                ? replacement
+                : currentRow,
             ),
           );
-        } else if (row.documentId) {
-          void deleteDocument.mutateAsync(row.documentId);
-          setRows((current) => current.filter((r) => r.documentId !== row.documentId));
+          setRows(next);
+          const nextSummary = toSummary(next);
+          setSummary(nextSummary);
+          saveBatch(nextSummary);
+          if (replacement.documentId) {
+            fetchThumbnail(replacement.documentId, (url) => {
+              setRows((current) =>
+                current.map((r) =>
+                  r.documentId === replacement.documentId
+                    ? { ...r, thumbnailUrl: url }
+                    : r,
+                ),
+              );
+            });
+          }
+        } catch (error) {
+          // Se conserva la fila original y se muestra el motivo real.
+          setReloadErrorKey(uploadErrorKey(error));
         }
-      } catch {
-        // Error manejado por la UI.
+      } else if (row.documentId) {
+        void deleteDocument.mutateAsync(row.documentId);
+        setRows((current) => current.filter((r) => r.documentId !== row.documentId));
       }
     };
     input.click();
@@ -253,6 +463,12 @@ export function ImportReviewView() {
             </p>
           </div>
 
+          {reloadErrorKey ? (
+            <p className="form-error" role="alert">
+              {t(reloadErrorKey)}
+            </p>
+          ) : null}
+
           {rows.length === 0 ? (
             <p className="cell-secondary" role="status">
               {t("view.importReview.empty.description")}
@@ -296,6 +512,18 @@ export function ImportReviewView() {
                           <span className="import-review-field">
                             <strong>{t("library.table.number")}: </strong>
                             {row.receiptNumber ?? "—"}
+                          </span>
+                          <span className="import-review-field">
+                            <strong>{t("library.table.issuer")}: </strong>
+                            {row.issuerName ?? "—"}
+                          </span>
+                          <span className="import-review-field">
+                            <strong>{t("library.table.date")}: </strong>
+                            {row.issueDate ?? "—"}
+                          </span>
+                          <span className="import-review-field">
+                            <strong>{t("library.table.total")}: </strong>
+                            {formatMoney(row.totalAmount)}
                           </span>
                         </>
                       ) : (
@@ -356,7 +584,7 @@ export function ImportReviewView() {
                         <button
                           type="button"
                           className="button-secondary"
-                          onClick={() => handleReload(row)}
+                          onClick={() => handleReload(row, index)}
                           aria-label={`${t("view.importReview.button.reload")} ${row.name}`}
                         >
                           {t("view.importReview.button.reload")}
@@ -377,7 +605,7 @@ export function ImportReviewView() {
                         <button
                           type="button"
                           className="button-secondary"
-                          onClick={() => handleReload(row)}
+                          onClick={() => handleReload(row, index)}
                           aria-label={`${t("view.importReview.button.reload")} ${row.name}`}
                         >
                           {t("view.importReview.button.reload")}

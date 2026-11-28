@@ -1,0 +1,1783 @@
+$ vitest run --run tests/frontend/imp4-t05-fix-visor.test.tsx
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:4992) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ÔØ» ../tests/frontend/imp4-t05-fix-visor.test.tsx (11 tests | 9 failed) 2087ms
+     ├ù 1. `user` no ve ┬½Eliminar┬╗ en un comprobante subido por `admin` 232ms
+     ├ù 3. 403 al confirmar: cierra el di├ílogo, muestra aviso claro y no deja promesa rechazada 1156ms
+     ├ù 4. `abc` y `-5` bloquean el guardado y muestran el error junto al campo 102ms
+     ├ù 5. corregir los montos vuelve a permitir el PATCH (vac├¡o se admite como nulo) 76ms
+     ├ù 6. paridad ES/EN del mensaje de importe inv├ílido 3ms
+     ├ù 7. `user` ve solo lectura con aviso y enlace a Inicio, sin consultar usuarios ni pintar error 6ms
+     ├ù 9. 8ÔÇô11 caracteres bloquean en cliente sin PATCH y explican el m├¡nimo de 12 445ms
+     ├ù 10. 12+ caracteres env├¡an el PATCH y el input declara minLength 12 7ms
+     ├ù 11. mensaje ES/EN coherente con el m├¡nimo 12 2ms
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ» Failed Tests 9 ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+
+ FAIL  ../tests/frontend/imp4-t05-fix-visor.test.tsx > IMP4-T05-fix ┬À FIX-02 (D05) ÔÇö borrado ajeno > 1. `user` no ve ┬½Eliminar┬╗ en un comprobante subido por `admin`
+Error: expect(element).not.toBeInTheDocument()
+
+expected document not to contain element, found <button
+  class="button-danger"
+  type="button"
+>
+  Eliminar
+</button> instead
+ ÔØ» ../tests/frontend/imp4-t05-fix-visor.test.tsx:189:68
+    187|     // El formulario est├í en modo edici├│n (borrador) y aun as├¡ no ofreÔÇª
+    188|     expect(await screen.findByRole("button", { name: "Guardar" })).toBÔÇª
+    189|     expect(screen.queryByRole("button", { name: "Eliminar" })).not.toBÔÇª
+       |                                                                    ^
+    190|
+    191|     // El propietario s├¡ conserva la acci├│n (control positivo).
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[1/9]ÔÄ»
+
+ FAIL  ../tests/frontend/imp4-t05-fix-visor.test.tsx > IMP4-T05-fix ┬À FIX-02 (D05) ÔÇö borrado ajeno > 3. 403 al confirmar: cierra el di├ílogo, muestra aviso claro y no deja promesa rechazada
+TestingLibraryElementError: Unable to find role="alert"
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="view"
+    >
+      <header
+        class="view-header document-header"
+      >
+        <div>
+          <h1>
+            Boleta sint├®tica
+          </h1>
+          <p
+            class="view-subtitle"
+          >
+            Documento
+          </p>
+          <div
+            class="status-banner status-banner-success"
+          >
+            Cargado correctamente ÔÇö revisa y guarda para confirmar
+          </div>
+        </div>
+        <div
+          class="document-actions"
+        />
+      </header>
+      <div
+        class="viewer-grid"
+      >
+        <section
+          aria-label="P├íginas"
+          class="viewer-pages"
+        >
+          <div
+            class="viewer-tabs"
+          >
+            <button
+              aria-selected="true"
+              role="tab"
+            >
+              Imagen
+            </button>
+            <button
+              aria-selected="false"
+              role="tab"
+            >
+              Texto OCR
+            </button>
+          </div>
+          <div
+            class="image-container"
+          >
+            <p
+              class="image-placeholder"
+            >
+              No se encontr├│ el documento.
+            </p>
+          </div>
+          <ul
+            class="page-list"
+          >
+            <li>
+              <button
+                aria-current="page"
+                type="button"
+              >
+                P├ígina 1
+              </button>
+            </li>
+          </ul>
+          <h3>
+            Fragmentos
+          </h3>
+          <ol
+            class="chunk-list"
+          >
+            <li
+              class="chunk"
+            >
+              Texto sint├®tico de la p├ígina uno.
+            </li>
+          </ol>
+        </section>
+        <section
+          aria-label="Datos del comprobante"
+          class="panel receipt-editor"
+        >
+          <div
+            class="receipt-editor-header"
+          >
+            <div>
+              <h2>
+                Datos del comprobante
+              </h2>
+              <p
+                class="view-subtitle"
+              >
+                Edita la cabecera, el emisor, el cliente, los montos y los ├¡tems.
+              </p>
+            </div>
+            <div
+              class="receipt-reextract"
+            >
+              <button
+                aria-busy="false"
+                class="button-secondary"
+                type="button"
+              >
+                Re-extraer datos
+              </button>
+            </div>
+          </div>
+          <div
+            class="receipt-section"
+          >
+            <h3>
+              Cabecera
+            </h3>
+            <div
+              class="receipt-field-grid"
+            >
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-receipt_type"
+                >
+                  Tipo de comprobante
+                </label>
+                <select
+                  id="receipt-receipt_type"
+                >
+                  <option
+                    value="factura"
+                  >
+                    Factura
+                  </option>
+                  <option
+                    value="boleta"
+                  >
+                    Boleta
+                  </option>
+                </select>
+              </div>
+            </div>
+            <div
+              class="receipt-field-grid"
+            >
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-series"
+                >
+                  Serie
+                </label>
+                <input
+                  id="receipt-series"
+                  inputmode="decimal"
+                  type="text"
+                  value="B001"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-correlative"
+                >
+                  Correlativo
+                </label>
+                <input
+                  id="receipt-correlative"
+                  inputmode="decimal"
+                  type="text"
+                  value="000123"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-issue_date"
+                >
+                  Fecha de emisi├│n
+                </label>
+                <input
+                  id="receipt-issue_date"
+                  type="date"
+                  value="2026-01-15"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-issue_time"
+                >
+                  Hora
+                </label>
+                <input
+                  id="receipt-issue_time"
+                  inputmode="decimal"
+                  type="text"
+                  value="10:30"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-due_date"
+                >
+                  Vencimiento
+                </label>
+                <input
+                  id="receipt-due_date"
+                  type="date"
+                  value=""
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-currency"
+                >
+                  Moneda
+                </label>
+                <input
+                  id="receipt-currency"
+                  inputmode="decimal"
+                  type="text"
+                  value="PEN"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-payment_method"
+                >
+                  Forma de pago
+                </label>
+                <input
+                  id="receipt-payment_method"
+                  inputmode="decimal"
+                  type="text"
+                  value="Contado"
+                />
+              </div>
+            </div>
+          </div>
+          <div
+            class="receipt-section"
+          >
+            <h3>
+              Emisor
+            </h3>
+            <div
+              class="receipt-field-grid"
+            >
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-issuer_ruc"
+                >
+                  RUC del emisor
+                </label>
+                <input
+                  id="receipt-issuer_ruc"
+                  inputmode="decimal"
+                  type="text"
+                  value="20123456789"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-issuer_name"
+                >
+                  Raz├│n social del emisor
+                </label>
+                <input
+                  id="receipt-issuer_name"
+                  inputmode="decimal"
+                  type="text"
+                  value="Empresa Sint├®tica S.A.C."
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-issuer_address"
+                >
+                  Direcci├│n del emisor
+                </label>
+                <input
+                  id="receipt-issuer_address"
+                  inputmode="decimal"
+                  type="text"
+                  value="Av. Sint├®tica 123"
+                />
+              </div>
+            </div>
+          </div>
+          <div
+            class="receipt-section"
+          >
+            <h3>
+              Cliente
+            </h3>
+            <div
+              class="receipt-field-grid"
+            >
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-customer_doc_type"
+                >
+                  Tipo de documento del cliente
+                </label>
+                <input
+                  id="receipt-customer_doc_type"
+                  inputmode="decimal"
+                  type="text"
+                  value="DNI"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-customer_doc_number"
+                >
+                  N├║mero de documento del cliente
+                </label>
+                <input
+                  id="receipt-customer_doc_number"
+                  inputmode="decimal"
+                  type="text"
+                  value="12345678"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-customer_name"
+                >
+                  Nombre del cliente
+                </label>
+                <input
+                  id="receipt-customer_name"
+                  inputmode="decimal"
+                  type="text"
+                  value="Cliente Sint├®tico"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-customer_address"
+                >
+                  Direcci├│n del cliente
+                </label>
+                <input
+                  id="receipt-customer_address"
+                  inputmode="decimal"
+                  type="text"
+                  value="Jr. Sint├®tico 456"
+                />
+              </div>
+            </div>
+          </div>
+          <div
+            class="receipt-section"
+          >
+            <h3>
+              Montos
+            </h3>
+            <div
+              class="receipt-field-grid"
+            >
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-subtotal"
+                >
+                  Subtotal
+                </label>
+                <input
+                  id="receipt-subtotal"
+                  inputmode="decimal"
+                  type="text"
+                  value="84.75"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-tax_igv"
+                >
+                  IGV
+                </label>
+                <input
+                  id="receipt-tax_igv"
+                  inputmode="decimal"
+                  type="text"
+                  value="15.25"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-discount_amount"
+                >
+                  Descuentos
+                </label>
+                <input
+                  id="receipt-discount_amount"
+                  inputmode="decimal"
+                  type="text"
+                  value="0.00"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-other_charges"
+                >
+                  Otros cargos
+                </label>
+                <input
+                  id="receipt-other_charges"
+                  inputmode="decimal"
+                  type="text"
+                  value="0.00"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-total_amount"
+                >
+                  Total
+                </label>
+                <input
+                  id="receipt-total_amount"
+                  inputmode="decimal"
+                  type="text"
+                  value="100.00"
+                />
+              </div>
+            </div>
+          </div>
+          <h3>
+            ├ìtems del comprobante
+          </h3>
+          <div
+            class="table-scroll"
+          >
+            <table
+              aria-label="├ìtems del comprobante"
+              class="data-table items-table"
+            >
+              <thead>
+                <tr>
+                  <th
+                    scope="col"
+                  >
+                    N.┬║
+                  </th>
+                  <th
+                    scope="col"
+                  >
+                    Cantidad
+                  </th>
+                  <th
+                    scope="col"
+                  >
+                    Unidad
+                  </th>
+                  <th
+                    scope="col"
+                  >
+                    Descripci├│n
+                  </th>
+                  <th
+                    scope="col"
+                  >
+                    Precio unitario
+                  </th>
+                  <th
+                    scope="col"
+                  >
+                    Importe
+                  </th>
+                  <th
+                    scope="col"
+                  >
+                    <span
+                      class="sr-only"
+                    >
+                      Acciones
+                    </span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    1
+                  </td>
+                  <td>
+                    <label
+                      class="sr-only"
+                      for="item-quantity-0"
+                    >
+                      Cantidad
+                       
+                      1
+                    </label>
+                    <input
+                      id="item-quantity-0"
+                      inputmode="decimal"
+                      value="1"
+                    />
+                  </td>
+                  <td>
+                    <label
+                      class="sr-only"
+                      for="item-unit-0"
+                    >
+                      Unidad
+                       
+                      1
+                    </label>
+                    <input
+                      id="item-unit-0"
+                      value="UND"
+                    />
+                  </td>
+                  <td>
+                    <label
+                      class="sr-only"
+                      for="item-description-0"
+                    >
+                      Descripci├│n
+                       
+                      1
+                    </label>
+                    <input
+                      id="item-description-0"
+                      value="Producto sint├®tico"
+                    />
+                  </td>
+                  <td>
+                    <label
+                      class="sr-only"
+                      for="item-price-0"
+                    >
+                      Precio unitario
+                       
+                      1
+                    </label>
+                    <input
+                      id="item-price-0"
+                      inputmode="decimal"
+                      value="100.00"
+                    />
+                  </td>
+                  <td>
+                    <label
+                      class="sr-only"
+                      for="item-total-0"
+                    >
+                      Importe
+                       
+                      1
+                    </label>
+                    <input
+                      id="item-total-0"
+                      inputmode="decimal"
+                      value="100.00"
+                    />
+                  </td>
+                  <td>
+                    <button
+                      aria-label="Eliminar fila 1"
+                      class="button-danger button-compact"
+                      type="button"
+                    >
+                      Eliminar
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div
+            class="form-actions"
+          >
+            <button
+              class="button-add-item"
+              type="button"
+            >
+              A├▒adir ├¡tem
+            </button>
+            <button
+              class="button-danger"
+              type="button"
+            >
+              Eliminar
+            </button>
+            <button
+              aria-busy="false"
+              class="button-primary"
+              type="button"
+            >
+              Guardar
+            </button>
+          </div>
+        </section>
+      </div>
+      <div
+        class="dialog-backdrop"
+      >
+        <div
+          aria-describedby="viewer-delete-description"
+          aria-labelledby="viewer-delete-title"
+          aria-modal="true"
+          class="alertdialog"
+          role="alertdialog"
+          tabindex="-1"
+        >
+          <h2
+            id="viewer-delete-title"
+          >
+            Eliminar documento
+          </h2>
+          <p
+            id="viewer-delete-description"
+          >
+            ┬┐Eliminar este documento? Esta acci├│n no se puede deshacer.
+          </p>
+          <div
+            class="form-actions"
+          >
+            <button
+              class="button-danger"
+              type="button"
+            >
+              Eliminar
+            </button>
+            <button
+              class="button-secondary"
+              type="button"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="view"
+    >
+      <header
+        class="view-header document-header"
+      >
+        <div>
+          <h1>
+            Boleta sint├®tica
+          </h1>
+          <p
+            class="view-subtitle"
+          >
+            Documento
+          </p>
+          <div
+            class="status-banner status-banner-success"
+          >
+            Cargado correctamente ÔÇö revisa y guarda para confirmar
+          </div>
+        </div>
+        <div
+          class="document-actions"
+        />
+      </header>
+      <div
+        class="viewer-grid"
+      >
+        <section
+          aria-label="P├íginas"
+          class="viewer-pages"
+        >
+          <div
+            class="viewer-tabs"
+          >
+            <button
+              aria-selected="true"
+              role="tab"
+            >
+              Imagen
+            </button>
+            <button
+              aria-selected="false"
+              role="tab"
+            >
+              Texto OCR
+            </button>
+          </div>
+          <div
+            class="image-container"
+          >
+            <p
+              class="image-placeholder"
+            >
+              No se encontr├│ el documento.
+            </p>
+          </div>
+          <ul
+            class="page-list"
+          >
+            <li>
+              <button
+                aria-current="page"
+                type="button"
+              >
+                P├ígina 1
+              </button>
+            </li>
+          </ul>
+          <h3>
+            Fragmentos
+          </h3>
+          <ol
+            class="chunk-list"
+          >
+            <li
+              class="chunk"
+            >
+              Texto sint├®tico de la p├ígina uno.
+            </li>
+          </ol>
+        </section>
+        <section
+          aria-label="Datos del comprobante"
+          class="panel receipt-editor"
+        >
+          <div
+            class="receipt-editor-header"
+          >
+            <div>
+              <h2>
+                Datos del comprobante
+              </h2>
+              <p
+                class="view-subtitle"
+              >
+                Edita la cabecera, el emisor, el cliente, los montos y los ├¡tems.
+              </p>
+            </div>
+            <div
+              class="receipt-reextract"
+            >
+              <button
+                aria-busy="false"
+                class="button-secondary"
+                type="button"
+              >
+                Re-extraer datos
+              </button>
+            </div>
+          </div>
+          <div
+            class="receipt-section"
+          >
+            <h3>
+              Cabecera
+            </h3>
+            <div
+              class="receipt-field-grid"
+            >
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-receipt_type"
+                >
+                  Tipo de comprobante
+                </label>
+                <select
+                  id="receipt-receipt_type"
+                >
+                  <option
+                    value="factura"
+                  >
+                    Factura
+                  </option>
+                  <option
+                    value="boleta"
+                  >
+                    Boleta
+                  </option>
+                </select>
+              </div>
+            </div>
+            <div
+              class="receipt-field-grid"
+            >
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-series"
+                >
+                  Serie
+                </label>
+                <input
+                  id="receipt-series"
+                  inputmode="decimal"
+                  type="text"
+                  value="B001"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-correlative"
+                >
+                  Correlativo
+                </label>
+                <input
+                  id="receipt-correlative"
+                  inputmode="decimal"
+                  type="text"
+                  value="000123"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-issue_date"
+                >
+                  Fecha de emisi├│n
+                </label>
+                <input
+                  id="receipt-issue_date"
+                  type="date"
+                  value="2026-01-15"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-issue_time"
+                >
+                  Hora
+                </label>
+                <input
+                  id="receipt-issue_time"
+                  inputmode="decimal"
+                  type="text"
+                  value="10:30"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-due_date"
+                >
+                  Vencimiento
+                </label>
+                <input
+                  id="receipt-due_date"
+                  type="date"
+                  value=""
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-currency"
+                >
+                  Moneda
+                </label>
+                <input
+                  id="receipt-currency"
+                  inputmode="decimal"
+                  type="text"
+                  value="PEN"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-payment_method"
+                >
+                  Forma de pago
+                </label>
+                <input
+                  id="receipt-payment_method"
+                  inputmode="decimal"
+                  type="text"
+                  value="Contado"
+                />
+              </div>
+            </div>
+          </div>
+          <div
+            class="receipt-section"
+          >
+            <h3>
+              Emisor
+            </h3>
+            <div
+              class="receipt-field-grid"
+            >
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-issuer_ruc"
+                >
+                  RUC del emisor
+                </label>
+                <input
+                  id="receipt-issuer_ruc"
+                  inputmode="decimal"
+                  type="text"
+                  value="20123456789"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-issuer_name"
+                >
+                  Raz├│n social del emisor
+                </label>
+                <input
+                  id="receipt-issuer_name"
+                  inputmode="decimal"
+                  type="text"
+                  value="Empresa Sint├®tica S.A.C."
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-issuer_address"
+                >
+                  Direcci├│n del emisor
+                </label>
+                <input
+                  id="receipt-issuer_address"
+                  inputmode="decimal"
+                  type="text"
+                  value="Av. Sint├®tica 123"
+                />
+              </div>
+            </div>
+          </div>
+          <div
+            class="receipt-section"
+          >
+            <h3>
+              Cliente
+            </h3>
+            <div
+              class="receipt-field-grid"
+            >
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-customer_doc_type"
+                >
+                  Tipo de documento del cliente
+                </label>
+                <input
+                  id="receipt-customer_doc_type"
+                  inputmode="decimal"
+                  type="text"
+                  value="DNI"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-customer_doc_number"
+                >
+                  N├║mero de documento del cliente
+                </label>
+                <input
+                  id="receipt-customer_doc_number"
+                  inputmode="decimal"
+                  type="text"
+                  value="12345678"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-customer_name"
+                >
+                  Nombre del cliente
+                </label>
+                <input
+                  id="receipt-customer_name"
+                  inputmode="decimal"
+                  type="text"
+                  value="Cliente Sint├®tico"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-customer_address"
+                >
+                  Direcci├│n del cliente
+                </label>
+                <input
+                  id="receipt-customer_address"
+                  inputmode="decimal"
+                  type="text"
+                  value="Jr. Sint├®tico 456"
+                />
+              </div>
+            </div>
+          </div>
+          <div
+            class="receipt-section"
+          >
+            <h3>
+              Montos
+            </h3>
+            <div
+              class="receipt-field-grid"
+            >
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-subtotal"
+                >
+                  Subtotal
+                </label>
+                <input
+                  id="receipt-subtotal"
+                  inputmode="decimal"
+                  type="text"
+                  value="84.75"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-tax_igv"
+                >
+                  IGV
+                </label>
+                <input
+                  id="receipt-tax_igv"
+                  inputmode="decimal"
+                  type="text"
+                  value="15.25"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-discount_amount"
+                >
+                  Descuentos
+                </label>
+                <input
+                  id="receipt-discount_amount"
+                  inputmode="decimal"
+                  type="text"
+                  value="0.00"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-other_charges"
+                >
+                  Otros cargos
+                </label>
+                <input
+                  id="receipt-other_charges"
+                  inputmode="decimal"
+                  type="text"
+                  value="0.00"
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="receipt-total_amount"
+                >
+                  Total
+                </label>
+                <input
+                  id="receipt-total_amount"
+                  inputmode="decimal"
+                  type="text"
+                  value="100.00"
+                />
+              </div>
+            </div>
+          </div>
+          <h3>
+            ├ìtems del comprobante
+          </h3>
+          <div
+            class="table-scroll"
+          >
+            <table
+              aria-label="├ìtems del comprobante"
+              class="data-table items-table"
+            >
+              <thead>
+                <tr>
+                  <th
+                    scope="col"
+                  >
+                    N.┬║
+                  </th>
+                  <th
+                    scope="col"
+                  >
+                    Cantidad
+                  </th>
+                  <th
+                    scope="col"
+                  >
+                    Unidad
+                  </th>
+                  <th
+                    scope="col"
+                  >
+                    Descripci├│n
+                  </th>
+                  <th
+                    scope="col"
+                  >
+                    Precio unitario
+                  </th>
+                  <th
+                    scope="col"
+                  >
+                    Importe
+                  </th>
+                  <th
+                    scope="col"
+                  >
+                    <span
+                      class="sr-only"
+                    >
+                      Acciones
+                    </span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    1
+                  </td>
+                  <td>
+                    <label
+                      class="sr-only"
+                      for="item-quantity-0"
+                    >
+                      Cantidad
+                       
+                      1
+                    </label>
+                    <input
+                      id="item-quantity-0"
+                      inputmode="decimal"
+                      value="1"
+                    />
+                  </td>
+                  <td>
+                    <label
+                      class="sr-only"
+                      for="item-unit-0"
+                    >
+                      Unidad
+                       
+                      1
+                    </label>
+                    <input
+                      id="item-unit-0"
+                      value="UND"
+                    />
+                  </td>
+                  <td>
+                    <label
+                      class="sr-only"
+                      for="item-description-0"
+                    >
+                      Descripci├│n
+                       
+                      1
+                    </label>
+                    <input
+                      id="item-description-0"
+                      value="Producto sint├®tico"
+                    />
+                  </td>
+                  <td>
+                    <label
+                      class="sr-only"
+                      for="item-price-0"
+                    >
+                      Precio unitario
+                       
+                      1
+                    </label>
+                    <input
+                      id="item-price-0"
+                      inputmode="decimal"
+                      value="100.00"
+                    />
+                  </td>
+                  <td>
+                    <label
+                      class="sr-only"
+                      for="item-total-0"
+                    >
+                      Importe
+                       
+                      1
+                    </label>
+                    <input
+                      id="item-total-0"
+                      inputmode="decimal"
+                      value="100.00"
+                    />
+                  </td>
+                  <td>
+                    <button
+                      aria-label="Eliminar fila 1"
+                      class="button-danger button-compact"
+                      type="button"
+                    >
+                      Eliminar
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div
+            class="form-actions"
+          >
+            <button
+              class="button-add-item"
+              type="button"
+            >
+              A├▒adir ├¡tem
+            </button>
+            <button
+              class="button-danger"
+              type="button"
+            >
+              Eliminar
+            </button>
+            <button
+              aria-busy="false"
+              class="button-primary"
+              type="button"
+            >
+              Guardar
+            </button>
+          </div>
+        </section>
+      </div>
+      <div
+        class="dialog-backdrop"
+      >
+        <div
+          aria-describedby="viewer-delete-description"
+          aria-labelledby="viewer-delete-title"
+          aria-modal="true"
+          class="alertdialog"
+          role="alertdialog"
+          tabindex="-1"
+        >
+          <h2
+            id="viewer-delete-title"
+          >
+            Eliminar documento
+          </h2>
+          <p
+            id="viewer-delete-description"
+          >
+            ┬┐Eliminar este documento? Esta acci├│n no se puede deshacer.
+          </p>
+          <div
+            class="form-actions"
+          >
+            <button
+              class="button-danger"
+              type="button"
+            >
+              Eliminar
+            </button>
+            <button
+              class="button-secondary"
+              type="button"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+ ÔØ» waitForWrapper node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ÔØ» ../tests/frontend/imp4-t05-fix-visor.test.tsx:221:32
+    219|     await user.click(within(dialog).getByRole("button", { name: "ElimiÔÇª
+    220|
+    221|     const alert = await screen.findByRole("alert");
+       |                                ^
+    222|     expect(alert).toHaveTextContent("No tienes permiso para eliminar eÔÇª
+    223|     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[2/9]ÔÄ»
+
+ FAIL  ../tests/frontend/imp4-t05-fix-visor.test.tsx > IMP4-T05-fix ┬À FIX-07 (U01) ÔÇö validaci├│n de montos por campo > 4. `abc` y `-5` bloquean el guardado y muestran el error junto al campo
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      Object {
+        "correlative": "000123",
+        "currency": "PEN",
+        "customer_address": "Jr. Sint├®tico 456",
+        "customer_doc_number": "12345678",
+        "customer_doc_type": "DNI",
+        "customer_name": "Cliente Sint├®tico",
+        "discount_amount": "0.00",
+        "due_date": null,
+        "issue_date": "2026-01-15",
+        "issue_time": "10:30",
+        "issuer_address": "Av. Sint├®tica 123",
+        "issuer_name": "Empresa Sint├®tica S.A.C.",
+        "issuer_ruc": "20123456789",
+        "items": Array [
+          Object {
+            "description": "Producto sint├®tico",
+            "line_number": 1,
+            "line_total": "100.00",
+            "quantity": "1",
+            "unit": "UND",
+            "unit_price": "100.00",
+          },
+        ],
+        "other_charges": "0.00",
+        "payment_method": "Contado",
+        "receipt_type": "boleta",
+        "series": "B001",
+        "subtotal": "abc",
+        "tax_igv": "15.25",
+        "total_amount": "-5",
+      },
+    ]
+
+
+Number of calls: 1
+
+ ÔØ» ../tests/frontend/imp4-t05-fix-visor.test.tsx:255:37
+    253|     await user.click(screen.getByRole("button", { name: "Guardar" }));
+    254|
+    255|     expect(mocks.updateReceipt).not.toHaveBeenCalled();
+       |                                     ^
+    256|
+    257|     const subtotalInput = screen.getByLabelText("Subtotal");
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[3/9]ÔÄ»
+
+ FAIL  ../tests/frontend/imp4-t05-fix-visor.test.tsx > IMP4-T05-fix ┬À FIX-07 (U01) ÔÇö validaci├│n de montos por campo > 5. corregir los montos vuelve a permitir el PATCH (vac├¡o se admite como nulo)
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      Object {
+        "correlative": "000123",
+        "currency": "PEN",
+        "customer_address": "Jr. Sint├®tico 456",
+        "customer_doc_number": "12345678",
+        "customer_doc_type": "DNI",
+        "customer_name": "Cliente Sint├®tico",
+        "discount_amount": "0.00",
+        "due_date": null,
+        "issue_date": "2026-01-15",
+        "issue_time": "10:30",
+        "issuer_address": "Av. Sint├®tica 123",
+        "issuer_name": "Empresa Sint├®tica S.A.C.",
+        "issuer_ruc": "20123456789",
+        "items": Array [
+          Object {
+            "description": "Producto sint├®tico",
+            "line_number": 1,
+            "line_total": "100.00",
+            "quantity": "1",
+            "unit": "UND",
+            "unit_price": "100.00",
+          },
+        ],
+        "other_charges": "0.00",
+        "payment_method": "Contado",
+        "receipt_type": "boleta",
+        "series": "B001",
+        "subtotal": "abc",
+        "tax_igv": "15.25",
+        "total_amount": "100.00",
+      },
+    ]
+
+
+Number of calls: 1
+
+ ÔØ» ../tests/frontend/imp4-t05-fix-visor.test.tsx:280:37
+    278|     fireEvent.change(subtotal, { target: { value: "abc" } });
+    279|     await user.click(screen.getByRole("button", { name: "Guardar" }));
+    280|     expect(mocks.updateReceipt).not.toHaveBeenCalled();
+       |                                     ^
+    281|
+    282|     fireEvent.change(subtotal, { target: { value: "" } });
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[4/9]ÔÄ»
+
+ FAIL  ../tests/frontend/imp4-t05-fix-visor.test.tsx > IMP4-T05-fix ┬À FIX-07 (U01) ÔÇö validaci├│n de montos por campo > 6. paridad ES/EN del mensaje de importe inv├ílido
+AssertionError: expected undefined to be 'El importe debe ser un n├║mero mayor oÔÇª' // Object.is equality
+
+- Expected:
+"El importe debe ser un n├║mero mayor o igual a 0."
+
++ Received:
+undefined
+
+ ÔØ» ../tests/frontend/imp4-t05-fix-visor.test.tsx:294:48
+    292|
+    293|   it("6. paridad ES/EN del mensaje de importe inv├ílido", () => {
+    294|     expect(es["viewer.receipt.amountInvalid"]).toBe(
+       |                                                ^
+    295|       "El importe debe ser un n├║mero mayor o igual a 0.",
+    296|     );
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[5/9]ÔÄ»
+
+ FAIL  ../tests/frontend/imp4-t05-fix-visor.test.tsx > IMP4-T05-fix ┬À FIX-05 (D04) ÔÇö `user` en /team sin 403 > 7. `user` ve solo lectura con aviso y enlace a Inicio, sin consultar usuarios ni pintar error
+TestingLibraryElementError: Unable to find an element with the text: Solo el administrador puede gestionar el equipo.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="view"
+    >
+      <div
+        class="empty-state"
+        role="alert"
+      >
+        <h2>
+          No se pudo completar la operaci├│n
+        </h2>
+        <p>
+          Int├®ntalo de nuevo en unos momentos.
+        </p>
+      </div>
+    </section>
+  </div>
+</body>
+ ÔØ» Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ÔØ» ../tests/frontend/imp4-t05-fix-visor.test.tsx:318:19
+    316|     render(wrap(<TeamView />));
+    317|
+    318|     expect(screen.getByText("Solo el administrador puede gestionar el ÔÇª
+       |                   ^
+    319|     expect(screen.getByRole("link", { name: "Inicio" })).toHaveAttribuÔÇª
+    320|     expect(screen.queryByText("No se pudo completar la operaci├│n")).noÔÇª
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[6/9]ÔÄ»
+
+ FAIL  ../tests/frontend/imp4-t05-fix-visor.test.tsx > IMP4-T05-fix ┬À FIX-06 (U04) ÔÇö m├¡nimo de contrase├▒a 12 > 9. 8ÔÇô11 caracteres bloquean en cliente sin PATCH y explican el m├¡nimo de 12
+TestingLibraryElementError: Unable to find an element with the text: La nueva contrase├▒a debe tener al menos 12 caracteres.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="panel settings-panel-content"
+    >
+      <h2>
+        Preferencias personales
+      </h2>
+      <div
+        class="settings-preferences"
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="settings-language"
+          >
+            Idioma
+          </label>
+          <select
+            id="settings-language"
+          >
+            <option
+              value="es"
+            >
+              Espa├▒ol
+            </option>
+            <option
+              value="en"
+            >
+              English
+            </option>
+          </select>
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-theme"
+          >
+            Apariencia
+          </label>
+          <select
+            id="settings-theme"
+          >
+            <option
+              value="light"
+            >
+              Claro
+            </option>
+            <option
+              value="dark"
+            >
+              Oscuro
+            </option>
+          </select>
+        </div>
+      </div>
+      <form
+        class="settings-password-form"
+        novalidate=""
+      >
+        <h3>
+          Cambiar contrase├▒a
+        </h3>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-current-password"
+          >
+            Contrase├▒a actual
+          </label>
+          <input
+            autocomplete="current-password"
+            id="settings-current-password"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-new-password"
+          >
+            Nueva contrase├▒a
+          </label>
+          <input
+            autocomplete="new-password"
+            id="settings-new-password"
+            type="password"
+            value=""
+          />
+        </div>
+        <p
+          class="form-success"
+          role="status"
+        >
+          Contrase├▒a actualizada.
+        </p>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Cambiar contrase├▒a
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</body>
+ ÔØ» Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ÔØ» ../tests/frontend/imp4-t05-fix-visor.test.tsx:354:14
+    352|
+    353|     expect(
+    354|       screen.getByText("La nueva contrase├▒a debe tener al menos 12 carÔÇª
+       |              ^
+    355|     ).toBeInTheDocument();
+    356|     expect(mocks.request).not.toHaveBeenCalled();
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[7/9]ÔÄ»
+
+ FAIL  ../tests/frontend/imp4-t05-fix-visor.test.tsx > IMP4-T05-fix ┬À FIX-06 (U04) ÔÇö m├¡nimo de contrase├▒a 12 > 10. 12+ caracteres env├¡an el PATCH y el input declara minLength 12
+Error: expect(element).toHaveAttribute("minlength", "12") // element.getAttribute("minlength") === "12"
+
+Expected the element to have attribute:
+  minlength="12"
+Received:
+  null
+ ÔØ» ../tests/frontend/imp4-t05-fix-visor.test.tsx:369:25
+    367|
+    368|     const newPassword = screen.getByLabelText("Nueva contrase├▒a");
+    369|     expect(newPassword).toHaveAttribute("minlength", "12");
+       |                         ^
+    370|
+    371|     await user.type(screen.getByLabelText("Contrase├▒a actual"), "actuaÔÇª
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[8/9]ÔÄ»
+
+ FAIL  ../tests/frontend/imp4-t05-fix-visor.test.tsx > IMP4-T05-fix ┬À FIX-06 (U04) ÔÇö m├¡nimo de contrase├▒a 12 > 11. mensaje ES/EN coherente con el m├¡nimo 12
+AssertionError: expected 'La nueva contrase├▒a debe tener al menÔÇª' to be 'La nueva contrase├▒a debe tener al menÔÇª' // Object.is equality
+
+Expected: "La nueva contrase├▒a debe tener al menos 12 caracteres."
+Received: "La nueva contrase├▒a debe tener al menos 8 caracteres."
+
+ ÔØ» ../tests/frontend/imp4-t05-fix-visor.test.tsx:383:52
+    381|
+    382|   it("11. mensaje ES/EN coherente con el m├¡nimo 12", () => {
+    383|     expect(es["settings.personal.password.short"]).toBe(
+       |                                                    ^
+    384|       "La nueva contrase├▒a debe tener al menos 12 caracteres.",
+    385|     );
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[9/9]ÔÄ»
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ» Unhandled Errors ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ» Unhandled Rejection ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+ApiError: forbidden
+ ÔØ» ../tests/frontend/imp4-t05-fix-visor.test.tsx:207:44
+    205|     mocks.authUser = { id: "u-admin", role: "admin" };
+    206|     mocks.detail = makeReceiptDetail({ uploaded_by: "u-admin" });
+    207|     mocks.deleteDocument.mockRejectedValue(new ApiError(403, "FORBIDDEÔÇª
+       |                                            ^
+    208|
+    209|     const unhandled: unknown[] = [];
+ ÔØ» node_modules/.pnpm/@vitest+runner@4.1.12/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+ ÔØ» node_modules/.pnpm/@vitest+runner@4.1.12/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+ ÔØ» node_modules/.pnpm/@vitest+runner@4.1.12/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+ ÔØ» runWithCancel node_modules/.pnpm/@vitest+runner@4.1.12/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10
+ ÔØ» node_modules/.pnpm/@vitest+runner@4.1.12/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+ ÔØ» runWithTimeout node_modules/.pnpm/@vitest+runner@4.1.12/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10
+ ÔØ» node_modules/.pnpm/@vitest+runner@4.1.12/node_modules/@vitest/runner/dist/chunk-artifact.js:2956:64
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+Serialized Error: { status: 403, code: 'FORBIDDEN' }
+This error originated in "../tests/frontend/imp4-t05-fix-visor.test.tsx" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The latest test that might've caused the error is "3. 403 al confirmar: cierra el di├ílogo, muestra aviso claro y no deja promesa rechazada". It might mean one of the following:
+- The error was thrown, while Vitest was running this test.
+- If the error occurred after the test had been completed, this was the last documented test before it was thrown.
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+
+
+ Test Files  1 failed (1)
+      Tests  9 failed | 2 passed (11)
+     Errors  1 error
+   Start at  23:40:41
+   Duration  11.28s (transform 598ms, setup 2.00s, import 1.73s, tests 2.09s, environment 4.89s)
+
+[ELIFECYCLE] Test failed. See above for more details.
+EXIT_CODE=1

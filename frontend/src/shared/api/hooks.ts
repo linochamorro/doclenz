@@ -139,7 +139,7 @@ export function useMe(): UseQueryResult<UserResponse, Error> {
 
 /* ----------------------------------- Equipo ------------------------------------ */
 
-export function useUsers(): UseQueryResult<UserResponse[], Error> {
+export function useUsers(enabled = true): UseQueryResult<UserResponse[], Error> {
   return useQuery<UserResponse[], Error>({
     queryKey: keys.users,
     queryFn: async ({ signal }) => {
@@ -151,6 +151,7 @@ export function useUsers(): UseQueryResult<UserResponse[], Error> {
       );
       return Array.isArray(payload) ? payload : payload.items;
     },
+    enabled,
   });
 }
 

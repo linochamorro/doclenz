@@ -68,6 +68,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   const [selectedPage, setSelectedPage] = useState(1);
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState<TranslationKey | null>(null);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<TranslationKey | null>(null);
   const [downloading, setDownloading] = useState(false);
@@ -211,13 +212,26 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   }
 
   function handleDelete() {
+    setDeleteError(null);
     setConfirmOpen(true);
   }
 
   async function handleConfirmDelete() {
-    await deleteDocument.mutateAsync(id);
-    setConfirmOpen(false);
-    void navigate("/library");
+    setDeleteError(null);
+    try {
+      await deleteDocument.mutateAsync(id);
+      setConfirmOpen(false);
+      void navigate("/library");
+    } catch (error) {
+      // FIX-02 (`D05`): el rechazo del backend nunca se propaga como promesa
+      // sin manejar; el diálogo se cierra y se explica la causa.
+      setConfirmOpen(false);
+      setDeleteError(
+        error instanceof ApiError && error.status === 403
+          ? "viewer.delete.forbidden"
+          : "viewer.delete.error",
+      );
+    }
   }
 
   return (
@@ -272,6 +286,11 @@ export function DocumentView({ documentId }: DocumentViewProps) {
             >
               {t("common.delete")}
             </button>
+          ) : null}
+          {deleteError ? (
+            <span className="form-error" role="alert">
+              {t(deleteError)}
+            </span>
           ) : null}
         </div>
       </header>

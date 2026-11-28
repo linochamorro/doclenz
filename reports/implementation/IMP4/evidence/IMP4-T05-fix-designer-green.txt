@@ -1,0 +1,13 @@
+$ vitest run --run tests/frontend/imp4-t05-fix-visor.test.tsx
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:13492) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  23:47:18
+   Duration  5.52s (transform 482ms, setup 626ms, import 1.04s, tests 2.00s, environment 1.49s)
+
+EXIT_CODE=0
