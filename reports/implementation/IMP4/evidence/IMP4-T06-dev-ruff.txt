@@ -1,0 +1,5 @@
+IMP4-T06 · Developer · ruff
+Fecha: 2026-11-28
+Comando: cd backend && uv run ruff check .
+
+Resultado: All checks passed! (0 findings)

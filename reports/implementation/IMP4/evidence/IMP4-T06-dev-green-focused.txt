@@ -1,0 +1,10 @@
+IMP4-T06 · Developer · GREEN focalizado
+Fecha: 2026-11-28
+Comando: cd backend && uv run pytest -c pyproject.toml ../tests/integration/ingestion/test_documents_consistency.py ../tests/integration/ingestion/test_document_list_route.py -q
+
+Resultado: 3 passed, 1 warning
+
+Desglose:
+- test_confirmed_document_without_receipt_is_hidden_everywhere (nuevo, CA-01) PASSED
+- test_delete_document_with_missing_file_removes_row_and_cascades (nuevo, CA-02) PASSED
+- test_list_documents_returns_paginated_summaries (legacy adaptado con Receipt sintético) PASSED

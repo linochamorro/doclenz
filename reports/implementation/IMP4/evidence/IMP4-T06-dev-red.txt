@@ -1,0 +1,20 @@
+IMP4-T06 · Developer · RED (real, antes de implementar)
+HEAD base: fe10fc9 · Fecha: 2026-11-28
+Comando: cd backend && uv run pytest -c pyproject.toml ../tests/integration/ingestion/test_documents_consistency.py -q
+
+Resultado: 2 failed, 1 warning
+
+Fallo 1 — test_confirmed_document_without_receipt_is_hidden_everywhere
+  summary total_count == 0  -> OK con el código antiguo (el JOIN ya excluía huérfanos)
+  GET /api/v1/documents total == 0 -> FALLA:
+    AssertionError: {'items': [{'id': 'doc-orphan-consistency', ...}], 'total': 1, ...}
+    assert 1 == 0
+  Causa: list_documents filtraba solo por review_status == "confirmed" sin exigir Receipt.
+
+Fallo 2 — test_delete_document_with_missing_file_removes_row_and_cascades
+  DELETE /api/v1/documents/{id} con archivo físico ausente -> FALLA:
+    AssertionError: {"error":{"code":"DOCUMENT_FILE_UNAVAILABLE"}}
+    assert 409 == 204
+  Causa: storage.read() lanzaba FileNotFoundError y delete_document lo traducía a 409.
+
+Conclusión: ambos criterios (CA-01 y CA-02) quedan reproducidos en RED antes del cambio productivo.

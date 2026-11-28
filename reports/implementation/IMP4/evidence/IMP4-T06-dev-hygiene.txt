@@ -1,0 +1,10 @@
+IMP4-T06 · Developer · higiene (P4 = 0)
+Fecha: 2026-11-28
+Comando: uv run --project backend python tools/scripts/check-hygiene.py
+
+Resultado final: check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+
+Nota: el contrato de tarea (untracked, autoría del Architect) contenía referencias
+`receipts/summary` y `documents` con barra inicial que el escáner interpreta como rutas
+POSIX de host. Se normalizaron a `GET /api/v1/...` (excluidas por el escáner) sin alterar
+el alcance.

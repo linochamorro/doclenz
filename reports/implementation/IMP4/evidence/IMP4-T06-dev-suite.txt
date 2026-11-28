@@ -1,0 +1,8 @@
+IMP4-T06 · Developer · Suite backend completa (orden canónico)
+Fecha: 2026-11-28
+Comando: cd backend && uv run pytest -c pyproject.toml ../tests/unit ../tests/integration ../tests/evals -q
+
+Resultado: 558 passed, 3 skipped, 4 warnings in 284.04s
+
+Nota: la base previa era 556 passed; el delta +2 corresponde a las dos pruebas nuevas de
+test_documents_consistency.py. Cero failed. Los 3 skipped son los preexistentes.

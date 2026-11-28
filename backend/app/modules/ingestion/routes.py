@@ -453,7 +453,11 @@ def list_documents(
     permanecen ocultos hasta ser confirmados.
     """
     del user
-    statement = select(Document).where(Document.review_status == "confirmed")
+    statement = (
+        select(Document)
+        .join(Receipt, Receipt.document_id == Document.id)
+        .where(Document.review_status == "confirmed")
+    )
     if profile_id:
         statement = statement.where(Document.profile_id == profile_id)
     total = session.scalar(select(func.count()).select_from(statement.subquery())) or 0
@@ -554,16 +558,21 @@ def delete_document(
 
     row = _load_system_settings(session, app_settings)
     storage: LocalQuotaStorageAdapter = _storage_adapter(row)
+    original: bytes | None
     try:
         original = storage.read(document.storage_rel_path)
-    except (FileNotFoundError, OSError, StoragePathError) as error:
+    except FileNotFoundError:
+        # El archivo físico ya no existe: la fila de BD se elimina igualmente.
+        original = None
+    except (OSError, StoragePathError) as error:
         raise HTTPException(
             status_code=409, detail={"code": "DOCUMENT_FILE_UNAVAILABLE"}
         ) from error
     key = document.storage_rel_path
     deleted = False
     try:
-        deleted = storage.delete(key)
+        if original is not None:
+            deleted = storage.delete(key)
         session.delete(document)
         session.commit()
     except Exception as error:
@@ -572,7 +581,7 @@ def delete_document(
             session.rollback()
         except Exception as rollback_error:
             recovery_errors.append(rollback_error)
-        if deleted:
+        if deleted and original is not None:
             try:
                 storage.store(original, document.mime_type, key)
             except Exception as recovery_error:
