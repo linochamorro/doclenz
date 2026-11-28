@@ -51,7 +51,7 @@ Todo agente o harness que trabaje en este proyecto debe leer al inicio:
 | Gate | Estado (`2026-11-21`) | Notas |
 |---|---|---|
 | **G-1 Alcance y SDD** | `APROBADO POR LINO` | SDD, arquitectura y `ADR-001`..`ADR-003` aprobados el `2026-11-21` |
-| **G-2 Apertura de fases** | `BLOQUE DE MEJORA P-05-IMP4 AUTORIZADO EN PI HARNESS (2026-11-26)` | `IMP4-T01`..`IMP4-T04` autorizadas (flujo UX `draft`/`confirmed`, `/preview` imagen/PDF y miniaturas, barra de progreso, vista ilegible con imagen local, visor lectura/edición y revisión de lote con *Ver completo*/*Volver a cargar*/*Eliminar*/*Guardar lote*); detener al cerrar `IMP4-T04` para validación de Lino antes de `P-05b` |
+| **G-2 Apertura de fases** | `BLOQUE DE REMEDIACIÓN P-05-IMP5 AUTORIZADO EN OPENCODE (2026-11-28)` | `IMP5-T01`..`IMP5-T04` autorizadas (7 ALTA + 13 MEDIA + 8 BAJA + 7 diferidos de `IMP4-T07`: embeddings en ingesta `A06` Opción A, Cookie `HttpOnly` única `D07/D09` Opción B, auto-carga/multipágina/citas en Visor, lote `as_draft`, cuota real sin 403, móvil 0 overflow); detener al cerrar `IMP5-T04` para validación de Lino antes de `P-05b` |
 | **G-3 `.env` y secretos** | `AUTORIZADO LOCAL` | Solo `.env.example` versionable; `.env` local con defaults locales sin claves externas |
 | **G-4 Base de datos** | `AUTORIZADO LOCAL` | SQLite local (`data/`, ignorado por Git) + migraciones Alembic + `seed` idempotente; adaptador Postgres/`pgvector` en CI |
 | **G-5 Servicios externos / APIs LLM** | `PENDIENTE / NO AUTORIZADO` | Adaptadores opcionales detrás de `LlmProviderPort`; 0 llamadas pagas reales |

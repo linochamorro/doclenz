@@ -2,16 +2,22 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-11-28` (auditoría integral `IMP4-T07` **CERRADA — NO CONFORME**: 0 CRÍTICA / 7 ALTA / 13 MEDIA / 8 BAJA + 7 diferidos; pendiente autorizar el bloque correctivo único antes de `P-05b`) |
+| **Última actualización** | `2026-11-28` (`IMP5-T01` **PASSED**: backend de remediación con Auditor PRE/POST + Loop 2; 626+626 suite, contratos 4/4, higiene 0. En curso `IMP5-T02`: contratos + auth cookie frontend + visor + cuota) |
 | **Estructura del proyecto** | `Canónica completa` |
-| **Fase actual** | `AUDITORÍA IMP4-T07 CERRADA — BLOQUE CORRECTIVO PENDIENTE DE AUTORIZACIÓN` |
-| **Única tarea o bloque autorizado** | `Esperando decisión de Lino/CTO sobre el bloque correctivo único de IMP4-T07 (ALTA primero), la decisión de búsqueda híbrida/embeddings (A06) y la fuente de sesión (D07/D09); después P-05b (F05-T05, G-11 y G-12)` |
-| **Último dictamen verificado** | `IMP4-T07 auditoría integral (HEAD 8f12288): Tester en vivo 58 escenarios (42 OK/10 FALLO/6 OBS) + Auditor estático READY_WITH_CONCERNS. H-BASE-01/02/03 CONFIRMADOS (imagen no auto-carga, OCR visible en pestaña Imagen, multipágina siempre página 1). 7 ALTA: visor, multipágina, lote confirmado antes de Guardar, Volver a cargar borra, citas no verificables, búsqueda híbrida sin embeddings, cuota/403. 0 HTTP 5xx, 0 pageerror, higiene 0 (P4 = 0), teardown 0, 0 push` |
-| **Harness en curso** | `Ninguno (pausa de validación de Lino)` |
-| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: commits locales en main (hasta a0d756e + commit de cierre); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
+| **Fase actual** | `P-05-IMP5 EN CURSO — IMP5-T01 PASSED; IMP5-T02 (contratos + cookie + visor + cuota)` |
+| **Única tarea o bloque autorizado** | `Ejecutar docs/sdd/packages/P-05-IMP5-full-audit-remediation.md (IMP5-T01..IMP5-T04) en OpenCode Harness; T01 PASSED; detenerse al cerrar IMP5-T04 para revisión CTO y validación final de Lino antes de P-05b` |
+| **Último dictamen verificado** | `IMP5-T01 PASSED (Tester independiente, HEAD 64d8645): CA-01/CA-02/CA-03; Auditor PRE/POST + Loop 2 sin bloqueantes; A06 embeddings reales, D07/D09 cookie HttpOnly única + CSRF, A07 cuota admin/user, A05 chunk_index, M04/M09/M10/M11/B08 y A05b; 626+626 backend, 42+25 pruebas, contratos 0 drift/guardia 4/4, higiene 0, teardown 0, 0 push` |
+| **Harness en curso** | `OpenCode Harness (P-05-IMP5)` |
+| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: commits locales en main (hasta 64d8645 + cierre T01); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
 | **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-10, G-11 (borrado físico temporary/ en P-05b), G-12 (publicación GitHub doclenz en P-05b)` |
 
 ## 1. Trabajo en curso
+**`IMP5-T01` PASSED (`2026-11-28`, HEAD `64d8645`)** — backend de remediación completo: `A06` embeddings reales en ingesta con fallback seguro, `D07/D09` cookie `HttpOnly` única + CSRF, `A07` cuota `admin`/`user`, `A05` `chunk_index` + recall de cabecera, `M04`/`M09`/`M10`/`M11`/`B08` y `A05b`. Auditor PRE/POST + Loop 2 sin bloqueantes; Tester independiente CA-01/02/03 `PASSED`; backend **626+626**, contratos 0 drift/guardia 4/4, higiene 0, teardown 0, 0 push.
+
+**`IMP5-T02` en curso (`2026-11-28`)** — contratos ya regenerados (verificación `--check = 0`/guardia), auth por cookie `HttpOnly` única en frontend (sin token en `localStorage`), visor (`A01` auto-carga, `A02` `?page=`, `A05` `?page&chunk`, `M01` pestañas separadas, `M02` Cancelar resetea, `M06` reset entre documentos, `B04`) y cuota real sin `403` para `user`.
+
+**Paso 0 — `P-05-IMP5` en OpenCode Harness (`2026-11-28`):** acceso operativo real confirmado y declarado en `reports/implementation/IMP5/IMP5-T01-task.md §1` — cinco contratos de rol legibles en `.agents/roles/`, invocación efectiva de subagentes independientes `Auditor`, `Developer`, `Designer` y `Tester` (sesiones hijas separadas, sin suplantación, ruta del proyecto solo en memoria) y seis skills presentes/expuestas (`.agents/skills/`): `security-audit`, `browser-qa`, `ui-ux-pro-max`, `impeccable`, `root-cause-diagnosis`, `performance-review`. Sin `NEEDS_CONTEXT`.
+
 **`IMP4-T07` cerrado (`2026-11-28`, HEAD `8f12288`) — auditoría integral de solo lectura: `NO CONFORME` para `P-05b` sin correcciones.** `Tester` en vivo (58 escenarios, escritorio/móvil, Claro/Oscuro, ES/EN, 0 muletas) y `Auditor` estático entregaron un inventario deduplicado de **0 `CRÍTICA` / 7 `ALTA` / 13 `MEDIA` / 8 `BAJA`** más 7 diferidos. Se confirmaron `H-BASE-01` (imagen no auto-carga), `H-BASE-02` (OCR visible en pestaña Imagen) y `H-BASE-03` (multipágina siempre página 1). Los `ALTA` incluyen lote confirmado antes de «Guardar lote», «Volver a cargar» que borra, citas no verificables, búsqueda híbrida sin embeddings y cuota/403. **0 HTTP 5xx, 0 `pageerror`**; higiene 0 (P4 = 0), teardown 0, 0 push.
 
 **Paso 0 — `IMP4-T07` en OpenCode Harness (`2026-11-28`):** acceso operativo real confirmado y declarado en `reports/implementation/IMP4/IMP4-T07-audit-task.md §1` — cinco contratos de rol legibles en `.agents/roles/`, invocación efectiva de subagentes independientes `Auditor` y `Tester` (sesiones hijas separadas, sin suplantación, ruta del proyecto solo en memoria) y seis skills presentes/expuestas (`.agents/skills/`): `browser-qa`, `impeccable`, `root-cause-diagnosis`, `security-audit`, `performance-review`, `ui-ux-pro-max`. Sin `NEEDS_CONTEXT`.
