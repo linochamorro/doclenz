@@ -57,6 +57,7 @@ def search(
                 document_id=hit.document_id,
                 title=hit.document_title,
                 page=hit.page_number,
+                chunk_index=hit.chunk_index,
                 snippet=hit.snippet,
                 score=hit.score,
                 citation=format_citation(hit),

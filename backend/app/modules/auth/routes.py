@@ -20,6 +20,7 @@ from app.core.dependencies import (
     database_session,
     enforce_origin,
     request_settings,
+    require_cookie_write_origin,
 )
 from app.modules.auth.schemas import LoginRequest, LoginResponse, PreferencesUpdate, UserResponse
 from app.modules.auth.security import hash_password, verify_and_update_password
@@ -85,6 +86,7 @@ def logout(
     session: Annotated[Session, Depends(database_session)],
     settings: Annotated[Settings, Depends(request_settings)],
 ) -> Response:
+    require_cookie_write_origin(request, settings)
     authorization = request.headers.get("authorization")
     if authorization is not None:
         scheme, separator, signed_value = authorization.partition(" ")
@@ -128,9 +130,12 @@ def get_me(user: Annotated[User, Depends(current_user)]) -> User:
 @router.patch(ME_PREFERENCES_PATH, response_model=UserResponse)
 def update_preferences(
     payload: PreferencesUpdate,
+    request: Request,
     user: Annotated[User, Depends(current_user)],
     session: Annotated[Session, Depends(database_session)],
+    settings: Annotated[Settings, Depends(request_settings)],
 ) -> User:
+    require_cookie_write_origin(request, settings)
     updates = payload.model_dump(exclude_unset=True)
     if any(
         field in updates and updates[field] is None

@@ -17,6 +17,7 @@ from app.adapters.db.models import (
     Receipt,
     ReceiptItem,
 )
+from app.domain.chunks import SUMMARY_CHUNK_INDEX
 from app.domain.receipts import ReceiptData, ReceiptItemData, recompute_warnings
 from app.modules.receipts.schemas import (
     CurrencyTotal,
@@ -28,7 +29,7 @@ from app.modules.receipts.schemas import (
     RecentReceipt,
 )
 
-_SUMMARY_CHUNK_INDEX = 1_000_000
+_SUMMARY_CHUNK_INDEX = SUMMARY_CHUNK_INDEX
 _RECENT_LIMIT = 10
 
 
@@ -97,7 +98,11 @@ def _summary_content(data: ReceiptData) -> str:
 
 
 def _upsert_summary_chunk(session: Session, document_id: str, data: ReceiptData) -> None:
-    """Indexa el resumen en un chunk real con offsets revalidables (PRE-08)."""
+    """Indexa el resumen en un chunk real con offsets revalidables (PRE-08).
+
+    ``C-08``: el resumen se excluye de la recuperación y de las citas, por lo
+    que no se vectoriza (ahorra CPU) ni se re-vectoriza al editar la cabecera.
+    """
 
     content = _summary_content(data)
     existing = session.scalar(

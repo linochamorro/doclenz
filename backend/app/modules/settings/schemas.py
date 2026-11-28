@@ -26,6 +26,18 @@ class SystemSettingsResponse(StrictSettingsSchema):
     reserve_bytes: int
 
 
+class QuotaResponse(StrictSettingsSchema):
+    """Vista estrecha de cuota para `admin` y `user` (sin rutas ni disco)."""
+
+    used_bytes: int
+    quota_bytes: int
+    used_mb: float
+    quota_mb: int
+    usage_ratio: float
+    alert_threshold: float
+    blocked: bool
+
+
 class SystemSettingsPatch(StrictSettingsSchema):
     storage_path: str | None = Field(default=None, min_length=1, max_length=1024)
     quota_mb: int | None = Field(default=None, ge=512, le=MAX_QUOTA_MB)

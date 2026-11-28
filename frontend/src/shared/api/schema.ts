@@ -17,6 +17,7 @@ export interface components {
       "size_bytes": number;
     };
     "Citation":     {
+      "chunk_index": number;
       "citation": string;
       "document_id": string;
       "page": number;
@@ -25,6 +26,11 @@ export interface components {
     };
     "ConfirmBatchRequest":     {
       "document_ids": Array<string>;
+    };
+    "ConfirmBatchResponse":     {
+      "confirmed": number;
+      "document_ids": Array<string>;
+      "ignored_ids": Array<string>;
     };
     "CurrencyTotal":     {
       "currency": string;
@@ -209,6 +215,15 @@ export interface components {
       "mode_used": "local_extractive" | "llm_assisted";
       "provider": string | null;
     };
+    "QuotaResponse":     {
+      "alert_threshold": number;
+      "blocked": boolean;
+      "quota_bytes": number;
+      "quota_mb": number;
+      "usage_ratio": number;
+      "used_bytes": number;
+      "used_mb": number;
+    };
     "ReceiptItemInput":     {
       "description": string;
       "line_number": number;
@@ -314,6 +329,7 @@ export interface components {
       "total": number;
     };
     "SearchResult":     {
+      "chunk_index": number;
       "citation": string;
       "document_id": string;
       "page": number;

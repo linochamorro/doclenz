@@ -3,13 +3,19 @@ from __future__ import annotations
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.adapters.db.models import User
-from app.core.dependencies import database_session, require_admin
+from app.core.config import Settings
+from app.core.dependencies import (
+    database_session,
+    request_settings,
+    require_admin,
+    require_cookie_write_origin,
+)
 from app.modules.auth.schemas import UserCreate, UserResponse, UserUpdate
 from app.modules.auth.security import hash_password
 
@@ -21,15 +27,20 @@ def list_users(
     _: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(database_session)],
 ) -> list[User]:
+    """Devuelve activos e inactivos con `is_active`; el tope cuenta solo activos."""
+
     return list(session.scalars(select(User).order_by(User.username)).all())
 
 
 @router.post("", response_model=UserResponse, status_code=201)
 def create_user(
     payload: UserCreate,
+    request: Request,
     _: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
 ) -> User:
+    require_cookie_write_origin(request, app_settings)
     user = User(
         id=str(uuid4()),
         username=payload.username,
@@ -58,9 +69,12 @@ def create_user(
 def update_user(
     user_id: str,
     payload: UserUpdate,
+    request: Request,
     _: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
 ) -> User:
+    require_cookie_write_origin(request, app_settings)
     user = session.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=404, detail={"code": "NOT_FOUND"})
@@ -93,9 +107,12 @@ def update_user(
 @router.delete("/{user_id}", status_code=204)
 def delete_user(
     user_id: str,
+    request: Request,
     _: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
 ) -> None:
+    require_cookie_write_origin(request, app_settings)
     user = session.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=404, detail={"code": "NOT_FOUND"})

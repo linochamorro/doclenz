@@ -13,7 +13,7 @@ import pymupdf
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response, StreamingResponse
 from PIL import Image
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
@@ -29,7 +29,7 @@ from app.adapters.db.models import (
     SystemSettings,
     User,
 )
-from app.adapters.ocr.local_ocr import LocalOcrAdapter, chunk_page_text
+from app.adapters.ocr.local_ocr import LocalOcrAdapter
 from app.adapters.storage.local_quota import (
     DiskReserveProtected,
     LocalQuotaStorageAdapter,
@@ -84,8 +84,13 @@ from app.modules.receipts.service import (
     persist_receipt,
     receipt_response,
 )
+from app.modules.search.embedding_index import (
+    adapter_for_request,
+    assign_embeddings,
+    build_page_chunks,
+)
 from app.modules.settings.routes import _load_system_settings, _storage_adapter
-from app.ports import OcrPage, OcrPort
+from app.ports import EmbeddingPort, OcrPage, OcrPort
 
 ingestion_router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -95,6 +100,14 @@ def _safe_original_filename(filename: str | None) -> str:
     candidate = "".join(character for character in candidate if ord(character) >= 32)
     candidate = candidate.strip(" .") or "document"
     return candidate[:512]
+
+
+def _content_disposition(kind: str, filename: str) -> str:
+    """Cabecera segura: fallback ASCII sin comillas/`;` + `filename*` UTF-8."""
+
+    fallback = re.sub(r"[^A-Za-z0-9._ -]", "_", filename).strip(" .") or "document"
+    encoded = quote(filename, safe="")
+    return f"{kind}; filename=\"{fallback}\"; filename*=UTF-8''{encoded}"
 
 
 def _ocr_adapter(request: Request) -> OcrPort:
@@ -176,8 +189,21 @@ def _detail(document: Document, user: User, session: Session) -> DocumentDetailR
     )
 
 
-def _replace_pages_and_chunks(session: Session, document_id: str, pages: Sequence[OcrPage]) -> None:
-    """Sustituye texto de páginas y chunks de OCR; conserva el chunk de resumen."""
+def _replace_pages_and_chunks(
+    session: Session,
+    document_id: str,
+    pages: Sequence[OcrPage],
+    embedding_adapter: EmbeddingPort | None = None,
+) -> None:
+    """Sustituye texto de páginas y chunks de OCR; conserva el chunk de resumen.
+
+    ``A05b``: cada chunk usa el ``page_number`` de su propia página OCR, no la
+    última página recorrida. Los vectores se calculan antes de mutar la sesión.
+    """
+
+    chunks = build_page_chunks(document_id, pages)
+    if embedding_adapter is not None:
+        assign_embeddings(chunks, embedding_adapter)
 
     for chunk in session.scalars(
         select(DocumentChunk).where(
@@ -200,20 +226,7 @@ def _replace_pages_and_chunks(session: Session, document_id: str, pages: Sequenc
                 extracted_text=ocr_page.text,
             )
         )
-        for chunk_index, (content, char_start, char_end) in enumerate(
-            chunk_page_text(ocr_page.text)
-        ):
-            session.add(
-                DocumentChunk(
-                    id=str(uuid4()),
-                    document_id=document_id,
-                    page_number=page.page_number,
-                    chunk_index=chunk_index,
-                    content=content,
-                    char_start=char_start,
-                    char_end=char_end,
-                )
-            )
+    session.add_all(chunks)
     session.flush()
 
 
@@ -236,6 +249,7 @@ async def upload_document(
     session: Annotated[Session, Depends(database_session)],
     app_settings: Annotated[Settings, Depends(request_settings)],
 ) -> DocumentDetailResponse:
+    require_cookie_write_origin(request, app_settings)
     row: SystemSettings = _load_system_settings(session, app_settings)
     try:
         storage = _storage_adapter(row)
@@ -310,6 +324,20 @@ async def upload_document(
         )
         parser.release_promoted_file(staged_path)
         original_filename = _safe_original_filename(upload.filename)
+        page_rows = [
+            DocumentPage(
+                id=str(uuid4()),
+                document_id=document_id,
+                page_number=page.page_number,
+                extracted_text=page.text,
+            )
+            for page in ocr_pages
+        ]
+        chunk_rows = build_page_chunks(document_id, ocr_pages)
+        assign_embeddings(
+            chunk_rows,
+            adapter_for_request(request, semantic_enabled=row.semantic_enabled),
+        )
         document = Document(
             id=document_id,
             profile_id=receipt_data.receipt_type,
@@ -339,29 +367,8 @@ async def upload_document(
                 user_id=user.id,
                 title=title,
             )
-            for page in ocr_pages:
-                session.add(
-                    DocumentPage(
-                        id=str(uuid4()),
-                        document_id=document_id,
-                        page_number=page.page_number,
-                        extracted_text=page.text,
-                    )
-                )
-                for chunk_index, (chunk_content, char_start, char_end) in enumerate(
-                    chunk_page_text(page.text)
-                ):
-                    session.add(
-                        DocumentChunk(
-                            id=str(uuid4()),
-                            document_id=document_id,
-                            page_number=page.page_number,
-                            chunk_index=chunk_index,
-                            content=chunk_content,
-                            char_start=char_start,
-                            char_end=char_end,
-                        )
-                    )
+            session.add_all(page_rows)
+            session.add_all(chunk_rows)
             session.commit()
             session.refresh(document)
         except Exception as error:
@@ -421,6 +428,9 @@ def import_folder(
             payload=payload,
             limits=limits,
             ocr_adapter=_ocr_adapter(request),
+            embedding_adapter=adapter_for_request(
+                request, semantic_enabled=row.semantic_enabled
+            ),
         )
     except FolderImportInputError as error:
         raise HTTPException(status_code=422, detail={"code": error.code}) from error
@@ -519,11 +529,7 @@ def download_document(
         next_chunk = next(iterator, None)
     except (FileNotFoundError, OSError, StoragePathError) as error:
         raise HTTPException(status_code=404, detail={"code": "DOCUMENT_FILE_NOT_FOUND"}) from error
-    filename = document.original_filename
-    fallback = re.sub(r"[^A-Za-z0-9._ -]", "_", filename).strip(" .") or "document"
-    disposition = (
-        f"attachment; filename=\"{fallback}\"; filename*=UTF-8''{quote(filename, safe='')}"
-    )
+    disposition = _content_disposition("attachment", document.original_filename)
 
     def body() -> Iterable[bytes]:
         try:
@@ -546,10 +552,12 @@ def download_document(
 @ingestion_router.delete("/{document_id}", status_code=204)
 def delete_document(
     document_id: str,
+    request: Request,
     user: Annotated[User, Depends(current_user)],
     session: Annotated[Session, Depends(database_session)],
     app_settings: Annotated[Settings, Depends(request_settings)],
 ) -> Response:
+    require_cookie_write_origin(request, app_settings)
     document = session.get(Document, document_id)
     if document is None:
         raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND"})
@@ -599,9 +607,12 @@ def delete_document(
 def patch_document_field_values(
     document_id: str,
     payload: DocumentFieldsPatch,
+    request: Request,
     user: Annotated[User, Depends(current_user)],
     session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
 ) -> DocumentDetailResponse:
+    require_cookie_write_origin(request, app_settings)
     return patch_document_fields(document_id, payload, user, session)
 
 
@@ -609,11 +620,14 @@ def patch_document_field_values(
 def patch_document_receipt(
     document_id: str,
     payload: ReceiptPatchRequest,
+    request: Request,
     user: Annotated[User, Depends(current_user)],
     session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
 ) -> DocumentDetailResponse:
     """Edición completa de cabecera e ítems, disponible para admin y user."""
 
+    require_cookie_write_origin(request, app_settings)
     receipt = session.scalar(select(Receipt).where(Receipt.document_id == document_id))
     if receipt is None:
         raise HTTPException(status_code=404, detail={"code": "RECEIPT_NOT_FOUND"})
@@ -671,7 +685,14 @@ def reextract_document(
         raise _receipt_rejection("UNREADABLE_RECEIPT") from error
 
     overwrite_receipt(session, receipt, document, receipt_data, user_id=user.id)
-    _replace_pages_and_chunks(session, document_id, ocr_pages)
+    _replace_pages_and_chunks(
+        session,
+        document_id,
+        ocr_pages,
+        adapter_for_request(request, semantic_enabled=row.semantic_enabled),
+    )
+    if ocr_pages:
+        document.page_count = len(ocr_pages)
     document.ocr_status = "ready"
     document.ocr_engine = (
         "RapidOCR ONNX CPU" if getattr(ocr_adapter, "ocr_used", False) else "PyMuPDF/UTF-8"
@@ -720,7 +741,12 @@ def preview_document(
 
     media_type = document.mime_type
     if media_type.startswith("image/"):
-        return _preview_image(content, document.original_filename, thumbnail=thumbnail)
+        return _preview_image(
+            content,
+            document.original_filename,
+            declared_media_type=media_type,
+            thumbnail=thumbnail,
+        )
     if media_type == "application/pdf":
         return _preview_pdf(content, document.original_filename, page=page, thumbnail=thumbnail)
     raise HTTPException(
@@ -729,13 +755,18 @@ def preview_document(
 
 
 def _preview_image(
-    content: bytes, original_filename: str, *, thumbnail: bool
+    content: bytes,
+    original_filename: str,
+    *,
+    declared_media_type: str,
+    thumbnail: bool,
 ) -> Response:
-    """Devuelve la imagen; si ``thumbnail``, la redimensiona a máx. 240x240 en PNG."""
+    """Devuelve la imagen con su MIME real; la miniatura se normaliza a PNG."""
 
     try:
         with Image.open(io.BytesIO(content)) as image:
             image.load()
+            detected = Image.MIME.get(image.format or "")
             if thumbnail:
                 image.thumbnail((240, 240))
                 buffer = io.BytesIO()
@@ -744,14 +775,14 @@ def _preview_image(
                 media_type = "image/png"
             else:
                 body = content
-                media_type = "image/png"
+                media_type = detected or declared_media_type
     except Exception as error:
         raise HTTPException(
             status_code=422, detail={"code": "INVALID_IMAGE"}
         ) from error
 
     headers = {
-        "Content-Disposition": f'inline; filename="{original_filename}"',
+        "Content-Disposition": _content_disposition("inline", original_filename),
         "X-Content-Type-Options": "nosniff",
     }
     return Response(content=body, media_type=media_type, headers=headers)
@@ -796,43 +827,66 @@ def _preview_pdf(
         pdf_document.close()  # type: ignore[no-untyped-call]
 
     headers = {
-        "Content-Disposition": f'inline; filename="{original_filename}.png"',
+        "Content-Disposition": _content_disposition("inline", f"{original_filename}.png"),
         "X-Content-Type-Options": "nosniff",
     }
     return Response(content=body, media_type="image/png", headers=headers)
 
 
 class ConfirmBatchRequest(BaseModel):
+    document_ids: list[str] = Field(min_length=1, max_length=200)
+
+
+class ConfirmBatchResponse(BaseModel):
+    confirmed: int
     document_ids: list[str]
+    ignored_ids: list[str]
 
 
-@ingestion_router.post("/confirm-batch")
+@ingestion_router.post("/confirm-batch", response_model=ConfirmBatchResponse)
 def confirm_batch(
     payload: ConfirmBatchRequest,
     request: Request,
     user: Annotated[User, Depends(current_user)],
     session: Annotated[Session, Depends(database_session)],
     app_settings: Annotated[Settings, Depends(request_settings)],
-) -> dict[str, object]:
-    """Confirma borradores en una transacción única.
+) -> ConfirmBatchResponse:
+    """Confirma borradores propios (o cualquiera si admin) con `Receipt`.
 
-    Autenticado, origen protegido. Devuelve ``{ confirmed, document_ids }``.
+    Ignora ids inexistentes, ya confirmados, sin comprobante o ajenos, y
+    devuelve `{confirmed, document_ids, ignored_ids}` deduplicando la entrada.
     """
-    del user  # cualquier usuario autenticado (admin o user) puede confirmar
     require_cookie_write_origin(request, app_settings)
+    unique_ids = list(dict.fromkeys(payload.document_ids))
+    rows = session.scalars(
+        select(Document)
+        .join(Receipt, Receipt.document_id == Document.id)
+        .where(Document.id.in_(unique_ids))
+    ).all()
+    by_id = {row.id: row for row in rows}
 
     confirmed_ids: list[str] = []
+    ignored_ids: list[str] = []
+    for document_id in unique_ids:
+        document = by_id.get(document_id)
+        if (
+            document is None
+            or document.review_status != "draft"
+            or (user.role != "admin" and document.uploaded_by != user.id)
+        ):
+            ignored_ids.append(document_id)
+            continue
+        document.review_status = "confirmed"
+        confirmed_ids.append(document_id)
     try:
-        for document_id in payload.document_ids:
-            document = session.get(Document, document_id)
-            if document is None:
-                continue
-            document.review_status = "confirmed"
-            confirmed_ids.append(document_id)
         session.commit()
     except Exception as error:
         session.rollback()
         raise HTTPException(
             status_code=500, detail={"code": "CONFIRM_BATCH_FAILED"}
         ) from error
-    return {"confirmed": len(confirmed_ids), "document_ids": confirmed_ids}
+    return ConfirmBatchResponse(
+        confirmed=len(confirmed_ids),
+        document_ids=confirmed_ids,
+        ignored_ids=ignored_ids,
+    )

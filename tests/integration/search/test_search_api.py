@@ -34,7 +34,15 @@ def test_search_dto_matches_planned_contract(f03_api: F03ApiContext) -> None:
     assert set(payload) == {"items", "total", "page", "page_size"}
     assert payload["total"] >= 1
     item = payload["items"][0]
-    assert set(item) == {"document_id", "title", "page", "snippet", "score", "citation"}
+    assert set(item) == {
+        "document_id",
+        "title",
+        "page",
+        "chunk_index",
+        "snippet",
+        "score",
+        "citation",
+    }
     assert isinstance(item["score"], float)
     assert item["page"] >= 1
     assert "pág." in item["citation"]

@@ -12,10 +12,11 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.orm import Session
 
-from app.adapters.db.models import Document, DocumentChunk
+from app.adapters.db.models import Document, DocumentChunk, Receipt
 from app.adapters.db.types import VECTOR_DIMENSIONS
 from app.adapters.db.vectors import cosine_similarity
 from app.adapters.llm.errors import LlmAdapterError
+from app.domain.chunks import SUMMARY_CHUNK_INDEX
 from app.domain.citations import (
     AuthoritativeChunk,
     GroundedCitation,
@@ -42,8 +43,10 @@ _QUERY_LEXICAL_SQL = text(
     "FROM document_chunks_fts "
     "JOIN document_chunks AS c ON c.id = document_chunks_fts.document_chunk_id "
     "JOIN documents AS d ON d.id = c.document_id "
+    "JOIN receipts AS r ON r.document_id = d.id "
     "WHERE document_chunks_fts MATCH :match "
     "AND d.review_status = 'confirmed' "
+    "AND c.chunk_index <> :summary_chunk_index "
     "ORDER BY bm25(document_chunks_fts) ASC, c.document_id ASC, "
     "c.page_number ASC, c.chunk_index ASC"
 )
@@ -216,7 +219,10 @@ def _lexical_hits(
     if not match:
         return []
     try:
-        rows = session.execute(_QUERY_LEXICAL_SQL, {"match": match}).all()
+        rows = session.execute(
+            _QUERY_LEXICAL_SQL,
+            {"match": match, "summary_chunk_index": SUMMARY_CHUNK_INDEX},
+        ).all()
     except (OperationalError, ProgrammingError):
         return []
     candidates = [
@@ -244,7 +250,11 @@ def _load_chunk_rows(session: Session) -> list[tuple[DocumentChunk, Document]]:
     rows = session.execute(
         select(DocumentChunk, Document)
         .join(Document, DocumentChunk.document_id == Document.id)
-        .where(Document.review_status == "confirmed")
+        .join(Receipt, Receipt.document_id == Document.id)
+        .where(
+            Document.review_status == "confirmed",
+            DocumentChunk.chunk_index != SUMMARY_CHUNK_INDEX,
+        )
     ).all()
     return [(chunk, document) for chunk, document in rows]
 

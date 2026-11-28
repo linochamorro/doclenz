@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, cast
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -15,7 +15,14 @@ from app.adapters.storage.local_quota import (
     StoragePathError,
 )
 from app.core.config import Settings
-from app.core.dependencies import database_session, request_settings, require_admin
+from app.core.dependencies import (
+    current_user,
+    database_session,
+    request_settings,
+    require_admin,
+    require_cookie_write_origin,
+)
+from app.domain.quota import BYTES_PER_MIB, quota_snapshot
 from app.modules.settings.backup import (
     BackupBackendUnsupported,
     BackupIntegrityError,
@@ -24,6 +31,7 @@ from app.modules.settings.backup import (
 from app.modules.settings.schemas import (
     BackupResponse,
     LlmProvider,
+    QuotaResponse,
     SystemSettingsPatch,
     SystemSettingsResponse,
 )
@@ -93,13 +101,52 @@ def get_system_settings(
     return _settings_response(row, _storage_adapter(row))
 
 
+@settings_router.get("/quota", response_model=QuotaResponse)
+def get_storage_quota(
+    _: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+) -> QuotaResponse:
+    """Cuota real de solo lectura para `admin` y `user`, sin config sensible."""
+
+    row = session.get(SystemSettings, "default")
+    storage_path = row.storage_path if row is not None else app_settings.storage_path
+    quota_bytes = (
+        row.quota_bytes
+        if row is not None
+        else app_settings.storage_quota_mb * BYTES_PER_MIB
+    )
+    try:
+        metrics = LocalQuotaStorageAdapter(
+            storage_path, quota_bytes=quota_bytes
+        ).metrics()
+    except (StorageMetricsError, StoragePathError, DiskReserveProtected, ValueError) as error:
+        raise HTTPException(
+            status_code=503, detail={"code": "STORAGE_METRICS_UNAVAILABLE"}
+        ) from error
+    snapshot = quota_snapshot(
+        used_bytes=metrics.used_bytes, quota_bytes=metrics.quota_bytes
+    )
+    return QuotaResponse(
+        used_bytes=snapshot.used_bytes,
+        quota_bytes=snapshot.quota_bytes,
+        used_mb=snapshot.used_mb,
+        quota_mb=snapshot.quota_mb,
+        usage_ratio=snapshot.usage_ratio,
+        alert_threshold=snapshot.alert_threshold,
+        blocked=snapshot.blocked,
+    )
+
+
 @settings_router.patch("/system", response_model=SystemSettingsResponse)
 def patch_system_settings(
     payload: SystemSettingsPatch,
+    request: Request,
     _: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(database_session)],
     app_settings: Annotated[Settings, Depends(request_settings)],
 ) -> SystemSettingsResponse:
+    require_cookie_write_origin(request, app_settings)
     row = _load_system_settings(session, app_settings)
     updates = payload.model_dump(exclude_unset=True)
     if not updates:
@@ -163,10 +210,12 @@ def patch_system_settings(
 
 @settings_router.post("/backup", response_model=BackupResponse)
 def backup_system_data(
+    request: Request,
     _: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(database_session)],
     app_settings: Annotated[Settings, Depends(request_settings)],
 ) -> BackupResponse:
+    require_cookie_write_origin(request, app_settings)
     row = _load_system_settings(session, app_settings)
     adapter = _storage_adapter(row)
     try:

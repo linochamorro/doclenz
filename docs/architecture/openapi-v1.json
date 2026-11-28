@@ -67,6 +67,10 @@
       },
       "Citation": {
         "properties": {
+          "chunk_index": {
+            "title": "Chunk Index",
+            "type": "integer"
+          },
           "citation": {
             "title": "Citation",
             "type": "string"
@@ -92,6 +96,7 @@
           "document_id",
           "title",
           "page",
+          "chunk_index",
           "snippet",
           "citation"
         ],
@@ -104,6 +109,8 @@
             "items": {
               "type": "string"
             },
+            "maxItems": 200,
+            "minItems": 1,
             "title": "Document Ids",
             "type": "array"
           }
@@ -112,6 +119,35 @@
           "document_ids"
         ],
         "title": "ConfirmBatchRequest",
+        "type": "object"
+      },
+      "ConfirmBatchResponse": {
+        "properties": {
+          "confirmed": {
+            "title": "Confirmed",
+            "type": "integer"
+          },
+          "document_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Document Ids",
+            "type": "array"
+          },
+          "ignored_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ignored Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "confirmed",
+          "document_ids",
+          "ignored_ids"
+        ],
+        "title": "ConfirmBatchResponse",
         "type": "object"
       },
       "CurrencyTotal": {
@@ -1284,6 +1320,51 @@
         "title": "QueryResponse",
         "type": "object"
       },
+      "QuotaResponse": {
+        "additionalProperties": false,
+        "description": "Vista estrecha de cuota para `admin` y `user` (sin rutas ni disco).",
+        "properties": {
+          "alert_threshold": {
+            "title": "Alert Threshold",
+            "type": "number"
+          },
+          "blocked": {
+            "title": "Blocked",
+            "type": "boolean"
+          },
+          "quota_bytes": {
+            "title": "Quota Bytes",
+            "type": "integer"
+          },
+          "quota_mb": {
+            "title": "Quota Mb",
+            "type": "integer"
+          },
+          "usage_ratio": {
+            "title": "Usage Ratio",
+            "type": "number"
+          },
+          "used_bytes": {
+            "title": "Used Bytes",
+            "type": "integer"
+          },
+          "used_mb": {
+            "title": "Used Mb",
+            "type": "number"
+          }
+        },
+        "required": [
+          "used_bytes",
+          "quota_bytes",
+          "used_mb",
+          "quota_mb",
+          "usage_ratio",
+          "alert_threshold",
+          "blocked"
+        ],
+        "title": "QuotaResponse",
+        "type": "object"
+      },
       "ReceiptItemInput": {
         "additionalProperties": false,
         "description": "Línea editable: sin `id`, `receipt_id` ni otros campos de identidad.",
@@ -2234,6 +2315,10 @@
       },
       "SearchResult": {
         "properties": {
+          "chunk_index": {
+            "title": "Chunk Index",
+            "type": "integer"
+          },
           "citation": {
             "title": "Citation",
             "type": "string"
@@ -2263,6 +2348,7 @@
           "document_id",
           "title",
           "page",
+          "chunk_index",
           "snippet",
           "score",
           "citation"
@@ -2935,6 +3021,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -2943,7 +3039,7 @@
                 }
               }
             },
-            "description": "Origen no permitido."
+            "description": "Origen no permitido o permisos insuficientes para la operación."
           },
           "422": {
             "content": {
@@ -2954,8 +3050,26 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
         "summary": "List Documents",
         "tags": [
           "documents"
@@ -2974,6 +3088,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -2982,9 +3106,27 @@
                 }
               }
             },
-            "description": "Origen no permitido."
+            "description": "Origen no permitido o permisos insuficientes para la operación."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
         "summary": "Upload Document",
         "tags": [
           "documents"
@@ -2993,7 +3135,7 @@
     },
     "/api/v1/documents/confirm-batch": {
       "post": {
-        "description": "Confirma borradores en una transacción única.\n\nAutenticado, origen protegido. Devuelve ``{ confirmed, document_ids }``.",
+        "description": "Confirma borradores propios (o cualquiera si admin) con `Receipt`.\n\nIgnora ids inexistentes, ya confirmados, sin comprobante o ajenos, y\ndevuelve `{confirmed, document_ids, ignored_ids}` deduplicando la entrada.",
         "operationId": "confirm_batch_api_v1_documents_confirm_batch_post",
         "requestBody": {
           "content": {
@@ -3010,13 +3152,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Confirm Batch Api V1 Documents Confirm Batch Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ConfirmBatchResponse"
                 }
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
           },
           "403": {
             "content": {
@@ -3026,7 +3176,7 @@
                 }
               }
             },
-            "description": "Origen no permitido."
+            "description": "Origen no permitido o permisos insuficientes para la operación."
           },
           "422": {
             "content": {
@@ -3037,8 +3187,26 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
         "summary": "Confirm Batch",
         "tags": [
           "documents"
@@ -3070,6 +3238,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -3078,7 +3256,7 @@
                 }
               }
             },
-            "description": "Origen no permitido."
+            "description": "Origen no permitido o permisos insuficientes para la operación."
           },
           "422": {
             "content": {
@@ -3089,8 +3267,26 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
         "summary": "Import Folder",
         "tags": [
           "documents"
@@ -3193,6 +3389,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -3201,7 +3407,7 @@
                 }
               }
             },
-            "description": "Origen no permitido."
+            "description": "Origen no permitido o permisos insuficientes para la operación."
           },
           "422": {
             "content": {
@@ -3212,8 +3418,26 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
         "summary": "Get Document",
         "tags": [
           "documents"
@@ -3243,6 +3467,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -3251,7 +3485,7 @@
                 }
               }
             },
-            "description": "Origen no permitido."
+            "description": "Origen no permitido o permisos insuficientes para la operación."
           },
           "422": {
             "content": {
@@ -3262,8 +3496,26 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
         "summary": "Download Document",
         "tags": [
           "documents"
@@ -3305,6 +3557,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -3313,7 +3575,7 @@
                 }
               }
             },
-            "description": "Origen no permitido."
+            "description": "Origen no permitido o permisos insuficientes para la operación."
           },
           "422": {
             "content": {
@@ -3324,8 +3586,26 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
         "summary": "Patch Document Field Values",
         "tags": [
           "documents"
@@ -3377,6 +3657,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -3385,7 +3675,7 @@
                 }
               }
             },
-            "description": "Origen no permitido."
+            "description": "Origen no permitido o permisos insuficientes para la operación."
           },
           "422": {
             "content": {
@@ -3396,8 +3686,26 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
         "summary": "Preview Document",
         "tags": [
           "documents"
@@ -3440,6 +3748,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -3448,7 +3766,7 @@
                 }
               }
             },
-            "description": "Origen no permitido."
+            "description": "Origen no permitido o permisos insuficientes para la operación."
           },
           "422": {
             "content": {
@@ -3459,8 +3777,26 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
         "summary": "Patch Document Receipt",
         "tags": [
           "documents"
@@ -3493,6 +3829,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -3501,7 +3847,7 @@
                 }
               }
             },
-            "description": "Origen no permitido."
+            "description": "Origen no permitido o permisos insuficientes para la operación."
           },
           "422": {
             "content": {
@@ -3512,8 +3858,26 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
         "summary": "Reextract Document",
         "tags": [
           "documents"
@@ -3535,6 +3899,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -3543,9 +3917,27 @@
                 }
               }
             },
-            "description": "Origen no permitido."
+            "description": "Origen no permitido o permisos insuficientes para la operación."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
         "summary": "List Runs",
         "tags": [
           "evals"
@@ -3575,6 +3967,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -3583,7 +3985,7 @@
                 }
               }
             },
-            "description": "Origen no permitido."
+            "description": "Origen no permitido o permisos insuficientes para la operación."
           },
           "422": {
             "content": {
@@ -3594,8 +3996,26 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
         "summary": "Create Run",
         "tags": [
           "evals"
@@ -3628,6 +4048,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -3636,7 +4066,7 @@
                 }
               }
             },
-            "description": "Origen no permitido."
+            "description": "Origen no permitido o permisos insuficientes para la operación."
           },
           "422": {
             "content": {
@@ -3647,8 +4077,26 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
         "summary": "Get Run",
         "tags": [
           "evals"
@@ -3668,16 +4116,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Origen no permitido."
           }
         },
         "summary": "Health"
@@ -3701,6 +4139,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -3709,9 +4157,27 @@
                 }
               }
             },
-            "description": "Origen no permitido."
+            "description": "Origen no permitido o permisos insuficientes para la operación."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
         "summary": "List Profiles",
         "tags": [
           "profiles"
@@ -3743,6 +4209,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -3751,7 +4227,7 @@
                 }
               }
             },
-            "description": "Origen no permitido."
+            "description": "Origen no permitido o permisos insuficientes para la operación."
           },
           "422": {
             "content": {
@@ -3762,8 +4238,26 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
         "summary": "Get Profile",
         "tags": [
           "profiles"
@@ -3795,6 +4289,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -3803,7 +4307,7 @@
                 }
               }
             },
-            "description": "Origen no permitido."
+            "description": "Origen no permitido o permisos insuficientes para la operación."
           },
           "422": {
             "content": {
@@ -3814,8 +4318,26 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
         "summary": "Query",
         "tags": [
           "query"
@@ -3837,6 +4359,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -3845,9 +4377,27 @@
                 }
               }
             },
-            "description": "Origen no permitido."
+            "description": "Origen no permitido o permisos insuficientes para la operación."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
         "summary": "Receipts Summary",
         "tags": [
           "receipts"
@@ -3879,6 +4429,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -3887,7 +4447,7 @@
                 }
               }
             },
-            "description": "Origen no permitido."
+            "description": "Origen no permitido o permisos insuficientes para la operación."
           },
           "422": {
             "content": {
@@ -3898,8 +4458,26 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
         "summary": "Search",
         "tags": [
           "search"
@@ -3920,6 +4498,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -3928,10 +4516,88 @@
                 }
               }
             },
-            "description": "Origen no permitido."
+            "description": "Origen no permitido o permisos insuficientes para la operación."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
         "summary": "Backup System Data",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/quota": {
+      "get": {
+        "description": "Cuota real de solo lectura para `admin` y `user`, sin config sensible.",
+        "operationId": "get_storage_quota_api_v1_settings_quota_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuotaResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Origen no permitido o permisos insuficientes para la operación."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Get Storage Quota",
         "tags": [
           "settings"
         ]
@@ -3951,6 +4617,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -3959,9 +4635,27 @@
                 }
               }
             },
-            "description": "Origen no permitido."
+            "description": "Origen no permitido o permisos insuficientes para la operación."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
         "summary": "Get System Settings",
         "tags": [
           "settings"
@@ -3990,6 +4684,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -3998,7 +4702,7 @@
                 }
               }
             },
-            "description": "Origen no permitido."
+            "description": "Origen no permitido o permisos insuficientes para la operación."
           },
           "422": {
             "content": {
@@ -4009,8 +4713,26 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
         "summary": "Patch System Settings",
         "tags": [
           "settings"
@@ -4019,6 +4741,7 @@
     },
     "/api/v1/users": {
       "get": {
+        "description": "Devuelve activos e inactivos con `is_active`; el tope cuenta solo activos.",
         "operationId": "list_users_api_v1_users_get",
         "responses": {
           "200": {

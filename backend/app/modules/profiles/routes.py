@@ -11,7 +11,7 @@ from datetime import date
 from typing import Annotated, Any
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -24,7 +24,13 @@ from app.adapters.db.models import (
     DocumentProfile as PersistedProfile,
 )
 from app.adapters.db.profile_catalog import reconcile_profile_catalog
-from app.core.dependencies import current_user, database_session
+from app.core.config import Settings
+from app.core.dependencies import (
+    current_user,
+    database_session,
+    request_settings,
+    require_cookie_write_origin,
+)
 from app.domain.profiles import FieldType, ProfileField, ProfileRule
 from app.domain.validation import validate_profile_values
 from app.modules.ingestion.schemas import DocumentDetailResponse
@@ -161,19 +167,36 @@ def _profile_mutation_disabled() -> HTTPException:
 
 
 @profiles_router.post("", status_code=403, include_in_schema=False)
-def create_profile_disabled(_: Annotated[User, Depends(current_user)]) -> None:
+def create_profile_disabled(
+    request: Request,
+    _: Annotated[User, Depends(current_user)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+) -> None:
+    require_cookie_write_origin(request, app_settings)
     raise _profile_mutation_disabled()
 
 
 @profiles_router.patch("/{profile_id}", status_code=403, include_in_schema=False)
-def update_profile_disabled(profile_id: str, _: Annotated[User, Depends(current_user)]) -> None:
+def update_profile_disabled(
+    profile_id: str,
+    request: Request,
+    _: Annotated[User, Depends(current_user)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+) -> None:
     del profile_id
+    require_cookie_write_origin(request, app_settings)
     raise _profile_mutation_disabled()
 
 
 @profiles_router.delete("/{profile_id}", status_code=403, include_in_schema=False)
-def delete_profile_disabled(profile_id: str, _: Annotated[User, Depends(current_user)]) -> None:
+def delete_profile_disabled(
+    profile_id: str,
+    request: Request,
+    _: Annotated[User, Depends(current_user)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+) -> None:
     del profile_id
+    require_cookie_write_origin(request, app_settings)
     raise _profile_mutation_disabled()
 
 

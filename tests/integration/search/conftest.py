@@ -21,6 +21,7 @@ from app.adapters.db.models import (
     Document,
     DocumentChunk,
     DocumentProfile,
+    Receipt,
     SystemSettings,
     User,
 )
@@ -29,6 +30,7 @@ from app.core.config import Settings
 from app.ports import EmbeddingPort
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
+from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -276,6 +278,22 @@ def _seed(session: Session, embedding_adapter: EmbeddingPort) -> None:
             page_count=3,
         )
     session.add_all(documents.values())
+    session.flush()
+    # M11/C-02: solo los documentos con `Receipt` confirmado son citables.
+    for document_id, profile_id, when, title, *_ in _SEED_CHUNKS:
+        if document_id in session.scalars(
+            select(Receipt.document_id).where(Receipt.document_id == document_id)
+        ).all():
+            continue
+        session.add(
+            Receipt(
+                id=f"receipt-{document_id}",
+                document_id=document_id,
+                receipt_type="factura" if profile_id != "note" else "boleta",
+                issue_date=when,
+                issuer_name=title,
+            )
+        )
     session.flush()
     for (document_id, _, _, _, page, chunk, content), vector in zip(
         _SEED_CHUNKS, vectors, strict=True

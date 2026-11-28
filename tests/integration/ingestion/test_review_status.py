@@ -254,9 +254,10 @@ def test_confirm_batch_confirms_drafts_in_transaction(f02_api) -> None:
     )
     assert response.status_code == 200, response.text
     body = response.json()
-    assert set(body) == {"confirmed", "document_ids"}
+    assert set(body) == {"confirmed", "document_ids", "ignored_ids"}
     assert body["confirmed"] == 2
     assert set(body["document_ids"]) == set(document_ids)
+    assert body["ignored_ids"] == []
 
     response = f02_api.client.get("/api/v1/documents", headers=_headers(f02_api))
     ids_after = {item["id"] for item in response.json()["items"]}
@@ -280,6 +281,7 @@ def test_confirm_batch_ignores_unknown_ids(f02_api) -> None:
     body = response.json()
     assert body["confirmed"] == 1
     assert body["document_ids"] == [draft1["id"]]
+    assert body["ignored_ids"] == ["00000000-0000-0000-0000-000000000000"]
 
 
 def test_confirm_batch_requires_auth(f02_api) -> None:

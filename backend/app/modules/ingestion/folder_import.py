@@ -20,11 +20,10 @@ from sqlalchemy.orm import Session
 
 from app.adapters.db.models import (
     Document,
-    DocumentChunk,
     DocumentPage,
     User,
 )
-from app.adapters.ocr.local_ocr import LocalOcrAdapter, chunk_page_text
+from app.adapters.ocr.local_ocr import LocalOcrAdapter
 from app.adapters.storage.local_quota import (
     DiskReserveProtected,
     LocalQuotaStorageAdapter,
@@ -52,7 +51,8 @@ from app.modules.ingestion.validation import (
     validate_staged_upload,
 )
 from app.modules.receipts.service import persist_receipt
-from app.ports import OcrPage, OcrPort
+from app.modules.search.embedding_index import assign_embeddings, build_page_chunks
+from app.ports import EmbeddingPort, OcrPage, OcrPort
 
 MAX_IMPORT_FILES = 200
 MAX_IMPORT_BATCH_BYTES = 512 * 1024 * 1024
@@ -242,6 +242,7 @@ def run_folder_import(
     limits: ImportLimits | None = None,
     now: Callable[[], float] | None = None,
     ocr_adapter: OcrPort | None = None,
+    embedding_adapter: EmbeddingPort | None = None,
 ) -> FolderImportResponse:
     """Importa una carpeta completa y devuelve el resumen ``continue-on-error``."""
 
@@ -340,6 +341,18 @@ def run_folder_import(
 
         document_id = str(uuid4())
         review_status = "draft" if payload.as_draft else "confirmed"
+        page_rows = [
+            DocumentPage(
+                id=str(uuid4()),
+                document_id=document_id,
+                page_number=page.page_number,
+                extracted_text=page.text,
+            )
+            for page in pages
+        ]
+        chunk_rows = build_page_chunks(document_id, pages)
+        if embedding_adapter is not None:
+            assign_embeddings(chunk_rows, embedding_adapter)
         document = Document(
             id=document_id,
             profile_id=receipt_data.receipt_type,
@@ -369,29 +382,8 @@ def run_folder_import(
                 user_id=user.id,
                 title=(Path(candidate.name).stem or candidate.name)[:300],
             )
-            for page in pages:
-                session.add(
-                    DocumentPage(
-                        id=str(uuid4()),
-                        document_id=document_id,
-                        page_number=page.page_number,
-                        extracted_text=page.text,
-                    )
-                )
-                for chunk_index, (content, char_start, char_end) in enumerate(
-                    chunk_page_text(page.text)
-                ):
-                    session.add(
-                        DocumentChunk(
-                            id=str(uuid4()),
-                            document_id=document_id,
-                            page_number=page.page_number,
-                            chunk_index=chunk_index,
-                            content=content,
-                            char_start=char_start,
-                            char_end=char_end,
-                        )
-                    )
+            session.add_all(page_rows)
+            session.add_all(chunk_rows)
             session.commit()
             session.refresh(document)
             response.imported_items.append(

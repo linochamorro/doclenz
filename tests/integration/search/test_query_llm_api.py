@@ -77,7 +77,14 @@ def test_llm_assisted_returns_mode_provider_and_verified_citations(
     assert payload["provider"] == "gemini"
     assert payload["answer"] == "Respuesta asistida verificada."
     assert payload["citations"]
-    assert set(payload["citations"][0]) == {"document_id", "title", "page", "snippet", "citation"}
+    assert set(payload["citations"][0]) == {
+        "document_id",
+        "title",
+        "page",
+        "chunk_index",
+        "snippet",
+        "citation",
+    }
 
 
 def test_llm_assisted_sends_only_retrieved_passages(f03_api: F03ApiContext) -> None:

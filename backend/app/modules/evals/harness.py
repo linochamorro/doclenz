@@ -27,6 +27,7 @@ from app.adapters.db.models import (
     Document,
     DocumentChunk,
     DocumentProfile,
+    Receipt,
     SystemSettings,
     User,
 )
@@ -235,6 +236,20 @@ def seed_dataset(session: Session, dataset: SyntheticDataset) -> None:
                 ocr_status="ready",
                 ocr_engine="PP-OCRv6_rec_small",
                 page_count=max(page for page, _, _ in document.chunks),
+            )
+        )
+    session.flush()
+    # C-02/M11: el corpus de Evals debe ser citable por `JOIN Receipt`.
+    for document in dataset.documents:
+        session.add(
+            Receipt(
+                id=f"receipt-{document.id}",
+                document_id=document.id,
+                receipt_type=(
+                    "factura" if document.profile_id == "factura" else "boleta"
+                ),
+                issue_date=date.fromisoformat(document.document_date),
+                issuer_name=document.title,
             )
         )
     session.flush()

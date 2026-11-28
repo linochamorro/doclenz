@@ -5,12 +5,19 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.adapters.db.models import EvalRun, User
-from app.core.dependencies import current_user, database_session, require_admin
+from app.core.config import Settings
+from app.core.dependencies import (
+    current_user,
+    database_session,
+    request_settings,
+    require_admin,
+    require_cookie_write_origin,
+)
 from app.modules.evals.schemas import EvalsMetrics, EvalsRunCreate, EvalsRunList
 from app.modules.evals.schemas import EvalsRun as EvalsRunDto
 from app.modules.evals.service import execute_eval_run
@@ -67,11 +74,14 @@ def get_run(
 @evals_router.post("/runs", response_model=EvalsRunDto, status_code=201)
 def create_run(
     payload: EvalsRunCreate,
+    request: Request,
     user: Annotated[User, Depends(require_admin)],
     session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
 ) -> EvalsRunDto:
     """Ejecuta una corrida real; un ``user`` recibe ``403``."""
 
+    require_cookie_write_origin(request, app_settings)
     row = execute_eval_run(
         session=session,
         created_by=user.id,

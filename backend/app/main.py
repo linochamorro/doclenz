@@ -10,7 +10,6 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.adapters.db.engine import make_engine, make_session_factory
 from app.core.config import Settings, settings
 from app.modules.auth.routes import router as auth_router
-from app.modules.contracts.routes import router as contracts_router
 from app.modules.users.routes import router as users_router
 
 
@@ -97,7 +96,6 @@ def create_app(
 
     application.include_router(auth_router, prefix="/api/v1")
     application.include_router(users_router, prefix="/api/v1")
-    application.include_router(contracts_router, prefix="/api/v1")
 
     base_openapi = application.openapi
 
@@ -133,15 +131,11 @@ def create_app(
             "required": ["error"],
         }
 
-        protected_operations = {
-            ("/api/v1/auth/me", "get"),
-            ("/api/v1/auth/me/preferences", "patch"),
-            ("/api/v1/users", "get"),
-            ("/api/v1/users", "post"),
-            ("/api/v1/users/{user_id}", "patch"),
-            ("/api/v1/users/{user_id}", "delete"),
-            ("/api/v1/documents/{document_id}", "delete"),
+        public_operations = {
+            ("/api/v1/health", "get"),
+            ("/api/v1/auth/login", "post"),
         }
+        special_operations = {("/api/v1/auth/logout", "post")}
         security_or: list[dict[str, list[str]]] = [
             {"bearerAuth": []},
             {"sessionCookie": []},
@@ -172,12 +166,12 @@ def create_app(
                 ):
                     continue
                 key = (path, method.lower())
-                add_error(operation, "403", "Origen no permitido.")
-                if key in protected_operations:
-                    operation["security"] = security_or
-                    add_error(operation, "401", error_descriptions["401"])
-                    add_error(operation, "403", error_descriptions["403"])
-                    add_error(operation, "503", error_descriptions["503"])
+                if key in public_operations or key in special_operations:
+                    continue
+                operation["security"] = security_or
+                add_error(operation, "401", error_descriptions["401"])
+                add_error(operation, "403", error_descriptions["403"])
+                add_error(operation, "503", error_descriptions["503"])
                 if key in {
                     ("/api/v1/users", "post"),
                     ("/api/v1/users/{user_id}", "patch"),

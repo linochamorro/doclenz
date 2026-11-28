@@ -78,9 +78,23 @@ def _assert_upload_staging_released(api) -> None:
     assert not list((api.storage_root / ".incoming").glob(".doclenz-upload-*.part"))
 
 
+def _iter_routes(router):
+    for route in router.routes:
+        nested = getattr(route, "original_router", None)
+        if nested is not None:
+            yield from _iter_routes(nested)
+        else:
+            yield route
+
+
 def _first_matching_delete_endpoint(app, path: str):
-    for route in app.routes:
-        if getattr(route, "path", None) == path and "DELETE" in getattr(route, "methods", set()):
+    for route in _iter_routes(app):
+        route_path = getattr(route, "path", None)
+        if (
+            route_path
+            and path.endswith(route_path)
+            and "DELETE" in getattr(route, "methods", set())
+        ):
             return route.endpoint
     raise AssertionError("Expected public DELETE route is not registered")
 

@@ -24,6 +24,7 @@ class SearchResult(BaseModel):
     document_id: str
     title: str
     page: int
+    chunk_index: int
     snippet: str
     score: float
     citation: str
@@ -54,6 +55,7 @@ class Citation(BaseModel):
     document_id: str
     title: str
     page: int
+    chunk_index: int
     snippet: str
     citation: str
 

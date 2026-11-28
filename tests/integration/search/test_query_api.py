@@ -41,7 +41,14 @@ def test_query_dto_matches_planned_contract(f03_api: F03ApiContext) -> None:
     assert set(payload) == {"answer", "mode_used", "provider", "citations"}
     assert payload["citations"]
     citation = payload["citations"][0]
-    assert set(citation) == {"document_id", "title", "page", "snippet", "citation"}
+    assert set(citation) == {
+        "document_id",
+        "title",
+        "page",
+        "chunk_index",
+        "snippet",
+        "citation",
+    }
     assert "pág." in citation["citation"]
 
 

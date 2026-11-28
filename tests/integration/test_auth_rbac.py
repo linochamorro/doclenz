@@ -15,8 +15,8 @@ from app.adapters.db.engine import make_engine, make_session_factory
 from app.adapters.db.models import Document, User
 from app.adapters.db.seed import seed_database
 from app.core.config import Settings
-from app.main import create_app
 from app.modules.auth.bootstrap import BootstrapAlreadyConfigured, bootstrap_admin
+from app.modules.ingestion.app_factory import create_f02_app
 from app.modules.auth.security import hash_password, verify_password
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
@@ -57,7 +57,7 @@ def client(tmp_path: Path, migrated_database: Path) -> Iterator[TestClient]:
         db_url=database_url,
         auth_secret=SIGNING_KEY,
     )
-    app = create_app(settings_override=settings, session_factory=sessions)
+    app = create_f02_app(settings_override=settings, session_factory=sessions)
     with TestClient(app) as test_client:
         yield test_client
     engine.dispose()
@@ -107,6 +107,29 @@ def test_https_login_marks_session_cookie_secure(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert "secure" in response.headers["set-cookie"].lower()
+
+
+def test_cookie_session_authenticates_me_without_bearer(client: TestClient) -> None:
+    _login(client)
+
+    response = client.get("/api/v1/auth/me")
+
+    assert response.status_code == 200
+    assert response.json()["username"] == "admin"
+
+
+def test_logout_with_cookie_revokes_session_and_clears_cookie(
+    client: TestClient,
+) -> None:
+    _login(client)
+
+    response = client.post(
+        "/api/v1/auth/logout", headers={"Origin": "http://127.0.0.1:5173"}
+    )
+
+    assert response.status_code == 204
+    assert "max-age=0" in response.headers["set-cookie"].lower()
+    assert client.get("/api/v1/auth/me").status_code == 401
 
 
 @pytest.mark.parametrize("password", ["wrong-password", ""])
@@ -349,6 +372,60 @@ def test_admin_cannot_create_fifth_active_account(client: TestClient) -> None:
 
     assert response.status_code == 409
     assert response.json() == {"error": {"code": "USER_LIMIT_REACHED"}}
+
+
+def test_inactive_users_do_not_count_for_the_active_limit(client: TestClient) -> None:
+    token = _login(client)
+    headers = _auth(token)
+    created_ids: dict[str, str] = {}
+    for username in ("user2", "user3"):
+        response = client.post(
+            "/api/v1/users",
+            json={
+                "username": username,
+                "display_name": username,
+                "password": "Synthetic-Account-Password!",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 201
+        created_ids[username] = response.json()["id"]
+
+    fifth = client.post(
+        "/api/v1/users",
+        json={
+            "username": "user4",
+            "display_name": "user4",
+            "password": "Synthetic-Account-Password!",
+        },
+        headers=headers,
+    )
+    assert fifth.status_code == 409
+    assert fifth.json()["error"]["code"] == "USER_LIMIT_REACHED"
+
+    deactivated = client.patch(
+        f"/api/v1/users/{created_ids['user2']}",
+        json={"is_active": False},
+        headers=headers,
+    )
+    assert deactivated.status_code == 200
+
+    replacement = client.post(
+        "/api/v1/users",
+        json={
+            "username": "user4",
+            "display_name": "user4",
+            "password": "Synthetic-Account-Password!",
+        },
+        headers=headers,
+    )
+    assert replacement.status_code == 201
+
+    listing = client.get("/api/v1/users", headers=headers)
+    assert listing.status_code == 200
+    by_name = {item["username"]: item for item in listing.json()}
+    assert by_name["user2"]["is_active"] is False
+    assert by_name["user4"]["is_active"] is True
 
 
 def test_last_admin_cannot_be_deleted_or_deactivated(client: TestClient) -> None:

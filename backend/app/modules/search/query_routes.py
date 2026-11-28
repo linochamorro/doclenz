@@ -65,6 +65,7 @@ def query(
                 document_id=item.document_id,
                 title=item.document_title,
                 page=item.page_number,
+                chunk_index=item.chunk_index,
                 snippet=item.snippet,
                 citation=citation_label(item),
             )

@@ -1,13 +1,16 @@
 from __future__ import annotations
 
+import hashlib
+import re
 import shutil
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
 import jwt
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
@@ -31,6 +34,33 @@ IGV: 18.00
 Total: 118.00
 1 UNI Servicio de consultoría 100.00 100.00
 """
+
+
+class DeterministicEmbeddingAdapter:
+    """Embeddings sintéticos de 384 dimensiones para la ingesta de prueba."""
+
+    def __init__(self, dimensions: int = 384) -> None:
+        self.dimensions = dimensions
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        vectors: list[list[float]] = []
+        for text in texts:
+            vector = np.zeros(self.dimensions, dtype=np.float32)
+            for token in re.findall(r"\w+", text.casefold()):
+                slot = int(hashlib.sha256(token.encode("utf-8")).hexdigest()[:8], 16)
+                vector[slot % self.dimensions] += 1.0
+            norm = float(np.linalg.norm(vector))
+            if norm:
+                vector /= norm
+            vectors.append([float(value) for value in vector])
+        return vectors
+
+    def available(self) -> bool:
+        return True
+
+    @property
+    def dimension(self) -> int:
+        return self.dimensions
 
 
 class StaticOcrAdapter:
@@ -180,6 +210,7 @@ def f02_api() -> Iterator[F02ApiContext]:
         allowed_roots=(test_root.resolve(strict=True),)
     )
     app.state.receipt_ocr_adapter = StaticOcrAdapter()
+    app.state.ingestion_embedding_adapter = DeterministicEmbeddingAdapter()
     context = F02ApiContext(
         client=TestClient(app),
         sessions=sessions,
