@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-11-27 03:30` |
+| **Última actualización** | `2026-11-27` (Parte 2 de 2: cierre IMP4-T04 / P-05-IMP4) |
 | **Estructura del proyecto** | `Canónica completa` |
 | **Fase actual** | `BLOQUE DE MEJORA P-05-IMP4 AUTORIZADO EN PI HARNESS (IMP4-T01..IMP4-T04)` |
 | `2026-11-26` | `IMP4-T01` (P-05-IMP4): review_status draft/confirmed, /preview, confirm-batch + Auditor PRE/POST | `PASSED (CA-01/CA-02/CA-03)` | `reports/implementation/IMP4/IMP4-T01-architect.md` |
@@ -11,6 +11,7 @@
 | `IMP4-T04` (P-05-IMP4) | `BLOCKED` — Gate E2E 40/42 PASSED (CA-08 NO-PASSED); S19 y S36 fallan: valor editado en formulario del visor no persiste al hacer clic en `Guardar` (sincronización de estado React en `tests/e2e/battery.py`, código de prueba no editable por Tester ni corregible tras 12+ loops); Developer ha corregido `page.evaluate()` sintaxis, polling, `review_status` mapeo, `editMode`, invalidación React Query, pero el fondo persiste | `Architect → CTO` | `2026-11-27` |
 | `IMP4-T04` (P-05-IMP4) | `BLOCKED` — Gate E2E 34/42 PASSED (CA-08 NO-PASSED); 8 escenarios fallan (S19, S31-S34, S36, S40, S41) por problemas de sincronización de estado en visor/frontend tras correcciones de código de producto; Developer y Designer han corregido todas las causas raíz identificadas, pero el gate E2E no alcanza 100 % | `Architect → CTO` | `2026-11-27` |
 | `IMP4-T04` (P-05-IMP4) | `BLOCKED` — Gate E2E 27/42 PASSED (CA-08 NO-PASSED); defectos de arnés en `tests/e2e/battery.py` reportados por Tester pero persistentes tras correcciones del Developer (commit `aa735ce` verificado); subagent Tester no completa re-ejecución con código actual | `Architect → CTO` | `2026-11-27` |
+| `IMP4-T04` (P-05-IMP4) | `NO-PASSED` — Gate E2E 39/44 PASSED sobre HEAD `0b87845` (CA-08/CA-09 NO-PASSED); S19, S36, S40, S30 y `test_e2e_screenshots` fallan: `review_status="confirmed"` del backend no se refleja en el visor frontend (no muestra "Editar"/"Eliminar" ni modo read de `ReceiptEditor`); límite anti-bucle agotado (12+ loops sin progreso real). Detenido para validación de Lino antes de `P-05b`. | `Architect` | `2026-11-27` |
 | **Única tarea o bloque autorizado** | `Ejecutar docs/sdd/packages/P-05-IMP4-ux-draft-preview-batch.md (IMP4-T01..IMP4-T04) en Pi Harness (con Auditor PRE/POST en IMP4-T01) y detenerse al cerrar IMP4-T04 para validación de Lino antes de P-05b` |
 | **Último dictamen verificado** | `Revisión CTO P-05-IMP3 CONFORME: IMP3-T01..IMP3-T03 PASSED por Tester independiente, 39/39 E2E Human-Like reales sin muletas, 537 backend (ambos órdenes) + 171 frontend, fix IGV(18.00) + OBS-01 + UNSUPPORTED_EXTENSION, topes UI y /import-review, check-hygiene = 0 (P4 = 0), teardown = 0, temporary/ intacto, 0 push` |
 | **Harness en curso** | `Pi Harness (P-05-IMP4)` |
@@ -54,6 +55,12 @@ El CTO revisó y aprobó el bloque **`P-05-IMP3`** (`IMP3-T01..IMP3-T03`). **Doc
 | `2026-11-20` | `Preparación inicial CTO` | `LISTO PARA INTAKE` | `AGENTS.md`, `STATE.md`, `.agents/roles/architect.md` |
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
+
+### `2026-11-27` — `Architect (Pi Harness)`
+- **Realizado:** ejecutó la Parte 2 de IMP4-T04 sobre HEAD `0b87845`: Gate E2E Human-Like real (`uv run --project backend pytest tests/e2e/test_e2e_battery.py`, continue-on-failure, 0 muletas). Resultado 39 PASSED / 5 FAILED de 44 nodos (S19, S36, S40, S30, test_e2e_screenshots). Causa raíz (inspección directa): `review_status="confirmed"` del backend no se refleja en el visor frontend (no muestra "Editar"/"Eliminar" ni modo read de `ReceiptEditor`); límite anti-bucle agotado (12+ loops sin progreso real). Escritura normalizada en `reports/implementation/IMP4/evidence/IMP4-T04-e2e-final.txt` (P4=0). check-hygiene.py = 0; teardown 0 listeners en 8000/5173; `temporary/` intacto.
+- **Reportes:** `reports/implementation/IMP4/IMP4-T04-architect.md`, `reports/verification/P05-IMP4-architect.md` (con guía de validación para Lino en §5). `docs/sdd/tasks.md` y `STATE.md` actualizados.
+- **Pendiente al retomar:** revisión de CTO y validación de Lino antes de abrir `P-05b` (`F05-T05`, `G-11`, `G-12`). Si Lino acepta los 5 fallos como residuales/flaky, cerrar `P-05-IMP4` con reservas; si requiere 100 % PASSED, `IMP4-T04` queda BLOCKED hasta decisión de diseño/recursos.
+- **No repetir:** no ejecutar más loops de corrección del visor (límite anti-bucle agotado); no borrar `temporary/` (G-11); no `git push` (G-12).
 
 ### `2026-11-26 16:08` — `CTO (Atenea)`
 - **Realizado:** tras la revisión UX de Lino, el CTO redactó el paquete **`docs/sdd/packages/P-05-IMP4-ux-draft-preview-batch.md`** (`IMP4-T01..IMP4-T04`) y actualizó `AGENTS.md`, `STATE.md`, `docs/sdd/tasks.md` y `docs/PROJECTS.md` para ejecución en **Pi Harness** (`agentScope: "project"`).
