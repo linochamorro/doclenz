@@ -259,6 +259,7 @@ export function ReceiptEditor({
   const [amountErrors, setAmountErrors] = useState<
     Partial<Record<TextFieldKey, TranslationKey>>
   >({});
+  const [itemErrors, setItemErrors] = useState<Record<number, TranslationKey>>({});
   const [reextracting, setReextracting] = useState(false);
   const [reextracted, setReextracted] = useState(false);
   const [reextractError, setReextractError] = useState<TranslationKey | null>(null);
@@ -274,6 +275,7 @@ export function ReceiptEditor({
     setSaved(false);
     setSaveError(null);
     setAmountErrors({});
+    setItemErrors({});
     setReextracted(false);
     setReextractError(null);
   }
@@ -323,6 +325,17 @@ export function ReceiptEditor({
 
   function setItem(index: number, key: keyof ReceiptItemView, value: string) {
     setSaved(false);
+    if (key === "description") {
+      // `D03`: al escribir una descripción se retira el aviso de esa línea.
+      setItemErrors((current) => {
+        if (!(index in current)) {
+          return current;
+        }
+        const next = { ...current };
+        delete next[index];
+        return next;
+      });
+    }
     setReceipt((current) => ({
       ...current,
       items: current.items.map((item, position) =>
@@ -365,6 +378,17 @@ export function ReceiptEditor({
   async function save() {
     setSaved(false);
     setSaveError(null);
+    // `D03`: la descripción del ítem es obligatoria; no se sustituye por «-».
+    const itemIssues: Record<number, TranslationKey> = {};
+    receipt.items.forEach((item, index) => {
+      if (item.description.trim() === "") {
+        itemIssues[index] = "viewer.receipt.itemDescriptionRequired";
+      }
+    });
+    setItemErrors(itemIssues);
+    if (Object.keys(itemIssues).length > 0) {
+      return;
+    }
     const errors: Partial<Record<TextFieldKey, TranslationKey>> = {};
     for (const field of AMOUNT_FIELDS) {
       const error = validateAmount(receipt[field.key]);
@@ -449,7 +473,11 @@ export function ReceiptEditor({
                   </select>
                 ) : (
                   <span id="receipt-receipt_type" className="readonly-value" aria-readonly="true">
-                    {receipt.receipt_type}
+                    {t(
+                      receipt.receipt_type === "boleta"
+                        ? "receipt.type.boleta"
+                        : "receipt.type.factura",
+                    )}
                   </span>
                 )}
               </div>
@@ -523,11 +551,26 @@ export function ReceiptEditor({
                     {t("receiptItem.description")} {index + 1}
                   </label>
                   {editable ? (
-                    <input
-                      id={`item-description-${index}`}
-                      value={item.description}
-                      onChange={(event) => setItem(index, "description", event.target.value)}
-                    />
+                    <>
+                      <input
+                        id={`item-description-${index}`}
+                        value={item.description}
+                        aria-invalid={itemErrors[index] ? "true" : undefined}
+                        aria-describedby={
+                          itemErrors[index] ? `item-description-${index}-error` : undefined
+                        }
+                        onChange={(event) => setItem(index, "description", event.target.value)}
+                      />
+                      {itemErrors[index] ? (
+                        <span
+                          id={`item-description-${index}-error`}
+                          className="form-error"
+                          role="alert"
+                        >
+                          {t(itemErrors[index])}
+                        </span>
+                      ) : null}
+                    </>
                   ) : (
                     <span className="readonly-value" aria-readonly="true">
                       {item.description}

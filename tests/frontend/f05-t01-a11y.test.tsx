@@ -13,7 +13,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../../frontend/src/App";
 import { ImportFolderDialog } from "../../frontend/src/features/library/components/ImportFolderDialog";
-import { ProfilesView } from "../../frontend/src/features/profiles/ProfilesView";
 import { SystemTab } from "../../frontend/src/features/settings/components/SystemTab";
 import { DocumentView } from "../../frontend/src/features/viewer/DocumentView";
 import { MemoryRouter } from "../../frontend/node_modules/react-router-dom";
@@ -217,30 +216,7 @@ describe("F05-T01 · CA-06 · focus trap y sidebar inerte", () => {
     expect(trigger).toHaveFocus();
   });
 
-  it("3. el alertdialog de borrado de perfiles también atrapa el foco", async () => {
-    const user = userEvent.setup();
-    render(wrap(<ProfilesView />));
-
-    const trigger = screen.getByRole("button", { name: "Eliminar" });
-    trigger.focus();
-    await user.click(trigger);
-
-    const dialog = screen.getByRole("alertdialog");
-    expect(dialog).toHaveAttribute("aria-modal", "true");
-    const [remove, cancel] = within(dialog).getAllByRole("button");
-    expect(remove).toHaveFocus();
-
-    await user.keyboard("{Tab}");
-    expect(cancel).toHaveFocus();
-    await user.keyboard("{Tab}");
-    expect(remove).toHaveFocus();
-
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(trigger).toHaveFocus();
-  });
-
-  it("4. el modal «Importar carpeta» devuelve el foco a quien lo abrió", async () => {
+  it("3. el modal «Importar carpeta» devuelve el foco a quien lo abrió", async () => {
     const user = userEvent.setup();
     render(wrap(<ImportHarness />));
 
@@ -257,7 +233,7 @@ describe("F05-T01 · CA-06 · focus trap y sidebar inerte", () => {
     expect(trigger).toHaveFocus();
   });
 
-  it("5. la sidebar móvil cerrada es inerte y deja de serlo al abrirse; escritorio nunca inerte", async () => {
+  it("4. la sidebar móvil cerrada es inerte y deja de serlo al abrirse; escritorio nunca inerte", async () => {
     const user = userEvent.setup();
     mockViewport(true);
     const mobile = render(<App />);

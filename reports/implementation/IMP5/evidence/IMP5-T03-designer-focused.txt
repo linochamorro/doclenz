@@ -1,0 +1,15 @@
+IMP5-T03 designer - GREEN focalizado
+Comando: cd frontend; pnpm test -- --run ../tests/frontend/imp5-t03-ui.test.tsx
+
+$ vitest run --run ../tests/frontend/imp5-t03-ui.test.tsx
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:9788) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  1 passed (1)
+      Tests  19 passed (19)
+   Start at  17:16:31
+   Duration  5.27s (transform 978ms, setup 460ms, import 2.00s, tests 1.45s, environment 1.06s)
+

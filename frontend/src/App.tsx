@@ -24,7 +24,17 @@ import { ThemeProvider } from "./shared/theme/ThemeProvider";
 
 function LoginRoute() {
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
+  const { t } = useI18n();
+  // `B08`: mientras resuelve `<API>/auth/me` no se pinta el formulario ni se
+  // redirige; así no hay parpadeo de «login» para una sesión válida.
+  if (isLoading) {
+    return (
+      <p className="state-loading" role="status">
+        {t("common.loading")}
+      </p>
+    );
+  }
   if (isAuthenticated) {
     return <Navigate to="/" replace />;
   }
@@ -132,7 +142,11 @@ function Shell() {
         {t("a11y.skip")}
       </a>
 
-      <Topbar menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((open) => !open)} />
+      <Topbar
+        menuOpen={menuOpen}
+        showMenuButton={showSidebar}
+        onToggleMenu={() => setMenuOpen((open) => !open)}
+      />
 
       <div className="shell-body">
         {showSidebar ? (

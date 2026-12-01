@@ -1,0 +1,3533 @@
+IMP5-T03 designer - RED (fase 2 UI)
+Comando: cd frontend; pnpm test -- --run ../tests/frontend/imp5-t03-ui.test.tsx
+
+$ vitest run --run ../tests/frontend/imp5-t03-ui.test.tsx
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:16832) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ÔØ» ../tests/frontend/imp5-t03-ui.test.tsx (17 tests | 17 failed) 3175ms
+     ├ù 1. cuenta solo activos en ┬½X de 4┬╗, muestra inactivas aparte y permite alta con menos de 4 activas 71ms
+     ├ù 2. con 4 activas bloquea el alta aunque existan inactivas 23ms
+     ├ù 3. exige contrase├▒a de 12 caracteres con mensaje espec├¡fico y no crea la cuenta 575ms
+     ├ù 4. la cabecera tiene una sola ┬½Acciones┬╗ y una columna ┬½Activo┬╗ con t├¡tulo 21ms
+     ├ù 5. muestra el respaldo real (backup_id + integridad) sin ┬½undefined┬╗ 1114ms
+     ├ù 6. traduce el estado ┬½disabled┬╗ del proveedor LLM en ES y EN 10ms
+     ├ù 7. diferencia el error de m├®tricas del estado ┬½sin m├®tricas┬╗ 32ms
+     ├ù 8. ofrece feedback al ejecutar una corrida (├®xito y error) 1073ms
+     ├ù 9. traduce estados de corrida y tipos de comprobante en ES/EN sin mezcla 12ms
+     ├ù 10. elimina el selector legacy ┬½Perfil┬╗ de los filtros de b├║squeda 9ms
+     ├ù 11. /profiles redirige a la Biblioteca y no queda c├│digo muerto de Perfiles 49ms
+     ├ù 12. LoginRoute respeta isLoading y no muestra el formulario antes de resolver la sesi├│n 21ms
+     ├ù 13. oculta la hamburguesa inerte en /login 14ms
+     ├ù 14. D03: bloquea el guardado si un ├¡tem no tiene descripci├│n (nunca env├¡a ┬½-┬╗) 90ms
+     ├ù 15. U03: bloquea la pregunta vac├¡a con aviso claro 54ms
+     ├ù 16. D06: publica un favicon SVG enlazado desde index.html 2ms
+     ├ù 17. limita grids y contenedores con min-width 0 y scroll interno acotado 1ms
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ» Failed Tests 17 ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+
+ FAIL  ../tests/frontend/imp5-t03-ui.test.tsx > IMP5-T03 ┬À Equipo (M04/B03) ÔÇö solo cuentas activas > 1. cuenta solo activos en ┬½X de 4┬╗, muestra inactivas aparte y permite alta con menos de 4 activas
+TestingLibraryElementError: Unable to find an element with the text: 2 de 4 activos. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="view"
+    >
+      <header
+        class="view-header"
+      >
+        <h1>
+          Equipo
+        </h1>
+        <p
+          class="view-subtitle"
+        >
+          Cuentas activas del equipo (m├íximo 4).
+        </p>
+      </header>
+      <div
+        class="toolbar"
+      >
+        <span
+          aria-live="polite"
+          class="counter"
+        >
+          4 de 4 activos
+        </span>
+        <button
+          class="button-primary"
+          disabled=""
+          title="Se ha alcanzado el l├¡mite de 4 cuentas activas."
+          type="button"
+        >
+          A├▒adir usuario
+        </button>
+      </div>
+      <div
+        class="table-scroll"
+      >
+        <table
+          class="data-table"
+        >
+          <thead>
+            <tr>
+              <th
+                scope="col"
+              >
+                Nombre visible
+              </th>
+              <th
+                scope="col"
+              >
+                Correo electr├│nico
+              </th>
+              <th
+                scope="col"
+              >
+                Rol
+              </th>
+              <th
+                scope="col"
+              >
+                Acciones
+              </th>
+              <th
+                scope="col"
+              >
+                Acciones
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <strong>
+                  Nombre ana
+                </strong>
+                <span
+                  class="cell-secondary"
+                >
+                  @
+                  ana
+                </span>
+              </td>
+              <td>
+                ana@doclenz.local
+              </td>
+              <td>
+                <select
+                  aria-label="Rol"
+                  disabled=""
+                >
+                  <option
+                    value="user"
+                  >
+                    Usuario
+                  </option>
+                  <option
+                    value="admin"
+                  >
+                    Administrador
+                  </option>
+                </select>
+              </td>
+              <td>
+                <label
+                  class="inline-check"
+                >
+                  <input
+                    checked=""
+                    type="checkbox"
+                  />
+                  <span>
+                    S├¡
+                  </span>
+                </label>
+              </td>
+              <td
+                class="table-actions"
+              >
+                <button
+                  class="button-danger"
+                  disabled=""
+                  title="No se puede degradar ni eliminar al ├║nico administrador."
+                  type="button"
+                >
+                  Eliminar
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <strong>
+                  Nombre bruno
+                </strong>
+                <span
+                  class="cell-secondary"
+                >
+                  @
+                  bruno
+                </span>
+              </td>
+              <td>
+                bruno@doclenz.local
+              </td>
+              <td>
+                <select
+                  aria-label="Rol"
+                >
+                  <option
+                    value="user"
+                  >
+                    Usuario
+                  </option>
+                  <option
+                    value="admin"
+                  >
+                    Administrador
+                  </option>
+                </select>
+              </td>
+              <td>
+                <label
+                  class="inline-check"
+                >
+                  <input
+                    checked=""
+                    type="checkbox"
+                  />
+                  <span>
+                    S├¡
+                  </span>
+                </label>
+              </td>
+              <td
+                class="table-actions"
+              >
+                <button
+                  class="button-danger"
+                  type="button"
+                >
+                  Eliminar
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <strong>
+                  Nombre carla
+                </strong>
+                <span
+                  class="cell-secondary"
+                >
+                  @
+                  carla
+                </span>
+              </td>
+              <td>
+                carla@doclenz.local
+              </td>
+              <td>
+                <select
+                  aria-label="Rol"
+                >
+                  <option
+                    value="user"
+                  >
+                    Usuario
+                  </option>
+                  <option
+                    value="admin"
+                  >
+                    Administrador
+                  </option>
+                </select>
+              </td>
+              <td>
+                <label
+                  class="inline-check"
+                >
+                  <input
+                    type="checkbox"
+                  />
+                  <span>
+                    No
+                  </span>
+                </label>
+              </td>
+              <td
+                class="table-actions"
+              >
+                <button
+                  class="button-danger"
+                  type="button"
+                >
+                  Eliminar
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <strong>
+                  Nombre dario
+                </strong>
+                <span
+                  class="cell-secondary"
+                >
+                  @
+                  dario
+                </span>
+              </td>
+              <td>
+                dario@doclenz.local
+              </td>
+              <td>
+                <select
+                  aria-label="Rol"
+                >
+                  <option
+                    value="user"
+                  >
+                    Usuario
+                  </option>
+                  <option
+                    value="admin"
+                  >
+                    Administrador
+                  </option>
+                </select>
+              </td>
+              <td>
+                <label
+                  class="inline-check"
+                >
+                  <input
+                    type="checkbox"
+                  />
+                  <span>
+                    No
+                  </span>
+                </label>
+              </td>
+              <td
+                class="table-actions"
+              >
+                <button
+                  class="button-danger"
+                  type="button"
+                >
+                  Eliminar
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</body>
+ ÔØ» Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ÔØ» ../tests/frontend/imp5-t03-ui.test.tsx:242:19
+    240|     render(withProviderTeam());
+    241|
+    242|     expect(screen.getByText("2 de 4 activos")).toBeInTheDocument();
+       |                   ^
+    243|     expect(screen.getByRole("button", { name: "A├▒adir usuario" })).toBÔÇª
+    244|
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[1/17]ÔÄ»
+
+ FAIL  ../tests/frontend/imp5-t03-ui.test.tsx > IMP5-T03 ┬À Equipo (M04/B03) ÔÇö solo cuentas activas > 2. con 4 activas bloquea el alta aunque existan inactivas
+TestingLibraryElementError: Unable to find an element with the text: 4 de 4 activos. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="view"
+    >
+      <header
+        class="view-header"
+      >
+        <h1>
+          Equipo
+        </h1>
+        <p
+          class="view-subtitle"
+        >
+          Cuentas activas del equipo (m├íximo 4).
+        </p>
+      </header>
+      <div
+        class="toolbar"
+      >
+        <span
+          aria-live="polite"
+          class="counter"
+        >
+          5 de 4 activos
+        </span>
+        <button
+          class="button-primary"
+          disabled=""
+          title="Se ha alcanzado el l├¡mite de 4 cuentas activas."
+          type="button"
+        >
+          A├▒adir usuario
+        </button>
+      </div>
+      <div
+        class="table-scroll"
+      >
+        <table
+          class="data-table"
+        >
+          <thead>
+            <tr>
+              <th
+                scope="col"
+              >
+                Nombre visible
+              </th>
+              <th
+                scope="col"
+              >
+                Correo electr├│nico
+              </th>
+              <th
+                scope="col"
+              >
+                Rol
+              </th>
+              <th
+                scope="col"
+              >
+                Acciones
+              </th>
+              <th
+                scope="col"
+              >
+                Acciones
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <strong>
+                  Nombre u1
+                </strong>
+                <span
+                  class="cell-secondary"
+                >
+                  @
+                  u1
+                </span>
+              </td>
+              <td>
+                u1@doclenz.local
+              </td>
+              <td>
+                <select
+                  aria-label="Rol"
+                >
+                  <option
+                    value="user"
+                  >
+                    Usuario
+                  </option>
+                  <option
+                    value="admin"
+                  >
+                    Administrador
+                  </option>
+                </select>
+              </td>
+              <td>
+                <label
+                  class="inline-check"
+                >
+                  <input
+                    checked=""
+                    type="checkbox"
+                  />
+                  <span>
+                    S├¡
+                  </span>
+                </label>
+              </td>
+              <td
+                class="table-actions"
+              >
+                <button
+                  class="button-danger"
+                  type="button"
+                >
+                  Eliminar
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <strong>
+                  Nombre u2
+                </strong>
+                <span
+                  class="cell-secondary"
+                >
+                  @
+                  u2
+                </span>
+              </td>
+              <td>
+                u2@doclenz.local
+              </td>
+              <td>
+                <select
+                  aria-label="Rol"
+                >
+                  <option
+                    value="user"
+                  >
+                    Usuario
+                  </option>
+                  <option
+                    value="admin"
+                  >
+                    Administrador
+                  </option>
+                </select>
+              </td>
+              <td>
+                <label
+                  class="inline-check"
+                >
+                  <input
+                    checked=""
+                    type="checkbox"
+                  />
+                  <span>
+                    S├¡
+                  </span>
+                </label>
+              </td>
+              <td
+                class="table-actions"
+              >
+                <button
+                  class="button-danger"
+                  type="button"
+                >
+                  Eliminar
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <strong>
+                  Nombre u3
+                </strong>
+                <span
+                  class="cell-secondary"
+                >
+                  @
+                  u3
+                </span>
+              </td>
+              <td>
+                u3@doclenz.local
+              </td>
+              <td>
+                <select
+                  aria-label="Rol"
+                >
+                  <option
+                    value="user"
+                  >
+                    Usuario
+                  </option>
+                  <option
+                    value="admin"
+                  >
+                    Administrador
+                  </option>
+                </select>
+              </td>
+              <td>
+                <label
+                  class="inline-check"
+                >
+                  <input
+                    checked=""
+                    type="checkbox"
+                  />
+                  <span>
+                    S├¡
+                  </span>
+                </label>
+              </td>
+              <td
+                class="table-actions"
+              >
+                <button
+                  class="button-danger"
+                  type="button"
+                >
+                  Eliminar
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <strong>
+                  Nombre u4
+                </strong>
+                <span
+                  class="cell-secondary"
+                >
+                  @
+                  u4
+                </span>
+              </td>
+              <td>
+                u4@doclenz.local
+              </td>
+              <td>
+                <select
+                  aria-label="Rol"
+                >
+                  <option
+                    value="user"
+                  >
+                    Usuario
+                  </option>
+                  <option
+                    value="admin"
+                  >
+                    Administrador
+                  </option>
+                </select>
+              </td>
+              <td>
+                <label
+                  class="inline-check"
+                >
+                  <input
+                    checked=""
+                    type="checkbox"
+                  />
+                  <span>
+                    S├¡
+                  </span>
+                </label>
+              </td>
+              <td
+                class="table-actions"
+              >
+                <button
+                  class="button-danger"
+                  type="button"
+                >
+                  Eliminar
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <strong>
+                  Nombre u5
+                </strong>
+                <span
+                  class="cell-secondary"
+                >
+                  @
+                  u5
+                </span>
+              </td>
+              <td>
+                u5@doclenz.local
+              </td>
+              <td>
+                <select
+                  aria-label="Rol"
+                >
+                  <option
+                    value="user"
+                  >
+                    Usuario
+                  </option>
+                  <option
+                    value="admin"
+                  >
+                    Administrador
+                  </option>
+                </select>
+              </td>
+              <td>
+                <label
+                  class="inline-check"
+                >
+                  <input
+                    type="checkbox"
+                  />
+                  <span>
+                    No
+                  </span>
+                </label>
+              </td>
+              <td
+                class="table-actions"
+              >
+                <button
+                  class="button-danger"
+                  type="button"
+                >
+                  Eliminar
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</body>
+ ÔØ» Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ÔØ» ../tests/frontend/imp5-t03-ui.test.tsx:264:19
+    262|     render(withProviderTeam());
+    263|
+    264|     expect(screen.getByText("4 de 4 activos")).toBeInTheDocument();
+       |                   ^
+    265|     expect(screen.getByRole("button", { name: "A├▒adir usuario" })).toBÔÇª
+    266|     expect(screen.getByRole("region", { name: "Cuentas inactivas" })).ÔÇª
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[2/17]ÔÄ»
+
+ FAIL  ../tests/frontend/imp5-t03-ui.test.tsx > IMP5-T03 ┬À Equipo (M04/B03) ÔÇö solo cuentas activas > 3. exige contrase├▒a de 12 caracteres con mensaje espec├¡fico y no crea la cuenta
+TestingLibraryElementError: Unable to find an element with the text: La contrase├▒a debe tener al menos 12 caracteres.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="view"
+    >
+      <header
+        class="view-header"
+      >
+        <h1>
+          Equipo
+        </h1>
+        <p
+          class="view-subtitle"
+        >
+          Cuentas activas del equipo (m├íximo 4).
+        </p>
+      </header>
+      <div
+        class="toolbar"
+      >
+        <span
+          aria-live="polite"
+          class="counter"
+        >
+          1 de 4 activos
+        </span>
+        <button
+          class="button-primary"
+          type="button"
+        >
+          A├▒adir usuario
+        </button>
+      </div>
+      <div
+        class="table-scroll"
+      >
+        <table
+          class="data-table"
+        >
+          <thead>
+            <tr>
+              <th
+                scope="col"
+              >
+                Nombre visible
+              </th>
+              <th
+                scope="col"
+              >
+                Correo electr├│nico
+              </th>
+              <th
+                scope="col"
+              >
+                Rol
+              </th>
+              <th
+                scope="col"
+              >
+                Acciones
+              </th>
+              <th
+                scope="col"
+              >
+                Acciones
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <strong>
+                  Nombre ana
+                </strong>
+                <span
+                  class="cell-secondary"
+                >
+                  @
+                  ana
+                </span>
+              </td>
+              <td>
+                ana@doclenz.local
+              </td>
+              <td>
+                <select
+                  aria-label="Rol"
+                  disabled=""
+                >
+                  <option
+                    value="user"
+                  >
+                    Usuario
+                  </option>
+                  <option
+                    value="admin"
+                  >
+                    Administrador
+                  </option>
+                </select>
+              </td>
+              <td>
+                <label
+                  class="inline-check"
+                >
+                  <input
+                    checked=""
+                    type="checkbox"
+                  />
+                  <span>
+                    S├¡
+                  </span>
+                </label>
+              </td>
+              <td
+                class="table-actions"
+              >
+                <button
+                  class="button-danger"
+                  disabled=""
+                  title="No se puede degradar ni eliminar al ├║nico administrador."
+                  type="button"
+                >
+                  Eliminar
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</body>
+ ÔØ» Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ÔØ» ../tests/frontend/imp5-t03-ui.test.tsx:281:14
+    279|
+    280|     expect(
+    281|       screen.getByText("La contrase├▒a debe tener al menos 12 caractereÔÇª
+       |              ^
+    282|     ).toBeInTheDocument();
+    283|     expect(mocks.createUser).not.toHaveBeenCalled();
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[3/17]ÔÄ»
+
+ FAIL  ../tests/frontend/imp5-t03-ui.test.tsx > IMP5-T03 ┬À Equipo (M04/B03) ÔÇö solo cuentas activas > 4. la cabecera tiene una sola ┬½Acciones┬╗ y una columna ┬½Activo┬╗ con t├¡tulo
+AssertionError: expected [ 'Nombre visible', ÔÇª(4) ] to deeply equal [ 'Nombre visible', ÔÇª(4) ]
+
+- Expected
++ Received
+
+  [
+    "Nombre visible",
+    "Correo electr├│nico",
+    "Rol",
+-   "Activo",
++   "Acciones",
+    "Acciones",
+  ]
+
+ ÔØ» ../tests/frontend/imp5-t03-ui.test.tsx:293:21
+    291|       .getAllByRole("columnheader")
+    292|       .map((header) => header.textContent?.trim());
+    293|     expect(headers).toEqual([
+       |                     ^
+    294|       "Nombre visible",
+    295|       "Correo electr├│nico",
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[4/17]ÔÄ»
+
+ FAIL  ../tests/frontend/imp5-t03-ui.test.tsx > IMP5-T03 ┬À Settings (M03/B05) ÔÇö respaldo y proveedor LLM > 5. muestra el respaldo real (backup_id + integridad) sin ┬½undefined┬╗
+TestingLibraryElementError: Unable to find an element with the text: <bkp-123> This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="panel settings-panel-content"
+    >
+      <h2>
+        Administraci├│n del sistema
+      </h2>
+      <form
+        class="settings-system-form"
+        novalidate=""
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="settings-storage-path"
+          >
+            Ruta de almacenamiento
+          </label>
+          <input
+            id="settings-storage-path"
+            value="data/documents"
+          />
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-quota"
+          >
+            Cuota (MB)
+          </label>
+          <input
+            id="settings-quota"
+            min="512"
+            step="1"
+            type="number"
+            value="1024"
+          />
+          <span
+            class="field-hint"
+          >
+            Se reservan 2 GB libres en el volumen de destino.
+          </span>
+        </div>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Guardar cambios
+          </button>
+        </div>
+      </form>
+      <section
+        aria-labelledby="settings-llm-heading"
+        class="settings-subsection"
+      >
+        <h3
+          id="settings-llm-heading"
+        >
+          Proveedor LLM
+        </h3>
+        <dl
+          class="settings-readonly"
+        >
+          <dt>
+            Estado: Desactivado (modo local)
+          </dt>
+          <dd>
+            Desactivado (modo local)
+          </dd>
+        </dl>
+        <p
+          class="notice"
+          role="note"
+        >
+          La activaci├│n requiere autorizaci├│n (G-5); este panel es solo de lectura.
+        </p>
+      </section>
+      <section
+        aria-labelledby="settings-backup-heading"
+        class="settings-subsection"
+      >
+        <h3
+          id="settings-backup-heading"
+        >
+          Respaldo
+        </h3>
+        <p>
+          Crea una exportaci├│n consistente de metadatos y cat├ílogo.
+        </p>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-secondary"
+            type="button"
+          >
+            Crear respaldo
+          </button>
+        </div>
+        <p
+          class="form-success"
+          role="status"
+        >
+          Respaldo undefined iniciado (undefined).
+        </p>
+      </section>
+    </section>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="panel settings-panel-content"
+    >
+      <h2>
+        Administraci├│n del sistema
+      </h2>
+      <form
+        class="settings-system-form"
+        novalidate=""
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="settings-storage-path"
+          >
+            Ruta de almacenamiento
+          </label>
+          <input
+            id="settings-storage-path"
+            value="data/documents"
+          />
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-quota"
+          >
+            Cuota (MB)
+          </label>
+          <input
+            id="settings-quota"
+            min="512"
+            step="1"
+            type="number"
+            value="1024"
+          />
+          <span
+            class="field-hint"
+          >
+            Se reservan 2 GB libres en el volumen de destino.
+          </span>
+        </div>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Guardar cambios
+          </button>
+        </div>
+      </form>
+      <section
+        aria-labelledby="settings-llm-heading"
+        class="settings-subsection"
+      >
+        <h3
+          id="settings-llm-heading"
+        >
+          Proveedor LLM
+        </h3>
+        <dl
+          class="settings-readonly"
+        >
+          <dt>
+            Estado: Desactivado (modo local)
+          </dt>
+          <dd>
+            Desactivado (modo local)
+          </dd>
+        </dl>
+        <p
+          class="notice"
+          role="note"
+        >
+          La activaci├│n requiere autorizaci├│n (G-5); este panel es solo de lectura.
+        </p>
+      </section>
+      <section
+        aria-labelledby="settings-backup-heading"
+        class="settings-subsection"
+      >
+        <h3
+          id="settings-backup-heading"
+        >
+          Respaldo
+        </h3>
+        <p>
+          Crea una exportaci├│n consistente de metadatos y cat├ílogo.
+        </p>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-secondary"
+            type="button"
+          >
+            Crear respaldo
+          </button>
+        </div>
+        <p
+          class="form-success"
+          role="status"
+        >
+          Respaldo undefined iniciado (undefined).
+        </p>
+      </section>
+    </section>
+  </div>
+</body>
+ ÔØ» waitForWrapper node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ÔØ» ../tests/frontend/imp5-t03-ui.test.tsx:325:25
+    323|     await user.click(screen.getByRole("button", { name: "Confirmar" })ÔÇª
+    324|
+    325|     expect(await screen.findByText(/bkp-123/)).toBeInTheDocument();
+       |                         ^
+    326|     expect(screen.queryByText(/undefined/)).not.toBeInTheDocument();
+    327|     expect(screen.getByText(/Integridad verificada: S├¡/)).toBeInTheDocÔÇª
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[5/17]ÔÄ»
+
+ FAIL  ../tests/frontend/imp5-t03-ui.test.tsx > IMP5-T03 ┬À Settings (M03/B05) ÔÇö respaldo y proveedor LLM > 6. traduce el estado ┬½disabled┬╗ del proveedor LLM en ES y EN
+TestingLibraryElementError: Unable to find an element with the text: Desactivado (modo local). This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="panel settings-panel-content"
+    >
+      <h2>
+        Administraci├│n del sistema
+      </h2>
+      <form
+        class="settings-system-form"
+        novalidate=""
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="settings-storage-path"
+          >
+            Ruta de almacenamiento
+          </label>
+          <input
+            id="settings-storage-path"
+            value="data/documents"
+          />
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-quota"
+          >
+            Cuota (MB)
+          </label>
+          <input
+            id="settings-quota"
+            min="512"
+            step="1"
+            type="number"
+            value="1024"
+          />
+          <span
+            class="field-hint"
+          >
+            Se reservan 2 GB libres en el volumen de destino.
+          </span>
+        </div>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Guardar cambios
+          </button>
+        </div>
+      </form>
+      <section
+        aria-labelledby="settings-llm-heading"
+        class="settings-subsection"
+      >
+        <h3
+          id="settings-llm-heading"
+        >
+          Proveedor LLM
+        </h3>
+        <dl
+          class="settings-readonly"
+        >
+          <dt>
+            Estado: Desactivado (modo local)
+          </dt>
+          <dd>
+            disabled
+          </dd>
+        </dl>
+        <p
+          class="notice"
+          role="note"
+        >
+          La activaci├│n requiere autorizaci├│n (G-5); este panel es solo de lectura.
+        </p>
+      </section>
+      <section
+        aria-labelledby="settings-backup-heading"
+        class="settings-subsection"
+      >
+        <h3
+          id="settings-backup-heading"
+        >
+          Respaldo
+        </h3>
+        <p>
+          Crea una exportaci├│n consistente de metadatos y cat├ílogo.
+        </p>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-secondary"
+            type="button"
+          >
+            Crear respaldo
+          </button>
+        </div>
+      </section>
+    </section>
+  </div>
+</body>
+ ÔØ» Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:109:15
+ ÔØ» ../tests/frontend/imp5-t03-ui.test.tsx:337:19
+    335|     } as unknown as SystemSettings;
+    336|     const esRender = render(withProviders(<SystemTab />));
+    337|     expect(screen.getAllByText("Desactivado (modo local)").length).toBÔÇª
+       |                   ^
+    338|     expect(screen.queryByText("disabled")).not.toBeInTheDocument();
+    339|     esRender.unmount();
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[6/17]ÔÄ»
+
+ FAIL  ../tests/frontend/imp5-t03-ui.test.tsx > IMP5-T03 ┬À Evals e i18n (M12/M13) > 7. diferencia el error de m├®tricas del estado ┬½sin m├®tricas┬╗
+TestingLibraryElementError: Unable to find an accessible element with the role "alert"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  <header
+    class="view-header"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "Evals":
+  <h1 />
+
+  Name "Dataset de comprobantes":
+  <h2 />
+
+  Name "M├®tricas de la corrida":
+  <h2
+    id="evals-detail-heading"
+  />
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  <p
+    class="view-subtitle"
+  />
+
+  Name "":
+  <p
+    class="view-subtitle"
+  />
+
+  --------------------------------------------------
+  region:
+
+  Name "Dataset de comprobantes":
+  <section
+    aria-label="Dataset de comprobantes"
+    class="panel evals-dataset"
+    role="region"
+  />
+
+  Name "Historial de corridas":
+  <section
+    aria-label="Historial de corridas"
+    class="panel"
+  />
+
+  Name "M├®tricas de la corrida":
+  <section
+    aria-labelledby="evals-detail-heading"
+    class="panel evals-detail"
+  />
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  <ul
+    class="dataset-list"
+  />
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  <li />
+
+  Name "":
+  <li />
+
+  Name "":
+  <li />
+
+  Name "":
+  <li />
+
+  --------------------------------------------------
+  button:
+
+  Name "Ejecutar corrida":
+  <button
+    class="button-primary"
+    type="button"
+  />
+
+  Name "run-1":
+  <button
+    aria-current="true"
+    class="link-button"
+    type="button"
+  />
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  <table
+    class="data-table"
+  />
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  <thead />
+
+  Name "":
+  <tbody />
+
+  --------------------------------------------------
+  row:
+
+  Name "ID Estado Creada":
+  <tr />
+
+  Name "run-1 completed 2026-11-28T10:00:00Z":
+  <tr
+    class="row-active"
+  />
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "ID":
+  <th
+    scope="col"
+  />
+
+  Name "Estado":
+  <th
+    scope="col"
+  />
+
+  Name "Creada":
+  <th
+    scope="col"
+  />
+
+  --------------------------------------------------
+  cell:
+
+  Name "run-1":
+  <td />
+
+  Name "completed":
+  <td />
+
+  Name "2026-11-28T10:00:00Z":
+  <td />
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  <p
+    class="empty-state-hint"
+    role="status"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="view"
+    >
+      <header
+        class="view-header"
+      >
+        <h1>
+          Evals
+        </h1>
+        <p
+          class="view-subtitle"
+        >
+          M├®tricas de OCR, extracci├│n, recuperaci├│n y citas.
+        </p>
+      </header>
+      <section
+        aria-label="Dataset de comprobantes"
+        class="panel evals-dataset"
+        role="region"
+      >
+        <h2>
+          Dataset de comprobantes
+        </h2>
+        <p
+          class="view-subtitle"
+        >
+          Corpus sint├®tico de boletas y facturas peruanas con casos negativos.
+        </p>
+        <ul
+          class="dataset-list"
+        >
+          <li>
+            Clasificaci├│n boleta / factura
+          </li>
+          <li>
+            Rechazo de no-comprobantes
+          </li>
+          <li>
+            Precisi├│n de campos e ├¡tems
+          </li>
+          <li>
+            Suite: synthetic-receipts-evals-v1
+          </li>
+        </ul>
+      </section>
+      <div
+        class="toolbar"
+      >
+        <span
+          aria-live="polite"
+          class="counter"
+        >
+          Historial de corridas
+        </span>
+        <button
+          class="button-primary"
+          type="button"
+        >
+          Ejecutar corrida
+        </button>
+      </div>
+      <div
+        class="evals-layout"
+      >
+        <section
+          aria-label="Historial de corridas"
+          class="panel"
+        >
+          <div
+            class="table-scroll"
+          >
+            <table
+              class="data-table"
+            >
+              <thead>
+                <tr>
+                  <th
+                    scope="col"
+                  >
+                    ID
+                  </th>
+                  <th
+                    scope="col"
+                  >
+                    Estado
+                  </th>
+                  <th
+                    scope="col"
+                  >
+                    Creada
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  class="row-active"
+                >
+                  <td>
+                    <button
+                      aria-current="true"
+                      class="link-button"
+                      type="button"
+                    >
+                      run-1
+                    </button>
+                  </td>
+                  <td>
+                    completed
+                  </td>
+                  <td>
+                    2026-11-28T10:00:00Z
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section
+          aria-labelledby="evals-detail-heading"
+          class="panel evals-detail"
+        >
+          <h2
+            id="evals-detail-heading"
+          >
+            M├®tricas de la corrida
+          </h2>
+          <p
+            class="empty-state-hint"
+            role="status"
+          >
+            Esta corrida a├║n no tiene m├®tricas.
+          </p>
+        </section>
+      </div>
+    </section>
+  </div>
+</body>
+ ÔØ» Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ÔØ» ../tests/frontend/imp5-t03-ui.test.tsx:355:14
+    353|
+    354|     expect(
+    355|       screen.getByRole("alert"),
+       |              ^
+    356|     ).toHaveTextContent("No se pudieron cargar las m├®tricas");
+    357|     expect(
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[7/17]ÔÄ»
+
+ FAIL  ../tests/frontend/imp5-t03-ui.test.tsx > IMP5-T03 ┬À Evals e i18n (M12/M13) > 8. ofrece feedback al ejecutar una corrida (├®xito y error)
+TestingLibraryElementError: Unable to find an element with the text: Corrida completada y registrada.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="view"
+    >
+      <header
+        class="view-header"
+      >
+        <h1>
+          Evals
+        </h1>
+        <p
+          class="view-subtitle"
+        >
+          M├®tricas de OCR, extracci├│n, recuperaci├│n y citas.
+        </p>
+      </header>
+      <section
+        aria-label="Dataset de comprobantes"
+        class="panel evals-dataset"
+        role="region"
+      >
+        <h2>
+          Dataset de comprobantes
+        </h2>
+        <p
+          class="view-subtitle"
+        >
+          Corpus sint├®tico de boletas y facturas peruanas con casos negativos.
+        </p>
+        <ul
+          class="dataset-list"
+        >
+          <li>
+            Clasificaci├│n boleta / factura
+          </li>
+          <li>
+            Rechazo de no-comprobantes
+          </li>
+          <li>
+            Precisi├│n de campos e ├¡tems
+          </li>
+          <li>
+            Suite: synthetic-receipts-evals-v1
+          </li>
+        </ul>
+      </section>
+      <div
+        class="toolbar"
+      >
+        <span
+          aria-live="polite"
+          class="counter"
+        >
+          Historial de corridas
+        </span>
+        <button
+          class="button-primary"
+          type="button"
+        >
+          Ejecutar corrida
+        </button>
+      </div>
+      <div
+        class="evals-layout"
+      >
+        <section
+          aria-label="Historial de corridas"
+          class="panel"
+        >
+          <div
+            class="table-scroll"
+          >
+            <table
+              class="data-table"
+            >
+              <thead>
+                <tr>
+                  <th
+                    scope="col"
+                  >
+                    ID
+                  </th>
+                  <th
+                    scope="col"
+                  >
+                    Estado
+                  </th>
+                  <th
+                    scope="col"
+                  >
+                    Creada
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  class="row-active"
+                >
+                  <td>
+                    <button
+                      aria-current="true"
+                      class="link-button"
+                      type="button"
+                    >
+                      run-1
+                    </button>
+                  </td>
+                  <td>
+                    completed
+                  </td>
+                  <td>
+                    2026-11-28T10:00:00Z
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section
+          aria-labelledby="evals-detail-heading"
+          class="panel evals-detail"
+        >
+          <h2
+            id="evals-detail-heading"
+          >
+            M├®tricas de la corrida
+          </h2>
+          <div
+            class="evals-metrics"
+          >
+            <section
+              class="evals-metric-group"
+            >
+              <h3>
+                OCR
+              </h3>
+              <dl
+                class="evals-metric-list"
+              >
+                <div
+                  class="evals-metric"
+                >
+                  <dt>
+                    CER (error de caracteres)
+                  </dt>
+                  <dd>
+                    1.0 %
+                  </dd>
+                </div>
+                <div
+                  class="evals-metric"
+                >
+                  <dt>
+                    WER (error de palabras)
+                  </dt>
+                  <dd>
+                    2.0 %
+                  </dd>
+                </div>
+              </dl>
+            </section>
+            <section
+              class="evals-metric-group"
+            >
+              <h3>
+                Extracci├│n
+              </h3>
+              <dl
+                class="evals-metric-list"
+              >
+                <div
+                  class="evals-metric"
+                >
+                  <dt>
+                    Precisi├│n / Recall
+                  </dt>
+                  <dd>
+                    90.0 %
+                  </dd>
+                </div>
+              </dl>
+            </section>
+            <section
+              class="evals-metric-group"
+            >
+              <h3>
+                Recuperaci├│n
+              </h3>
+              <dl
+                class="evals-metric-list"
+              >
+                <div
+                  class="evals-metric"
+                >
+                  <dt>
+                    Recall@K
+                  </dt>
+                  <dd>
+                    80.0 %
+                  </dd>
+                </div>
+                <div
+                  class="evals-metric"
+                >
+                  <dt>
+                    MRR
+                  </dt>
+                  <dd>
+                    70.0 %
+                  </dd>
+                </div>
+              </dl>
+            </section>
+            <section
+              class="evals-metric-group"
+            >
+              <h3>
+                Citas
+              </h3>
+              <dl
+                class="evals-metric-list"
+              >
+                <div
+                  class="evals-metric"
+                >
+                  <dt>
+                    Exactitud de grounding
+                  </dt>
+                  <dd>
+                    95.0 %
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="view"
+    >
+      <header
+        class="view-header"
+      >
+        <h1>
+          Evals
+        </h1>
+        <p
+          class="view-subtitle"
+        >
+          M├®tricas de OCR, extracci├│n, recuperaci├│n y citas.
+        </p>
+      </header>
+      <section
+        aria-label="Dataset de comprobantes"
+        class="panel evals-dataset"
+        role="region"
+      >
+        <h2>
+          Dataset de comprobantes
+        </h2>
+        <p
+          class="view-subtitle"
+        >
+          Corpus sint├®tico de boletas y facturas peruanas con casos negativos.
+        </p>
+        <ul
+          class="dataset-list"
+        >
+          <li>
+            Clasificaci├│n boleta / factura
+          </li>
+          <li>
+            Rechazo de no-comprobantes
+          </li>
+          <li>
+            Precisi├│n de campos e ├¡tems
+          </li>
+          <li>
+            Suite: synthetic-receipts-evals-v1
+          </li>
+        </ul>
+      </section>
+      <div
+        class="toolbar"
+      >
+        <span
+          aria-live="polite"
+          class="counter"
+        >
+          Historial de corridas
+        </span>
+        <button
+          class="button-primary"
+          type="button"
+        >
+          Ejecutar corrida
+        </button>
+      </div>
+      <div
+        class="evals-layout"
+      >
+        <section
+          aria-label="Historial de corridas"
+          class="panel"
+        >
+          <div
+            class="table-scroll"
+          >
+            <table
+              class="data-table"
+            >
+              <thead>
+                <tr>
+                  <th
+                    scope="col"
+                  >
+                    ID
+                  </th>
+                  <th
+                    scope="col"
+                  >
+                    Estado
+                  </th>
+                  <th
+                    scope="col"
+                  >
+                    Creada
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  class="row-active"
+                >
+                  <td>
+                    <button
+                      aria-current="true"
+                      class="link-button"
+                      type="button"
+                    >
+                      run-1
+                    </button>
+                  </td>
+                  <td>
+                    completed
+                  </td>
+                  <td>
+                    2026-11-28T10:00:00Z
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section
+          aria-labelledby="evals-detail-heading"
+          class="panel evals-detail"
+        >
+          <h2
+            id="evals-detail-heading"
+          >
+            M├®tricas de la corrida
+          </h2>
+          <div
+            class="evals-metrics"
+          >
+            <section
+              class="evals-metric-group"
+            >
+              <h3>
+                OCR
+              </h3>
+              <dl
+                class="evals-metric-list"
+              >
+                <div
+                  class="evals-metric"
+                >
+                  <dt>
+                    CER (error de caracteres)
+                  </dt>
+                  <dd>
+                    1.0 %
+                  </dd>
+                </div>
+                <div
+                  class="evals-metric"
+                >
+                  <dt>
+                    WER (error de palabras)
+                  </dt>
+                  <dd>
+                    2.0 %
+                  </dd>
+                </div>
+              </dl>
+            </section>
+            <section
+              class="evals-metric-group"
+            >
+              <h3>
+                Extracci├│n
+              </h3>
+              <dl
+                class="evals-metric-list"
+              >
+                <div
+                  class="evals-metric"
+                >
+                  <dt>
+                    Precisi├│n / Recall
+                  </dt>
+                  <dd>
+                    90.0 %
+                  </dd>
+                </div>
+              </dl>
+            </section>
+            <section
+              class="evals-metric-group"
+            >
+              <h3>
+                Recuperaci├│n
+              </h3>
+              <dl
+                class="evals-metric-list"
+              >
+                <div
+                  class="evals-metric"
+                >
+                  <dt>
+                    Recall@K
+                  </dt>
+                  <dd>
+                    80.0 %
+                  </dd>
+                </div>
+                <div
+                  class="evals-metric"
+                >
+                  <dt>
+                    MRR
+                  </dt>
+                  <dd>
+                    70.0 %
+                  </dd>
+                </div>
+              </dl>
+            </section>
+            <section
+              class="evals-metric-group"
+            >
+              <h3>
+                Citas
+              </h3>
+              <dl
+                class="evals-metric-list"
+              >
+                <div
+                  class="evals-metric"
+                >
+                  <dt>
+                    Exactitud de grounding
+                  </dt>
+                  <dd>
+                    95.0 %
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+</body>
+ ÔØ» waitForWrapper node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ÔØ» ../tests/frontend/imp5-t03-ui.test.tsx:368:25
+    366|
+    367|     await user.click(screen.getByRole("button", { name: "Ejecutar corrÔÇª
+    368|     expect(await screen.findByText("Corrida completada y registrada.")ÔÇª
+       |                         ^
+    369|     view.unmount();
+    370|
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[8/17]ÔÄ»
+
+ FAIL  ../tests/frontend/imp5-t03-ui.test.tsx > IMP5-T03 ┬À Evals e i18n (M12/M13) > 9. traduce estados de corrida y tipos de comprobante en ES/EN sin mezcla
+TestingLibraryElementError: Unable to find an element with the text: Completada. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="view"
+    >
+      <header
+        class="view-header"
+      >
+        <h1>
+          Evals
+        </h1>
+        <p
+          class="view-subtitle"
+        >
+          M├®tricas de OCR, extracci├│n, recuperaci├│n y citas.
+        </p>
+      </header>
+      <section
+        aria-label="Dataset de comprobantes"
+        class="panel evals-dataset"
+        role="region"
+      >
+        <h2>
+          Dataset de comprobantes
+        </h2>
+        <p
+          class="view-subtitle"
+        >
+          Corpus sint├®tico de boletas y facturas peruanas con casos negativos.
+        </p>
+        <ul
+          class="dataset-list"
+        >
+          <li>
+            Clasificaci├│n boleta / factura
+          </li>
+          <li>
+            Rechazo de no-comprobantes
+          </li>
+          <li>
+            Precisi├│n de campos e ├¡tems
+          </li>
+          <li>
+            Suite: synthetic-receipts-evals-v1
+          </li>
+        </ul>
+      </section>
+      <div
+        class="toolbar"
+      >
+        <span
+          aria-live="polite"
+          class="counter"
+        >
+          Historial de corridas
+        </span>
+        <button
+          class="button-primary"
+          type="button"
+        >
+          Ejecutar corrida
+        </button>
+      </div>
+      <div
+        class="evals-layout"
+      >
+        <section
+          aria-label="Historial de corridas"
+          class="panel"
+        >
+          <div
+            class="table-scroll"
+          >
+            <table
+              class="data-table"
+            >
+              <thead>
+                <tr>
+                  <th
+                    scope="col"
+                  >
+                    ID
+                  </th>
+                  <th
+                    scope="col"
+                  >
+                    Estado
+                  </th>
+                  <th
+                    scope="col"
+                  >
+                    Creada
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  class="row-active"
+                >
+                  <td>
+                    <button
+                      aria-current="true"
+                      class="link-button"
+                      type="button"
+                    >
+                      run-1
+                    </button>
+                  </td>
+                  <td>
+                    completed
+                  </td>
+                  <td>
+                    2026-11-28T10:00:00Z
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <button
+                      class="link-button"
+                      type="button"
+                    >
+                      run-2
+                    </button>
+                  </td>
+                  <td>
+                    failed
+                  </td>
+                  <td>
+                    2026-11-28T10:00:00Z
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section
+          aria-labelledby="evals-detail-heading"
+          class="panel evals-detail"
+        >
+          <h2
+            id="evals-detail-heading"
+          >
+            M├®tricas de la corrida
+          </h2>
+          <div
+            class="evals-metrics"
+          >
+            <section
+              class="evals-metric-group"
+            >
+              <h3>
+                OCR
+              </h3>
+              <dl
+                class="evals-metric-list"
+              >
+                <div
+                  class="evals-metric"
+                >
+                  <dt>
+                    CER (error de caracteres)
+                  </dt>
+                  <dd>
+                    1.0 %
+                  </dd>
+                </div>
+                <div
+                  class="evals-metric"
+                >
+                  <dt>
+                    WER (error de palabras)
+                  </dt>
+                  <dd>
+                    2.0 %
+                  </dd>
+                </div>
+              </dl>
+            </section>
+            <section
+              class="evals-metric-group"
+            >
+              <h3>
+                Extracci├│n
+              </h3>
+              <dl
+                class="evals-metric-list"
+              >
+                <div
+                  class="evals-metric"
+                >
+                  <dt>
+                    Precisi├│n / Recall
+                  </dt>
+                  <dd>
+                    90.0 %
+                  </dd>
+                </div>
+              </dl>
+            </section>
+            <section
+              class="evals-metric-group"
+            >
+              <h3>
+                Recuperaci├│n
+              </h3>
+              <dl
+                class="evals-metric-list"
+              >
+                <div
+                  class="evals-metric"
+                >
+                  <dt>
+                    Recall@K
+                  </dt>
+                  <dd>
+                    80.0 %
+                  </dd>
+                </div>
+                <div
+                  class="evals-metric"
+                >
+                  <dt>
+                    MRR
+                  </dt>
+                  <dd>
+                    70.0 %
+                  </dd>
+                </div>
+              </dl>
+            </section>
+            <section
+              class="evals-metric-group"
+            >
+              <h3>
+                Citas
+              </h3>
+              <dl
+                class="evals-metric-list"
+              >
+                <div
+                  class="evals-metric"
+                >
+                  <dt>
+                    Exactitud de grounding
+                  </dt>
+                  <dd>
+                    95.0 %
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+</body>
+ ÔØ» Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ÔØ» ../tests/frontend/imp5-t03-ui.test.tsx:381:19
+    379|     mocks.detail = makeRun("run-1", "completed");
+    380|     const esRender = render(withProviders(<EvalsView />));
+    381|     expect(screen.getByText("Completada")).toBeInTheDocument();
+       |                   ^
+    382|     expect(screen.getByText("Fallida")).toBeInTheDocument();
+    383|     expect(screen.queryByText("completed")).not.toBeInTheDocument();
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[9/17]ÔÄ»
+
+ FAIL  ../tests/frontend/imp5-t03-ui.test.tsx > IMP5-T03 ┬À Perfiles retirados y limpieza (B07/B08) > 10. elimina el selector legacy ┬½Perfil┬╗ de los filtros de b├║squeda
+TypeError: Cannot read properties of undefined (reading 'map')
+ ÔØ» SearchFilters src/features/search/components/SearchFilters.tsx:98:25
+     96|             >
+     97|               <option value="">{t("search.allProfiles")}</option>
+     98|               {profiles.map((profile) => (
+       |                         ^
+     99|                 <option key={profile.id} value={profile.id}>
+    100|                   {profile.name}
+ ÔØ» Object.react_stack_bottom_frame node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:28571:20
+ ÔØ» renderWithHooks node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:8030:22
+ ÔØ» updateFunctionComponent node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:10569:19
+ ÔØ» beginWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:12205:18
+ ÔØ» runWithFiberInDEV node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ÔØ» performUnitOfWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19176:22
+ ÔØ» workLoopSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19004:41
+ ÔØ» renderRootSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:18985:11
+ ÔØ» performWorkOnRoot node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:18094:35
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[10/17]ÔÄ»
+
+ FAIL  ../tests/frontend/imp5-t03-ui.test.tsx > IMP5-T03 ┬À Perfiles retirados y limpieza (B07/B08) > 11. /profiles redirige a la Biblioteca y no queda c├│digo muerto de Perfiles
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ÔØ» ../tests/frontend/imp5-t03-ui.test.tsx:420:7
+    418|     expect(
+    419|       existsSync(join(process.cwd(), "src/features/profiles/ProfilesViÔÇª
+    420|     ).toBe(false);
+       |       ^
+    421|   });
+    422|
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[11/17]ÔÄ»
+
+ FAIL  ../tests/frontend/imp5-t03-ui.test.tsx > IMP5-T03 ┬À Perfiles retirados y limpieza (B07/B08) > 12. LoginRoute respeta isLoading y no muestra el formulario antes de resolver la sesi├│n
+TestingLibraryElementError: Unable to find an accessible element with the role "status"
+
+Here are the accessible roles:
+
+  link:
+
+  Name "Saltar al contenido":
+  <a
+    class="skip-link"
+    href="#main-content"
+  />
+
+  Name "DocLenz":
+  <a
+    class="brand"
+    data-discover="true"
+    href="/"
+  />
+
+  Name "Login":
+  <a
+    class="user-login-link"
+    data-discover="true"
+    href="/login"
+  />
+
+  --------------------------------------------------
+  banner:
+
+  Name "Barra superior":
+  <header
+    aria-label="Barra superior"
+    class="topbar"
+  />
+
+  Name "":
+  <header
+    class="view-header"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "Abrir men├║":
+  <button
+    aria-controls="app-sidebar"
+    aria-expanded="false"
+    aria-label="Abrir men├║"
+    class="menu-button"
+    type="button"
+  />
+
+  Name "Entrar":
+  <button
+    class="button-primary"
+    type="submit"
+  />
+
+  Name "Espa├▒ol":
+  <button
+    aria-pressed="true"
+    type="button"
+  />
+
+  Name "English":
+  <button
+    aria-pressed="false"
+    type="button"
+  />
+
+  --------------------------------------------------
+  switch:
+
+  Name "Cambiar a tema oscuro":
+  <button
+    aria-checked="false"
+    aria-label="Cambiar a tema oscuro"
+    class="theme-switch"
+    role="switch"
+    type="button"
+  />
+
+  --------------------------------------------------
+  main:
+
+  Name "Contenido principal":
+  <main
+    aria-label="Contenido principal"
+    class="main-content"
+    id="main-content"
+    tabindex="-1"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "Iniciar sesi├│n":
+  <h1 />
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  <p
+    class="view-subtitle"
+  />
+
+  --------------------------------------------------
+  textbox:
+
+  Name "Usuario":
+  <input
+    aria-required="true"
+    autocomplete="username"
+    id="login-username"
+    name="username"
+    required=""
+    type="text"
+    value=""
+  />
+
+  --------------------------------------------------
+  contentinfo:
+
+  Name "Pie de p├ígina":
+  <footer
+    aria-label="Pie de p├ígina"
+    class="footer"
+  />
+
+  --------------------------------------------------
+  group:
+
+  Name "Idioma":
+  <div
+    aria-label="Idioma"
+    class="language-switch"
+    role="group"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="app-shell"
+    >
+      <a
+        class="skip-link"
+        href="#main-content"
+      >
+        Saltar al contenido
+      </a>
+      <header
+        aria-label="Barra superior"
+        class="topbar"
+      >
+        <button
+          aria-controls="app-sidebar"
+          aria-expanded="false"
+          aria-label="Abrir men├║"
+          class="menu-button"
+          type="button"
+        >
+          <svg
+            aria-hidden="true"
+            class="lucide lucide-menu"
+            fill="none"
+            height="20"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            width="20"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M4 5h16"
+            />
+            <path
+              d="M4 12h16"
+            />
+            <path
+              d="M4 19h16"
+            />
+          </svg>
+        </button>
+        <a
+          class="brand"
+          data-discover="true"
+          href="/"
+        >
+          <span
+            aria-hidden="true"
+            class="brand-mark"
+          >
+            DL
+          </span>
+          <span
+            class="brand-name"
+          >
+            DocLenz
+          </span>
+        </a>
+        <div
+          class="topbar-actions"
+        >
+          <button
+            aria-checked="false"
+            aria-label="Cambiar a tema oscuro"
+            class="theme-switch"
+            role="switch"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-moon"
+              fill="none"
+              height="18"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="18"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"
+              />
+            </svg>
+          </button>
+          <a
+            class="user-login-link"
+            data-discover="true"
+            href="/login"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-user"
+              fill="none"
+              height="18"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="18"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"
+              />
+              <circle
+                cx="12"
+                cy="7"
+                r="4"
+              />
+            </svg>
+            <span>
+              Login
+            </span>
+          </a>
+        </div>
+      </header>
+      <div
+        class="shell-body"
+      >
+        <main
+          aria-label="Contenido principal"
+          class="main-content"
+          id="main-content"
+          tabindex="-1"
+        >
+          <section
+            class="view login-view"
+          >
+            <header
+              class="view-header"
+            >
+              <h1>
+                Iniciar sesi├│n
+              </h1>
+              <p
+                class="view-subtitle"
+              >
+                Accede a tu espacio de trabajo documental.
+              </p>
+            </header>
+            <form
+              class="panel login-form"
+              novalidate=""
+            >
+              <div
+                class="field"
+              >
+                <label
+                  for="login-username"
+                >
+                  Usuario
+                </label>
+                <input
+                  aria-required="true"
+                  autocomplete="username"
+                  id="login-username"
+                  name="username"
+                  required=""
+                  type="text"
+                  value=""
+                />
+              </div>
+              <div
+                class="field"
+              >
+                <label
+                  for="login-password"
+                >
+                  Contrase├▒a
+                </label>
+                <input
+                  aria-required="true"
+                  autocomplete="current-password"
+                  id="login-password"
+                  name="password"
+                  required=""
+                  type="password"
+                  value=""
+                />
+              </div>
+              <button
+                class="button-primary"
+                type="submit"
+              >
+                Entrar
+              </button>
+            </form>
+          </section>
+        </main>
+      </div>
+      <footer
+        aria-label="Pie de p├ígina"
+        class="footer"
+      >
+        <div
+          aria-label="Idioma"
+          class="language-switch"
+          role="group"
+        >
+          <button
+            aria-pressed="true"
+            type="button"
+          >
+            Espa├▒ol
+          </button>
+          <button
+            aria-pressed="false"
+            type="button"
+          >
+            English
+          </button>
+        </div>
+      </footer>
+    </div>
+  </div>
+</body>
+ ÔØ» Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ÔØ» ../tests/frontend/imp5-t03-ui.test.tsx:429:19
+    427|     const loading = render(<App />);
+    428|
+    429|     expect(screen.getByRole("status")).toHaveTextContent("CargandoÔÇª");
+       |                   ^
+    430|     expect(screen.queryByRole("heading", { name: "Iniciar sesi├│n" })).ÔÇª
+    431|     loading.unmount();
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[12/17]ÔÄ»
+
+ FAIL  ../tests/frontend/imp5-t03-ui.test.tsx > IMP5-T03 ┬À Perfiles retirados y limpieza (B07/B08) > 13. oculta la hamburguesa inerte en /login
+Error: expect(element).not.toBeInTheDocument()
+
+expected document not to contain element, found <button
+  aria-controls="app-sidebar"
+  aria-expanded="false"
+  aria-label="Abrir men├║"
+  class="menu-button"
+  type="button"
+>
+  <svg
+    aria-hidden="true"
+    class="lucide lucide-menu"
+    fill="none"
+    height="20"
+    stroke="currentColor"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="2"
+    viewBox="0 0 24 24"
+    width="20"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M4 5h16"
+    />
+    <path
+      d="M4 12h16"
+    />
+    <path
+      d="M4 19h16"
+    />
+  </svg>
+</button> instead
+ ÔØ» ../tests/frontend/imp5-t03-ui.test.tsx:444:71
+    442|
+    443|     expect(screen.getByRole("banner", { name: "Barra superior" })).toBÔÇª
+    444|     expect(screen.queryByRole("button", { name: /abrir men├║/i })).not.ÔÇª
+       |                                                                       ^
+    445|   });
+    446| });
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[13/17]ÔÄ»
+
+ FAIL  ../tests/frontend/imp5-t03-ui.test.tsx > IMP5-T03 ┬À Diferidos D03/D06/U03 > 14. D03: bloquea el guardado si un ├¡tem no tiene descripci├│n (nunca env├¡a ┬½-┬╗)
+TestingLibraryElementError: Unable to find an element with the text: Cada ├¡tem necesita una descripci├│n.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      aria-label="Datos del comprobante"
+      class="panel receipt-editor"
+    >
+      <div
+        class="receipt-editor-header"
+      >
+        <div>
+          <h2>
+            Datos del comprobante
+          </h2>
+          <p
+            class="view-subtitle"
+          >
+            Edita la cabecera, el emisor, el cliente, los montos y los ├¡tems.
+          </p>
+        </div>
+        <div
+          class="receipt-reextract"
+        >
+          <button
+            aria-busy="false"
+            class="button-secondary"
+            type="button"
+          >
+            Re-extraer datos
+          </button>
+        </div>
+      </div>
+      <div
+        class="receipt-section"
+      >
+        <h3>
+          Cabecera
+        </h3>
+        <div
+          class="receipt-field-grid"
+        >
+          <div
+            class="field"
+          >
+            <label
+              for="receipt-receipt_type"
+            >
+              Tipo de comprobante
+            </label>
+            <select
+              id="receipt-receipt_type"
+            >
+              <option
+                value="factura"
+              >
+                Factura
+              </option>
+              <option
+                value="boleta"
+              >
+                Boleta
+              </option>
+            </select>
+          </div>
+        </div>
+        <div
+          class="receipt-field-grid"
+        >
+          <div
+            class="field"
+          >
+            <label
+              for="receipt-series"
+            >
+              Serie
+            </label>
+            <input
+              id="receipt-series"
+              inputmode="decimal"
+              type="text"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="receipt-correlative"
+            >
+              Correlativo
+            </label>
+            <input
+              id="receipt-correlative"
+              inputmode="decimal"
+              type="text"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="receipt-issue_date"
+            >
+              Fecha de emisi├│n
+            </label>
+            <input
+              id="receipt-issue_date"
+              type="date"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="receipt-issue_time"
+            >
+              Hora
+            </label>
+            <input
+              id="receipt-issue_time"
+              inputmode="decimal"
+              type="text"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="receipt-due_date"
+            >
+              Vencimiento
+            </label>
+            <input
+              id="receipt-due_date"
+              type="date"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="receipt-currency"
+            >
+              Moneda
+            </label>
+            <input
+              id="receipt-currency"
+              inputmode="decimal"
+              type="text"
+              value="PEN"
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="receipt-payment_method"
+            >
+              Forma de pago
+            </label>
+            <input
+              id="receipt-payment_method"
+              inputmode="decimal"
+              type="text"
+              value=""
+            />
+          </div>
+        </div>
+      </div>
+      <div
+        class="receipt-section"
+      >
+        <h3>
+          Emisor
+        </h3>
+        <div
+          class="receipt-field-grid"
+        >
+          <div
+            class="field"
+          >
+            <label
+              for="receipt-issuer_ruc"
+            >
+              RUC del emisor
+            </label>
+            <input
+              id="receipt-issuer_ruc"
+              inputmode="decimal"
+              type="text"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="receipt-issuer_name"
+            >
+              Raz├│n social del emisor
+            </label>
+            <input
+              id="receipt-issuer_name"
+              inputmode="decimal"
+              type="text"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="receipt-issuer_address"
+            >
+              Direcci├│n del emisor
+            </label>
+            <input
+              id="receipt-issuer_address"
+              inputmode="decimal"
+              type="text"
+              value=""
+            />
+          </div>
+        </div>
+      </div>
+      <div
+        class="receipt-section"
+      >
+        <h3>
+          Cliente
+        </h3>
+        <div
+          class="receipt-field-grid"
+        >
+          <div
+            class="field"
+          >
+            <label
+              for="receipt-customer_doc_type"
+            >
+              Tipo de documento del cliente
+            </label>
+            <input
+              id="receipt-customer_doc_type"
+              inputmode="decimal"
+              type="text"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="receipt-customer_doc_number"
+            >
+              N├║mero de documento del cliente
+            </label>
+            <input
+              id="receipt-customer_doc_number"
+              inputmode="decimal"
+              type="text"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="receipt-customer_name"
+            >
+              Nombre del cliente
+            </label>
+            <input
+              id="receipt-customer_name"
+              inputmode="decimal"
+              type="text"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="receipt-customer_address"
+            >
+              Direcci├│n del cliente
+            </label>
+            <input
+              id="receipt-customer_address"
+              inputmode="decimal"
+              type="text"
+              value=""
+            />
+          </div>
+        </div>
+      </div>
+      <div
+        class="receipt-section"
+      >
+        <h3>
+          Montos
+        </h3>
+        <div
+          class="receipt-field-grid"
+        >
+          <div
+            class="field"
+          >
+            <label
+              for="receipt-subtotal"
+            >
+              Subtotal
+            </label>
+            <input
+              id="receipt-subtotal"
+              inputmode="decimal"
+              type="text"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="receipt-tax_igv"
+            >
+              IGV
+            </label>
+            <input
+              id="receipt-tax_igv"
+              inputmode="decimal"
+              type="text"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="receipt-discount_amount"
+            >
+              Descuentos
+            </label>
+            <input
+              id="receipt-discount_amount"
+              inputmode="decimal"
+              type="text"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="receipt-other_charges"
+            >
+              Otros cargos
+            </label>
+            <input
+              id="receipt-other_charges"
+              inputmode="decimal"
+              type="text"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="receipt-total_amount"
+            >
+              Total
+            </label>
+            <input
+              id="receipt-total_amount"
+              inputmode="decimal"
+              type="text"
+              value="118.00"
+            />
+          </div>
+        </div>
+      </div>
+      <h3>
+        ├ìtems del comprobante
+      </h3>
+      <div
+        class="table-scroll"
+      >
+        <table
+          aria-label="├ìtems del comprobante"
+          class="data-table items-table"
+        >
+          <thead>
+            <tr>
+              <th
+                scope="col"
+              >
+                N.┬║
+              </th>
+              <th
+                scope="col"
+              >
+                Cantidad
+              </th>
+              <th
+                scope="col"
+              >
+                Unidad
+              </th>
+              <th
+                scope="col"
+              >
+                Descripci├│n
+              </th>
+              <th
+                scope="col"
+              >
+                Precio unitario
+              </th>
+              <th
+                scope="col"
+              >
+                Importe
+              </th>
+              <th
+                scope="col"
+              >
+                <span
+                  class="sr-only"
+                >
+                  Acciones
+                </span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                1
+              </td>
+              <td>
+                <label
+                  class="sr-only"
+                  for="item-quantity-0"
+                >
+                  Cantidad
+                   
+                  1
+                </label>
+                <input
+                  id="item-quantity-0"
+                  inputmode="decimal"
+                  value="1"
+                />
+              </td>
+              <td>
+                <label
+                  class="sr-only"
+                  for="item-unit-0"
+                >
+                  Unidad
+                   
+                  1
+                </label>
+                <input
+                  id="item-unit-0"
+                  value="UNIDAD"
+                />
+              </td>
+              <td>
+                <label
+                  class="sr-only"
+                  for="item-description-0"
+                >
+                  Descripci├│n
+                   
+                  1
+                </label>
+                <input
+                  id="item-description-0"
+                  value=""
+                />
+              </td>
+              <td>
+                <label
+                  class="sr-only"
+                  for="item-price-0"
+                >
+                  Precio unitario
+                   
+                  1
+                </label>
+                <input
+                  id="item-price-0"
+                  inputmode="decimal"
+                  value="118.00"
+                />
+              </td>
+              <td>
+                <label
+                  class="sr-only"
+                  for="item-total-0"
+                >
+                  Importe
+                   
+                  1
+                </label>
+                <input
+                  id="item-total-0"
+                  inputmode="decimal"
+                  value="118.00"
+                />
+              </td>
+              <td>
+                <button
+                  aria-label="Eliminar fila 1"
+                  class="button-danger button-compact"
+                  type="button"
+                >
+                  Eliminar
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div
+        class="form-actions"
+      >
+        <button
+          class="button-add-item"
+          type="button"
+        >
+          A├▒adir ├¡tem
+        </button>
+        <button
+          aria-busy="false"
+          class="button-primary"
+          type="button"
+        >
+          Guardar
+        </button>
+        <span
+          class="inline-confirm"
+          role="status"
+        >
+          Comprobante guardado.
+        </span>
+      </div>
+    </section>
+  </div>
+</body>
+ ÔØ» Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ÔØ» ../tests/frontend/imp5-t03-ui.test.tsx:457:19
+    455|     await user.click(screen.getByRole("button", { name: "Guardar" }));
+    456|
+    457|     expect(screen.getByText("Cada ├¡tem necesita una descripci├│n.")).toÔÇª
+       |                   ^
+    458|     expect(description).toHaveAttribute("aria-invalid", "true");
+    459|     expect(mocks.updateReceipt).not.toHaveBeenCalled();
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[14/17]ÔÄ»
+
+ FAIL  ../tests/frontend/imp5-t03-ui.test.tsx > IMP5-T03 ┬À Diferidos D03/D06/U03 > 15. U03: bloquea la pregunta vac├¡a con aviso claro
+TestingLibraryElementError: Unable to find an element with the text: Escribe una pregunta antes de enviar.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      aria-labelledby="query-panel-title"
+      class="query-panel panel"
+    >
+      <h2
+        id="query-panel-title"
+      >
+        Consulta
+      </h2>
+      <p
+        class="view-subtitle"
+      >
+        S├¡ntesis local determinista o asistente externo opcional.
+      </p>
+      <form
+        class="query-form"
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="query-question"
+          >
+            Pregunta
+          </label>
+          <input
+            id="query-question"
+            type="text"
+            value=""
+          />
+        </div>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Preguntar
+          </button>
+        </div>
+      </form>
+      <p
+        class="cell-secondary"
+      >
+        Todav├¡a no hay respuesta.
+      </p>
+    </section>
+  </div>
+</body>
+ ÔØ» Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ÔØ» ../tests/frontend/imp5-t03-ui.test.tsx:468:19
+    466|     await user.click(screen.getByRole("button", { name: "Preguntar" })ÔÇª
+    467|
+    468|     expect(screen.getByText("Escribe una pregunta antes de enviar.")).ÔÇª
+       |                   ^
+    469|     expect(mocks.answer).not.toHaveBeenCalled();
+    470|   });
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[15/17]ÔÄ»
+
+ FAIL  ../tests/frontend/imp5-t03-ui.test.tsx > IMP5-T03 ┬À Diferidos D03/D06/U03 > 16. D06: publica un favicon SVG enlazado desde index.html
+AssertionError: expected '<!doctype html>\n<html lang="es">\n  ÔÇª' to match /<link[^>]+rel="icon"[^>]*>/
+
+- Expected:
+/<link[^>]+rel="icon"[^>]*>/
+
++ Received:
+"<!doctype html>
+<html lang=\"es\">
+  <head>
+    <meta charset=\"UTF-8\" />
+    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />
+    <meta name=\"theme-color\" content=\"#F8FAFC\" />
+    <title>DocLenz</title>
+  </head>
+  <body>
+    <div id=\"root\"></div>
+    <script type=\"module\" src=\"src/main.tsx\"></script>
+  </body>
+</html>
+"
+
+ ÔØ» ../tests/frontend/imp5-t03-ui.test.tsx:474:23
+    472|   it("16. D06: publica un favicon SVG enlazado desde index.html", () =ÔÇª
+    473|     const indexHtml = readFileSync(join(process.cwd(), "index.html"), ÔÇª
+    474|     expect(indexHtml).toMatch(/<link[^>]+rel="icon"[^>]*>/);
+       |                       ^
+    475|     expect(indexHtml).toMatch(/favicon\.svg/);
+    476|
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[16/17]ÔÄ»
+
+ FAIL  ../tests/frontend/imp5-t03-ui.test.tsx > IMP5-T03 ┬À M05 ÔÇö reglas CSS anti-overflow m├│vil > 17. limita grids y contenedores con min-width 0 y scroll interno acotado
+AssertionError: expected '\n  max-width: 1120px;\n  margin: 0 aÔÇª' to match /min-width:\s*0/
+
+- Expected:
+/min-width:\s*0/
+
++ Received:
+"
+  max-width: 1120px;
+  margin: 0 auto;
+"
+
+ ÔØ» ../tests/frontend/imp5-t03-ui.test.tsx:495:27
+    493|
+    494|   it("17. limita grids y contenedores con min-width 0 y scroll internoÔÇª
+    495|     expect(rule(".view")).toMatch(/min-width:\s*0/);
+       |                           ^
+    496|     expect(rule(".panel")).toMatch(/min-width:\s*0/);
+    497|     expect(rule(".table-scroll")).toMatch(/position:\s*relative/);
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[17/17]ÔÄ»
+
+
+ Test Files  1 failed (1)
+      Tests  17 failed (17)
+   Start at  17:01:10
+   Duration  7.30s (transform 998ms, setup 489ms, import 2.12s, tests 3.18s, environment 1.17s)
+
+[ELIFECYCLE] Test failed. See above for more details.

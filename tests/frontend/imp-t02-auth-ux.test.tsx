@@ -386,7 +386,8 @@ describe("IMP-T02 · CA-06 · Auth, login, header, footer, navegación e Inicio"
       within(screen.getByRole("contentinfo")).getByRole("button", { name: "English" }),
     );
 
-    expect(screen.getByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+    // `B08`: LoginRoute espera a `isLoading`; el formulario aparece tras resolver.
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
     expect(window.localStorage.getItem("doclenz.locale")).toBe("en");
   });
 

@@ -103,7 +103,10 @@ describe("F04-T03 · CA-06 — búsqueda híbrida", () => {
     renderSearch();
 
     await user.type(screen.getByRole("textbox", { name: "Texto de búsqueda" }), "factura");
-    await user.selectOptions(screen.getByRole("combobox", { name: "Perfil" }), "p1");
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Tipo de comprobante" }),
+      "factura",
+    );
     fireEvent.change(screen.getByLabelText("Fecha exacta"), { target: { value: "2026-01-15" } });
     fireEvent.change(screen.getByLabelText("Desde"), { target: { value: "2026-01-01" } });
     fireEvent.change(screen.getByLabelText("Hasta"), { target: { value: "2026-01-31" } });
@@ -113,7 +116,8 @@ describe("F04-T03 · CA-06 — búsqueda híbrida", () => {
 
     expect(lastRequest()).toMatchObject({
       query: "factura",
-      profile_id: "p1",
+      // IMP5-T03 (`B07`): el tipo de comprobante sustituye al selector legacy.
+      profile_id: "factura",
       date_eq: "2026-01-15",
       date_from: "2026-01-01",
       date_to: "2026-01-31",

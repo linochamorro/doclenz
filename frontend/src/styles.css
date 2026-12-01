@@ -310,6 +310,7 @@ mark {
 
 .view {
   max-width: 1120px;
+  min-width: 0;
   margin: 0 auto;
 }
 
@@ -319,6 +320,7 @@ mark {
 
 .view-header h1 {
   font-size: 28px;
+  overflow-wrap: anywhere;
 }
 
 .view-subtitle {
@@ -435,6 +437,7 @@ mark {
 /* ------------------------- F04-T02: vistas y estados ------------------------- */
 
 .panel {
+  min-width: 0;
   padding: 20px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -578,6 +581,9 @@ mark {
 }
 
 .table-scroll {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -634,10 +640,51 @@ mark {
   text-align: right;
 }
 
+/* Equipo: cuentas activas e inactivas (IMP5-T03 · M04) */
+.team-section-title {
+  margin: 20px 0 10px;
+  font-size: 16px;
+}
+
+.team-inactive {
+  margin-top: 18px;
+}
+
+.team-inactive h2 {
+  margin-bottom: 6px;
+  font-size: 16px;
+}
+
+.team-inactive-list {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-inactive-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+}
+
+.team-inactive-item > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 /* Biblioteca y cuota */
 
 .library-grid {
   display: grid;
+  min-width: 0;
   gap: 16px;
   margin-bottom: 20px;
 }
@@ -834,7 +881,12 @@ mark {
 
 .viewer-grid {
   display: grid;
+  min-width: 0;
   gap: 16px;
+}
+
+.viewer-grid > * {
+  min-width: 0;
 }
 
 .viewer-grid h2 {
@@ -867,6 +919,7 @@ mark {
   font-family: var(--font-mono);
   font-size: 14px;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .chunk + .chunk {
@@ -1163,6 +1216,7 @@ mark {
 
 .evals-layout {
   display: grid;
+  min-width: 0;
   gap: 16px;
   align-items: start;
 }
@@ -1665,13 +1719,19 @@ mark {
 /* Inicio: resumen de comprobantes. */
 .home-layout {
   display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+}
+
+.home-layout > * {
+  min-width: 0;
 }
 
 .home-cards {
   display: grid;
   gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
 }
 
 .summary-card h2 {
@@ -1737,7 +1797,7 @@ mark {
 .home-quick-links {
   display: grid;
   gap: 10px;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
 }
 
 .quick-link {
@@ -1755,12 +1815,6 @@ mark {
 
 .quick-link:hover {
   border-color: var(--color-accent);
-}
-
-@media (min-width: 768px) {
-  .home-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* ------------------------ IMP-T03: comprobantes -------------------------- */
@@ -2026,6 +2080,7 @@ mark {
   font-size: 13px;
   line-height: 1.6;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   overflow: auto;
   max-height: 500px;
 }

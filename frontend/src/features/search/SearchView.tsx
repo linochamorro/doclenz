@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { useProfiles, useSearch } from "../../shared/api/hooks";
+import { useSearch } from "../../shared/api/hooks";
 import type { SearchRequest } from "../../shared/api/v1-planned-types";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import { QueryPanel } from "../query/QueryPanel";
@@ -40,7 +40,6 @@ function optional(value: string): string | null {
 
 export function SearchView() {
   const { t } = useI18n();
-  const profilesQuery = useProfiles();
 
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<FilterValues>(emptyFilters);
@@ -53,10 +52,8 @@ export function SearchView() {
     return {
       query: parsed.text,
       // IMP-T03: el filtro de tipo de comprobante se envía como `profile_id`
-      // cuando no se ha elegido un perfil explícito en el selector legacy.
-      profile_id:
-        optional(submitted?.filters.profile_id ?? "") ??
-        optional(submitted?.filters.receipt_type ?? ""),
+      // (el backend persiste boleta/factura en ese campo).
+      profile_id: optional(submitted?.filters.receipt_type ?? ""),
       date_eq: optional(submitted?.filters.date_eq ?? ""),
       date_from: optional(submitted?.filters.date_from ?? ""),
       date_to: optional(submitted?.filters.date_to ?? ""),
@@ -102,7 +99,6 @@ export function SearchView() {
       </header>
 
       <SearchFilters
-        profiles={profilesQuery.data?.items ?? []}
         query={query}
         filters={filters}
         onQueryChange={setQuery}

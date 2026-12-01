@@ -26,6 +26,8 @@ export function QueryPanel({ llmAvailable = false }: QueryPanelProps) {
   const [mode, setMode] = useState<QueryMode>("local_extractive");
   const [consent, setConsent] = useState(false);
   const [pendingExternal, setPendingExternal] = useState(false);
+  // `U03`: una pregunta vacía no se envía; el aviso es explícito.
+  const [questionError, setQuestionError] = useState(false);
 
   const terms = useMemo(() => termsFromQuery(question), [question]);
   const showPrivacy = pendingExternal && mode === "llm_assisted" && !consent;
@@ -50,6 +52,12 @@ export function QueryPanel({ llmAvailable = false }: QueryPanelProps) {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (question.trim() === "") {
+      setQuestionError(true);
+      setPendingExternal(false);
+      return;
+    }
+    setQuestionError(false);
     if (mode === "llm_assisted" && !consent) {
       setPendingExternal(true);
       return;
@@ -63,6 +71,11 @@ export function QueryPanel({ llmAvailable = false }: QueryPanelProps) {
   }
 
   function confirmSend() {
+    if (question.trim() === "") {
+      setQuestionError(true);
+      setPendingExternal(false);
+      return;
+    }
     setConsent(true);
     setPendingExternal(false);
     void answer.mutateAsync({
@@ -86,8 +99,20 @@ export function QueryPanel({ llmAvailable = false }: QueryPanelProps) {
             id="query-question"
             type="text"
             value={question}
-            onChange={(event) => setQuestion(event.target.value)}
+            aria-invalid={questionError ? "true" : undefined}
+            aria-describedby={questionError ? "query-question-error" : undefined}
+            onChange={(event) => {
+              setQuestion(event.target.value);
+              if (event.target.value.trim() !== "") {
+                setQuestionError(false);
+              }
+            }}
           />
+          {questionError ? (
+            <span id="query-question-error" className="form-error" role="alert">
+              {t("query.question.required")}
+            </span>
+          ) : null}
         </div>
 
         {llmAvailable ? (

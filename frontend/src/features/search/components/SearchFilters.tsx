@@ -2,12 +2,11 @@
 
 import type { FormEvent } from "react";
 
-import type { Profile, SearchMode } from "../../../shared/api/v1-planned-types";
+import type { SearchMode } from "../../../shared/api/v1-planned-types";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../../shared/i18n/dictionaries";
 
 export interface FilterValues {
-  profile_id: string;
   /** IMP-T03: filtro rápido por tipo de comprobante (boleta/factura). */
   receipt_type: string;
   date_eq: string;
@@ -19,7 +18,6 @@ export interface FilterValues {
 
 export function emptyFilters(): FilterValues {
   return {
-    profile_id: "",
     receipt_type: "",
     date_eq: "",
     date_from: "",
@@ -30,7 +28,6 @@ export function emptyFilters(): FilterValues {
 }
 
 export interface SearchFiltersProps {
-  profiles: Profile[];
   query: string;
   filters: FilterValues;
   onQueryChange: (value: string) => void;
@@ -45,7 +42,6 @@ const MODES: readonly { value: SearchMode; key: TranslationKey }[] = [
 ];
 
 export function SearchFilters({
-  profiles,
   query,
   filters,
   onQueryChange,
@@ -85,21 +81,6 @@ export function SearchFilters({
               <option value="">{t("search.allReceipts")}</option>
               <option value="boleta">{t("receipt.type.boleta")}</option>
               <option value="factura">{t("receipt.type.factura")}</option>
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="search-profile">{t("search.filter.profile")}</label>
-            <select
-              id="search-profile"
-              value={filters.profile_id}
-              onChange={(event) => onFiltersChange({ profile_id: event.target.value })}
-            >
-              <option value="">{t("search.allProfiles")}</option>
-              {profiles.map((profile) => (
-                <option key={profile.id} value={profile.id}>
-                  {profile.name}
-                </option>
-              ))}
             </select>
           </div>
           <div className="field">

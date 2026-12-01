@@ -4,10 +4,8 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { endpoints } from "../../frontend/src/shared/api/endpoints";
-import type {
-  BackupResponse,
-  SystemSettings,
-} from "../../frontend/src/shared/api/v1-planned-types";
+import type { components } from "../../frontend/src/shared/api/schema";
+import type { SystemSettings } from "../../frontend/src/shared/api/v1-planned-types";
 import { I18nProvider } from "../../frontend/src/shared/i18n/I18nProvider";
 import { ThemeProvider } from "../../frontend/src/shared/theme/ThemeProvider";
 
@@ -18,10 +16,15 @@ const settings: SystemSettings = {
   llm_provider: null,
 };
 
-const backupResult: BackupResponse = {
-  job_id: "job-1",
-  status: "queued",
-  created_at: "2026-11-21T10:00:00Z",
+/** IMP5-T03 (`M03`): el contrato real devuelve `backup_id` e integridad. */
+const backupResult: components["schemas"]["BackupResponse"] = {
+  backup_id: "bkp-1",
+  artifact_name: "doclenz-backup-bkp-1.zip",
+  size_bytes: 2048,
+  sha256: "0123456789abcdef0123456789abcdef",
+  objects_checked: 8,
+  integrity_verified: true,
+  retained: true,
 };
 
 const mocks = vi.hoisted(() => ({
@@ -228,7 +231,7 @@ describe("F04-T04 · CA-08 — configuración Personal vs Sistema", () => {
     await user.click(screen.getByRole("button", { name: "Confirmar" }));
     await waitFor(() => expect(mocks.backup).toHaveBeenCalledTimes(1));
     expect(mocks.backup).toHaveBeenCalledWith({});
-    expect(screen.getByText("Respaldo job-1 iniciado (queued).")).toBeInTheDocument();
+    expect(screen.getByText("Respaldo bkp-1 creado. Integridad verificada: Sí.")).toBeInTheDocument();
   });
 
   it("muestra el proveedor LLM como solo lectura sin control de activación", () => {

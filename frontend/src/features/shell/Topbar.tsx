@@ -10,9 +10,11 @@ import { useAuth } from "../auth/AuthProvider";
 interface TopbarProps {
   menuOpen: boolean;
   onToggleMenu: () => void;
+  /** Sin sidebar disponible (p. ej. `/login`) la hamburguesa no se muestra. */
+  showMenuButton?: boolean;
 }
 
-export function Topbar({ menuOpen, onToggleMenu }: TopbarProps) {
+export function Topbar({ menuOpen, onToggleMenu, showMenuButton = true }: TopbarProps) {
   const { t } = useI18n();
   const { theme, toggleTheme } = useTheme();
   const { user, isAuthenticated, logout } = useAuth();
@@ -59,16 +61,18 @@ export function Topbar({ menuOpen, onToggleMenu }: TopbarProps) {
 
   return (
     <header className="topbar" aria-label={t("a11y.topbar")}>
-      <button
-        className="menu-button"
-        type="button"
-        aria-expanded={menuOpen}
-        aria-controls="app-sidebar"
-        aria-label={menuOpen ? t("a11y.menu.close") : t("a11y.menu.open")}
-        onClick={onToggleMenu}
-      >
-        {menuOpen ? <X size={20} aria-hidden={true} /> : <Menu size={20} aria-hidden={true} />}
-      </button>
+      {showMenuButton ? (
+        <button
+          className="menu-button"
+          type="button"
+          aria-expanded={menuOpen}
+          aria-controls="app-sidebar"
+          aria-label={menuOpen ? t("a11y.menu.close") : t("a11y.menu.open")}
+          onClick={onToggleMenu}
+        >
+          {menuOpen ? <X size={20} aria-hidden={true} /> : <Menu size={20} aria-hidden={true} />}
+        </button>
+      ) : null}
 
       <Link className="brand" to="/">
         <span className="brand-mark" aria-hidden={true}>

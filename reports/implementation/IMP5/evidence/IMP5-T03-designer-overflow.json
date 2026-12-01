@@ -1,0 +1,605 @@
+{
+  "viewports": {
+    "390x844": {
+      "home": {
+        "clientWidth": 390,
+        "scrollWidth": 390,
+        "scrollX": 0,
+        "overflow": 0,
+        "tables": [
+          {
+            "clientWidth": 314,
+            "scrollWidth": 454,
+            "internalScroll": true
+          }
+        ],
+        "offenders": [
+          {
+            "tag": "table",
+            "cls": "data-table",
+            "right": 492
+          },
+          {
+            "tag": "thead",
+            "cls": "",
+            "right": 492
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "right": 492
+          },
+          {
+            "tag": "th",
+            "cls": "",
+            "right": 409
+          },
+          {
+            "tag": "th",
+            "cls": "",
+            "right": 492
+          }
+        ]
+      },
+      "viewer": {
+        "clientWidth": 390,
+        "scrollWidth": 390,
+        "scrollX": 0,
+        "overflow": 0,
+        "tables": [
+          {
+            "clientWidth": 314,
+            "scrollWidth": 551,
+            "internalScroll": true
+          }
+        ],
+        "offenders": [
+          {
+            "tag": "table",
+            "cls": "data-table items-table",
+            "right": 589
+          },
+          {
+            "tag": "thead",
+            "cls": "",
+            "right": 589
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "right": 589
+          },
+          {
+            "tag": "th",
+            "cls": "",
+            "right": 397
+          },
+          {
+            "tag": "th",
+            "cls": "",
+            "right": 478
+          }
+        ]
+      },
+      "team": {
+        "clientWidth": 390,
+        "scrollWidth": 390,
+        "scrollX": 0,
+        "overflow": 0,
+        "tables": [
+          {
+            "clientWidth": 356,
+            "scrollWidth": 600,
+            "internalScroll": true
+          }
+        ],
+        "offenders": [
+          {
+            "tag": "table",
+            "cls": "data-table",
+            "right": 617
+          },
+          {
+            "tag": "thead",
+            "cls": "",
+            "right": 617
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "right": 617
+          },
+          {
+            "tag": "th",
+            "cls": "",
+            "right": 427
+          },
+          {
+            "tag": "th",
+            "cls": "",
+            "right": 497
+          }
+        ]
+      },
+      "settings": {
+        "clientWidth": 390,
+        "scrollWidth": 390,
+        "scrollX": 0,
+        "overflow": 0,
+        "tables": [],
+        "offenders": []
+      },
+      "evals": {
+        "clientWidth": 390,
+        "scrollWidth": 390,
+        "scrollX": 0,
+        "overflow": 0,
+        "tables": [
+          {
+            "clientWidth": 314,
+            "scrollWidth": 314,
+            "internalScroll": false
+          }
+        ],
+        "offenders": []
+      }
+    },
+    "320x640": {
+      "home": {
+        "clientWidth": 320,
+        "scrollWidth": 320,
+        "scrollX": 0,
+        "overflow": 0,
+        "tables": [
+          {
+            "clientWidth": 244,
+            "scrollWidth": 454,
+            "internalScroll": true
+          }
+        ],
+        "offenders": [
+          {
+            "tag": "table",
+            "cls": "data-table",
+            "right": 492
+          },
+          {
+            "tag": "thead",
+            "cls": "",
+            "right": 492
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "right": 492
+          },
+          {
+            "tag": "th",
+            "cls": "",
+            "right": 340
+          },
+          {
+            "tag": "th",
+            "cls": "",
+            "right": 409
+          }
+        ]
+      },
+      "viewer": {
+        "clientWidth": 320,
+        "scrollWidth": 320,
+        "scrollX": 0,
+        "overflow": 0,
+        "tables": [
+          {
+            "clientWidth": 244,
+            "scrollWidth": 551,
+            "internalScroll": true
+          }
+        ],
+        "offenders": [
+          {
+            "tag": "table",
+            "cls": "data-table items-table",
+            "right": 589
+          },
+          {
+            "tag": "thead",
+            "cls": "",
+            "right": 589
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "right": 589
+          },
+          {
+            "tag": "th",
+            "cls": "",
+            "right": 397
+          },
+          {
+            "tag": "th",
+            "cls": "",
+            "right": 478
+          }
+        ]
+      },
+      "team": {
+        "clientWidth": 320,
+        "scrollWidth": 320,
+        "scrollX": 0,
+        "overflow": 0,
+        "tables": [
+          {
+            "clientWidth": 286,
+            "scrollWidth": 600,
+            "internalScroll": true
+          }
+        ],
+        "offenders": [
+          {
+            "tag": "table",
+            "cls": "data-table",
+            "right": 617
+          },
+          {
+            "tag": "thead",
+            "cls": "",
+            "right": 617
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "right": 617
+          },
+          {
+            "tag": "th",
+            "cls": "",
+            "right": 427
+          },
+          {
+            "tag": "th",
+            "cls": "",
+            "right": 497
+          }
+        ]
+      },
+      "settings": {
+        "clientWidth": 320,
+        "scrollWidth": 320,
+        "scrollX": 0,
+        "overflow": 0,
+        "tables": [],
+        "offenders": []
+      },
+      "evals": {
+        "clientWidth": 320,
+        "scrollWidth": 320,
+        "scrollX": 0,
+        "overflow": 0,
+        "tables": [
+          {
+            "clientWidth": 244,
+            "scrollWidth": 305,
+            "internalScroll": true
+          }
+        ],
+        "offenders": [
+          {
+            "tag": "table",
+            "cls": "data-table",
+            "right": 343
+          },
+          {
+            "tag": "thead",
+            "cls": "",
+            "right": 343
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "right": 343
+          },
+          {
+            "tag": "th",
+            "cls": "",
+            "right": 343
+          },
+          {
+            "tag": "tbody",
+            "cls": "",
+            "right": 343
+          }
+        ]
+      }
+    },
+    "1440x900": {
+      "home": {
+        "clientWidth": 1440,
+        "scrollWidth": 1440,
+        "scrollX": 0,
+        "overflow": 0,
+        "tables": [
+          {
+            "clientWidth": 1076,
+            "scrollWidth": 1076,
+            "internalScroll": false
+          }
+        ],
+        "offenders": []
+      },
+      "viewer": {
+        "clientWidth": 1440,
+        "scrollWidth": 1440,
+        "scrollX": 0,
+        "overflow": 0,
+        "tables": [
+          {
+            "clientWidth": 508,
+            "scrollWidth": 551,
+            "internalScroll": true
+          }
+        ],
+        "offenders": []
+      },
+      "team": {
+        "clientWidth": 1440,
+        "scrollWidth": 1440,
+        "scrollX": 0,
+        "overflow": 0,
+        "tables": [
+          {
+            "clientWidth": 1118,
+            "scrollWidth": 1118,
+            "internalScroll": false
+          }
+        ],
+        "offenders": []
+      },
+      "settings": {
+        "clientWidth": 1440,
+        "scrollWidth": 1440,
+        "scrollX": 0,
+        "overflow": 0,
+        "tables": [],
+        "offenders": []
+      },
+      "evals": {
+        "clientWidth": 1440,
+        "scrollWidth": 1440,
+        "scrollX": 0,
+        "overflow": 0,
+        "tables": [
+          {
+            "clientWidth": 458,
+            "scrollWidth": 458,
+            "internalScroll": false
+          }
+        ],
+        "offenders": []
+      }
+    }
+  },
+  "failures": [],
+  "login_390": {
+    "clientWidth": 390,
+    "scrollWidth": 390,
+    "scrollX": 0,
+    "overflow": 0,
+    "tables": [],
+    "offenders": [],
+    "menuButton": 0,
+    "formVisible": 1
+  },
+  "dark_viewer_390": {
+    "clientWidth": 390,
+    "scrollWidth": 390,
+    "scrollX": 0,
+    "overflow": 0,
+    "tables": [
+      {
+        "clientWidth": 314,
+        "scrollWidth": 551,
+        "internalScroll": true
+      }
+    ],
+    "offenders": [
+      {
+        "tag": "table",
+        "cls": "data-table items-table",
+        "right": 589
+      },
+      {
+        "tag": "thead",
+        "cls": "",
+        "right": 589
+      },
+      {
+        "tag": "tr",
+        "cls": "",
+        "right": 589
+      },
+      {
+        "tag": "th",
+        "cls": "",
+        "right": 397
+      },
+      {
+        "tag": "th",
+        "cls": "",
+        "right": 478
+      }
+    ]
+  },
+  "summary": {
+    "390x844": {
+      "home": {
+        "overflow": 0,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "tables": [
+          {
+            "clientWidth": 314,
+            "scrollWidth": 454,
+            "internalScroll": true
+          }
+        ]
+      },
+      "viewer": {
+        "overflow": 0,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "tables": [
+          {
+            "clientWidth": 314,
+            "scrollWidth": 551,
+            "internalScroll": true
+          }
+        ]
+      },
+      "team": {
+        "overflow": 0,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "tables": [
+          {
+            "clientWidth": 356,
+            "scrollWidth": 600,
+            "internalScroll": true
+          }
+        ]
+      },
+      "settings": {
+        "overflow": 0,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "tables": []
+      },
+      "evals": {
+        "overflow": 0,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "tables": [
+          {
+            "clientWidth": 314,
+            "scrollWidth": 314,
+            "internalScroll": false
+          }
+        ]
+      }
+    },
+    "320x640": {
+      "home": {
+        "overflow": 0,
+        "scrollWidth": 320,
+        "clientWidth": 320,
+        "tables": [
+          {
+            "clientWidth": 244,
+            "scrollWidth": 454,
+            "internalScroll": true
+          }
+        ]
+      },
+      "viewer": {
+        "overflow": 0,
+        "scrollWidth": 320,
+        "clientWidth": 320,
+        "tables": [
+          {
+            "clientWidth": 244,
+            "scrollWidth": 551,
+            "internalScroll": true
+          }
+        ]
+      },
+      "team": {
+        "overflow": 0,
+        "scrollWidth": 320,
+        "clientWidth": 320,
+        "tables": [
+          {
+            "clientWidth": 286,
+            "scrollWidth": 600,
+            "internalScroll": true
+          }
+        ]
+      },
+      "settings": {
+        "overflow": 0,
+        "scrollWidth": 320,
+        "clientWidth": 320,
+        "tables": []
+      },
+      "evals": {
+        "overflow": 0,
+        "scrollWidth": 320,
+        "clientWidth": 320,
+        "tables": [
+          {
+            "clientWidth": 244,
+            "scrollWidth": 305,
+            "internalScroll": true
+          }
+        ]
+      }
+    },
+    "1440x900": {
+      "home": {
+        "overflow": 0,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "tables": [
+          {
+            "clientWidth": 1076,
+            "scrollWidth": 1076,
+            "internalScroll": false
+          }
+        ]
+      },
+      "viewer": {
+        "overflow": 0,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "tables": [
+          {
+            "clientWidth": 508,
+            "scrollWidth": 551,
+            "internalScroll": true
+          }
+        ]
+      },
+      "team": {
+        "overflow": 0,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "tables": [
+          {
+            "clientWidth": 1118,
+            "scrollWidth": 1118,
+            "internalScroll": false
+          }
+        ]
+      },
+      "settings": {
+        "overflow": 0,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "tables": []
+      },
+      "evals": {
+        "overflow": 0,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "tables": [
+          {
+            "clientWidth": 458,
+            "scrollWidth": 458,
+            "internalScroll": false
+          }
+        ]
+      }
+    }
+  }
+}

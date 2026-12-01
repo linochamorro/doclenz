@@ -53,6 +53,26 @@ function formatPercent(value: number): string {
   return `${(value * 100).toFixed(1)} %`;
 }
 
+/** `M13`: los estados viajan como códigos; la UI los traduce ES/EN. */
+const RUN_STATUS_KEYS: Record<string, TranslationKey> = {
+  completed: "evals.status.completed",
+  running: "evals.status.running",
+  pending: "evals.status.pending",
+  queued: "evals.status.queued",
+  failed: "evals.status.failed",
+  cancelled: "evals.status.cancelled",
+};
+
+function runStatusKey(status: string): TranslationKey | null {
+  return RUN_STATUS_KEYS[status.trim().toLowerCase()] ?? null;
+}
+
+/** Etiqueta localizada del estado, con el código crudo como último recurso. */
+function statusLabel(t: (key: TranslationKey) => string, status: string): string {
+  const key = runStatusKey(status);
+  return key ? t(key) : status;
+}
+
 function MetricsPanel({ metrics }: { metrics: EvalsMetrics }) {
   const { t } = useI18n();
 
@@ -109,7 +129,7 @@ function RunHistory({
                   {run.id}
                 </button>
               </td>
-              <td>{run.status}</td>
+              <td>{statusLabel(t, run.status)}</td>
               <td>{run.created_at}</td>
             </tr>
           ))}
@@ -125,11 +145,23 @@ export function EvalsView() {
   const runsQuery = useEvalsRuns();
   const createRun = useCreateEvalsRun();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // `M12`: la ejecución debe confirmarse o fallar de forma visible.
+  const [runFeedback, setRunFeedback] = useState<"success" | "error" | null>(null);
 
   const runs = runsQuery.data?.items ?? [];
   const activeId = selectedId ?? runs[0]?.id ?? null;
   const detailQuery = useEvalsRun(activeId ?? "");
   const canRun = canRunEvals(user);
+
+  async function executeRun() {
+    setRunFeedback(null);
+    try {
+      await createRun.mutateAsync({});
+      setRunFeedback("success");
+    } catch {
+      setRunFeedback("error");
+    }
+  }
 
   if (runsQuery.isPending) {
     return (
@@ -184,7 +216,7 @@ export function EvalsView() {
             type="button"
             disabled={createRun.isPending}
             onClick={() => {
-              void createRun.mutateAsync({});
+              void executeRun();
             }}
           >
             {createRun.isPending ? t("evals.executing") : t("evals.execute")}
@@ -195,6 +227,17 @@ export function EvalsView() {
           </p>
         )}
       </div>
+
+      {runFeedback === "success" ? (
+        <p className="form-success" role="status">
+          {t("evals.run.success")}
+        </p>
+      ) : null}
+      {runFeedback === "error" ? (
+        <p className="form-error" role="alert">
+          {t("evals.run.error")}
+        </p>
+      ) : null}
 
       {runs.length === 0 ? (
         <div className="empty-state" role="status">
@@ -214,6 +257,11 @@ export function EvalsView() {
               <p className="state-loading" role="status">
                 {t("common.loading")}
               </p>
+            ) : detailQuery.isError ? (
+              <div className="empty-state" role="alert">
+                <h2>{t("evals.detail.error")}</h2>
+                <p>{t("evals.detail.errorHint")}</p>
+              </div>
             ) : detailQuery.data?.summary ? (
               <MetricsPanel metrics={detailQuery.data.summary} />
             ) : (

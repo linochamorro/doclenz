@@ -1,4 +1,9 @@
-/** Gestión de equipo: límite de 4 cuentas y controles exclusivos de admin. */
+/**
+ * Gestión de equipo: límite de 4 cuentas **activas** y controles exclusivos de
+ * admin. `M04`: el contador y el bloqueo de alta usan solo cuentas activas y
+ * las inactivas quedan en una sección aparte (no cuentan para el límite).
+ * `B03`: cabecera única con columna «Activo» y una sola «Acciones».
+ */
 
 import { useState, type FormEvent } from "react";
 
@@ -18,14 +23,20 @@ import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
 import { useAuth } from "../auth/AuthProvider";
 
+/** Misma regla que `NewPassword` del backend (`min_length=12`). */
+export const MIN_PASSWORD_LENGTH = 12;
+
+function roleLabelKey(member: UserResponse): TranslationKey {
+  return member.role === "admin" ? "team.role.admin" : "team.role.user";
+}
+
 interface MemberRowProps {
   member: UserResponse;
   adminCount: number;
-  canManage: boolean;
   onDelete: (id: string) => void;
 }
 
-function MemberRow({ member, adminCount, canManage, onDelete }: MemberRowProps) {
+function MemberRow({ member, adminCount, onDelete }: MemberRowProps) {
   const { t } = useI18n();
   const updateUser = useUpdateUser(member.id);
   const soloAdmin = member.role === "admin" && adminCount === 1;
@@ -36,55 +47,90 @@ function MemberRow({ member, adminCount, canManage, onDelete }: MemberRowProps) 
         <strong>{member.display_name}</strong>
         <span className="cell-secondary">@{member.username}</span>
       </td>
-      <td>{member.email ?? "—"}</td>
+      <td>{member.email ?? "-"}</td>
       <td>
-        {canManage ? (
-          <select
-            aria-label={t("team.field.role")}
-            value={member.role}
-            disabled={soloAdmin || updateUser.isPending}
-            onChange={(event) => {
-              void updateUser.mutateAsync({ role: event.target.value });
-            }}
-          >
-            <option value="user">{t("team.role.user")}</option>
-            <option value="admin">{t("team.role.admin")}</option>
-          </select>
-        ) : (
-          <span>{member.role === "admin" ? t("team.role.admin") : t("team.role.user")}</span>
-        )}
+        <select
+          aria-label={t("team.field.role")}
+          value={member.role}
+          disabled={soloAdmin || updateUser.isPending}
+          onChange={(event) => {
+            void updateUser.mutateAsync({ role: event.target.value });
+          }}
+        >
+          <option value="user">{t("team.role.user")}</option>
+          <option value="admin">{t("team.role.admin")}</option>
+        </select>
       </td>
       <td>
-        {canManage ? (
-          <label className="inline-check">
-            <input
-              type="checkbox"
-              checked={member.is_active}
-              disabled={updateUser.isPending}
-              onChange={(event) => {
-                void updateUser.mutateAsync({ is_active: event.target.checked });
-              }}
-            />
-            <span>{member.is_active ? t("common.yes") : t("common.no")}</span>
-          </label>
-        ) : (
+        <label className="inline-check">
+          <input
+            type="checkbox"
+            checked={member.is_active}
+            disabled={updateUser.isPending}
+            onChange={(event) => {
+              void updateUser.mutateAsync({ is_active: event.target.checked });
+            }}
+          />
           <span>{member.is_active ? t("common.yes") : t("common.no")}</span>
-        )}
+        </label>
       </td>
       <td className="table-actions">
-        {canManage ? (
-          <button
-            className="button-danger"
-            type="button"
-            disabled={soloAdmin}
-            title={soloAdmin ? t("team.soloAdmin") : undefined}
-            onClick={() => onDelete(member.id)}
-          >
-            {t("common.delete")}
-          </button>
-        ) : null}
+        <button
+          className="button-danger"
+          type="button"
+          disabled={soloAdmin}
+          title={soloAdmin ? t("team.soloAdmin") : undefined}
+          onClick={() => onDelete(member.id)}
+        >
+          {t("common.delete")}
+        </button>
       </td>
     </tr>
+  );
+}
+
+interface InactiveMemberRowProps {
+  member: UserResponse;
+  adminCount: number;
+  onDelete: (id: string) => void;
+}
+
+/** Las cuentas desactivadas se listan aparte y se pueden reactivar. */
+function InactiveMemberRow({ member, adminCount, onDelete }: InactiveMemberRowProps) {
+  const { t } = useI18n();
+  const updateUser = useUpdateUser(member.id);
+  const soloAdmin = member.role === "admin" && adminCount === 1;
+
+  return (
+    <li className="team-inactive-item">
+      <div>
+        <strong>{member.display_name}</strong>
+        <span className="cell-secondary">
+          @{member.username} · {t(roleLabelKey(member))}
+        </span>
+      </div>
+      <label className="inline-check">
+        <input
+          type="checkbox"
+          checked={false}
+          disabled={updateUser.isPending}
+          aria-label={`${t("team.reactivate")}: ${member.display_name}`}
+          onChange={() => {
+            void updateUser.mutateAsync({ is_active: true });
+          }}
+        />
+        <span>{t("team.reactivate")}</span>
+      </label>
+      <button
+        className="button-danger button-compact"
+        type="button"
+        disabled={soloAdmin}
+        title={soloAdmin ? t("team.soloAdmin") : undefined}
+        onClick={() => onDelete(member.id)}
+      >
+        {t("common.delete")}
+      </button>
+    </li>
   );
 }
 
@@ -105,14 +151,22 @@ export function TeamView() {
   const [formError, setFormError] = useState<TranslationKey | null>(null);
 
   const members = usersQuery.data ?? [];
-  const adminCount = members.filter((member) => member.role === "admin").length;
-  const canAdd = canAddTeamMember(user, members.length);
+  // `M04`: solo las cuentas activas ocupan cupo del equipo.
+  const activeMembers = members.filter((member) => member.is_active);
+  const inactiveMembers = members.filter((member) => !member.is_active);
+  const adminCount = activeMembers.filter((member) => member.role === "admin").length;
+  const canAdd = canAddTeamMember(user, activeMembers.length);
 
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
     if (username.trim() === "" || displayName.trim() === "" || password === "") {
       setFormError("auth.error.required");
+      return;
+    }
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      // `M04`: mensaje específico en vez del error genérico del backend (422).
+      setFormError("team.password.short");
       return;
     }
     try {
@@ -177,30 +231,27 @@ export function TeamView() {
         <p className="view-subtitle">{t("view.team.subtitle")}</p>
       </header>
 
-      {!canManage ? (
-        <p className="notice" role="note">
-          {t("team.readonly.notice")}
-        </p>
-      ) : null}
-
       <div className="toolbar">
         <span className="counter" aria-live="polite">
-          {t("team.counter", { count: members.length, max: MAX_TEAM_MEMBERS })}
+          <span>{t("team.counter", { count: activeMembers.length, max: MAX_TEAM_MEMBERS })}</span>
+          {inactiveMembers.length > 0 ? (
+            <span className="cell-secondary">
+              {t("team.counter.inactive", { count: inactiveMembers.length })}
+            </span>
+          ) : null}
         </span>
-        {canManage ? (
-          <button
-            className="button-primary"
-            type="button"
-            disabled={!canAdd}
-            title={canAdd ? undefined : t("team.limit")}
-            onClick={() => setShowAdd((open) => !open)}
-          >
-            {t("team.add")}
-          </button>
-        ) : null}
+        <button
+          className="button-primary"
+          type="button"
+          disabled={!canAdd}
+          title={canAdd ? undefined : t("team.limit")}
+          onClick={() => setShowAdd((open) => !open)}
+        >
+          {t("team.add")}
+        </button>
       </div>
 
-      {canManage && showAdd ? (
+      {showAdd ? (
         <form className="panel inline-form" onSubmit={handleCreate} noValidate>
           <div className="field">
             <label htmlFor="team-username">{t("team.field.username")}</label>
@@ -224,8 +275,12 @@ export function TeamView() {
               id="team-password"
               type="password"
               value={password}
+              aria-describedby="team-password-hint"
               onChange={(event) => setPassword(event.target.value)}
             />
+            <span id="team-password-hint" className="field-hint">
+              {t("team.password.hint")}
+            </span>
           </div>
           {formError ? (
             <p className="form-error" role="alert">
@@ -243,30 +298,34 @@ export function TeamView() {
         </form>
       ) : null}
 
+      <h2 className="team-section-title">{t("team.active.title")}</h2>
       {members.length === 0 ? (
         <div className="empty-state" role="status">
           <h2>{t("state.empty.title")}</h2>
           <p>{t("state.empty.description")}</p>
         </div>
+      ) : activeMembers.length === 0 ? (
+        <p className="notice" role="note">
+          {t("team.active.empty")}
+        </p>
       ) : (
         <div className="table-scroll">
-          <table className="data-table">
+          <table className="data-table" aria-label={t("team.active.title")}>
             <thead>
               <tr>
                 <th scope="col">{t("team.field.displayName")}</th>
                 <th scope="col">{t("team.field.email")}</th>
                 <th scope="col">{t("team.field.role")}</th>
-                <th scope="col">{t("common.actions")}</th>
+                <th scope="col">{t("team.field.active")}</th>
                 <th scope="col">{t("common.actions")}</th>
               </tr>
             </thead>
             <tbody>
-              {members.map((member) => (
+              {activeMembers.map((member) => (
                 <MemberRow
                   key={member.id}
                   member={member}
                   adminCount={adminCount}
-                  canManage={canManage}
                   onDelete={(id) => {
                     void deleteUser.mutateAsync(id);
                   }}
@@ -276,6 +335,28 @@ export function TeamView() {
           </table>
         </div>
       )}
+
+      {inactiveMembers.length > 0 ? (
+        <section
+          className="panel team-inactive"
+          aria-labelledby="team-inactive-title"
+        >
+          <h2 id="team-inactive-title">{t("team.inactive.title")}</h2>
+          <p className="cell-secondary">{t("team.inactive.description")}</p>
+          <ul className="team-inactive-list">
+            {inactiveMembers.map((member) => (
+              <InactiveMemberRow
+                key={member.id}
+                member={member}
+                adminCount={adminCount}
+                onDelete={(id) => {
+                  void deleteUser.mutateAsync(id);
+                }}
+              />
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </section>
   );
 }

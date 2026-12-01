@@ -13,15 +13,41 @@ import {
   useSystemSettings,
   useUpdateSystemSettings,
 } from "../../../shared/api/hooks";
-import type {
-  BackupResponse,
-  SystemSettingsUpdate,
-} from "../../../shared/api/v1-planned-types";
+import type { components } from "../../../shared/api/schema";
+import type { SystemSettingsUpdate } from "../../../shared/api/v1-planned-types";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../../shared/i18n/dictionaries";
 
 export const MIN_QUOTA_MB = 512;
 export const RESERVE_GB = 2;
+
+/**
+ * `M03`: el contrato real de respaldo expone `backup_id`, `sha256` e
+ * `integrity_verified` (OpenAPI `schema.ts`). `v1-planned-types` conserva un
+ * alias desalineado que pertenece a otra fase; aquí se usa el contrato
+ * generado para no mostrar `undefined`.
+ */
+type BackupArtifact = components["schemas"]["BackupResponse"];
+
+const LLM_PROVIDER_KEYS: Record<string, TranslationKey> = {
+  gemini: "settings.system.llm.provider.gemini",
+  openai: "settings.system.llm.provider.openai",
+  deepseek: "settings.system.llm.provider.deepseek",
+};
+
+/** `B05`: el backend devuelve el literal `disabled`; nunca se pinta crudo. */
+export function llmStatusKey(status: {
+  llm_enabled: boolean;
+  llm_provider: string | null;
+}): TranslationKey {
+  const provider = status.llm_provider ?? "disabled";
+  if (!status.llm_enabled || provider === "disabled") {
+    return "settings.system.llm.disabled";
+  }
+  return (
+    LLM_PROVIDER_KEYS[provider] ?? "settings.system.llm.providerUnknown"
+  );
+}
 
 export interface QuotaStatus {
   valid: boolean;
@@ -73,7 +99,7 @@ export function SystemTab() {
   const [formError, setFormError] = useState<TranslationKey | null>(null);
   const [saved, setSaved] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [backupResult, setBackupResult] = useState<BackupResponse | null>(null);
+  const [backupResult, setBackupResult] = useState<BackupArtifact | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   const settings = settingsQuery.data;
@@ -141,7 +167,7 @@ export function SystemTab() {
 
   async function handleBackupConfirm() {
     try {
-      const result = await backup.mutateAsync({});
+      const result = (await backup.mutateAsync({})) as unknown as BackupArtifact;
       setBackupResult(result);
       setFormError(null);
     } catch {
@@ -151,9 +177,7 @@ export function SystemTab() {
     }
   }
 
-  const llmStatus = settings.llm_enabled
-    ? settings.llm_provider ?? t("common.yes")
-    : t("settings.system.llm.disabled");
+  const llmStatus = t(llmStatusKey(settings));
 
   return (
     <section className="panel settings-panel-content">
@@ -215,8 +239,8 @@ export function SystemTab() {
       <section className="settings-subsection" aria-labelledby="settings-llm-heading">
         <h3 id="settings-llm-heading">{t("settings.system.llm.title")}</h3>
         <dl className="settings-readonly">
-          <dt>{t("settings.system.llm.status", { status: llmStatus })}</dt>
-          <dd>{settings.llm_provider ?? t("settings.system.llm.disabled")}</dd>
+          <dt>{t("settings.system.llm.status")}</dt>
+          <dd>{llmStatus}</dd>
         </dl>
         <p className="notice" role="note">
           {t("settings.system.llm.readonly")}
@@ -238,12 +262,21 @@ export function SystemTab() {
         </div>
 
         {backupResult ? (
-          <p className="form-success" role="status">
-            {t("settings.system.backup.success", {
-              id: backupResult.job_id,
-              status: backupResult.status,
-            })}
-          </p>
+          <div className="form-success" role="status">
+            <p>
+              {t("settings.system.backup.success", {
+                id: backupResult.backup_id,
+                integrity: backupResult.integrity_verified
+                  ? t("common.yes")
+                  : t("common.no"),
+              })}
+            </p>
+            <p className="cell-secondary">
+              {t("settings.system.backup.sha256", {
+                sha: backupResult.sha256.slice(0, 16),
+              })}
+            </p>
+          </div>
         ) : null}
 
         {confirmOpen ? (
