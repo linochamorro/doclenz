@@ -1,0 +1,1478 @@
+IMP5-T03 dev cleanup - RED (producto en f6d8328, prueba nueva)
+Comando: cd frontend; pnpm exec vitest run ../tests/frontend/imp5-t03-pagination-backup.test.tsx
+Resultado: 3 failed | 1 passed (4). P4: rutas normalizadas; DOM omitido.
+
+RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:5276) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ ../tests/frontend/imp5-t03-pagination-backup.test.tsx (4 tests | 3 failed) 406ms
+     × 1. usa «Paginación de comprobantes» y no «Comprobante» (ES) 202ms
+     × 2. mantiene la etiqueta en inglés 70ms
+     × 4. SystemTab usa el tipo compartido y ya no tiene el cast local 5ms
+
+------- Failed Tests 3 -------
+
+ FAIL  ../tests/frontend/imp5-t03-pagination-backup.test.tsx > IMP5-T03 · B08 · paginación accesible de Biblioteca > 1. usa «Paginación de comprobantes» y no «Comprobante» (ES)
+TestingLibraryElementError: Unable to find an accessible element with the role "navigation" and name "Paginación de comprobantes"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  <header
+    class="view-header library-header"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "Biblioteca":
+  <h1 />
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  <p
+    class="view-subtitle"
+  />
+
+  Name "":
+  <p
+    class="quota-detail"
+  />
+
+  Name "":
+  <p
+    class="drop-zone-hint"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "Importar carpeta":
+  <button
+    class="button-secondary"
+    type="button"
+  />
+
+  Name "Seleccionar archivo":
+  <button
+    aria-controls="dropzone-file-input"
+    class="button-primary"
+    type="button"
+  />
+
+  Name "Todos":
+  <button
+    aria-pressed="true"
+    class="segmented-active"
+    type="button"
+  />
+
+  Name "Boletas":
+  <button
+    aria-pressed="false"
+    type="button"
+  />
+
+  Name "Facturas":
+  <button
+    aria-pressed="false"
+    type="button"
+  />
+
+  Name "Eliminar comprobante":
+  <button
+    aria-label="Eliminar comprobante"
+    class="button-danger button-compact"
+    type="button"
+  />
+
+  Name "Eliminar comprobante":
+  <button
+    aria-label="Eliminar comprobante"
+    class="button-danger button-compact"
+    type="button"
+  />
+
+  Name "Eliminar comprobante":
+  <button
+    aria-label="Eliminar comprobante"
+    class="button-danger button-compact"
+    type="button"
+  />
+
+  Name "Eliminar comprobante":
+  <button
+    aria-label="Eliminar comprobante"
+    class="button-danger button-compact"
+    type="button"
+  />
+
+  Name "Eliminar comprobante":
+  <button
+    aria-label="Eliminar comprobante"
+    class="button-danger button-compact"
+    type="button"
+  />
+
+  Name "Eliminar comprobante":
+  <button
+    aria-label="Eliminar comprobante"
+    class="button-danger button-compact"
+    type="button"
+  />
+
+  Name "Eliminar comprobante":
+  <button
+    aria-label="Eliminar comprobante"
+    class="button-danger button-compact"
+    type="button"
+  />
+
+  Name "Eliminar comprobante":
+  <button
+    aria-label="Eliminar comprobante"
+    class="button-danger button-compact"
+    type="button"
+  />
+
+  Name "Eliminar comprobante":
+  <button
+    aria-label="Eliminar comprobante"
+    class="button-danger button-compact"
+    type="button"
+  />
+
+  Name "Eliminar comprobante":
+  <button
+    aria-label="Eliminar comprobante"
+    class="button-danger button-compact"
+    type="button"
+  />
+
+  Name "Anterior":
+  <button
+    disabled=""
+    type="button"
+  />
+
+  Name "Siguiente":
+  <button
+    type="button"
+  />
+
+  --------------------------------------------------
+  region:
+
+  Name "Almacenamiento":
+  <section
+    aria-label="Almacenamiento"
+    class="quota quota-level-ok"
+  />
+
+  --------------------------------------------------
+  progressbar:
+
+  Name "Almacenamiento":
+  <div
+    aria-label="Almacenamiento"
+    aria-valuemax="100"
+    aria-valuemin="0"
+    aria-valuenow="0"
+    class="quota-bar"
+    data-level="ok"
+    role="progressbar"
+  />
+
+  --------------------------------------------------
+  strong:
+
+  Name "":
+  <strong />
+
+  --------------------------------------------------
+  group:
+
+  Name "Filtrar por tipo":
+  <div
+    aria-label="Filtrar por tipo"
+    class="segmented"
+    role="group"
+  />
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  <table
+    class="data-table receipt-table"
+  />
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  <thead />
+
+  Name "":
+  <tbody />
+
+  --------------------------------------------------
+  row:
+
+  Name "Tipo Comprobante Emisor Fecha Moneda y total Acciones":
+  <tr />
+
+  Name "Boleta B001-00000001 Emisor Sintético 2026-11-10 PEN 25.90 Eliminar":
+  <tr />
+
+  Name "Boleta B001-00000002 Emisor Sintético 2026-11-10 PEN 25.90 Eliminar":
+  <tr />
+
+  Name "Boleta B001-00000003 Emisor Sintético 2026-11-10 PEN 25.90 Eliminar":
+  <tr />
+
+  Name "Boleta B001-00000004 Emisor Sintético 2026-11-10 PEN 25.90 Eliminar":
+  <tr />
+
+  Name "Boleta B001-00000005 Emisor Sintético 2026-11-10 PEN 25.90 Eliminar":
+  <tr />
+
+  Name "Boleta B001-00000006 Emisor Sintético 2026-11-10 PEN 25.90 Eliminar":
+  <tr />
+
+  Name "Boleta B001-00000007 Emisor Sintético 2026-11-10 PEN 25.90 Eliminar":
+  <tr />
+
+  Name "Boleta B001-00000008 Emisor Sintético 2026-11-10 PEN 25.90 Eliminar":
+  <tr />
+
+  Name "Boleta B001-00000009 Emisor Sintético 2026-11-10 PEN 25.90 Eliminar":
+  <tr />
+
+  Name "Boleta B001-000000010 Emisor Sintético 2026-11-10 PEN 25.90 Eliminar":
+  <tr />
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Tipo":
+  <th
+    scope="col"
+  />
+
+  Name "Comprobante":
+  <th
+    scope="col"
+  />
+
+  Name "Emisor":
+  <th
+    scope="col"
+  />
+
+  Name "Fecha":
+  <th
+    scope="col"
+  />
+
+  Name "Moneda y total":
+  <th
+    scope="col"
+  />
+
+  Name "Acciones":
+  <th
+    scope="col"
+  />
+
+  --------------------------------------------------
+  cell:
+
+  Name "Boleta":
+  <td />
+
+  Name "B001-00000001":
+  <td />
+
+  Name "Emisor Sintético":
+  <td />
+
+  Name "2026-11-10":
+  <td />
+
+  Name "PEN 25.90":
+  <td />
+
+  Name "Eliminar":
+  <td
+    class="table-actions"
+  />
+
+  Name "Boleta":
+  <td />
+
+  Name "B001-00000002":
+  <td />
+
+  Name "Emisor Sintético":
+  <td />
+
+  Name "2026-11-10":
+  <td />
+
+  Name "PEN 25.90":
+  <td />
+
+  Name "Eliminar":
+  <td
+    class="table-actions"
+  />
+
+  Name "Boleta":
+  <td />
+
+  Name "B001-00000003":
+  <td />
+
+  Name "Emisor Sintético":
+  <td />
+
+  Name "2026-11-10":
+  <td />
+
+  Name "PEN 25.90":
+  <td />
+
+  Name "Eliminar":
+  <td
+    class="table-actions"
+  />
+
+  Name "Boleta":
+  <td />
+
+  Name "B001-00000004":
+  <td />
+
+  Name "Emisor Sintético":
+  <td />
+
+  Name "2026-11-10":
+  <td />
+
+  Name "PEN 25.90":
+  <td />
+
+  Name "Eliminar":
+  <td
+    class="table-actions"
+  />
+
+  Name "Boleta":
+  <td />
+
+  Name "B001-00000005":
+  <td />
+
+  Name "Emisor Sintético":
+  <td />
+
+  Name "2026-11-10":
+  <td />
+
+  Name "PEN 25.90":
+  <td />
+
+  Name "Eliminar":
+  <td
+    class="table-actions"
+  />
+
+  Name "Boleta":
+  <td />
+
+  Name "B001-00000006":
+  <td />
+
+  Name "Emisor Sintético":
+  <td />
+
+  Name "2026-11-10":
+  <td />
+
+  Name "PEN 25.90":
+  <td />
+
+  Name "Eliminar":
+  <td
+    class="table-actions"
+  />
+
+  Name "Boleta":
+  <td />
+
+  Name "B001-00000007":
+  <td />
+
+  Name "Emisor Sintético":
+  <td />
+
+  Name "2026-11-10":
+  <td />
+
+  Name "PEN 25.90":
+  <td />
+
+  Name "Eliminar":
+  <td
+    class="table-actions"
+  />
+
+  Name "Boleta":
+  <td />
+
+  Name "B001-00000008":
+  <td />
+
+  Name "Emisor Sintético":
+  <td />
+
+  Name "2026-11-10":
+  <td />
+
+  Name "PEN 25.90":
+  <td />
+
+  Name "Eliminar":
+  <td
+    class="table-actions"
+  />
+
+  Name "Boleta":
+  <td />
+
+  Name "B001-00000009":
+  <td />
+
+  Name "Emisor Sintético":
+  <td />
+
+  Name "2026-11-10":
+  <td />
+
+  Name "PEN 25.90":
+  <td />
+
+  Name "Eliminar":
+  <td
+    class="table-actions"
+  />
+
+  Name "Boleta":
+  <td />
+
+  Name "B001-000000010":
+  <td />
+
+  Name "Emisor Sintético":
+  <td />
+
+  Name "2026-11-10":
+  <td />
+
+  Name "PEN 25.90":
+  <td />
+
+  Name "Eliminar":
+  <td
+    class="table-actions"
+  />
+
+  --------------------------------------------------
+  link:
+
+  Name "B001-00000001":
+  <a
+    href="<API_ROUTE>"
+  />
+
+  Name "B001-00000002":
+  <a
+    href="<API_ROUTE>"
+  />
+
+  Name "B001-00000003":
+  <a
+    href="<API_ROUTE>"
+  />
+
+  Name "B001-00000004":
+  <a
+    href="<API_ROUTE>"
+  />
+
+  Name "B001-00000005":
+  <a
+    href="<API_ROUTE>"
+  />
+
+  Name "B001-00000006":
+  <a
+    href="<API_ROUTE>"
+  />
+
+  Name "B001-00000007":
+  <a
+    href="<API_ROUTE>"
+  />
+
+  Name "B001-00000008":
+  <a
+    href="<API_ROUTE>"
+  />
+
+  Name "B001-00000009":
+  <a
+    href="<API_ROUTE>"
+  />
+
+  Name "B001-000000010":
+  <a
+    href="<API_ROUTE>"
+  />
+
+  --------------------------------------------------
+  navigation:
+
+  Name "Comprobante":
+  <nav
+    aria-label="Comprobante"
+    class="pagination"
+  />
+
+  --------------------------------------------------
+
+ ❯ Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ ../tests/frontend/imp5-t03-pagination-backup.test.tsx:132:14
+    130|     const view = render(wrap(<LibraryView />));
+    131|     expect(
+    132|       screen.getByRole("navigation", { name: "Paginación de comprobant…
+       |              ^
+    133|     ).toBeInTheDocument();
+    134|     expect(
+
+------------------------[1/3]-
+
+ FAIL  ../tests/frontend/imp5-t03-pagination-backup.test.tsx > IMP5-T03 · B08 · paginación accesible de Biblioteca > 2. mantiene la etiqueta en inglés
+TestingLibraryElementError: Unable to find an accessible element with the role "navigation" and name "Receipt pagination"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  <header
+    class="view-header library-header"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "Library":
+  <h1 />
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  <p
+    class="view-subtitle"
+  />
+
+  Name "":
+  <p
+    class="quota-detail"
+  />
+
+  Name "":
+  <p
+    class="drop-zone-hint"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "Import folder":
+  <button
+    class="button-secondary"
+    type="button"
+  />
+
+  Name "Select file":
+  <button
+    aria-controls="dropzone-file-input"
+    class="button-primary"
+    type="button"
+  />
+
+  Name "All":
+  <button
+    aria-pressed="true"
+    class="segmented-active"
+    type="button"
+  />
+
+  Name "Boleta receipts":
+  <button
+    aria-pressed="false"
+    type="button"
+  />
+
+  Name "Invoices":
+  <button
+    aria-pressed="false"
+    type="button"
+  />
+
+  Name "Delete receipt":
+  <button
+    aria-label="Delete receipt"
+    class="button-danger button-compact"
+    type="button"
+  />
+
+  Name "Delete receipt":
+  <button
+    aria-label="Delete receipt"
+    class="button-danger button-compact"
+    type="button"
+  />
+
+  Name "Delete receipt":
+  <button
+    aria-label="Delete receipt"
+    class="button-danger button-compact"
+    type="button"
+  />
+
+  Name "Delete receipt":
+  <button
+    aria-label="Delete receipt"
+    class="button-danger button-compact"
+    type="button"
+  />
+
+  Name "Delete receipt":
+  <button
+    aria-label="Delete receipt"
+    class="button-danger button-compact"
+    type="button"
+  />
+
+  Name "Delete receipt":
+  <button
+    aria-label="Delete receipt"
+    class="button-danger button-compact"
+    type="button"
+  />
+
+  Name "Delete receipt":
+  <button
+    aria-label="Delete receipt"
+    class="button-danger button-compact"
+    type="button"
+  />
+
+  Name "Delete receipt":
+  <button
+    aria-label="Delete receipt"
+    class="button-danger button-compact"
+    type="button"
+  />
+
+  Name "Delete receipt":
+  <button
+    aria-label="Delete receipt"
+    class="button-danger button-compact"
+    type="button"
+  />
+
+  Name "Delete receipt":
+  <button
+    aria-label="Delete receipt"
+    class="button-danger button-compact"
+    type="button"
+  />
+
+  Name "Previous":
+  <button
+    disabled=""
+    type="button"
+  />
+
+  Name "Next":
+  <button
+    type="button"
+  />
+
+  --------------------------------------------------
+  region:
+
+  Name "Storage":
+  <section
+    aria-label="Storage"
+    class="quota quota-level-ok"
+  />
+
+  --------------------------------------------------
+  progressbar:
+
+  Name "Storage":
+  <div
+    aria-label="Storage"
+    aria-valuemax="100"
+    aria-valuemin="0"
+    aria-valuenow="0"
+    class="quota-bar"
+    data-level="ok"
+    role="progressbar"
+  />
+
+  --------------------------------------------------
+  strong:
+
+  Name "":
+  <strong />
+
+  --------------------------------------------------
+  group:
+
+  Name "Filter by type":
+  <div
+    aria-label="Filter by type"
+    class="segmented"
+    role="group"
+  />
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  <table
+    class="data-table receipt-table"
+  />
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  <thead />
+
+  Name "":
+  <tbody />
+
+  --------------------------------------------------
+  row:
+
+  Name "Type Receipt Issuer Date Currency and total Actions":
+  <tr />
+
+  Name "Boleta B001-00000001 Emisor Sintético 2026-11-10 PEN 25.90 Delete":
+  <tr />
+
+  Name "Boleta B001-00000002 Emisor Sintético 2026-11-10 PEN 25.90 Delete":
+  <tr />
+
+  Name "Boleta B001-00000003 Emisor Sintético 2026-11-10 PEN 25.90 Delete":
+  <tr />
+
+  Name "Boleta B001-00000004 Emisor Sintético 2026-11-10 PEN 25.90 Delete":
+  <tr />
+
+  Name "Boleta B001-00000005 Emisor Sintético 2026-11-10 PEN 25.90 Delete":
+  <tr />
+
+  Name "Boleta B001-00000006 Emisor Sintético 2026-11-10 PEN 25.90 Delete":
+  <tr />
+
+  Name "Boleta B001-00000007 Emisor Sintético 2026-11-10 PEN 25.90 Delete":
+  <tr />
+
+  Name "Boleta B001-00000008 Emisor Sintético 2026-11-10 PEN 25.90 Delete":
+  <tr />
+
+  Name "Boleta B001-00000009 Emisor Sintético 2026-11-10 PEN 25.90 Delete":
+  <tr />
+
+  Name "Boleta B001-000000010 Emisor Sintético 2026-11-10 PEN 25.90 Delete":
+  <tr />
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Type":
+  <th
+    scope="col"
+  />
+
+  Name "Receipt":
+  <th
+    scope="col"
+  />
+
+  Name "Issuer":
+  <th
+    scope="col"
+  />
+
+  Name "Date":
+  <th
+    scope="col"
+  />
+
+  Name "Currency and total":
+  <th
+    scope="col"
+  />
+
+  Name "Actions":
+  <th
+    scope="col"
+  />
+
+  --------------------------------------------------
+  cell:
+
+  Name "Boleta":
+  <td />
+
+  Name "B001-00000001":
+  <td />
+
+  Name "Emisor Sintético":
+  <td />
+
+  Name "2026-11-10":
+  <td />
+
+  Name "PEN 25.90":
+  <td />
+
+  Name "Delete":
+  <td
+    class="table-actions"
+  />
+
+  Name "Boleta":
+  <td />
+
+  Name "B001-00000002":
+  <td />
+
+  Name "Emisor Sintético":
+  <td />
+
+  Name "2026-11-10":
+  <td />
+
+  Name "PEN 25.90":
+  <td />
+
+  Name "Delete":
+  <td
+    class="table-actions"
+  />
+
+  Name "Boleta":
+  <td />
+
+  Name "B001-00000003":
+  <td />
+
+  Name "Emisor Sintético":
+  <td />
+
+  Name "2026-11-10":
+  <td />
+
+  Name "PEN 25.90":
+  <td />
+
+  Name "Delete":
+  <td
+    class="table-actions"
+  />
+
+  Name "Boleta":
+  <td />
+
+  Name "B001-00000004":
+  <td />
+
+  Name "Emisor Sintético":
+  <td />
+
+  Name "2026-11-10":
+  <td />
+
+  Name "PEN 25.90":
+  <td />
+
+  Name "Delete":
+  <td
+    class="table-actions"
+  />
+
+  Name "Boleta":
+  <td />
+
+  Name "B001-00000005":
+  <td />
+
+  Name "Emisor Sintético":
+  <td />
+
+  Name "2026-11-10":
+  <td />
+
+  Name "PEN 25.90":
+  <td />
+
+  Name "Delete":
+  <td
+    class="table-actions"
+  />
+
+  Name "Boleta":
+  <td />
+
+  Name "B001-00000006":
+  <td />
+
+  Name "Emisor Sintético":
+  <td />
+
+  Name "2026-11-10":
+  <td />
+
+  Name "PEN 25.90":
+  <td />
+
+  Name "Delete":
+  <td
+    class="table-actions"
+  />
+
+  Name "Boleta":
+  <td />
+
+  Name "B001-00000007":
+  <td />
+
+  Name "Emisor Sintético":
+  <td />
+
+  Name "2026-11-10":
+  <td />
+
+  Name "PEN 25.90":
+  <td />
+
+  Name "Delete":
+  <td
+    class="table-actions"
+  />
+
+  Name "Boleta":
+  <td />
+
+  Name "B001-00000008":
+  <td />
+
+  Name "Emisor Sintético":
+  <td />
+
+  Name "2026-11-10":
+  <td />
+
+  Name "PEN 25.90":
+  <td />
+
+  Name "Delete":
+  <td
+    class="table-actions"
+  />
+
+  Name "Boleta":
+  <td />
+
+  Name "B001-00000009":
+  <td />
+
+  Name "Emisor Sintético":
+  <td />
+
+  Name "2026-11-10":
+  <td />
+
+  Name "PEN 25.90":
+  <td />
+
+  Name "Delete":
+  <td
+    class="table-actions"
+  />
+
+  Name "Boleta":
+  <td />
+
+  Name "B001-000000010":
+  <td />
+
+  Name "Emisor Sintético":
+  <td />
+
+  Name "2026-11-10":
+  <td />
+
+  Name "PEN 25.90":
+  <td />
+
+  Name "Delete":
+  <td
+    class="table-actions"
+  />
+
+  --------------------------------------------------
+  link:
+
+  Name "B001-00000001":
+  <a
+    href="<API_ROUTE>"
+  />
+
+  Name "B001-00000002":
+  <a
+    href="<API_ROUTE>"
+  />
+
+  Name "B001-00000003":
+  <a
+    href="<API_ROUTE>"
+  />
+
+  Name "B001-00000004":
+  <a
+    href="<API_ROUTE>"
+  />
+
+  Name "B001-00000005":
+  <a
+    href="<API_ROUTE>"
+  />
+
+  Name "B001-00000006":
+  <a
+    href="<API_ROUTE>"
+  />
+
+  Name "B001-00000007":
+  <a
+    href="<API_ROUTE>"
+  />
+
+  Name "B001-00000008":
+  <a
+    href="<API_ROUTE>"
+  />
+
+  Name "B001-00000009":
+  <a
+    href="<API_ROUTE>"
+  />
+
+  Name "B001-000000010":
+  <a
+    href="<API_ROUTE>"
+  />
+
+  --------------------------------------------------
+  navigation:
+
+  Name "Receipt":
+  <nav
+    aria-label="Receipt"
+    class="pagination"
+  />
+
+  --------------------------------------------------
+
+ ❯ Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ ../tests/frontend/imp5-t03-pagination-backup.test.tsx:144:14
+    142|     render(wrap(<LibraryView />));
+    143|     expect(
+    144|       screen.getByRole("navigation", { name: "Receipt pagination" }),
+       |              ^
+    145|     ).toBeInTheDocument();
+    146|     expect(
+
+------------------------[2/3]-
+
+ FAIL  ../tests/frontend/imp5-t03-pagination-backup.test.tsx > IMP5-T03 · contrato de respaldo (`BackupResponse`) > 4. SystemTab usa el tipo compartido y ya no tiene el cast local
+AssertionError: expected '/**\r\n * Administración del sistema …' not to match /as unknown as/
+
+- Expected:
+/as unknown as/
+
++ Received:
+"/**
+ * Administración del sistema (RF-09 / RF-12 / RF-07): ruta y cuota de
+ * almacenamiento, estado del proveedor LLM en solo lectura (G-5 no autorizado)
+ * y respaldo con confirmación explícita.
+ */
+
+import { useEffect, useRef, useState, type FormEvent } from \"react\";
+
+import { useFocusTrap } from \"../../../shared/a11y/useFocusTrap\";
+import {
+  useBackup,
+  useQuota,
+  useSystemSettings,
+  useUpdateSystemSettings,
+} from \"../../../shared/api/hooks\";
+import type { components } from \"../../../shared/api/schema\";
+import type { SystemSettingsUpdate } from \"../../../shared/api/v1-planned-types\";
+import { useI18n } from \"../../../shared/i18n/I18nProvider\";
+import type { TranslationKey } from \"../../../shared/i18n/dictionaries\";
+
+export const MIN_QUOTA_MB = 512;
+export const RESERVE_GB = 2;
+
+/**
+ * `M03`: el contrato real de respaldo expone `backup_id`, `sha256` e
+ * `integrity_verified` (OpenAPI `schema.ts`). `v1-planned-types` conserva un
+ * alias desalineado que pertenece a otra fase; aquí se usa el contrato
+ * generado para no mostrar `undefined`.
+ */
+type BackupArtifact = components[\"schemas\"][\"BackupResponse\"];
+
+const LLM_PROVIDER_KEYS: Record<string, TranslationKey> = {
+  gemini: \"settings.system.llm.provider.gemini\",
+  openai: \"settings.system.llm.provider.openai\",
+  deepseek: \"settings.system.llm.provider.deepseek\",
+};
+
+/** `B05`: el backend devuelve el literal `disabled`; nunca se pinta crudo. */
+export function llmStatusKey(status: {
+  llm_enabled: boolean;
+  llm_provider: string | null;
+}): TranslationKey {
+  const provider = status.llm_provider ?? \"disabled\";
+  if (!status.llm_enabled || provider === \"disabled\") {
+    return \"settings.system.llm.disabled\";
+  }
+  return (
+    LLM_PROVIDER_KEYS[provider] ?? \"settings.system.llm.providerUnknown\"
+  );
+}
+
+export interface QuotaStatus {
+  valid: boolean;
+  alert: boolean;
+  blocked: boolean;
+  percent: number;
+}
+
+/** Reglas verificables de cuota: mínimo 512 MB, alerta 85 %, bloqueo 100 %. */
+export function quotaStatus(quotaMb: number, usedMb: number): QuotaStatus {
+  const valid = Number.isFinite(quotaMb) && Number.isFinite(usedMb) && quotaMb >= MIN_QUOTA_MB && usedMb >= 0;
+  const ratio = valid && quotaMb > 0 ? usedMb / quotaMb : 0;
+  return {
+    valid,
+    alert: valid && ratio >= 0.85,
+    blocked: valid && ratio >= 1,
+    percent: Math.round(ratio * 100),
+  };
+}
+
+/** Validación pura del campo de cuota, reutilizable por UI y pruebas. */
+export function validateQuotaInput(raw: string): TranslationKey | null {
+  if (raw.trim() === \"\") {
+    return \"settings.system.quota.invalid\";
+  }
+  const quota = Number(raw);
+  if (!Number.isFinite(quota)) {
+    return \"settings.system.quota.invalid\";
+  }
+  if (quota < MIN_QUOTA_MB) {
+    return \"settings.system.quota.min\";
+  }
+  return null;
+}
+
+export function SystemTab() {
+  const { t } = useI18n();
+  const settingsQuery = useSystemSettings();
+  // `A07`: el uso real llega del endpoint de cuota (común a `admin` y `user`);
+  // `settings/system` se conserva solo para la configuración del sistema.
+  const quotaQuery = useQuota();
+  const updateSettings = useUpdateSystemSettings();
+  const backup = useBackup();
+
+  const usedMb = quotaQuery.data?.used_mb ?? 0;
+
+  const [storagePath, setStoragePath] = useState(\"\");
+  const [quotaInput, setQuotaInput] = useState(\"\");
+  const [formError, setFormError] = useState<TranslationKey | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [backupResult, setBackupResult] = useState<BackupArtifact | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  const settings = settingsQuery.data;
+
+  useEffect(() => {
+    if (!settings) {
+      return;
+    }
+    setStoragePath(settings.storage_path);
+    setQuotaInput(String(settings.quota_mb));
+  }, [settings]);
+
+  useFocusTrap({
+    active: confirmOpen,
+    containerRef: dialogRef,
+    onClose: () => setConfirmOpen(false),
+  });
+
+  if (settingsQuery.isPending) {
+    return (
+      <section className=\"panel settings-panel-content\">
+        <p className=\"state-loading\" role=\"status\">
+          {t(\"common.loading\")}
+        </p>
+      </section>
+    );
+  }
+
+  if (settingsQuery.isError || !settings) {
+    return (
+      <section className=\"panel settings-panel-content\">
+        <div className=\"empty-state\" role=\"alert\">
+          <h2>{t(\"state.error.title\")}</h2>
+          <p>{t(\"state.error.description\")}</p>
+        </div>
+      </section>
+    );
+  }
+
+  const status = quotaStatus(Number(quotaInput), usedMb);
+
+  async function handleSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaved(false);
+
+    const validationError = validateQuotaInput(quotaInput);
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
+    const quota = Number(quotaInput);
+
+    setFormError(null);
+    const payload: SystemSettingsUpdate = {
+      storage_path: storagePath.trim(),
+      quota_mb: quota,
+    };
+    try {
+      await updateSettings.mutateAsync(payload);
+      setSaved(true);
+    } catch {
+      setFormError(\"settings.system.saveError\");
+    }
+  }
+
+  async function handleBackupConfirm() {
+    try {
+      const result = (await backup.mutateAsync({})) as unknown as BackupArtifact;
+      setBackupResult(result);
+      setFormError(null);
+    } catch {
+      setFormError(\"settings.system.backup.error\");
+    } finally {
+      setConfirmOpen(false);
+    }
+  }
+
+  const llmStatus = t(llmStatusKey(settings));
+
+  return (
+    <section className=\"panel settings-panel-content\">
+      <h2>{t(\"settings.system.title\")}</h2>
+
+      <form className=\"settings-system-form\" onSubmit={handleSave} noValidate>
+        <div className=\"field\">
+          <label htmlFor=\"settings-storage-path\">{t(\"settings.system.storagePath\")}</label>
+          <input
+            id=\"settings-storage-path\"
+            value={storagePath}
+            onChange={(event) => setStoragePath(event.target.value)}
+          />
+        </div>
+
+        <div className=\"field\">
+          <label htmlFor=\"settings-quota\">{t(\"settings.system.quota\")}</label>
+          <input
+            id=\"settings-quota\"
+            type=\"number\"
+            min={MIN_QUOTA_MB}
+            step={1}
+            value={quotaInput}
+            onChange={(event) => setQuotaInput(event.target.value)}
+          />
+          <span className=\"field-hint\">
+            {t(\"settings.system.quota.reserveNote\", { reserve: RESERVE_GB })}
+          </span>
+        </div>
+
+        {status.blocked ? (
+          <p className=\"quota-blocked\" role=\"alert\">
+            {t(\"quota.blocked\")}
+          </p>
+        ) : status.alert ? (
+          <p className=\"quota-warning\" role=\"status\">
+            {t(\"quota.alert\")}
+          </p>
+        ) : null}
+
+        {formError ? (
+          <p className=\"form-error\" role=\"alert\">
+            {t(formError)}
+          </p>
+        ) : null}
+        {saved ? (
+          <p className=\"form-success\" role=\"status\">
+            {t(\"settings.system.saved\")}
+          </p>
+        ) : null}
+
+        <div className=\"form-actions\">
+          <button className=\"button-primary\" type=\"submit\" disabled={updateSettings.isPending}>
+            {updateSettings.isPending ? t(\"settings.system.saving\") : t(\"settings.system.save\")}
+          </button>
+        </div>
+      </form>
+
+      <section className=\"settings-subsection\" aria-labelledby=\"settings-llm-heading\">
+        <h3 id=\"settings-llm-heading\">{t(\"settings.system.llm.title\")}</h3>
+        <dl className=\"settings-readonly\">
+          <dt>{t(\"settings.system.llm.status\")}</dt>
+          <dd>{llmStatus}</dd>
+        </dl>
+        <p className=\"notice\" role=\"note\">
+          {t(\"settings.system.llm.readonly\")}
+        </p>
+      </section>
+
+      <section className=\"settings-subsection\" aria-labelledby=\"settings-backup-heading\">
+        <h3 id=\"settings-backup-heading\">{t(\"settings.system.backup.title\")}</h3>
+        <p>{t(\"settings.system.backup.description\")}</p>
+
+        <div className=\"form-actions\">
+          <button
+            className=\"button-secondary\"
+            type=\"button\"
+            onClick={() => setConfirmOpen(true)}
+          >
+            {t(\"settings.system.backup.action\")}
+          </button>
+        </div>
+
+        {backupResult ? (
+          <div className=\"form-success\" role=\"status\">
+            <p>
+              {t(\"settings.system.backup.success\", {
+                id: backupResult.backup_id,
+                integrity: backupResult.integrity_verified
+                  ? t(\"common.yes\")
+                  : t(\"common.no\"),
+              })}
+            </p>
+            <p className=\"cell-secondary\">
+              {t(\"settings.system.backup.sha256\", {
+                sha: backupResult.sha256.slice(0, 16),
+              })}
+            </p>
+          </div>
+        ) : null}
+
+        {confirmOpen ? (
+          <div className=\"dialog-backdrop\">
+            <div
+              className=\"dialog\"
+              role=\"dialog\"
+              aria-modal=\"true\"
+              aria-labelledby=\"settings-backup-dialog-title\"
+              tabIndex={-1}
+              ref={dialogRef}
+            >
+              <h3 id=\"settings-backup-dialog-title\">
+                {t(\"settings.system.backup.confirmTitle\")}
+              </h3>
+              <p>{t(\"settings.system.backup.confirmDescription\")}</p>
+              <div className=\"form-actions\">
+                <button
+                  className=\"button-primary\"
+                  type=\"button\"
+                  disabled={backup.isPending}
+                  onClick={() => {
+                    void handleBackupConfirm();
+                  }}
+                >
+                  {backup.isPending
+                    ? t(\"settings.system.backup.starting\")
+                    : t(\"common.confirm\")}
+                </button>
+                <button
+                  className=\"button-secondary\"
+                  type=\"button\"
+                  onClick={() => setConfirmOpen(false)}
+                >
+                  {t(\"common.cancel\")}
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </section>
+    </section>
+  );
+}
+"
+
+ ❯ ../tests/frontend/imp5-t03-pagination-backup.test.tsx:174:24
+    172|     );
+    173|     expect(source).toMatch(/BackupResponse/);
+    174|     expect(source).not.toMatch(/as unknown as/);
+       |                        ^
+    175|     expect(source).not.toMatch(/components\["schemas"\]\["BackupRespon…
+    176|   });
+
+------------------------[3/3]-
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 1 passed (4)
+   Start at  17:22:30
+   Duration  3.24s (transform 507ms, setup 437ms, import 1.02s, tests 406ms, environment 1.07s)

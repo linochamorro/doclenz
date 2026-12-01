@@ -1,0 +1,7 @@
+IMP5-T03 dev cleanup - verificacion estatica (tras el ajuste final de comentario)
+
+Comando 1: cd frontend; pnpm run typecheck (exit 0)
+$ tsc --noEmit
+
+Comando 2: cd frontend; pnpm run lint (exit 0)
+$ eslint src

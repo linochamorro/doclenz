@@ -316,7 +316,7 @@ export function LibraryView() {
       )}
 
       {total > PAGE_SIZE ? (
-        <nav className="pagination" aria-label={t("library.table.number")}>
+        <nav className="pagination" aria-label={t("library.pagination.label")}>
           <button
             type="button"
             disabled={page <= 1}

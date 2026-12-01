@@ -272,6 +272,7 @@ export const es = {
   "library.table.status": "Estado",
   "library.pagination.prev": "Anterior",
   "library.pagination.next": "Siguiente",
+  "library.pagination.label": "Paginación de comprobantes",
   "library.empty.title": "Todavía no hay documentos",
   "library.empty.description": "Sube tu primer documento para empezar.",
 
@@ -822,6 +823,7 @@ export const en: Record<TranslationKey, string> = {
   "library.table.status": "Status",
   "library.pagination.prev": "Previous",
   "library.pagination.next": "Next",
+  "library.pagination.label": "Receipt pagination",
   "library.empty.title": "No documents yet",
   "library.empty.description": "Upload your first document to get started.",
 

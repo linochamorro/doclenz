@@ -1,0 +1,12 @@
+IMP5-T03 dev cleanup - GREEN focalizado
+Comando: cd frontend; pnpm exec vitest run ../tests/frontend/imp5-t03-pagination-backup.test.tsx
+
+RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:17836) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  17:22:41
+   Duration  3.08s (transform 461ms, setup 455ms, import 945ms, tests 272ms, environment 1.10s)

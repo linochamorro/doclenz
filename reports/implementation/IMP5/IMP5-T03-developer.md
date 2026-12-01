@@ -149,3 +149,44 @@ No se tocó `TeamView.tsx`, `SystemTab.tsx`, `EvalsView.tsx`, `SearchFilters.tsx
 - **Cambio de filtro (`M07`):** cada cambio de filtro dispara una consulta nueva y muestra el estado de carga de la tabla; no se conserva la tabla previa (`placeholderData`). Es correcto y consistente con el resto de vistas; se puede pulir en fase 2 si el Designer lo considera.
 - **i18n:** las claves nuevas son solo de errores de importación/carga y del lote; la fase 2 del Designer sigue siendo dueña del resto de `dictionaries.ts`.
 - **Sin `pnpm run build`:** reservado a la fase 2 para evitar colisión de `dist/`.
+
+
+---
+
+## 8. Ajuste táctico final (B08 paginación + contrato de respaldo) — append-only
+
+- **Base:** HEAD f6d8328 (fase 2 ya commiteada) · **Fecha:** 2026-12-01
+- **Estado:** DONE — ajuste quirúrgico sin cambios de comportamiento en el respaldo.
+
+### 8.1 Cambios
+
+- rontend/src/features/library/LibraryView.tsx: el <nav className="pagination"> usa 	("library.pagination.label") en lugar de library.table.number («Comprobante»).
+- rontend/src/shared/i18n/dictionaries.ts: nuevas claves library.pagination.label = «Paginación de comprobantes» (ES) / «Receipt pagination» (EN).
+- rontend/src/shared/api/v1-planned-types.ts: BackupResponse pasa a ser el schema real (Frozen["BackupResponse"]: ackup_id, rtifact_name, size_bytes, sha256, objects_checked, integrity_verified, 
+etained?).
+- rontend/src/features/settings/components/SystemTab.tsx: se elimina el alias local BackupArtifact, el import de components y el cast s unknown as; handleBackupConfirm usa directamente el tipo BackupResponse del hook. El mensaje y el comportamiento ya validados no cambian.
+- 	ests/frontend/imp5-t03-pagination-backup.test.tsx (nuevo, 4 pruebas): etiqueta ES/EN de paginación, render de ackup_id + integrity_verified y ausencia de cast/alias local en SystemTab.
+
+### 8.2 TDD RED → GREEN
+
+- **RED real** (producto en 6d8328, prueba nueva): **3 failed | 1 passed (4)** — etiqueta ES/EN y cast local.
+- **GREEN focalizado:** **4/4 passed**.
+- Evidencias: vidence/IMP5-T03-dev-cleanup-red.txt y vidence/IMP5-T03-dev-cleanup-focused.txt.
+
+### 8.3 Verificación
+
+| Comprobación | Comando | Resultado |
+|---|---|---|
+| Focalizada | cd frontend; pnpm exec vitest run ../tests/frontend/imp5-t03-pagination-backup.test.tsx | **4 passed, 0 failed** |
+| Suite frontend | cd frontend; pnpm test -- --run | **293 passed, 0 failed** |
+| Typecheck | cd frontend; pnpm run typecheck | 0 |
+| Lint | cd frontend; pnpm run lint | 0 |
+| Higiene | python tools/scripts/check-hygiene.py | **0 findings (P4 = 0)** tras cada evidencia |
+| Build | No ejecutado | Ya validado en fase 2; no se repite |
+
+Evidencias: IMP5-T03-dev-cleanup-red.txt, IMP5-T03-dev-cleanup-focused.txt, IMP5-T03-dev-cleanup-suite.txt, IMP5-T03-dev-cleanup-static.txt, IMP5-T03-dev-cleanup-hygiene.txt.
+
+### 8.4 Riesgos
+
+- BackupResponse queda ligado al OpenAPI regenerado: cualquier cambio futuro del schema exige regenerar schema.ts (guardia de contratos vigente). Sin G-10.
+- Sin cambios de riesgo funcional en respaldo, lote, filtros ni i18n de fase 2.

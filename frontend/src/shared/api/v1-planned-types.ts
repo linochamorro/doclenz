@@ -172,11 +172,13 @@ export interface BackupRequest {
   include_documents?: boolean;
 }
 
-export interface BackupResponse {
-  job_id: string;
-  status: string;
-  created_at: string;
-}
+/**
+ * IMP5-T03 (`B08`): contrato real de `POST <API>/settings/backup`, alineado
+ * con `BackupResponse` del OpenAPI regenerado (`backup_id`, `artifact_name`,
+ * `size_bytes`, `sha256`, `objects_checked`, `integrity_verified`,
+ * `retained`). Evita el cast local y los `undefined` en la UI.
+ */
+export type BackupResponse = Frozen["BackupResponse"];
 
 /* ---------------------------------- Búsqueda ----------------------------------- */
 

@@ -13,21 +13,15 @@ import {
   useSystemSettings,
   useUpdateSystemSettings,
 } from "../../../shared/api/hooks";
-import type { components } from "../../../shared/api/schema";
-import type { SystemSettingsUpdate } from "../../../shared/api/v1-planned-types";
+import type {
+  BackupResponse,
+  SystemSettingsUpdate,
+} from "../../../shared/api/v1-planned-types";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../../shared/i18n/dictionaries";
 
 export const MIN_QUOTA_MB = 512;
 export const RESERVE_GB = 2;
-
-/**
- * `M03`: el contrato real de respaldo expone `backup_id`, `sha256` e
- * `integrity_verified` (OpenAPI `schema.ts`). `v1-planned-types` conserva un
- * alias desalineado que pertenece a otra fase; aquí se usa el contrato
- * generado para no mostrar `undefined`.
- */
-type BackupArtifact = components["schemas"]["BackupResponse"];
 
 const LLM_PROVIDER_KEYS: Record<string, TranslationKey> = {
   gemini: "settings.system.llm.provider.gemini",
@@ -99,7 +93,7 @@ export function SystemTab() {
   const [formError, setFormError] = useState<TranslationKey | null>(null);
   const [saved, setSaved] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [backupResult, setBackupResult] = useState<BackupArtifact | null>(null);
+  const [backupResult, setBackupResult] = useState<BackupResponse | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   const settings = settingsQuery.data;
@@ -167,7 +161,7 @@ export function SystemTab() {
 
   async function handleBackupConfirm() {
     try {
-      const result = (await backup.mutateAsync({})) as unknown as BackupArtifact;
+      const result = await backup.mutateAsync({});
       setBackupResult(result);
       setFormError(null);
     } catch {
