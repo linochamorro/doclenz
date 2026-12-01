@@ -4,7 +4,13 @@ import type { SearchResult } from "../../../shared/api/v1-planned-types";
 import { CitationLink } from "./CitationLink";
 import { SafeHighlight } from "./SafeHighlight";
 
-type ResultWithMatchType = SearchResult & { match_type?: string; matchType?: string };
+type ResultWithMatchType = SearchResult & {
+  match_type?: string;
+  matchType?: string;
+  /** `A05`: el DTO de búsqueda expone el chunk real de la cita. */
+  chunk_index?: number;
+  chunkIndex?: number;
+};
 
 export interface ResultCardProps {
   result: SearchResult;
@@ -14,6 +20,7 @@ export interface ResultCardProps {
 export function ResultCard({ result, terms }: ResultCardProps) {
   const extended = result as ResultWithMatchType;
   const matchType = extended.match_type ?? extended.matchType;
+  const chunkIndex = extended.chunk_index ?? extended.chunkIndex;
 
   return (
     <li className="result-card panel">
@@ -26,6 +33,7 @@ export function ResultCard({ result, terms }: ResultCardProps) {
         title={result.title}
         page={result.page}
         citation={result.citation}
+        chunkIndex={chunkIndex}
         score={result.score}
         matchType={matchType}
       />

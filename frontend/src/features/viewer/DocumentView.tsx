@@ -1,13 +1,18 @@
 /**
- * IMP4-T02 — Visor rediseñado: vista previa de imagen del comprobante a la
- * izquierda (GET /preview vía requestBlob con revocación de ObjectURL),
- * selector de página si page_count > 1, pestañas Imagen | Texto OCR, y
- * columna derecha en modo edición (draft) o solo lectura (confirmed).
- * Botones de acción al final en dos líneas claras. Cero gradientes.
+ * IMP4-T02 + IMP5-T02 — Visor de comprobantes.
+ *
+ * `A01`: la vista previa se auto-carga al llegar el detalle (sin clic) con
+ * `AbortController` y revocación de `ObjectURL`; el placeholder de error solo
+ * aparece cuando la petición falla. `A02`/`B04`: `?page=` va en la ruta de
+ * `/preview` y solo se pide en la pestaña Imagen. `M01`: Imagen (archivo) y
+ * Texto OCR (fragmentos) son paneles excluyentes con un único selector de
+ * página. `A05`: `?page`/`?chunk` abren la página citada y enfocan el
+ * fragmento. `M06`: cambiar de documento reinicia todo el estado del visor.
+ * Dirección A · Mesa de trabajo Navy · cero gradientes.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { useFocusTrap } from "../../shared/a11y/useFocusTrap";
 import { ApiError, requestBlob, saveBlobAs, sanitizeFilename } from "../../shared/api/client";
@@ -33,7 +38,54 @@ interface HistoryEntry {
   changed_at: string;
 }
 
-type DetailWithHistory = DocumentDetail & { history?: HistoryEntry[] };
+/**
+ * Chunks reales de OCR que el backend incluye en `DocumentDetailResponse`.
+ * `v1-planned-types.DocumentDetail` todavía no los reexporta, por lo que el
+ * visor los acepta de forma opcional y cae al texto de la página si faltan.
+ */
+interface DetailChunk {
+  page_number: number;
+  chunk_index: number;
+  content: string;
+  char_start: number;
+  char_end: number;
+}
+
+type DetailWithHistory = DocumentDetail & {
+  history?: HistoryEntry[];
+  chunks?: DetailChunk[];
+};
+
+/** Convierte un parámetro de URL en entero positivo (1-based); inválido → null. */
+function parsePositiveInt(value: string | null): number | null {
+  if (value === null || !/^\d+$/.test(value)) {
+    return null;
+  }
+  const parsed = Number(value);
+  return parsed > 0 ? parsed : null;
+}
+
+/** Igual que {@link parsePositiveInt} pero admite `0` (chunk_index del backend). */
+function parseNonNegativeInt(value: string | null): number | null {
+  if (value === null || !/^\d+$/.test(value)) {
+    return null;
+  }
+  return Number(value);
+}
+
+/**
+ * Compone la ruta de vista previa con `?page=`. Tolera la firma `(id)` previa
+ * mientras el contrato `documentPreview(id, page)` se actualiza y nunca
+ * duplica el parámetro si la ruta ya lo incluye.
+ */
+function previewPath(id: string, page: number): string {
+  const build = endpoints.documentPreview as (documentId: string, pageNumber?: number) => string;
+  const path = build(id, page);
+  if (/[?&]page=/.test(path)) {
+    return path;
+  }
+  return `${path}${path.includes("?") ? "&" : "?"}page=${page}`;
+}
 
 export interface DocumentViewProps {
   /** El contenedor de ruta inyecta el id; también permite uso embebido en pruebas. */
@@ -65,7 +117,12 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   // Los documentos legacy (sin review_status) se tratan como confirmados pero editables.
   const isLegacy = reviewStatus === undefined;
 
-  const [selectedPage, setSelectedPage] = useState(1);
+  const [searchParams] = useSearchParams();
+  /** `A05`: la cita enlaza `?page` (1-based) y `?chunk` (índice 0-based del backend). */
+  const requestedPage = parsePositiveInt(searchParams.get("page"));
+  const requestedChunk = parseNonNegativeInt(searchParams.get("chunk"));
+
+  const [selectedPage, setSelectedPage] = useState(requestedPage ?? 1);
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<TranslationKey | null>(null);
@@ -78,17 +135,70 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   // dejaría un documento confirmado bloqueado en modo edición para siempre
   // (`useState` no se reinicia al llegar los datos). Se sincroniza tras llegar `detail`.
   const [editMode, setEditMode] = useState(false);
-  useEffect(() => {
-    if (detail) {
-      setEditMode(isLegacy || isDraft);
-    }
-  }, [detail, isLegacy, isDraft]);
-  const [viewMode, setViewMode] = useState<"image" | "text">("image");
+  const [viewMode, setViewMode] = useState<"image" | "text">(
+    requestedChunk !== null ? "text" : "image",
+  );
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState<TranslationKey | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const objectUrlRef = useRef<string | null>(null);
+  const previewAbortRef = useRef<AbortController | null>(null);
+  const chunkFocusRef = useRef<HTMLLIElement | null>(null);
+
+  /** Fragmentos visibles: chunks reales del detalle o párrafos como respaldo. */
+  const chunkEntries = useMemo(() => {
+    if (!detail) {
+      return [];
+    }
+    const page =
+      detail.pages.find((candidate) => candidate.page_number === selectedPage) ??
+      detail.pages[0];
+    if (!page) {
+      return [];
+    }
+    const realChunks = detail.chunks ?? [];
+    if (realChunks.length > 0) {
+      return realChunks
+        .filter((chunk) => chunk.page_number === page.page_number)
+        .slice()
+        .sort((left, right) => left.chunk_index - right.chunk_index)
+        .map((chunk) => ({
+          key: `${chunk.page_number}-${chunk.chunk_index}`,
+          index: chunk.chunk_index,
+          text: chunk.content,
+        }));
+    }
+    return page.text
+      .split(/\n\s*\n/)
+      .map((chunk) => chunk.trim())
+      .filter((chunk) => chunk !== "")
+      .map((text, index) => ({ key: `${page.page_number}-${index}`, index, text }));
+  }, [detail, selectedPage]);
+
+  // `M06`: al cambiar de documento no debe quedar nada del anterior (preview,
+  // página, pestaña, edición, errores). Se aborta la petición en vuelo y se
+  // revoca el `ObjectURL` vigente antes de reiniciar el estado.
+  useEffect(() => {
+    previewAbortRef.current?.abort();
+    previewAbortRef.current = null;
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current);
+      objectUrlRef.current = null;
+    }
+    setPreviewUrl(null);
+    setPreviewLoading(false);
+    setPreviewError(null);
+    setSelectedPage(requestedPage ?? 1);
+    setViewMode(requestedChunk !== null ? "text" : "image");
+    setEditMode(false);
+    setFieldValues({});
+    setConfirmOpen(false);
+    setDeleteError(null);
+    setSaved(false);
+    setSaveError(null);
+    setDownloadError(null);
+  }, [id, requestedPage, requestedChunk]);
 
   useEffect(() => {
     if (!detail) {
@@ -97,8 +207,18 @@ export function DocumentView({ documentId }: DocumentViewProps) {
     setFieldValues(
       Object.fromEntries(detail.fields.map((field) => [field.name, field.value])),
     );
-    setSelectedPage(detail.pages[0]?.page_number ?? 1);
-  }, [detail]);
+    setSelectedPage((current) => {
+      const pages = detail.pages;
+      if (requestedPage !== null && pages.some((page) => page.page_number === requestedPage)) {
+        return requestedPage;
+      }
+      if (pages.some((page) => page.page_number === current)) {
+        return current;
+      }
+      return pages[0]?.page_number ?? 1;
+    });
+    setEditMode(isLegacy || isDraft);
+  }, [detail, requestedPage, isLegacy, isDraft]);
 
   useFocusTrap({
     active: confirmOpen,
@@ -107,43 +227,73 @@ export function DocumentView({ documentId }: DocumentViewProps) {
     initialFocus: "container",
   });
 
-  /** Carga la imagen de vista previa de la página seleccionada vía requestBlob. */
-  const loadPreview = useCallback(async () => {
-    if (!detail) {
+  /**
+   * `A01`/`A02`/`B04`: carga la vista previa al llegar el detalle, al cambiar
+   * de página y al volver a la pestaña Imagen. En Texto OCR no se pide.
+   */
+  useEffect(() => {
+    if (!detail || viewMode !== "image") {
       return;
     }
-    setPreviewLoading(true);
-    setPreviewError(null);
-    // Revoca la URL anterior si existe.
+    const controller = new AbortController();
+    previewAbortRef.current?.abort();
+    previewAbortRef.current = controller;
     if (objectUrlRef.current) {
       URL.revokeObjectURL(objectUrlRef.current);
       objectUrlRef.current = null;
     }
     setPreviewUrl(null);
-    try {
-      const { blob } = await requestBlob(endpoints.documentPreview(id));
-      const url = URL.createObjectURL(blob);
-      objectUrlRef.current = url;
-      setPreviewUrl(url);
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        setPreviewError("viewer.download.expired");
-      } else {
-        setPreviewError("viewer.download.error");
+    setPreviewError(null);
+    setPreviewLoading(true);
+    void (async () => {
+      try {
+        const { blob } = await requestBlob(previewPath(id, selectedPage), controller.signal);
+        if (controller.signal.aborted) {
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        objectUrlRef.current = url;
+        setPreviewUrl(url);
+      } catch (error) {
+        if (controller.signal.aborted) {
+          return;
+        }
+        setPreviewError(
+          error instanceof ApiError && error.status === 401
+            ? "viewer.download.expired"
+            : "viewer.download.error",
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setPreviewLoading(false);
+        }
+        if (previewAbortRef.current === controller) {
+          previewAbortRef.current = null;
+        }
       }
-    } finally {
-      setPreviewLoading(false);
-    }
-  }, [detail, id]);
+    })();
+    return () => {
+      controller.abort();
+    };
+  }, [detail, id, selectedPage, viewMode]);
 
   useEffect(() => {
     return () => {
+      previewAbortRef.current?.abort();
       if (objectUrlRef.current) {
         URL.revokeObjectURL(objectUrlRef.current);
         objectUrlRef.current = null;
       }
     };
   }, []);
+
+  // `A05`: enfoca el fragmento citado cuando la página y la pestaña ya lo muestran.
+  useEffect(() => {
+    if (requestedChunk === null || viewMode !== "text") {
+      return;
+    }
+    chunkFocusRef.current?.focus();
+  }, [requestedChunk, viewMode, selectedPage, chunkEntries]);
 
   if (documentQuery.isPending) {
     return (
@@ -165,13 +315,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
     );
   }
 
-  const page = detail.pages.find((candidate) => candidate.page_number === selectedPage) ?? detail.pages[0];
-  const chunks = page
-    ? page.text
-        .split(/\n\s*\n/)
-        .map((chunk) => chunk.trim())
-        .filter((chunk) => chunk !== "")
-    : [];
+  const pageCount = detail.page_count ?? detail.pages.length;
   const canDelete = canDeleteDocument(user, detail);
   const receiptSyncKey = detail.receipt ? JSON.stringify(detail.receipt) : "";
   const hasWarnings = detail.receipt ? detail.receipt.validation_warnings_json?.length ?? 0 : 0;
@@ -296,91 +440,95 @@ export function DocumentView({ documentId }: DocumentViewProps) {
       </header>
 
       <div className="viewer-grid">
-        {/* Columna izquierda: páginas + vista previa + OCR */}
+        {/* Columna izquierda: pestaña Imagen (archivo) o Texto OCR (fragmentos) */}
         <section className="viewer-pages" aria-label={t("viewer.pages")}>
-          <div className="viewer-tabs">
+          <div className="viewer-tabs" role="tablist" aria-label={t("viewer.title")}>
             <button
               role="tab"
+              id="viewer-tab-image"
+              aria-controls="viewer-panel-image"
               aria-selected={viewMode === "image"}
-              onClick={() => {
-                setViewMode("image");
-                if (!previewUrl && !previewLoading && !previewError) {
-                  void loadPreview();
-                }
-              }}
+              tabIndex={viewMode === "image" ? 0 : -1}
+              onClick={() => setViewMode("image")}
             >
               {t("viewer.mode.image")}
             </button>
             <button
               role="tab"
+              id="viewer-tab-text"
+              aria-controls="viewer-panel-text"
               aria-selected={viewMode === "text"}
+              tabIndex={viewMode === "text" ? 0 : -1}
               onClick={() => setViewMode("text")}
             >
               {t("viewer.mode.text")}
             </button>
           </div>
-          <div className="image-container">
-            {previewLoading ? (
-              <p className="image-placeholder">{t("common.loading")}</p>
-            ) : previewError ? (
-              <p className="image-placeholder" style={{ color: "var(--color-destructive)" }}>
-                {t(previewError)}
-              </p>
-            ) : viewMode === "image" ? (
-              previewUrl ? (
-                <img src={previewUrl} alt="" />
+
+          {viewMode === "image" ? (
+            <div
+              className="image-container"
+              id="viewer-panel-image"
+              role="tabpanel"
+              aria-labelledby="viewer-tab-image"
+              aria-busy={previewLoading || undefined}
+            >
+              {previewError ? (
+                <p className="image-placeholder image-placeholder-error" role="status">
+                  {t(previewError)}
+                </p>
+              ) : previewUrl ? (
+                <img src={previewUrl} alt={t("viewer.preview")} />
               ) : (
-                <p className="image-placeholder">{t("viewer.notfound")}</p>
-              )
-            ) : (
-              <div className="ocr-text">{chunks.join("\n\n")}</div>
-            )}
-          </div>
-          {detail.page_count && detail.page_count > 1 ? (
+                <p className="image-placeholder" role="status">
+                  {t("common.loading")}
+                </p>
+              )}
+            </div>
+          ) : (
+            <section
+              className="ocr-panel"
+              id="viewer-panel-text"
+              role="tabpanel"
+              aria-labelledby="viewer-tab-text"
+            >
+              <h3>{t("viewer.chunks")}</h3>
+              {chunkEntries.length > 0 ? (
+                <ol className="chunk-list">
+                  {chunkEntries.map((chunk) => {
+                    const highlighted = requestedChunk !== null && chunk.index === requestedChunk;
+                    return (
+                      <li
+                        key={chunk.key}
+                        className={highlighted ? "chunk chunk-highlight" : "chunk"}
+                        tabIndex={highlighted ? -1 : undefined}
+                        ref={highlighted ? chunkFocusRef : undefined}
+                      >
+                        {chunk.text}
+                      </li>
+                    );
+                  })}
+                </ol>
+              ) : (
+                <p className="cell-secondary">{t("viewer.chunks.empty")}</p>
+              )}
+            </section>
+          )}
+
+          {pageCount > 1 ? (
             <div className="page-selector" role="group" aria-label={t("viewer.pages")}>
               {detail.pages.map((candidate) => (
                 <button
                   key={candidate.page_number}
                   type="button"
                   aria-current={candidate.page_number === selectedPage ? "page" : undefined}
-                  onClick={() => {
-                    setSelectedPage(candidate.page_number);
-                    setPreviewUrl(null);
-                    setPreviewError(null);
-                    void loadPreview();
-                  }}
+                  onClick={() => setSelectedPage(candidate.page_number)}
                 >
                   {t("viewer.page", { page: candidate.page_number })}
                 </button>
               ))}
             </div>
           ) : null}
-          <ul className="page-list">
-            {detail.pages.map((candidate) => (
-              <li key={candidate.page_number}>
-                <button
-                  type="button"
-                  aria-current={candidate.page_number === selectedPage ? "page" : undefined}
-                  onClick={() => {
-                    setSelectedPage(candidate.page_number);
-                    setPreviewUrl(null);
-                    setPreviewError(null);
-                    void loadPreview();
-                  }}
-                >
-                  {t("viewer.page", { page: candidate.page_number })}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <h3>{t("viewer.chunks")}</h3>
-          <ol className="chunk-list">
-            {chunks.map((chunk, index) => (
-              <li key={`${selectedPage}-${index}`} className="chunk">
-                {chunk}
-              </li>
-            ))}
-          </ol>
         </section>
 
         {/* Columna derecha: comprobante (edición o solo lectura) o campos legacy */}

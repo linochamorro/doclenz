@@ -1,0 +1,32 @@
+IMP5-T02 · Designer — ciclo RED (resumen normalizado)
+================================================================
+
+Fecha: 2026-11-28 (cierre verificado 2026-12-01)
+HEAD base: 1487c58
+Comando: cd frontend && pnpm test -- --run ../tests/frontend/imp5-t02-viewer.test.tsx
+
+Resultado observado antes de implementar:
+  Test Files  1 failed (1)
+       Tests  9 failed | 1 passed (10)
+
+Fallos representativos (comportamiento ausente, no error de infraestructura):
+  1. auto-carga sin clic: no existía petición /preview al llegar `detail`;
+     el placeholder mostraba «No se encontró el documento.».
+  2. `?page=` no se leía ni se enviaba a `/preview` (siempre página 1).
+  4. pestañas no excluyentes: «Fragmentos» visible en Imagen y selector
+     duplicado (`page-selector` + `page-list`).
+  5. cita `?page&chunk`: abría página 1 y no resaltaba/enfocaba el chunk.
+  6. Cancelar conservaba los valores editados en modo lectura.
+  7. cambio de documento conservaba preview/pestaña/página y no revocaba
+     el ObjectURL anterior.
+  8. Texto OCR disparaba `/preview` al cambiar de página.
+  10. desmontaje con petición en vuelo no abortaba ni evitaba el ObjectURL.
+
+Causa raíz documentada en:
+  reports/verification/P05-IMP4-full-audit-architect.md
+  (T07-A01, T07-A02, T07-A05, T07-M01, T07-M02, T07-M06, T07-B04).
+
+Nota: este archivo es el registro resumido del RED del ciclo TDD; el detalle
+completo de assertions queda en la narrativa del reporte Designer. La
+verificación posterior (GREEN) está en IMP5-T02-designer-focused.txt y
+IMP5-T02-designer-suite.txt.

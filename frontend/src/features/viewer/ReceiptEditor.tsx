@@ -5,7 +5,7 @@
  * Dirección A · cero gradientes.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useReextractReceipt, useUpdateReceipt } from "../../shared/api/hooks";
 import { useI18n } from "../../shared/i18n/I18nProvider";
@@ -264,6 +264,30 @@ export function ReceiptEditor({
   const [reextractError, setReextractError] = useState<TranslationKey | null>(null);
   const reextractBusy = reextracting || reextract.isPending;
   const updateBusy = update.isPending;
+
+  /** Vuelve a los valores de `source` descartando cambios locales no guardados. */
+  function resetFromSource() {
+    const normalized = normalizeReceipt(source);
+    if (normalized) {
+      setReceipt(normalized);
+    }
+    setSaved(false);
+    setSaveError(null);
+    setAmountErrors({});
+    setReextracted(false);
+    setReextractError(null);
+  }
+
+  // `M02`: entrar o salir de edición (o recibir un `source` nuevo) descarta
+  // cualquier valor stale; el modo lectura nunca muestra cambios sin guardar.
+  useEffect(() => {
+    resetFromSource();
+  }, [source, mode]);
+
+  function cancelEdit() {
+    resetFromSource();
+    onCancel?.();
+  }
 
   async function reextractData() {
     setSaved(false);
@@ -578,7 +602,7 @@ export function ReceiptEditor({
                 </button>
               ) : null}
               {!isDraft && onCancel ? (
-                <button type="button" className="button-secondary" onClick={onCancel}>
+                <button type="button" className="button-secondary" onClick={cancelEdit}>
                   {t("common.cancel")}
                 </button>
               ) : null}

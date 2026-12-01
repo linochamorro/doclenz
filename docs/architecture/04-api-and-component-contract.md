@@ -68,6 +68,14 @@ Los puertos son `Protocol` tipados y neutrales a FastAPI, SQLAlchemy y SDKs exte
 - `frontend/src/shared/a11y/useMediaQuery.ts` detecta el breakpoint `max-width: 767px`. `Sidebar` marca el `<aside>` con `inert` **solo** cuando está en móvil y cerrado; en escritorio (donde siempre es visible) nunca se marca. Con `inert`, los `NavLink` del drawer oculto salen del orden de tabulación y del árbol de accesibilidad sin alterar la animación CSS.
 - Idiomas `es`/`en` y temas Claro/Oscuro permanecen intactos: las cuatro cadenas nuevas de descarga se añadieron a ambos diccionarios tipados con paridad de claves. Cero gradientes (Dirección A · Mesa de trabajo Navy).
 
+### 5.3 Visor de comprobantes y citas verificables (`IMP5-T02`)
+
+- **Auto-carga (`A01`):** `DocumentView` pide la vista previa al recibir `detail` cuando la pestaña activa es Imagen, sin clic del usuario. Usa `AbortController` por petición y revoca el `ObjectURL` anterior y el del desmontaje; el estado de carga es explícito y el placeholder de error solo aparece si la petición falla.
+- **Multipágina (`A02`/`B04`):** `endpoints.documentPreview(id, page)` compone `?page=<n>`; cambiar de página recarga solo en Imagen. En Texto OCR no se solicita la vista previa.
+- **Pestañas (`M01`):** Imagen muestra únicamente el archivo y Texto OCR únicamente los fragmentos; existe un solo selector de página (`page-selector`) cuando `page_count > 1`, con semántica `tablist`/`tab`/`tabpanel`.
+- **Citas (`A05`):** `DocumentView` lee `?page` (1-based) y `?chunk` (`chunk_index` 0-based) con `useSearchParams`, abre la página citada, activa Texto OCR y enfoca/resalta el fragmento. `CitationLink` usa `chunk_index` del DTO de búsqueda/consulta; no deduce el fragmento del texto de la cita.
+- **Edición (`M02`) y navegación (`M06`):** Cancelar descarta los cambios locales de `ReceiptEditor` y vuelve a `source`; cambiar de documento reinicia preview, página, pestaña, edición, errores y `ObjectURL` (clave por `documentId` en la ruta + reset por efecto).
+
 ## 6. Evolución de contratos en `P-05-IMP` (Comprobantes Boletas/Facturas + Login/UX)
 
 1. **Superficie de comprobantes (regenerada en `openapi-v1.json`, `schema.ts` y `contracts-manifest.json` con guardia SHA-256):**

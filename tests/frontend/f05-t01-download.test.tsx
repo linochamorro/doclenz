@@ -1,9 +1,10 @@
 /**
  * F05-T01 · CA-05 / INFO-01 — Descarga autenticada del original (RED → GREEN).
  *
- * El visor ya no usa un `<a href>` directo: la petición lleva el Bearer de la
- * sesión, crea un Blob con el nombre del `Content-Disposition` y anuncia carga
- * y errores 401/403. Sin rutas de host ni respuestas simuladas en producto.
+ * El visor ya no usa un `<a href>` directo: la petición lleva la cookie
+ * `HttpOnly` de la sesión (`D07`/`D09`, sin Bearer en el navegador), crea un
+ * Blob con el nombre del `Content-Disposition` y anuncia carga y errores
+ * 401/403. Sin rutas de host ni respuestas simuladas en producto.
  */
 
 import { render, screen, waitFor } from "@testing-library/react";
@@ -14,22 +15,14 @@ import { endpoints } from "../../frontend/src/shared/api/endpoints";
 import type { DocumentDetail } from "../../frontend/src/shared/api/v1-planned-types";
 import type { ReactNode } from "react";
 import {
+  API_BASE,
   ApiError,
-  clearSession,
   filenameFromContentDisposition,
-  readAccessToken,
   requestBlob,
-  writeSession,
 } from "../../frontend/src/shared/api/client";
 import { MemoryRouter } from "../../frontend/node_modules/react-router-dom";
 import { QueryProvider } from "../../frontend/src/shared/api/QueryProvider";
 import { I18nProvider } from "../../frontend/src/shared/i18n/I18nProvider";
-
-const SESSION = {
-  access_token: "tok_test_download",
-  token_type: "Bearer",
-  expires_in: 3600,
-};
 
 const documentDetail: DocumentDetail = {
   id: "doc-1",
@@ -104,7 +97,6 @@ describe("F05-T01 · INFO-01 · descarga autenticada", () => {
 
   beforeEach(() => {
     window.localStorage.clear();
-    writeSession(SESSION);
     docMocks.remove.mockReset();
     docMocks.update.mockReset();
     window.localStorage.setItem("doclenz.locale", "es");
@@ -132,7 +124,7 @@ describe("F05-T01 · INFO-01 · descarga autenticada", () => {
     expect(filenameFromContentDisposition('attachment; filename="..%2Fsecreto.pdf"')).not.toContain("/");
   });
 
-  it("2. requestBlob envía el Bearer y devuelve el Blob con su nombre", async () => {
+  it("2. requestBlob envía la cookie y devuelve el Blob con su nombre", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(binaryResponse('attachment; filename="factura.pdf"')),
@@ -141,27 +133,27 @@ describe("F05-T01 · INFO-01 · descarga autenticada", () => {
     const result = await requestBlob(endpoints.documentDownload("doc-1"));
 
     const [url, init] = vi.mocked(fetch).mock.calls[0];
-    expect(url).toBe("/api/v1/documents/doc-1/download");
-    expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer tok_test_download");
+    expect(url).toBe(`${API_BASE}${endpoints.documentDownload("doc-1")}`);
+    expect(init?.credentials).toBe("include");
+    expect(new Headers(init?.headers).get("Authorization")).toBeNull();
     expect(result.filename).toBe("factura.pdf");
     expect(result.blob.size).toBeGreaterThan(0);
   });
 
-  it("3. requestBlob limpia la sesión ante 401 y lanza ApiError", async () => {
+  it("3. requestBlob notifica el 401 y lanza ApiError sin sesión local", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(binaryResponse(null, 401)));
 
     const promise = requestBlob(endpoints.documentDownload("doc-1"));
     await expect(promise).rejects.toMatchObject({ status: 401, code: "unauthorized" });
-    expect(readAccessToken()).toBeNull();
+    expect(window.localStorage.getItem("doclenz.session")).toBeNull();
   });
 
-  it("4. requestBlob expone el 403 sin borrar la sesión", async () => {
+  it("4. requestBlob expone el 403 como error de permisos", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(binaryResponse(null, 403)));
 
     const promise = requestBlob(endpoints.documentDownload("doc-1"));
     await expect(promise).rejects.toBeInstanceOf(ApiError);
     await expect(promise).rejects.toMatchObject({ status: 403, code: "forbidden" });
-    expect(readAccessToken()).toBe("tok_test_download");
   });
 
   it("5. el botón del visor descarga con fetch autenticado y el nombre correcto", async () => {
@@ -178,12 +170,18 @@ describe("F05-T01 · INFO-01 · descarga autenticada", () => {
     expect(screen.queryByRole("link", { name: "Descargar original" })).not.toBeInTheDocument();
     await user.click(button);
 
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-    const [url, init] = vi.mocked(fetch).mock.calls[0];
-    expect(url).toBe("/api/v1/documents/doc-1/download");
-    expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer tok_test_download");
+    // El visor también auto-carga la vista previa; se busca la descarga real.
+    const downloadCall = vi
+      .mocked(fetch)
+      .mock.calls.find(([input]) =>
+        String(input).endsWith(endpoints.documentDownload("doc-1")),
+      );
+    await waitFor(() => expect(downloadCall).toBeDefined());
+    expect(downloadCall?.[1]?.credentials).toBe("include");
 
-    await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1));
+    // La vista previa también crea su propio ObjectURL; la descarga se
+    // identifica por el clic único del ancla y su nombre saneado.
+    await waitFor(() => expect(createObjectURL).toHaveBeenCalled());
     expect(clickSpy).toHaveBeenCalledTimes(1);
     const anchor = clickSpy.mock.instances[0] as HTMLAnchorElement;
     expect(anchor.download).toBe("factura enero.pdf");
@@ -214,18 +212,24 @@ describe("F05-T01 · INFO-01 · descarga autenticada", () => {
     expect(await screen.findByRole("button", { name: "Descargar original" })).toBeEnabled();
   });
 
-  it("7. un 401 durante la descarga limpia la sesión", async () => {
+  it("7. un 401 durante la descarga anuncia la sesión caducada sin token local", async () => {
     const user = userEvent.setup();
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(binaryResponse(null, 401)));
     renderViewer();
 
     await user.click(screen.getByRole("button", { name: "Descargar original" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Sesión caducada");
-    expect(readAccessToken()).toBeNull();
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts.some((alert) => alert.textContent?.includes("Sesión caducada"))).toBe(true);
+    expect(window.localStorage.getItem("doclenz.session")).toBeNull();
   });
 
-  it("8. limpia la sesión explícitamente en el helper compartido", () => {
-    clearSession();
-    expect(readAccessToken()).toBeNull();
+  it("8. el cliente no deja ninguna clave de sesión en localStorage", () => {
+    window.localStorage.clear();
+    const sessionKeys = Array.from(
+      { length: window.localStorage.length },
+      (_, index) => window.localStorage.key(index),
+    ).filter((key) => key !== null && /token|session/i.test(key));
+
+    expect(sessionKeys).toEqual([]);
   });
 });

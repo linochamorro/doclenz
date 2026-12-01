@@ -3,17 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   API_BASE,
   ApiError,
-  clearSession,
-  readAccessToken,
   request,
-  writeSession,
 } from "../../frontend/src/shared/api/client";
-
-const SESSION = {
-  access_token: "tok_test_123",
-  token_type: "Bearer",
-  expires_in: 3600,
-};
 
 function fakeResponse(body: unknown, status = 200): Response {
   return {
@@ -28,7 +19,6 @@ function fakeResponse(body: unknown, status = 200): Response {
 describe("cliente API tipado", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    writeSession(SESSION);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(fakeResponse({ items: [] })));
   });
 
@@ -36,16 +26,16 @@ describe("cliente API tipado", () => {
     vi.unstubAllGlobals();
   });
 
-  it("construye la URL base y envía el header Bearer de la sesión", async () => {
+  it("construye la URL base y envía la cookie de sesión sin Bearer", async () => {
     await request("GET", "/documents");
 
     expect(API_BASE).toBe("/api/v1");
     expect(fetch).toHaveBeenCalledTimes(1);
     const [url, init] = vi.mocked(fetch).mock.calls[0];
     expect(url).toBe("/api/v1/documents");
-    expect(new Headers(init?.headers).get("Authorization")).toBe(
-      "Bearer tok_test_123",
-    );
+    expect(init?.credentials).toBe("include");
+    expect(new Headers(init?.headers).get("Authorization")).toBeNull();
+    expect(window.localStorage.getItem("doclenz.session")).toBeNull();
   });
 
   it("serializa el cuerpo JSON y reenvía el AbortSignal", async () => {
@@ -71,11 +61,11 @@ describe("cliente API tipado", () => {
     await expect(promise).rejects.toMatchObject({ status: 422, code: "validation_error" });
   });
 
-  it("limpia la sesión y lanza ApiError ante un 401", async () => {
+  it("notifica el 401 sin dejar ninguna sesión en localStorage", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(fakeResponse({ error: { code: "unauthorized" } }, 401));
 
     await expect(request("GET", "/me")).rejects.toBeInstanceOf(ApiError);
-    expect(readAccessToken()).toBeNull();
+    expect(window.localStorage.getItem("doclenz.session")).toBeNull();
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
   });
 

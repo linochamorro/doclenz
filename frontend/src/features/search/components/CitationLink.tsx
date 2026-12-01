@@ -1,7 +1,8 @@
 /**
  * Cita verificable `[documento, página, fragmento]` como texto y enlace al
- * visor. El índice de fragmento se deriva de la cadena de cita del DTO cuando
- * no se aporta explícitamente, de modo que el destino incluye `page` y `chunk`.
+ * visor. El fragmento se toma del `chunk_index` que expone el DTO (`A05`);
+ * nunca se deduce del último número del texto de la cita, porque importes y
+ * RUC también son números y llevarían a un fragmento equivocado.
  */
 
 import { useI18n } from "../../../shared/i18n/I18nProvider";
@@ -11,17 +12,10 @@ export interface CitationLinkProps {
   title: string;
   page: number;
   citation: string;
-  chunk?: number;
+  /** Índice real del chunk en el backend; si falta, se enlaza solo la página. */
+  chunkIndex?: number;
   score?: number;
   matchType?: string;
-}
-
-function deriveChunk(citation: string, explicit?: number): number {
-  if (explicit !== undefined) {
-    return explicit;
-  }
-  const numbers = citation.match(/\d+/g);
-  return numbers && numbers.length > 0 ? Number(numbers[numbers.length - 1]) : 1;
 }
 
 export function CitationLink({
@@ -29,18 +23,22 @@ export function CitationLink({
   title,
   page,
   citation,
-  chunk,
+  chunkIndex,
   score,
   matchType,
 }: CitationLinkProps) {
   const { t } = useI18n();
-  const chunkIndex = deriveChunk(citation, chunk);
-  const href = `/documents/${encodeURIComponent(documentId)}?page=${page}&chunk=${chunkIndex}`;
+  const base = `/documents/${encodeURIComponent(documentId)}?page=${page}`;
+  const href =
+    chunkIndex !== undefined ? `${base}&chunk=${encodeURIComponent(String(chunkIndex))}` : base;
+  const chunkLabel =
+    chunkIndex !== undefined ? `, ${t("citation.chunk")} ${chunkIndex}` : "";
 
   return (
     <span className="citation">
-      <a className="citation-link" href={href}>
-        [{title}, {t("citation.page")} {page}, {t("citation.chunk")} {chunkIndex}]
+      <a className="citation-link" href={href} title={citation}>
+        [{title}, {t("citation.page")} {page}
+        {chunkLabel}]
       </a>
       {score !== undefined ? (
         <span className="citation-meta">{t("search.score")}: {score}</span>

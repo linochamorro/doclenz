@@ -15,7 +15,6 @@ import { App } from "../../frontend/src/App";
 import { AuthProvider, useAuth } from "../../frontend/src/features/auth/AuthProvider";
 import { RequireAuth } from "../../frontend/src/features/auth/RequireAuth";
 import { Topbar } from "../../frontend/src/features/shell/Topbar";
-import { writeSession } from "../../frontend/src/shared/api/client";
 import { endpoints } from "../../frontend/src/shared/api/endpoints";
 import { QueryProvider } from "../../frontend/src/shared/api/QueryProvider";
 import { MemoryRouter } from "../../frontend/src/shared/routing/MemoryRouter";
@@ -101,11 +100,10 @@ function pendingResponse(): Promise<Response> {
   return new Promise<Response>(() => undefined);
 }
 
-function seedSession(): void {
-  writeSession({ access_token: "test-token", expires_in: 3600, token_type: "Bearer" });
-}
-
-/** Enrutador mínimo de fetch: distingue /me, /summary y /logout. */
+/**
+ * Enrutador mínimo de fetch: distingue /me, /summary y /logout. La sesión
+ * vive en la cookie; `/me` es la única fuente de verdad y `logout` la revoca.
+ */
 function routeFetch(options: {
   user?: TestUser | null;
   summary?: unknown;
@@ -113,10 +111,12 @@ function routeFetch(options: {
   mePending?: boolean;
   summaryPending?: boolean;
 } = {}) {
+  const state = { loggedIn: true };
   fetchMock.mockImplementation((input: unknown, init?: RequestInit) => {
     const url = String(input ?? "");
     const method = init?.method ?? "GET";
     if (method === "POST" && url.includes(endpoints.logout())) {
+      state.loggedIn = false;
       return jsonResponse({});
     }
     if (url.includes(endpoints.me())) {
@@ -125,6 +125,9 @@ function routeFetch(options: {
       }
       if (options.meStatus && options.meStatus !== 200) {
         return jsonResponse({ error: { code: "unauthorized" } }, options.meStatus);
+      }
+      if (!state.loggedIn) {
+        return jsonResponse({ error: { code: "unauthorized" } }, 401);
       }
       return jsonResponse(options.user ?? admin);
     }
@@ -209,20 +212,18 @@ describe("IMP-T02 · CA-06 · Auth, login, header, footer, navegación e Inicio"
 
   /* ---------------------- AuthProvider / vista fantasma ---------------------- */
 
-  it("1. con token inicial muestra isLoading=true, user=null y NO renderiza la vista protegida", async () => {
-    seedSession();
+  it("1. con la cookie pendiente de resolver muestra isLoading=true, user=null y NO renderiza la vista protegida", async () => {
     routeFetch({ mePending: true });
     render(<AuthHarness />);
 
     const state = screen.getByTestId("auth-state");
-    expect(state).toHaveTextContent('"isAuthenticated":true');
+    expect(state).toHaveTextContent('"isAuthenticated":false');
     expect(state).toHaveTextContent('"isLoading":true');
     expect(state).toHaveTextContent('"user":null');
     expect(screen.queryByText("Área protegida")).not.toBeInTheDocument();
   });
 
   it("2. tras resolver useMe con éxito muestra la vista protegida y el usuario", async () => {
-    seedSession();
     routeFetch({ user: admin });
     render(<AuthHarness />);
 
@@ -233,8 +234,7 @@ describe("IMP-T02 · CA-06 · Auth, login, header, footer, navegación e Inicio"
     expect(screen.getByText("Área protegida")).toBeInTheDocument();
   });
 
-  it("3. ante 401 limpia token, isAuthenticated y user de inmediato", async () => {
-    seedSession();
+  it("3. ante 401 baja isAuthenticated y user sin dejar sesión local", async () => {
     routeFetch({ meStatus: 401 });
     render(<AuthHarness />);
 
@@ -247,7 +247,6 @@ describe("IMP-T02 · CA-06 · Auth, login, header, footer, navegación e Inicio"
   });
 
   it("4. ante un error de useMe distinto de 401 también limpia la sesión", async () => {
-    seedSession();
     routeFetch({ meStatus: 500 });
     render(<AuthHarness />);
 
@@ -259,28 +258,32 @@ describe("IMP-T02 · CA-06 · Auth, login, header, footer, navegación e Inicio"
 
   /* ------------------------- /login sin sidebar ----------------------------- */
 
-  it("5. sin sesión, '/' redirige a /login y no se renderiza la Sidebar", () => {
+  it("5. sin sesión, '/' resuelve el 401 y redirige a /login sin Sidebar", async () => {
+    routeFetch({ meStatus: 401 });
     window.history.pushState({}, "", "/");
     render(<App />);
 
-    expect(screen.getByRole("heading", { name: "Iniciar sesión" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Iniciar sesión" })).toBeInTheDocument();
     expect(document.getElementById("app-sidebar")).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Navegación" })).not.toBeInTheDocument();
   });
 
-  it("6. sin sesión, una ruta protegida (/settings) redirige a /login sin Sidebar", () => {
+  it("6. sin sesión, una ruta protegida (/settings) redirige a /login sin Sidebar", async () => {
+    routeFetch({ meStatus: 401 });
     window.history.pushState({}, "", "/settings");
     render(<App />);
 
-    expect(screen.getByRole("heading", { name: "Iniciar sesión" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Iniciar sesión" })).toBeInTheDocument();
     expect(document.getElementById("app-sidebar")).not.toBeInTheDocument();
     expect(window.location.pathname).toBe("/login");
   });
 
-  it("7. /login conserva Topbar y Footer con el selector Español / English", () => {
+  it("7. /login conserva Topbar y Footer con el selector Español / English", async () => {
+    routeFetch({ meStatus: 401 });
     window.history.pushState({}, "", "/login");
     render(<App />);
 
+    expect(await screen.findByRole("heading", { name: "Iniciar sesión" })).toBeInTheDocument();
     expect(screen.getByRole("banner", { name: "Barra superior" })).toBeInTheDocument();
     const footer = screen.getByRole("contentinfo");
     expect(within(footer).getByRole("group", { name: /idioma|language/i })).toBeInTheDocument();
@@ -290,17 +293,17 @@ describe("IMP-T02 · CA-06 · Auth, login, header, footer, navegación e Inicio"
 
   /* ----------------------------- Topbar ------------------------------------ */
 
-  it("8. sin sesión el Topbar muestra [👤 Login] como enlace a /login con icono", () => {
+  it("8. sin sesión el Topbar muestra [👤 Login] como enlace a /login con icono", async () => {
+    routeFetch({ meStatus: 401 });
     render(<TopbarHarness />);
 
-    const link = screen.getByRole("link", { name: "Login" });
+    const link = await screen.findByRole("link", { name: "Login" });
     expect(link).toHaveAttribute("href", "/login");
     expect(link.querySelector("svg")).not.toBeNull();
     expect(screen.queryByRole("img", { name: "Avatar del usuario actual" })).not.toBeInTheDocument();
   });
 
   it("9. con sesión admin el Topbar muestra el nombre y un menú con rol, Configuración y Cerrar sesión", async () => {
-    seedSession();
     routeFetch({ user: admin });
     const user = userEvent.setup();
     render(<TopbarHarness />);
@@ -321,7 +324,6 @@ describe("IMP-T02 · CA-06 · Auth, login, header, footer, navegación e Inicio"
   });
 
   it("10. con sesión user el menú muestra el rol «Usuario» y el nombre visible", async () => {
-    seedSession();
     routeFetch({ user: regularUser });
     const user = userEvent.setup();
     render(<TopbarHarness />);
@@ -333,7 +335,6 @@ describe("IMP-T02 · CA-06 · Auth, login, header, footer, navegación e Inicio"
   });
 
   it("11. el menú se cierra con Escape y devuelve el foco al disparador", async () => {
-    seedSession();
     routeFetch({ user: admin });
     const user = userEvent.setup();
     render(<TopbarHarness />);
@@ -347,7 +348,6 @@ describe("IMP-T02 · CA-06 · Auth, login, header, footer, navegación e Inicio"
   });
 
   it("12. el menú se cierra al hacer clic fuera", async () => {
-    seedSession();
     routeFetch({ user: admin });
     const user = userEvent.setup();
     render(<TopbarHarness />);
@@ -359,7 +359,6 @@ describe("IMP-T02 · CA-06 · Auth, login, header, footer, navegación e Inicio"
   });
 
   it("13. Cerrar sesión limpia la sesión y vuelve a /login", async () => {
-    seedSession();
     routeFetch({ user: admin });
     const user = userEvent.setup();
     render(<App />);
@@ -394,7 +393,6 @@ describe("IMP-T02 · CA-06 · Auth, login, header, footer, navegación e Inicio"
   /* ------------------------- Navegación / Perfiles -------------------------- */
 
   it("15. «Perfiles» no aparece en la navegación autenticada", async () => {
-    seedSession();
     routeFetch({ user: regularUser, summary: emptySummary });
     render(<App />);
 
@@ -405,7 +403,6 @@ describe("IMP-T02 · CA-06 · Auth, login, header, footer, navegación e Inicio"
   });
 
   it("16. /profiles redirige a /library cuando hay sesión", async () => {
-    seedSession();
     routeFetch({ user: regularUser, summary: emptySummary });
     window.history.pushState({}, "", "/profiles");
     render(<App />);
@@ -420,7 +417,6 @@ describe("IMP-T02 · CA-06 · Auth, login, header, footer, navegación e Inicio"
   /* ------------------------------ Inicio ----------------------------------- */
 
   it("17. Inicio muestra tarjetas reales, tabla de recientes y accesos rápidos", async () => {
-    seedSession();
     routeFetch({ user: admin, summary: fullSummary });
     render(<App />);
 
@@ -439,7 +435,6 @@ describe("IMP-T02 · CA-06 · Auth, login, header, footer, navegación e Inicio"
   });
 
   it("18. Inicio muestra un estado vacío accionable cuando no hay comprobantes", async () => {
-    seedSession();
     routeFetch({ user: admin, summary: emptySummary });
     render(<App />);
 
@@ -451,7 +446,6 @@ describe("IMP-T02 · CA-06 · Auth, login, header, footer, navegación e Inicio"
   });
 
   it("19. Inicio muestra el estado de carga mientras llega el resumen", async () => {
-    seedSession();
     routeFetch({ user: admin, summaryPending: true });
     render(<App />);
 
@@ -466,7 +460,6 @@ describe("IMP-T02 · CA-06 · Auth, login, header, footer, navegación e Inicio"
   });
 
   it("20. Inicio muestra el estado de error del resumen sin datos parciales", async () => {
-    seedSession();
     fetchMock.mockImplementation((input: unknown) => {
       const url = String(input ?? "");
       if (url.includes(endpoints.me())) {

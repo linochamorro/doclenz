@@ -27,6 +27,8 @@ export type DocumentDetailResponse = Frozen["DocumentDetailResponse"];
 export type ReceiptPatchRequest = Frozen["ReceiptPatchRequest"];
 export type ReceiptResponseDto = Frozen["ReceiptResponse"];
 export type ReceiptSummaryResponse = Frozen["ReceiptSummaryResponse"];
+/** IMP5-T02 / `A07`: cuota real de solo lectura para `admin` y `user`. */
+export type QuotaResponse = Frozen["QuotaResponse"];
 
 /** Cuerpo de `POST /api/v1/documents/confirm-batch` (regenerado en IMP4-T02). */
 export interface ConfirmBatchRequest {
@@ -190,6 +192,8 @@ export interface SearchResult {
   document_id: string;
   title: string;
   page: number;
+  /** IMP5-T02 / `A05`: fragmento exacto dentro de la página para enfocar y resaltar. */
+  chunk_index: number;
   snippet: string;
   score: number;
   citation: string;
@@ -226,6 +230,8 @@ export interface Citation {
   document_id: string;
   title: string;
   page: number;
+  /** IMP5-T02 / `A05`: fragmento exacto dentro de la página para enfocar y resaltar. */
+  chunk_index: number;
   snippet: string;
   citation: string;
 }

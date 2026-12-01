@@ -1,0 +1,43 @@
+# IMP5-T02 Developer - RED (transcripcion normalizada)
+
+# Base: HEAD 1487c58 con la produccion anterior a T02 (token en localStorage y
+# LibraryView/SystemTab usando settings/system). Capturado durante el ciclo
+# TDD, antes de aplicar la implementacion de auth por cookie y cuota real.
+# Fecha: 2026-12-01 - Datos 100 % sinteticos
+
+$ frontend pnpm test -- --run ../tests/frontend/imp5-t02-auth-quota.test.tsx
+
+ Test Files  1 failed (1)
+      Tests  9 failed | 1 passed (10)
+
+ x 1. request envia credentials: include, sin Authorization y sin guardar sesion local
+   AssertionError: expected undefined to be 'include'
+
+ x 2. requestBlob envia credentials: include y no adjunta Bearer
+   AssertionError: expected '<API>/documents/doc-1/preview' to be
+   '<API>/documents/doc-1/preview?page=2'
+
+ x 3. requestWithProgress activa withCredentials y no fija Authorization
+   AssertionError: expected false to be true
+
+ x 4. isLoading arranca en true, resuelve el usuario desde <API>/auth/me y no hay token local
+   Expected: "isLoading":true
+   Received: {"isAuthenticated":false,"isLoading":false,"user":null}
+
+ x 6. login hace POST, refresca <API>/auth/me, expone el usuario y no persiste el token
+   AssertionError: expected [ 'doclenz.session' ] to deeply equal []
+
+ x 7. logout llama POST <API>/auth/logout, limpia React Query y baja la sesion
+   Expected user "Ana Admin"; Received: {"isAuthenticated":false,"isLoading":false,"user":null}
+
+ x 8. useQuota consulta <API>/settings/quota con cookie y tipa used_mb/quota_mb
+   TypeError: actual.useQuota is not a function
+
+ x 9. un user ve la cuota real en Biblioteca y nunca consulta settings/system
+   progressbar aria-valuenow="0" (esperado 85); cuota 0 MB de 512 MB
+
+ x 10. el admin conserva settings/system y usa used_mb real de la cuota en Sistema
+   No se encontro "has alcanzado el 85 % de la cuota" (usedMb fijo en 0)
+
+ # Nota: la prueba 5 (401 de auth/me) ya pasaba porque la produccion anterior
+ # tambien respondia 401; se conserva como regresion del canal de sesion.

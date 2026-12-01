@@ -55,7 +55,11 @@ vi.mock("../../frontend/src/shared/api/hooks", () => ({
     isPending: false,
     isError: false,
   }),
-  useSystemSettings: () => ({ data: { quota_mb: 512 } }),
+  useQuota: () => ({
+    data: { used_mb: 0, quota_mb: 512, usage_ratio: 0, blocked: false },
+    isPending: false,
+    isError: false,
+  }),
   useProfiles: () => ({
     data: {
       items: [

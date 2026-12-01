@@ -56,7 +56,9 @@ function makeResult(index: number): SearchResult {
     snippet: "Total emitido por Suiza Labs",
     score: 0.9,
     citation: `[Factura ${index}, pág. 2, frag. 3]`,
-  };
+    // IMP5-T02 (`A05`): el enlace usa el chunk_index real del DTO.
+    chunk_index: 3,
+  } as SearchResult;
 }
 
 function renderSearch() {

@@ -8,7 +8,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 
 import { useQueryAnswer } from "../../shared/api/hooks";
-import type { QueryMode } from "../../shared/api/v1-planned-types";
+import type { Citation, QueryMode } from "../../shared/api/v1-planned-types";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import { CitationLink } from "../search/components/CitationLink";
 import { SafeHighlight, termsFromQuery } from "../search/components/SafeHighlight";
@@ -174,6 +174,7 @@ export function QueryPanel({ llmAvailable = false }: QueryPanelProps) {
                     title={citation.title}
                     page={citation.page}
                     citation={citation.citation}
+                    chunkIndex={(citation as Citation & { chunk_index?: number }).chunk_index}
                   />
                 </li>
               ))}

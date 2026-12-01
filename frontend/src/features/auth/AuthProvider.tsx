@@ -1,9 +1,9 @@
 /**
- * Proveedor de sesión. El usuario se deriva de `useMe()` y esa consulta solo
- * se monta cuando existe un token. Con token inicial, `isLoading` arranca en
- * `true` para que ninguna vista protegida se renderice con `user = null`
- * (sin «vista fantasma»). Un 401 —o cualquier error de `useMe`— baja la
- * sesión de inmediato.
+ * Proveedor de sesión. `D07`/`D09`: la sesión vive en una cookie `HttpOnly`
+ * del backend, así que el estado siempre se resuelve con `GET <API>/auth/me`
+ * (sin token en `localStorage`). `isLoading` arranca en `true` hasta la
+ * primera resolución para que ninguna vista protegida parpadee como
+ * anónima. Un 401 —o cualquier error de `me`— baja la sesión de inmediato.
  */
 
 import {
@@ -15,9 +15,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
-import { onUnauthorized, readAccessToken } from "../../shared/api/client";
-import { useLogin, useLogout, useMe } from "../../shared/api/hooks";
+import { onUnauthorized } from "../../shared/api/client";
+import { keys, useLogin, useLogout, useMe } from "../../shared/api/hooks";
 import type { LoginRequest, UserResponse } from "../../shared/api/v1-planned-types";
 
 export interface AuthContextValue {
@@ -30,81 +31,75 @@ export interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-/** Monte condicional del hook congelado `useMe`, solo con sesión activa. */
-function MeResolver({
-  onResolved,
-  onError,
-}: {
-  onResolved: (user: UserResponse | null, loading: boolean) => void;
-  onError: () => void;
-}) {
-  const { data, isLoading, isError } = useMe();
-
-  useEffect(() => {
-    if (isError) {
-      onError();
-      return;
-    }
-    onResolved(data ?? null, isLoading);
-  }, [data, isLoading, isError, onResolved, onError]);
-
-  return null;
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [hasToken, setHasToken] = useState(() => readAccessToken() !== null);
   const [user, setUser] = useState<UserResponse | null>(null);
-  const [meLoading, setMeLoading] = useState(() => readAccessToken() !== null);
+  const [isLoading, setIsLoading] = useState(true);
+  const queryClient = useQueryClient();
 
   const { mutateAsync: loginRequest } = useLogin();
   const { mutateAsync: logoutRequest } = useLogout();
+  const me = useMe();
 
-  /** Limpieza atómica e idempotente de la sesión en el cliente. */
+  /** Limpieza atómica e idempotente del estado de sesión en React. */
   const clearAuth = useCallback(() => {
-    setHasToken(false);
     setUser(null);
-    setMeLoading(false);
+    setIsLoading(false);
   }, []);
 
-  // `client.ts` limpia el token en 401; aquí solo se refleja en el estado.
+  // `client.ts` notifica el 401; aquí solo se refleja en el estado.
   useEffect(() => onUnauthorized(clearAuth), [clearAuth]);
 
-  const onResolved = useCallback((next: UserResponse | null, loading: boolean) => {
-    setUser(next);
-    setMeLoading(loading);
-  }, []);
+  // La cookie la valida el backend: el primer `/me` decide quién es quién.
+  useEffect(() => {
+    if (me.isPending) {
+      return;
+    }
+    if (me.isError) {
+      setUser(null);
+      setIsLoading(false);
+      return;
+    }
+    setUser(me.data ?? null);
+    setIsLoading(false);
+  }, [me.data, me.isPending, me.isError]);
 
   const login = useCallback(
     async (credentials: LoginRequest) => {
-      await loginRequest(credentials);
-      setHasToken(true);
-      setMeLoading(true);
+      setIsLoading(true);
+      try {
+        await loginRequest(credentials);
+        // Refresca `/me` antes de resolver: el usuario ya está disponible
+        // cuando `LoginView` navega a la vista protegida.
+        await queryClient.invalidateQueries({ queryKey: keys.me });
+      } catch (error) {
+        setIsLoading(false);
+        throw error;
+      }
     },
-    [loginRequest],
+    [loginRequest, queryClient],
   );
 
   const logout = useCallback(async () => {
-    await logoutRequest();
-    clearAuth();
+    try {
+      // Revoca `session_version` y limpia la cookie en el backend.
+      await logoutRequest();
+    } finally {
+      clearAuth();
+    }
   }, [logoutRequest, clearAuth]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
-      isAuthenticated: hasToken,
-      isLoading: hasToken && meLoading,
+      isAuthenticated: user !== null,
+      isLoading,
       login,
       logout,
     }),
-    [user, hasToken, login, logout],
+    [user, isLoading, login, logout],
   );
 
-  return (
-    <AuthContext.Provider value={value}>
-      {hasToken ? <MeResolver onResolved={onResolved} onError={clearAuth} /> : null}
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthContextValue {

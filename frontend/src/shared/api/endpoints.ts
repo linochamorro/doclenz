@@ -43,8 +43,23 @@ export const endpoints = {
   documentFields: (id: string) => route("documents", id, "fields"),
   /** IMP-T03: edición estructurada de la ficha del comprobante. */
   documentReceipt: (id: string) => route("documents", id, "receipt"),
-  /** IMP4-T02: vista previa visual del documento (imagen o página de PDF). */
-  documentPreview: (id: string) => route("documents", id, "preview"),
+  /**
+   * IMP4-T02 / IMP5-T02: vista previa visual del documento (imagen o página
+   * de PDF). `page` selecciona la página exacta (`?page=N`) y `thumbnail`
+   * solicita la miniatura usada por la revisión del lote.
+   */
+  documentPreview: (id: string, page?: number, thumbnail?: boolean) => {
+    const search = new URLSearchParams();
+    if (page != null) {
+      search.set("page", String(page));
+    }
+    if (thumbnail) {
+      search.set("thumbnail", "true");
+    }
+    const query = search.toString();
+    const path = route("documents", id, "preview");
+    return query ? `${path}?${query}` : path;
+  },
   /** IMP4-T02: confirma borradores en lote. */
   confirmBatch: () => route("documents", "confirm-batch"),
   importFolder: () => route("documents", "import-folder"),
@@ -55,6 +70,8 @@ export const endpoints = {
   receiptsSummary: () => route("receipts", "summary"),
 
   systemSettings: () => route("settings", "system"),
+  /** IMP5-T02 / `A07`: cuota real disponible para `admin` y `user`. */
+  quota: () => route("settings", "quota"),
   backup: () => route("settings", "backup"),
 
   search: () => route("search"),

@@ -4,14 +4,12 @@
  */
 
 import type { components } from "./schema";
-import { readStoredValue, removeStoredValue, writeStoredValue } from "../storage";
 
 export type ApiErrorBody = components["schemas"]["ApiError"];
 export type LoginResponse = components["schemas"]["LoginResponse"];
 export type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
 export const API_BASE = "/api/v1";
-const SESSION_KEY = "doclenz.session";
 
 /* ----------------------------------- Progreso ---------------------------------- */
 
@@ -58,13 +56,12 @@ export async function requestWithProgress<T>(
 ): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    const token = readAccessToken();
     const url = `${API_BASE}${path}`;
 
     xhr.open(method, url, true);
-    if (token) {
-      xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-    }
+    // `D07/D09`: la sesión viaja en la cookie `HttpOnly`; el navegador nunca
+    // lee ni envía el token, y `withCredentials` incluye la cookie en el XHR.
+    xhr.withCredentials = true;
     // `FormData` lleva su propio `Content-Type` (boundary): no se fija manualmente.
 
     let settled = false;
@@ -133,10 +130,9 @@ export async function requestWithProgress<T>(
 }
 
 /**
- * Canal de sesión: `client.ts` ya limpia el almacenamiento local en 401.
- * Este evento solo notifica al `AuthProvider` para que baje `isAuthenticated`
- * y `user` en el mismo instante, sin duplicar la limpieza ni acoplar el
- * cliente a React.
+ * Canal de sesión: no hay token en `localStorage` que limpiar (`D07/D09`).
+ * El 401 solo notifica al `AuthProvider` para que baje `isAuthenticated` y
+ * `user` en el mismo instante, sin acoplar el cliente a React.
  */
 type UnauthorizedListener = () => void;
 const unauthorizedListeners = new Set<UnauthorizedListener>();
@@ -149,7 +145,6 @@ export function onUnauthorized(listener: UnauthorizedListener): () => void {
 }
 
 function notifyUnauthorized(): void {
-  clearSession();
   for (const listener of unauthorizedListeners) {
     listener();
   }
@@ -165,35 +160,6 @@ export class ApiError extends Error {
     this.status = status;
     this.code = code;
   }
-}
-
-export function writeSession(session: LoginResponse): void {
-  writeStoredValue(SESSION_KEY, JSON.stringify(session));
-}
-
-export function clearSession(): void {
-  removeStoredValue(SESSION_KEY);
-}
-
-export function readAccessToken(): string | null {
-  const raw = readStoredValue(SESSION_KEY);
-  if (!raw) {
-    return null;
-  }
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (
-      typeof parsed === "object" &&
-      parsed !== null &&
-      "access_token" in parsed &&
-      typeof parsed.access_token === "string"
-    ) {
-      return parsed.access_token;
-    }
-  } catch {
-    // Sesión corrupta: se trata como ausente.
-  }
-  return null;
 }
 
 function errorMessage(payload: unknown): string | undefined {
@@ -231,12 +197,9 @@ export async function request<T>(
   signal?: AbortSignal,
 ): Promise<T> {
   const headers = new Headers();
-  const token = readAccessToken();
-  if (token) {
-    headers.set("Authorization", `Bearer ${token}`);
-  }
 
-  const init: RequestInit = { method, headers };
+  // `D07/D09`: cookie `HttpOnly` de sesión, sin `Authorization: Bearer`.
+  const init: RequestInit = { method, headers, credentials: "include" };
   if (signal) {
     init.signal = signal;
   }
@@ -320,17 +283,13 @@ export function filenameFromContentDisposition(header: string | null): string | 
 }
 
 /**
- * Descarga binaria con el mismo Bearer y la misma semántica de error que
- * `request`. No parsea JSON: el cuerpo es el documento original.
+ * Descarga binaria con la misma cookie `HttpOnly` y la misma semántica de
+ * error que `request`. No parsea JSON: el cuerpo es el documento original.
  */
 export async function requestBlob(path: string, signal?: AbortSignal): Promise<BlobResponse> {
   const headers = new Headers();
-  const token = readAccessToken();
-  if (token) {
-    headers.set("Authorization", `Bearer ${token}`);
-  }
 
-  const init: RequestInit = { method: "GET", headers };
+  const init: RequestInit = { method: "GET", headers, credentials: "include" };
   if (signal) {
     init.signal = signal;
   }

@@ -15,14 +15,10 @@ import {
   useDocuments,
   useImportFolder,
   useProfiles,
-  useSystemSettings,
+  useQuota,
   useUploadDocument,
 } from "../../shared/api/hooks";
-import type {
-  ImportFolderRequest,
-  SystemSettings,
-} from "../../shared/api/v1-planned-types";
-import { quotaLevel } from "../../shared/domain/quotas";
+import type { ImportFolderRequest } from "../../shared/api/v1-planned-types";
 import { canDeleteDocument, canImportFolder } from "../../shared/domain/rbac";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
@@ -69,16 +65,18 @@ export function LibraryView() {
   } | null>(null);
 
   const documentsQuery = useDocuments({ page, page_size: PAGE_SIZE });
-  const settingsQuery = useSystemSettings();
+  // `A07`: la cuota real es legible por `admin` y `user`; nunca se consulta
+  // `settings/system` desde aquí (esa ruta es solo para administradores).
+  const quotaQuery = useQuota();
   const profilesQuery = useProfiles();
   const upload = useUploadDocument();
   const importFolder = useImportFolder();
   const importAllowed = canImportFolder(user);
 
-  const settings = settingsQuery.data as (SystemSettings & { used_mb?: number }) | undefined;
-  const quotaMb = settings?.quota_mb && settings.quota_mb > 0 ? settings.quota_mb : DEFAULT_QUOTA_MB;
-  const usedMb = settings && typeof settings.used_mb === "number" ? settings.used_mb : 0;
-  const blocked = quotaLevel(usedMb, quotaMb) === "blocked";
+  const quota = quotaQuery.data;
+  const quotaMb = quota && quota.quota_mb > 0 ? quota.quota_mb : DEFAULT_QUOTA_MB;
+  const usedMb = quota ? quota.used_mb : 0;
+  const blocked = quota?.blocked ?? false;
 
   const profiles = profilesQuery.data?.items ?? [];
   // El perfil ya no se elige al subir: el catálogo fijo (boleta/factura) solo

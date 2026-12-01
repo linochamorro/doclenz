@@ -78,6 +78,11 @@ vi.mock("../../frontend/src/shared/api/hooks", () => ({
   useDeleteDocument: () => ({ mutateAsync: mocks.removeDoc, isPending: false }),
   useUpdateReceipt: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useSystemSettings: () => ({ data: settings, isPending: false, isError: false }),
+  useQuota: () => ({
+    data: { used_mb: 10, quota_mb: 1024, usage_ratio: 0.01, blocked: false },
+    isPending: false,
+    isError: false,
+  }),
   useUpdateSystemSettings: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useBackup: () => ({ mutateAsync: mocks.backup, isPending: false }),
   useProfiles: () => ({

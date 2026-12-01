@@ -7,7 +7,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { writeSession } from "../../frontend/src/shared/api/client";
 import { QueryProvider } from "../../frontend/src/shared/api/QueryProvider";
 
 interface FetchCall {
@@ -88,7 +87,6 @@ function countOf(predicate: (call: FetchCall) => boolean): number {
 
 beforeEach(() => {
   window.localStorage.clear();
-  writeSession({ access_token: "test-token", expires_in: 3600, token_type: "Bearer" });
   calls.length = 0;
   vi.stubGlobal(
     "fetch",

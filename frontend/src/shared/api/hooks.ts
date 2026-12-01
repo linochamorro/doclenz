@@ -18,13 +18,7 @@ import {
   adaptProfileList,
   type RawDocumentDetail,
 } from "./adapters";
-import {
-  clearSession,
-  request,
-  requestWithProgress,
-  type ProgressHandler,
-  writeSession,
-} from "./client";
+import { request, requestWithProgress, type ProgressHandler } from "./client";
 import { endpoints, type DocumentListParams } from "./endpoints";
 import type {
   BackupRequest,
@@ -47,6 +41,7 @@ import type {
   ProfileUpdate,
   QueryRequest,
   QueryResponse,
+  QuotaResponse,
   ReceiptPatchRequest,
   ReceiptResponseDto,
   ReceiptSummary,
@@ -69,6 +64,8 @@ export const keys = {
   profile: (id: string) => ["profiles", "detail", id] as const,
   receiptsSummary: ["receipts", "summary"] as const,
   systemSettings: ["settings", "system"] as const,
+  /** IMP5-T02 / `A07`: cuota real compartida por Biblioteca y Sistema. */
+  quota: ["settings", "quota"] as const,
   /** Prefijo estable para invalidar todas las búsquedas tras una mutación. */
   searchAll: ["search"] as const,
   search: (req: SearchRequest) => ["search", JSON.stringify(req)] as const,
@@ -99,6 +96,8 @@ function invalidateReceiptViews(queryClient: QueryClient, documentId?: string): 
   void queryClient.invalidateQueries({ queryKey: keys.documents });
   void queryClient.invalidateQueries({ queryKey: keys.receiptsSummary });
   void queryClient.invalidateQueries({ queryKey: keys.searchAll });
+  // Subir, borrar o reextraer cambia el espacio ocupado: la cuota real se refresca.
+  void queryClient.invalidateQueries({ queryKey: keys.quota });
 }
 
 /* -------------------------------- Autenticación -------------------------------- */
@@ -106,9 +105,9 @@ function invalidateReceiptViews(queryClient: QueryClient, documentId?: string): 
 export function useLogin(): UseMutationResult<LoginResponse, Error, LoginRequest> {
   const queryClient = useQueryClient();
   return useMutation<LoginResponse, Error, LoginRequest>({
+    // La cookie `HttpOnly` la fija el backend; el navegador no guarda el token.
     mutationFn: (credentials) => request<LoginResponse>("POST", endpoints.login(), credentials),
-    onSuccess: (session) => {
-      writeSession(session);
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: keys.me });
     },
   });
@@ -117,13 +116,8 @@ export function useLogin(): UseMutationResult<LoginResponse, Error, LoginRequest
 export function useLogout(): UseMutationResult<void, Error, void> {
   const queryClient = useQueryClient();
   return useMutation<void, Error, void>({
-    mutationFn: async () => {
-      try {
-        await request<void>("POST", endpoints.logout());
-      } finally {
-        clearSession();
-      }
-    },
+    // El backend revoca la cookie (`session_version`); no hay sesión local.
+    mutationFn: () => request<void>("POST", endpoints.logout()),
     onSuccess: () => {
       queryClient.clear();
     },
@@ -458,6 +452,18 @@ export function useSystemSettings(): UseQueryResult<SystemSettings, Error> {
   });
 }
 
+/**
+ * IMP5-T02 / `A07`: cuota real de solo lectura disponible para `admin` y
+ * `user` (sin exponer la ruta de almacenamiento).
+ */
+export function useQuota(): UseQueryResult<QuotaResponse, Error> {
+  return useQuery<QuotaResponse, Error>({
+    queryKey: keys.quota,
+    queryFn: ({ signal }) =>
+      request<QuotaResponse>("GET", endpoints.quota(), undefined, signal),
+  });
+}
+
 export function useUpdateSystemSettings(): UseMutationResult<
   SystemSettings,
   Error,
@@ -469,6 +475,8 @@ export function useUpdateSystemSettings(): UseMutationResult<
       request<SystemSettings>("PATCH", endpoints.systemSettings(), payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: keys.systemSettings });
+      // Cambiar la cuota configurada altera la cuota real derivada.
+      void queryClient.invalidateQueries({ queryKey: keys.quota });
     },
   });
 }

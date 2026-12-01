@@ -34,10 +34,28 @@ const mocks = vi.hoisted(() => ({
   backupPending: false,
   request: vi.fn(),
   authUser: null as { id: string; role: string } | null,
+  usedMb: 0,
+  quotaCalls: 0,
 }));
 
 vi.mock("../../frontend/src/shared/api/hooks", () => ({
   useSystemSettings: () => ({ data: mocks.settings, isPending: mocks.listPending, isError: mocks.listError }),
+  useQuota: () => {
+    mocks.quotaCalls += 1;
+    return {
+      data: {
+        used_bytes: mocks.usedMb * 1024 * 1024,
+        quota_bytes: 1024 * 1024 * 1024,
+        used_mb: mocks.usedMb,
+        quota_mb: 1024,
+        usage_ratio: mocks.usedMb / 1024,
+        alert_threshold: 0.85,
+        blocked: mocks.usedMb >= 1024,
+      },
+      isPending: false,
+      isError: false,
+    };
+  },
   useUpdateSystemSettings: () => ({ mutateAsync: mocks.update, isPending: mocks.updatePending }),
   useBackup: () => ({ mutateAsync: mocks.backup, isPending: mocks.backupPending }),
 }));
@@ -77,7 +95,8 @@ function renderSettings() {
 }
 
 function renderSystem(usedMb = 0) {
-  return render(withProviders(<SystemTab usedMb={usedMb} />));
+  mocks.usedMb = usedMb;
+  return render(withProviders(<SystemTab />));
 }
 
 describe("F04-T04 · CA-08 — configuración Personal vs Sistema", () => {
@@ -94,6 +113,8 @@ describe("F04-T04 · CA-08 — configuración Personal vs Sistema", () => {
     mocks.request.mockReset();
     mocks.request.mockResolvedValue(undefined);
     mocks.authUser = { id: "u-admin", role: "admin" };
+    mocks.usedMb = 0;
+    mocks.quotaCalls = 0;
   });
 
   it("ofrece pestañas accesibles con navegación por flechas para el admin", async () => {

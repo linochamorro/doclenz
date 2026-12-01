@@ -10,16 +10,19 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
   const { t } = useI18n();
 
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
-
+  // La cookie solo se puede validar llamando a `<API>/auth/me`: mientras esa
+  // primera resolución está en curso no se redirige (evita expulsar a un
+  // usuario con sesión válida antes de conocerla).
   if (isLoading) {
     return (
       <p className="state-loading" role="status">
         {t("common.loading")}
       </p>
     );
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
   }
 
   return <>{children}</>;

@@ -33,7 +33,9 @@ function LoginRoute() {
 
 function DocumentRoute() {
   const { id } = useParams<{ id: string }>();
-  return <DocumentView documentId={id ?? ""} />;
+  // `M06`: una clave por documento reinicia el visor (preview, pestaña,
+  // página, errores y ObjectURL) al navegar de un comprobante a otro.
+  return <DocumentView key={id ?? ""} documentId={id ?? ""} />;
 }
 
 function ProtectedView({ path }: { path: string }) {

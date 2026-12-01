@@ -112,9 +112,11 @@ describe("F04-T03 · CA-07 — consulta local y LLM opcional", () => {
           page: 4,
           snippet: 'Suiza Labs <script>malo</script>',
           citation: "[Factura, pág. 4, frag. 2]",
+          // IMP5-T02 (`A05`): el enlace usa el chunk_index real del DTO.
+          chunk_index: 2,
         },
       ],
-    };
+    } as QueryResponse;
     const { container } = renderQuery();
 
     expect(screen.getByText("Respuesta")).toBeInTheDocument();

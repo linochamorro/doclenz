@@ -218,7 +218,7 @@ describe("IMP2-T02 · CA-05 · visor limpio con ficha de comprobante", () => {
     const user = userEvent.setup();
     renderViewer();
     await user.click(await screen.findByRole("button", { name: "Re-extraer datos" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Datos re-extraídos.");
+    expect(await screen.findByText("Datos re-extraídos.")).toBeInTheDocument();
   });
 
   it("10. muestra error traducido si falla la re-extracción", async () => {
@@ -283,7 +283,7 @@ describe("IMP2-T02 · CA-05 · visor limpio con ficha de comprobante", () => {
       "true",
     );
     release(makeDetail());
-    expect(await screen.findByRole("status")).toHaveTextContent("Data re-extracted.");
+    expect(await screen.findByText("Data re-extracted.")).toBeInTheDocument();
   });
 
   it("13. conserva «Campos extraídos» en documentos legacy sin comprobante", async () => {

@@ -71,7 +71,11 @@ vi.mock(import("../../frontend/src/shared/api/hooks"), async (importOriginal) =>
       isPending: false,
       isError: false,
     }),
-    useSystemSettings: () => ({ data: { quota_mb: 512 } }),
+    useQuota: () => ({
+      data: { used_mb: 0, quota_mb: 512, usage_ratio: 0, blocked: false },
+      isPending: false,
+      isError: false,
+    }),
     useProfiles: () => ({ data: { items: [{ id: "p1", name: "General" }] } }),
     useImportFolder: () => ({ mutateAsync: vi.fn(), isPending: false }),
   };

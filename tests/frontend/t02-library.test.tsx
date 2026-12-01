@@ -14,7 +14,11 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../../frontend/src/shared/api/hooks", () => ({
   useDocuments: () => ({ data: mocks.docs, isPending: mocks.pending, isError: mocks.error }),
-  useSystemSettings: () => ({ data: { quota_mb: 512 } }),
+  useQuota: () => ({
+    data: { used_mb: 0, quota_mb: 512, usage_ratio: 0, blocked: false },
+    isPending: false,
+    isError: false,
+  }),
   useProfiles: () => ({ data: { items: [{ id: "p1", name: "General" }] } }),
   useUploadDocument: () => ({ mutateAsync: mocks.upload, isPending: false }),
   useImportFolder: () => ({ mutateAsync: vi.fn(), isPending: false }),

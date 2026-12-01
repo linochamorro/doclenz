@@ -7,7 +7,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useFocusTrap } from "../../../shared/a11y/useFocusTrap";
-import { useBackup, useSystemSettings, useUpdateSystemSettings } from "../../../shared/api/hooks";
+import {
+  useBackup,
+  useQuota,
+  useSystemSettings,
+  useUpdateSystemSettings,
+} from "../../../shared/api/hooks";
 import type {
   BackupResponse,
   SystemSettingsUpdate,
@@ -52,11 +57,16 @@ export function validateQuotaInput(raw: string): TranslationKey | null {
   return null;
 }
 
-export function SystemTab({ usedMb = 0 }: { usedMb?: number }) {
+export function SystemTab() {
   const { t } = useI18n();
   const settingsQuery = useSystemSettings();
+  // `A07`: el uso real llega del endpoint de cuota (común a `admin` y `user`);
+  // `settings/system` se conserva solo para la configuración del sistema.
+  const quotaQuery = useQuota();
   const updateSettings = useUpdateSystemSettings();
   const backup = useBackup();
+
+  const usedMb = quotaQuery.data?.used_mb ?? 0;
 
   const [storagePath, setStoragePath] = useState("");
   const [quotaInput, setQuotaInput] = useState("");
