@@ -20,6 +20,7 @@ export function Topbar({ menuOpen, onToggleMenu, showMenuButton = true }: Topbar
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const displayName = user?.display_name || user?.username || "";
   const menuRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const firstItemRef = useRef<HTMLAnchorElement | null>(null);
@@ -106,10 +107,14 @@ export function Topbar({ menuOpen, onToggleMenu, showMenuButton = true }: Topbar
               aria-haspopup="menu"
               aria-expanded={userMenuOpen}
               aria-controls="user-menu"
+              aria-label={displayName}
+              title={displayName}
               onClick={() => setUserMenuOpen((open) => !open)}
             >
               <User size={18} aria-hidden={true} />
-              <span>{user.display_name || user.username}</span>
+              <span className="topbar-user-name" title={displayName}>
+                {displayName}
+              </span>
             </button>
 
             {userMenuOpen ? (
@@ -145,7 +150,7 @@ export function Topbar({ menuOpen, onToggleMenu, showMenuButton = true }: Topbar
         ) : (
           <Link className="user-login-link" to="/login">
             <User size={18} aria-hidden={true} />
-            <span>{t("user.login")}</span>
+            <span className="topbar-user-name">{t("user.login")}</span>
           </Link>
         )}
       </div>

@@ -1,0 +1,45 @@
+IMP5-T03 designer loop 1 - RED de la guardia del Topbar
+Comando: git stash push -- frontend/src/styles.css frontend/src/features/shell/Topbar.tsx; cd frontend; pnpm test -- --run ../tests/frontend/imp5-t03-ui.test.tsx
+
+$ vitest run --run ../tests/frontend/imp5-t03-ui.test.tsx
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:3748) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ÔØ» ../tests/frontend/imp5-t03-ui.test.tsx (20 tests | 1 failed) 1267ms
+     ├ù 18. loop 1: la barra superior acota el nombre largo a 320 px y mantiene el men├║ accesible 8ms
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ» Failed Tests 1 ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+
+ FAIL  ../tests/frontend/imp5-t03-ui.test.tsx > IMP5-T03 ┬À M05 ÔÇö reglas CSS anti-overflow m├│vil > 18. loop 1: la barra superior acota el nombre largo a 320 px y mantiene el men├║ accesible
+AssertionError: expected '\r\n  display: flex;\r\n  align-itemsÔÇª' to match /min-width:\s*0/
+
+- Expected:
+/min-width:\s*0/
+
++ Received:
+"
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+"
+
+ ÔØ» ../tests/frontend/imp5-t03-ui.test.tsx:562:37
+    560|   it("18. loop 1: la barra superior acota el nombre largo a 320 px y mÔÇª
+    561|     // Reglas que impiden que `.topbar-actions` empuje el viewport (32ÔÇª
+    562|     expect(rule(".topbar-actions")).toMatch(/min-width:\s*0/);
+       |                                     ^
+    563|     expect(rule(".user-menu-trigger")).toMatch(/min-width:\s*0/);
+    564|     expect(rule(".user-menu-trigger")).toMatch(/max-width:\s*100%/);
+
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[1/1]ÔÄ»
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 19 passed (20)
+   Start at  18:10:06
+   Duration  6.01s (transform 1.09s, setup 583ms, import 2.25s, tests 1.27s, environment 1.42s)
+
+[ELIFECYCLE] Test failed. See above for more details.

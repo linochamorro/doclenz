@@ -186,3 +186,54 @@ Verificación visual (Playwright, `es`, claro salvo indicado): `IMP5-T03-designe
 ---
 
 - **Designer:** `designer` (OpenCode Harness, sesión hija independiente) · `2026-12-01`
+
+---
+
+## 9. Loop 1 — `TST-IMP5-T03-01` (overflow a 320×640) · append-only
+
+- **Base del loop:** HEAD `e737e98` · **Fecha:** `2026-12-01` · `P4 = 0` · datos 100 % sintéticos.
+- **Dictamen del Tester:** `NO-PASSED` por `M05` a `320×640`: `scrollWidth 353 / clientWidth 320` (**+33 px**) en las 6 vistas autenticadas; `390×844` y `360` en 0.
+
+### 9.1 Reproducción
+
+Con el nombre real del seed («Administrator») y API simulada en Playwright: **+33 px en Inicio, Visor, Biblioteca, Equipo, Configuración y Evals** (`documentElement.scrollWidth 353`), Login en 0. `.topbar` mide 320 px, pero `.topbar-actions` mide **180 px** y `.user-menu-trigger` **136 px** con borde derecho en `353 px`: los ítems flex no podían encogerse (`min-width: auto` del flex item + nombre sin truncado).
+
+### 9.2 Corrección (CSS + markup mínimo)
+
+- `styles.css`:
+  - `.topbar-actions { min-width: 0 }`, `.user-menu { min-width: 0 }`.
+  - `.user-login-link, .user-menu-trigger { min-width: 0; max-width: 100% }` y `svg { flex: 0 0 auto }`.
+  - `.topbar-user-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }`.
+  - `.brand { min-width: 0 }`; `.brand-mark { flex: 0 0 auto }` y `.brand-name { flex: 0 0 auto; white-space: nowrap }` para que la marca nunca se recorte (la primera iteración truncaba «DocLenz» a «Do…» y se descartó).
+  - `.menu-button, .theme-switch { flex: 0 0 auto }`.
+  - `@media (max-width: 380px) { .user-menu-trigger .topbar-user-name { display: none } }`: bajo 381 px el botón queda **icono-only** (40 px) y la marca se conserva completa.
+- `Topbar.tsx`: `aria-label={displayName}` y `title={displayName}` en `.user-menu-trigger`, y `className="topbar-user-name"` en los `<span>` del nombre y del enlace Login. **El menú no cambia**: Configuración y Cerrar sesión siguen visibles y operativos; el nombre sigue anunciándose al lector de pantalla aunque el texto esté oculto.
+
+### 9.3 Medición después del fix
+
+`IMP5-T03-designer-loop1-measure.txt` / `loop1-before.json` / `loop1-after.json` (valor = `scrollWidth − clientWidth`):
+
+| Vista | 320 antes | 320 después | 360 antes | 360 después | 390 antes | 390 después |
+|---|---|---|---|---|---|---|
+| Inicio | +33 | **0** | 0 | **0** | 0 | **0** |
+| Visor | +33 | **0** | 0 | **0** | 0 | **0** |
+| Biblioteca | +33 | **0** | 0 | **0** | 0 | **0** |
+| Equipo | +33 | **0** | 0 | **0** | 0 | **0** |
+| Configuración | +33 | **0** | 0 | **0** | 0 | **0** |
+| Evals | +33 | **0** | 0 | **0** | 0 | **0** |
+| Login (solo 320) | 0 | **0** | — | — | — | — |
+
+- A 320×640: `topbar 320`, `topbar-actions 84`, `trigger 40`, `scrollWidth 320 / clientWidth 320`, `scrollX 0`.
+- Menú a 320: `aria-label` del trigger = «Administrator»; «Configuración» y «Cerrar sesión» visibles (`menu_320` en `loop1-after.json`).
+- Login 320: overflow 0 y hamburguesa 0.
+- Capturas: `IMP5-T03-designer-loop1-after-{home,viewer,library,team,settings,evals,login,menu}-320.png` y `IMP5-T03-designer-loop1-before-home-320.png` (defecto).
+
+### 9.4 Pruebas y verificación
+
+- **RED real:** con el CSS/Topbar previos (`git stash`) la prueba 18 falla (1 failed / 19 passed) → `IMP5-T03-designer-loop1-red.txt`.
+- **GREEN:** `imp5-t03-ui.test.tsx` con la prueba 18 nueva (reglas `min-width:0`/`ellipsis`, media `max-width: 380px`, `aria-label`/`aria-haspopup` del trigger) → **20 passed** (`loop1-focused.txt`).
+- **Suite completa:** **37 archivos / 294 pruebas passed** (`loop1-suite.txt`).
+- `pnpm run typecheck` 0 · `pnpm run lint` 0 · `pnpm run build` OK 2243 módulos (`loop1-static.txt`).
+- `check-hygiene.py = 0` (`loop1-hygiene.txt`).
+- **Pendientes del §7 actualizados (sin reescribir el historial):** `B08` paginación quedó cerrado en `e737e98` (`library.pagination.label` + prueba `imp5-t03-pagination-backup`); `BackupResponse` de `v1-planned-types` también quedó alineado en `e737e98` y `SystemTab` ya no necesita el cast local (`backup_id`/`integrity_verified` se consumen tipados).
+

@@ -64,7 +64,7 @@ function member(
 
 const mocks = vi.hoisted(() => ({
   auth: {
-    user: null as { id: string; role: string } | null,
+    user: null as { id: string; role: string; display_name?: string; username?: string } | null,
     isLoading: false,
   },
   users: [] as UserResponse[],
@@ -212,7 +212,12 @@ const receiptSource = {
 
 beforeEach(() => {
   window.localStorage.setItem("doclenz.locale", "es");
-  mocks.auth.user = { id: "u-admin", role: "admin" };
+  mocks.auth.user = {
+    id: "u-admin",
+    role: "admin",
+    display_name: "Administrator",
+    username: "admin",
+  };
   mocks.auth.isLoading = false;
   mocks.users = [];
   mocks.createUser.mockReset();
@@ -550,5 +555,27 @@ describe("IMP5-T03 · M05 — reglas CSS anti-overflow móvil", () => {
     expect(rule(".home-layout")).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/);
     expect(rule(".home-cards")).toMatch(/minmax\(min\(160px,\s*100%\)/);
     expect(rule(".home-quick-links")).toMatch(/minmax\(min\(160px,\s*100%\)/);
+  });
+
+  it("18. loop 1: la barra superior acota el nombre largo a 320 px y mantiene el menú accesible", () => {
+    // Reglas que impiden que `.topbar-actions` empuje el viewport (320×640).
+    expect(rule(".topbar-actions")).toMatch(/min-width:\s*0/);
+    expect(rule(".user-menu-trigger")).toMatch(/min-width:\s*0/);
+    expect(rule(".user-menu-trigger")).toMatch(/max-width:\s*100%/);
+    expect(rule(".brand-name")).toMatch(/flex:\s*0 0 auto/);
+    expect(rule(".brand-name")).toMatch(/white-space:\s*nowrap/);
+    expect(rule(".topbar-user-name")).toMatch(/min-width:\s*0/);
+    expect(rule(".topbar-user-name")).toMatch(/overflow:\s*hidden/);
+    expect(rule(".topbar-user-name")).toMatch(/text-overflow:\s*ellipsis/);
+    expect(rule(".topbar-user-name")).toMatch(/white-space:\s*nowrap/);
+    expect(css).toMatch(
+      /@media \(max-width: 380px\)[\s\S]{0,200}?\.user-menu-trigger \.topbar-user-name\s*\{[^}]*display:\s*none/,
+    );
+
+    render(<App />);
+    const trigger = screen.getByRole("button", { name: "Administrator" });
+    expect(trigger).toHaveAttribute("aria-label", "Administrator");
+    expect(trigger.querySelector(".topbar-user-name")).toHaveTextContent("Administrator");
+    expect(trigger).toHaveAttribute("aria-haspopup", "menu");
   });
 });

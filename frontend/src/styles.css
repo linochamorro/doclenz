@@ -158,6 +158,7 @@ mark {
 
 .brand {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 10px;
   color: var(--color-foreground);
@@ -166,6 +167,7 @@ mark {
 
 .brand-mark {
   display: grid;
+  flex: 0 0 auto;
   place-items: center;
   width: 32px;
   height: 32px;
@@ -178,14 +180,17 @@ mark {
 }
 
 .brand-name {
+  flex: 0 0 auto;
   font-family: var(--font-heading);
   font-size: 18px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .menu-button,
 .theme-switch {
   display: grid;
+  flex: 0 0 auto;
   place-items: center;
   width: 36px;
   height: 36px;
@@ -199,6 +204,7 @@ mark {
 
 .topbar-actions {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 8px;
   margin-left: auto;
@@ -1650,6 +1656,8 @@ mark {
 .user-login-link,
 .user-menu-trigger {
   display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
   align-items: center;
   gap: 8px;
   min-height: 36px;
@@ -1664,6 +1672,29 @@ mark {
   text-decoration: none;
 }
 
+.user-login-link svg,
+.user-menu-trigger svg {
+  flex: 0 0 auto;
+}
+
+/* `TST-IMP5-T03-01`: a 320 px el nombre largo del seed debe truncarse, no
+   empujar la barra superior fuera del viewport. */
+.topbar-user-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Bajo 381 px el nombre del usuario se oculta a la vista y el botón queda
+   icono-only; el nombre sigue disponible vía `aria-label`/`title` y el menú
+   (Configuración + Cerrar sesión) no cambia. */
+@media (max-width: 380px) {
+  .user-menu-trigger .topbar-user-name {
+    display: none;
+  }
+}
+
 .user-login-link:hover,
 .user-menu-trigger:hover {
   background: var(--color-muted);
@@ -1671,6 +1702,7 @@ mark {
 
 .user-menu {
   position: relative;
+  min-width: 0;
 }
 
 .user-menu-panel {
