@@ -2,19 +2,19 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-11-28` (`IMP5-T01` **PASSED**: backend de remediación con Auditor PRE/POST + Loop 2; 626+626 suite, contratos 4/4, higiene 0. En curso `IMP5-T02`: contratos + auth cookie frontend + visor + cuota) |
+| **Última actualización** | `2026-11-28` (`IMP5-T01` y `IMP5-T02` **PASSED**: backend + cookie/visor/cuota; 258/258 frontend y 23/23 checks en vivo. En curso `IMP5-T03`: lote, Biblioteca, Equipo, Settings, móvil, Perfiles y diferidos) |
 | **Estructura del proyecto** | `Canónica completa` |
-| **Fase actual** | `P-05-IMP5 EN CURSO — IMP5-T01 PASSED; IMP5-T02 (contratos + cookie + visor + cuota)` |
-| **Única tarea o bloque autorizado** | `Ejecutar docs/sdd/packages/P-05-IMP5-full-audit-remediation.md (IMP5-T01..IMP5-T04) en OpenCode Harness; T01 PASSED; detenerse al cerrar IMP5-T04 para revisión CTO y validación final de Lino antes de P-05b` |
-| **Último dictamen verificado** | `IMP5-T01 PASSED (Tester independiente, HEAD 64d8645): CA-01/CA-02/CA-03; Auditor PRE/POST + Loop 2 sin bloqueantes; A06 embeddings reales, D07/D09 cookie HttpOnly única + CSRF, A07 cuota admin/user, A05 chunk_index, M04/M09/M10/M11/B08 y A05b; 626+626 backend, 42+25 pruebas, contratos 0 drift/guardia 4/4, higiene 0, teardown 0, 0 push` |
+| **Fase actual** | `P-05-IMP5 EN CURSO — T01/T02 PASSED; IMP5-T03 (lote + Biblioteca + Equipo + Settings + móvil + diferidos)` |
+| **Única tarea o bloque autorizado** | `Ejecutar docs/sdd/packages/P-05-IMP5-full-audit-remediation.md (IMP5-T01..IMP5-T04) en OpenCode Harness; T01/T02 PASSED; detenerse al cerrar IMP5-T04 para revisión CTO y validación final de Lino antes de P-05b` |
+| **Último dictamen verificado** | `IMP5-T02 PASSED (Tester independiente, HEAD 550bc3c): CA-04/CA-05; contratos 0 drift/guardia 4/4; 258/258 frontend + 20 pruebas nuevas; 23/23 checks en vivo (cookie HttpOnly sin token, visor auto-cargado, ?page=2 distinto, pestañas separadas, cita page&chunk, Cancelar, reset entre docs, cuota admin/user sin 403); higiene 0, teardown 0, 0 push` |
 | **Harness en curso** | `OpenCode Harness (P-05-IMP5)` |
-| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: commits locales en main (hasta 64d8645 + cierre T01); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
+| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: commits locales en main (hasta 550bc3c + cierre T02); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
 | **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-10, G-11 (borrado físico temporary/ en P-05b), G-12 (publicación GitHub doclenz en P-05b)` |
 
 ## 1. Trabajo en curso
-**`IMP5-T01` PASSED (`2026-11-28`, HEAD `64d8645`)** — backend de remediación completo: `A06` embeddings reales en ingesta con fallback seguro, `D07/D09` cookie `HttpOnly` única + CSRF, `A07` cuota `admin`/`user`, `A05` `chunk_index` + recall de cabecera, `M04`/`M09`/`M10`/`M11`/`B08` y `A05b`. Auditor PRE/POST + Loop 2 sin bloqueantes; Tester independiente CA-01/02/03 `PASSED`; backend **626+626**, contratos 0 drift/guardia 4/4, higiene 0, teardown 0, 0 push.
+**`IMP5-T02` PASSED (`2026-11-28`, HEAD `550bc3c`)** — contratos sin drift/guardia 4/4, auth por cookie `HttpOnly` única sin token en `localStorage`, visor con auto-carga `A01`, multipágina `A02`, pestañas `M01`, cita `?page&chunk` `A05`, Cancelar `M02`, reset entre documentos `M06` y cuota real sin `403` `A07`. Tester independiente: **258/258** frontend, 20 pruebas nuevas y **23/23 checks en vivo**; higiene 0, teardown 0, 0 push.
 
-**`IMP5-T02` en curso (`2026-11-28`)** — contratos ya regenerados (verificación `--check = 0`/guardia), auth por cookie `HttpOnly` única en frontend (sin token en `localStorage`), visor (`A01` auto-carga, `A02` `?page=`, `A05` `?page&chunk`, `M01` pestañas separadas, `M02` Cancelar resetea, `M06` reset entre documentos, `B04`) y cuota real sin `403` para `user`.
+**`IMP5-T03` en curso (`2026-11-28`)** — lote `as_draft`/recarga real/errores (`A03`/`A04`/`M08`/`B01`/`B02`/`B06`), Biblioteca filtro servidor (`M07`), Equipo (`M04`/`B03`), Settings (`M03`/`B05`), Evals/i18n (`M12`/`M13`), móvil (`M05`), Perfiles (`B07`/`B08`) y diferidos (`D03`/`D06`/`D08`/`U03`/`U05`). Se ejecuta en dos fases (Developer y Designer) para evitar conflictos en `dictionaries.ts`.
 
 **Paso 0 — `P-05-IMP5` en OpenCode Harness (`2026-11-28`):** acceso operativo real confirmado y declarado en `reports/implementation/IMP5/IMP5-T01-task.md §1` — cinco contratos de rol legibles en `.agents/roles/`, invocación efectiva de subagentes independientes `Auditor`, `Developer`, `Designer` y `Tester` (sesiones hijas separadas, sin suplantación, ruta del proyecto solo en memoria) y seis skills presentes/expuestas (`.agents/skills/`): `security-audit`, `browser-qa`, `ui-ux-pro-max`, `impeccable`, `root-cause-diagnosis`, `performance-review`. Sin `NEEDS_CONTEXT`.
 

@@ -1,0 +1,80 @@
+IMP5-T02 — Tester independiente · verificación en vivo (Playwright CLI real, 0 mocks)
+HEAD: 550bc3c · Uvicorn + Vite reales vía tests/e2e/support/runtime.py
+SQLite aislada en tests/.tmp · seed sintético · LLM_ENABLED=false · Chromium (canal msedge)
+Checks: 23 total / 23 PASSED / 0 FAILED
+Duración: 61.3 s
+Fixture: {"name": "factura-sintetica-2-paginas.pdf", "bytes": 818054, "sha256": "91721cb886af6cf2549efe13980e963eb7ca804d3c4d62133c26875425e9c845", "token": "ZZQXN2026"}
+
+PASS cookie: doclenz_session HttpOnly presente
+PASS cookie: localStorage sin access_token/doclenz.session/JWT
+PASS cookie: <UI>/auth/me sin Bearer (contexto y fetch del navegador) = 200
+PASS cookie: recarga mantiene la sesión (sin volver a <UI>/login)
+PASS cookie: <UI>/library accesible con cookie (sin token local)
+PASS A07: subida real por navegador crea comprobante (draft) y la app navega al visor
+PASS A01: imagen auto-cargada sin clic en «Imagen» (naturalWidth > 0, sin «No se encontró el documento»)
+PASS A02: página 2 pide ?page=2 y devuelve una imagen distinta
+PASS M01: «Imagen» solo imagen + un único selector (sin fragmentos)
+PASS M01: «Texto OCR» muestra fragmentos y un único selector, sin panel de imagen
+PASS B04: cambiar de página en «Texto OCR» no solicita /preview
+PASS A05: comprobante confirmado antes de buscar (draft → confirmed)
+PASS A05: la búsqueda real devuelve la cita de la página 2 con chunk_index del DTO
+PASS A05: la cita abre ?page=2&chunk=<chunk_index real> y resalta el fragmento correcto
+PASS M06: al navegar de A (página 2, Texto OCR) a B se resetea el visor (Imagen, página 1, sin residuos)
+PASS M02: Cancelar descarta lo no guardado; lectura y F5 muestran el valor persistido
+PASS A07: cuota real > 0 MB tras subir comprobantes (admin y user, sin 403)
+PASS A07: LibraryView muestra cuota real (no 0 MB)
+PASS A07: SystemTab (admin) sin «undefined», cuota consultada desde settings/quota
+PASS cookie: logout revoca la sesión, redirige a <UI>/login y <UI>/auth/me responde 401
+PASS cookie: ninguna petición del navegador usó cabecera Authorization (0 Bearer)
+PASS A07: rol user sin 401/403 tras autenticarse y sin llamadas a settings/system; cuota real visible
+PASS Global: 0 HTTP 5xx, 0 4xx inesperados y 0 previews fallidos (401 anónimo de <UI>/auth/me es esperado)
+
+Detalle por check:
+[PASS] cookie: doclenz_session HttpOnly presente
+       {"cookies": [{"name": "doclenz_session", "httpOnly": true, "secure": false, "sameSite": "Lax", "path": "/api/v1"}]}
+[PASS] cookie: localStorage sin access_token/doclenz.session/JWT
+       {"keys": ["doclenz.theme"], "suspect_keys": [], "jwt_like": []}
+[PASS] cookie: <UI>/auth/me sin Bearer (contexto y fetch del navegador) = 200
+       {"context_request": 200, "browser_fetch": 200}
+[PASS] cookie: recarga mantiene la sesión (sin volver a <UI>/login)
+       {"url": "<UI>/", "header": "Administrator"}
+[PASS] cookie: <UI>/library accesible con cookie (sin token local)
+       {"url": "<UI>/library"}
+[PASS] A07: subida real por navegador crea comprobante (draft) y la app navega al visor
+       {"document_id": "07a64654-799e-48da-b982-b5d23ea73bae", "page_count": 2}
+[PASS] A01: imagen auto-cargada sin clic en «Imagen» (naturalWidth > 0, sin «No se encontró el documento»)
+       {"natural": {"width": 1190, "height": 1684}, "image_tab_selected": "true", "not_found_text": 0, "preview_requests": [{"url": "<UI>/api/v1/documents/07a64654-799e-48da-b982-b5d23ea73bae/preview?page=1", "status": 200, "bytes": 598388, "sha256": "55e880f95e20cf62de0697bf9ead93a8564775dac449fe9c5dc08503e84b25fd"}]}
+[PASS] A02: página 2 pide ?page=2 y devuelve una imagen distinta
+       {"page1": {"url": "<UI>/api/v1/documents/07a64654-799e-48da-b982-b5d23ea73bae/preview?page=1", "status": 200, "bytes": 598388, "sha256": "55e880f95e20cf62de0697bf9ead93a8564775dac449fe9c5dc08503e84b25fd"}, "page2": {"url": "<UI>/api/v1/documents/07a64654-799e-48da-b982-b5d23ea73bae/preview?page=2", "status": 200, "bytes": 570147, "sha256": "6200c574c1d6e98e136186054386c3ee62e9f8979aa31aceafa4fb33cd367014"}, "distinct_sha": true}
+[PASS] M01: «Imagen» solo imagen + un único selector (sin fragmentos)
+       {"image_panel": 1, "chunk_list_inside_image": 0, "page_selectors": 1}
+[PASS] M01: «Texto OCR» muestra fragmentos y un único selector, sin panel de imagen
+       {"chunks": 1, "image_panels": 0, "page_selectors": 1}
+[PASS] B04: cambiar de página en «Texto OCR» no solicita /preview
+       {"preview_requests": []}
+[PASS] A05: comprobante confirmado antes de buscar (draft → confirmed)
+       {"review_status": "confirmed"}
+[PASS] A05: la búsqueda real devuelve la cita de la página 2 con chunk_index del DTO
+       {"hits": 2, "page2_hits": 1, "chunk_index": 0, "citation": "[factura-sintetica-2-paginas.pdf, pág. 2, chunk 0, chars 0-150, ANEXO DE CONTROL INTERNO\nReferencia ZZQXN2026 pagina dos del comprobante.\nObservacion: documento sintetico de pruebas.\nDetalle adicional sin importes.]"}
+[PASS] A05: la cita abre ?page=2&chunk=<chunk_index real> y resalta el fragmento correcto
+       {"href": "<UI>/documents/07a64654-799e-48da-b982-b5d23ea73bae?page=2&chunk=0", "url": "<UI>/documents/07a64654-799e-48da-b982-b5d23ea73bae?page=2&chunk=0", "params": {"page": "2", "chunk": "0"}, "expected_chunk": "0", "highlight": "ANEXO DE CONTROL INTERNO\nReferencia ZZQXN2026 pagina dos del comprobante.\nObservacion: documento sintetico de pruebas.\nDetalle adicional sin importes.", "text_tab_selected": "true", "page2_current": true}
+[PASS] M06: al navegar de A (página 2, Texto OCR) a B se resetea el visor (Imagen, página 1, sin residuos)
+       {"doc_a": "07a64654-799e-48da-b982-b5d23ea73bae", "doc_b": "c4129ff1-4223-4d24-b7d4-064abdf47c5e", "page_count_b": 1, "preview": [{"url": "<UI>/api/v1/documents/c4129ff1-4223-4d24-b7d4-064abdf47c5e/preview?page=1", "status": 200, "bytes": 71535, "sha256": "c65ccda9f2c62c88cbd958055e15b22b75fcf1af6d3d0ed79a630caa23852e47"}], "image": {"width": 1500, "src": "blob:"}, "url": "<UI>/documents/c4129ff1-4223-4d24-b7d4-064abdf47c5e", "text_panel": 0, "page_selectors": 0}
+[PASS] M02: Cancelar descarta lo no guardado; lectura y F5 muestran el valor persistido
+       {"original": "Comercial La Esquina S.A.C.", "after_cancel": "Comercial La Esquina S.A.C.", "after_reload": "Comercial La Esquina S.A.C.", "api": "Comercial La Esquina S.A.C."}
+[PASS] A07: cuota real > 0 MB tras subir comprobantes (admin y user, sin 403)
+       {"admin": {"used_mb": 0.8, "quota_mb": 2048, "usage_ratio": 0.000414}, "user": {"used_mb": 0.8, "quota_mb": 2048, "usage_ratio": 0.000414}}
+[PASS] A07: LibraryView muestra cuota real (no 0 MB)
+       {"text": "Almacenamiento | Alerta al 85 % |  | 1 MB de 2048 MB usados (0 %)."}
+[PASS] A07: SystemTab (admin) sin «undefined», cuota consultada desde settings/quota
+       {"quota_calls": 7, "excerpt": "Administración del sistema | Ruta de almacenamiento | Cuota (MB) | Se reservan 2 GB libres en el volumen de destino. | Guardar cambios | Proveedor LLM | Estado: Desactivado (modo local) | disabled |  | La activación requiere autorización "}
+[PASS] cookie: logout revoca la sesión, redirige a <UI>/login y <UI>/auth/me responde 401
+       {"me_after_logout": 401, "final_url": "<UI>/login", "cookies": []}
+[PASS] cookie: ninguna petición del navegador usó cabecera Authorization (0 Bearer)
+       {"api_requests": 69, "with_authorization": 0}
+[PASS] A07: rol user sin 401/403 tras autenticarse y sin llamadas a settings/system; cuota real visible
+       {"anonymous_me_401_expected": 1, "settings_system_requests": 0, "forbidden": [], "errors_after_login": [], "quota_text": "Almacenamiento | Alerta al 85 % |  | 1 MB de 2048 MB usados (0 %).", "system_tab_visible": 0}
+[PASS] Global: 0 HTTP 5xx, 0 4xx inesperados y 0 previews fallidos (401 anónimo de <UI>/auth/me es esperado)
+       {"errors": [{"status": 401, "url": "<UI>/api/v1/auth/me"}, {"status": 401, "url": "<UI>/api/v1/auth/me"}, {"status": 401, "url": "<UI>/api/v1/auth/me"}], "five_xx": [], "unexpected": [], "preview_failures": [], "previews": 2}
+
+Teardown: port 8000: 0 listeners; port 5173: 0 listeners; workdir removed: yes
