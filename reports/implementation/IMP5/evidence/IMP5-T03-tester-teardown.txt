@@ -1,0 +1,13 @@
+IMP5-T03 tester - teardown
+HEAD: e737e9851fb784251d2af0b15c6a1a825cb6b023
+[Procesos propios (python/uv/node)]
+0 procesos uvicorn/vite (python/uv/node)
+[Puertos]
+8000: 0 listeners; 5173: 0 listeners
+Stop del arnés: taskkill /T sobre Uvicorn y Vite, espera a puertos libres y borrado de tests/.tmp (workdir del arnés).
+Ciclos ejecutados en esta verificación: 6 corridas en vivo + 1 diagnóstico móvil
+Resultado: port 8000: 0 listeners; port 5173: 0 listeners; workdir removed: yes
+
+temporary/imp5-t03-tester presente: sí (scripts y salidas crudas conservadas)
+Directorios previos de temporary/ presentes: 5/5 (imp5-t02-tester, imp5-t03, IMP4-T06-backup, audit-qa, chaos-qa)
+0 archivos del tester en %TEMP%

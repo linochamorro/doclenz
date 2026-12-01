@@ -1,0 +1,682 @@
+{
+  "head": "e737e9851fb784251d2af0b15c6a1a825cb6b023",
+  "criterion": "M05: scrollWidth <= clientWidth en Inicio, Visor, Biblioteca, Equipo, Configuración, Evals y Login",
+  "views": {
+    "home-390": {
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "overflow": 0,
+      "bodyOverflow": 0,
+      "scrollX": 0,
+      "internal": [
+        {
+          "sw": 442,
+          "cw": 314
+        },
+        {
+          "sw": 442,
+          "cw": 442
+        }
+      ],
+      "offenders": [
+        {
+          "tag": "table",
+          "cls": "data-table",
+          "right": 480,
+          "width": 442
+        },
+        {
+          "tag": "thead",
+          "cls": "",
+          "right": 480,
+          "width": 442
+        },
+        {
+          "tag": "tr",
+          "cls": "",
+          "right": 480,
+          "width": 442
+        },
+        {
+          "tag": "th",
+          "cls": "",
+          "right": 397,
+          "width": 69
+        },
+        {
+          "tag": "th",
+          "cls": "",
+          "right": 480,
+          "width": 83
+        },
+        {
+          "tag": "tbody",
+          "cls": "",
+          "right": 480,
+          "width": 442
+        }
+      ],
+      "topbar": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    },
+    "viewer-390": {
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "overflow": 0,
+      "bodyOverflow": 0,
+      "scrollX": 0,
+      "internal": [
+        {
+          "sw": 512,
+          "cw": 314
+        },
+        {
+          "sw": 512,
+          "cw": 512
+        }
+      ],
+      "offenders": [
+        {
+          "tag": "table",
+          "cls": "data-table items-table",
+          "right": 550,
+          "width": 512
+        },
+        {
+          "tag": "thead",
+          "cls": "",
+          "right": 550,
+          "width": 512
+        },
+        {
+          "tag": "tr",
+          "cls": "",
+          "right": 550,
+          "width": 512
+        },
+        {
+          "tag": "th",
+          "cls": "",
+          "right": 439,
+          "width": 83
+        },
+        {
+          "tag": "th",
+          "cls": "",
+          "right": 522,
+          "width": 83
+        },
+        {
+          "tag": "th",
+          "cls": "",
+          "right": 550,
+          "width": 28
+        }
+      ],
+      "topbar": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    },
+    "library-390": {
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "overflow": 0,
+      "bodyOverflow": 0,
+      "scrollX": 0,
+      "internal": [
+        {
+          "sw": 561,
+          "cw": 356
+        },
+        {
+          "sw": 561,
+          "cw": 561
+        }
+      ],
+      "offenders": [
+        {
+          "tag": "table",
+          "cls": "data-table receipt-table",
+          "right": 578,
+          "width": 561
+        },
+        {
+          "tag": "thead",
+          "cls": "",
+          "right": 578,
+          "width": 561
+        },
+        {
+          "tag": "tr",
+          "cls": "",
+          "right": 578,
+          "width": 561
+        },
+        {
+          "tag": "th",
+          "cls": "",
+          "right": 397,
+          "width": 69
+        },
+        {
+          "tag": "th",
+          "cls": "",
+          "right": 480,
+          "width": 83
+        },
+        {
+          "tag": "th",
+          "cls": "",
+          "right": 578,
+          "width": 98
+        }
+      ],
+      "topbar": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    },
+    "team-390": {
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "overflow": 0,
+      "bodyOverflow": 0,
+      "scrollX": 0,
+      "internal": [
+        {
+          "sw": 576,
+          "cw": 356
+        },
+        {
+          "sw": 576,
+          "cw": 576
+        }
+      ],
+      "offenders": [
+        {
+          "tag": "table",
+          "cls": "data-table",
+          "right": 593,
+          "width": 576
+        },
+        {
+          "tag": "thead",
+          "cls": "",
+          "right": 593,
+          "width": 576
+        },
+        {
+          "tag": "tr",
+          "cls": "",
+          "right": 593,
+          "width": 576
+        },
+        {
+          "tag": "th",
+          "cls": "",
+          "right": 402,
+          "width": 151
+        },
+        {
+          "tag": "th",
+          "cls": "",
+          "right": 472,
+          "width": 70
+        },
+        {
+          "tag": "th",
+          "cls": "",
+          "right": 593,
+          "width": 121
+        }
+      ],
+      "topbar": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    },
+    "settings-390": {
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "overflow": 0,
+      "bodyOverflow": 0,
+      "scrollX": 0,
+      "internal": [],
+      "offenders": [],
+      "topbar": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    },
+    "evals-390": {
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "overflow": 0,
+      "bodyOverflow": 0,
+      "scrollX": 0,
+      "internal": [
+        {
+          "sw": 357,
+          "cw": 314
+        },
+        {
+          "sw": 357,
+          "cw": 357
+        }
+      ],
+      "offenders": [
+        {
+          "tag": "table",
+          "cls": "data-table",
+          "right": 395,
+          "width": 357
+        },
+        {
+          "tag": "thead",
+          "cls": "",
+          "right": 395,
+          "width": 357
+        },
+        {
+          "tag": "tr",
+          "cls": "",
+          "right": 395,
+          "width": 357
+        },
+        {
+          "tag": "th",
+          "cls": "",
+          "right": 395,
+          "width": 112
+        },
+        {
+          "tag": "tbody",
+          "cls": "",
+          "right": 395,
+          "width": 357
+        },
+        {
+          "tag": "tr",
+          "cls": "row-active",
+          "right": 395,
+          "width": 357
+        }
+      ],
+      "topbar": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    },
+    "login-390": {
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "overflow": 0,
+      "bodyOverflow": 0,
+      "scrollX": 0,
+      "internal": [],
+      "offenders": [],
+      "topbar": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    },
+    "home-320": {
+      "scrollWidth": 353,
+      "clientWidth": 320,
+      "overflow": 33,
+      "bodyOverflow": 33,
+      "scrollX": 0,
+      "internal": [
+        {
+          "sw": 442,
+          "cw": 244
+        },
+        {
+          "sw": 442,
+          "cw": 442
+        }
+      ],
+      "offenders": [
+        {
+          "tag": "div",
+          "cls": "topbar-actions",
+          "right": 353,
+          "width": 180
+        },
+        {
+          "tag": "div",
+          "cls": "user-menu",
+          "right": 353,
+          "width": 136
+        },
+        {
+          "tag": "button",
+          "cls": "user-menu-trigger",
+          "right": 353,
+          "width": 136
+        },
+        {
+          "tag": "span",
+          "cls": "",
+          "right": 342,
+          "width": 88
+        },
+        {
+          "tag": "table",
+          "cls": "data-table",
+          "right": 480,
+          "width": 442
+        },
+        {
+          "tag": "thead",
+          "cls": "",
+          "right": 480,
+          "width": 442
+        }
+      ],
+      "topbar": {
+        "scrollWidth": 353,
+        "clientWidth": 320
+      }
+    },
+    "viewer-320": {
+      "scrollWidth": 353,
+      "clientWidth": 320,
+      "overflow": 33,
+      "bodyOverflow": 33,
+      "scrollX": 0,
+      "internal": [
+        {
+          "sw": 512,
+          "cw": 244
+        },
+        {
+          "sw": 512,
+          "cw": 512
+        }
+      ],
+      "offenders": [
+        {
+          "tag": "div",
+          "cls": "topbar-actions",
+          "right": 353,
+          "width": 180
+        },
+        {
+          "tag": "div",
+          "cls": "user-menu",
+          "right": 353,
+          "width": 136
+        },
+        {
+          "tag": "button",
+          "cls": "user-menu-trigger",
+          "right": 353,
+          "width": 136
+        },
+        {
+          "tag": "span",
+          "cls": "",
+          "right": 342,
+          "width": 88
+        },
+        {
+          "tag": "table",
+          "cls": "data-table items-table",
+          "right": 550,
+          "width": 512
+        },
+        {
+          "tag": "thead",
+          "cls": "",
+          "right": 550,
+          "width": 512
+        }
+      ],
+      "topbar": {
+        "scrollWidth": 353,
+        "clientWidth": 320
+      }
+    },
+    "library-320": {
+      "scrollWidth": 353,
+      "clientWidth": 320,
+      "overflow": 33,
+      "bodyOverflow": 33,
+      "scrollX": 0,
+      "internal": [
+        {
+          "sw": 561,
+          "cw": 286
+        },
+        {
+          "sw": 561,
+          "cw": 561
+        }
+      ],
+      "offenders": [
+        {
+          "tag": "div",
+          "cls": "topbar-actions",
+          "right": 353,
+          "width": 180
+        },
+        {
+          "tag": "div",
+          "cls": "user-menu",
+          "right": 353,
+          "width": 136
+        },
+        {
+          "tag": "button",
+          "cls": "user-menu-trigger",
+          "right": 353,
+          "width": 136
+        },
+        {
+          "tag": "span",
+          "cls": "",
+          "right": 342,
+          "width": 88
+        },
+        {
+          "tag": "table",
+          "cls": "data-table receipt-table",
+          "right": 578,
+          "width": 561
+        },
+        {
+          "tag": "thead",
+          "cls": "",
+          "right": 578,
+          "width": 561
+        }
+      ],
+      "topbar": {
+        "scrollWidth": 353,
+        "clientWidth": 320
+      }
+    },
+    "team-320": {
+      "scrollWidth": 353,
+      "clientWidth": 320,
+      "overflow": 33,
+      "bodyOverflow": 33,
+      "scrollX": 0,
+      "internal": [
+        {
+          "sw": 576,
+          "cw": 286
+        },
+        {
+          "sw": 576,
+          "cw": 576
+        }
+      ],
+      "offenders": [
+        {
+          "tag": "div",
+          "cls": "topbar-actions",
+          "right": 353,
+          "width": 180
+        },
+        {
+          "tag": "div",
+          "cls": "user-menu",
+          "right": 353,
+          "width": 136
+        },
+        {
+          "tag": "button",
+          "cls": "user-menu-trigger",
+          "right": 353,
+          "width": 136
+        },
+        {
+          "tag": "span",
+          "cls": "",
+          "right": 342,
+          "width": 88
+        },
+        {
+          "tag": "table",
+          "cls": "data-table",
+          "right": 593,
+          "width": 576
+        },
+        {
+          "tag": "thead",
+          "cls": "",
+          "right": 593,
+          "width": 576
+        }
+      ],
+      "topbar": {
+        "scrollWidth": 353,
+        "clientWidth": 320
+      }
+    },
+    "settings-320": {
+      "scrollWidth": 353,
+      "clientWidth": 320,
+      "overflow": 33,
+      "bodyOverflow": 33,
+      "scrollX": 0,
+      "internal": [],
+      "offenders": [
+        {
+          "tag": "div",
+          "cls": "topbar-actions",
+          "right": 353,
+          "width": 180
+        },
+        {
+          "tag": "div",
+          "cls": "user-menu",
+          "right": 353,
+          "width": 136
+        },
+        {
+          "tag": "button",
+          "cls": "user-menu-trigger",
+          "right": 353,
+          "width": 136
+        },
+        {
+          "tag": "span",
+          "cls": "",
+          "right": 342,
+          "width": 88
+        }
+      ],
+      "topbar": {
+        "scrollWidth": 353,
+        "clientWidth": 320
+      }
+    },
+    "evals-320": {
+      "scrollWidth": 353,
+      "clientWidth": 320,
+      "overflow": 33,
+      "bodyOverflow": 33,
+      "scrollX": 0,
+      "internal": [
+        {
+          "sw": 357,
+          "cw": 244
+        },
+        {
+          "sw": 357,
+          "cw": 357
+        }
+      ],
+      "offenders": [
+        {
+          "tag": "div",
+          "cls": "topbar-actions",
+          "right": 353,
+          "width": 180
+        },
+        {
+          "tag": "div",
+          "cls": "user-menu",
+          "right": 353,
+          "width": 136
+        },
+        {
+          "tag": "button",
+          "cls": "user-menu-trigger",
+          "right": 353,
+          "width": 136
+        },
+        {
+          "tag": "span",
+          "cls": "",
+          "right": 342,
+          "width": 88
+        },
+        {
+          "tag": "table",
+          "cls": "data-table",
+          "right": 395,
+          "width": 357
+        },
+        {
+          "tag": "thead",
+          "cls": "",
+          "right": 395,
+          "width": 357
+        }
+      ],
+      "topbar": {
+        "scrollWidth": 353,
+        "clientWidth": 320
+      }
+    },
+    "login-320": {
+      "scrollWidth": 320,
+      "clientWidth": 320,
+      "overflow": 0,
+      "bodyOverflow": 0,
+      "scrollX": 0,
+      "internal": [],
+      "offenders": [],
+      "topbar": {
+        "scrollWidth": 320,
+        "clientWidth": 320
+      }
+    }
+  },
+  "failures": {
+    "home-320": 33,
+    "viewer-320": 33,
+    "library-320": 33,
+    "team-320": 33,
+    "settings-320": 33,
+    "evals-320": 33
+  },
+  "conclusion": "390x844: 0 overflow (7/7). 320x640: overflow 33 px en las 6 vistas autenticadas (topbar-actions/user-menu-trigger con el nombre real «Administrator»); login 320 = 0."
+}

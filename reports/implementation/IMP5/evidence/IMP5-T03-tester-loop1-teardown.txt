@@ -1,0 +1,11 @@
+IMP5-T03 Loop 1 - teardown
+HEAD: 2a5ba02d9df066f9e80ade63f244c1fa7efc7c5f
+0 listeners en 8000 y 5173
+0 procesos uvicorn/vite (python/uv/node)
+Stop del arnés: taskkill /T sobre Uvicorn y Vite, espera a puertos libres y borrado de tests/.tmp.
+Resultado: port 8000: 0 listeners; port 5173: 0 listeners; workdir removed: yes
+
+imp5-t03-tester presente: True
+archivos tester: 33
+directorios previos 5/5: 5
+0 archivos del tester en %TEMP%

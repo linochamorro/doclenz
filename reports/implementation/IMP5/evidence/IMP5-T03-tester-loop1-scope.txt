@@ -1,0 +1,41 @@
+IMP5-T03 Loop 1 - alcance del commit 2a5ba02
+HEAD: 2a5ba02d9df066f9e80ade63f244c1fa7efc7c5f
+
+Archivos del commit:
+docs/architecture/04-api-and-component-contract.md
+frontend/src/features/shell/Topbar.tsx
+frontend/src/styles.css
+reports/implementation/IMP5/IMP5-T03-designer.md
+reports/implementation/IMP5/evidence/IMP5-T03-designer-loop1-after-evals-320.png
+reports/implementation/IMP5/evidence/IMP5-T03-designer-loop1-after-home-320.png
+reports/implementation/IMP5/evidence/IMP5-T03-designer-loop1-after-library-320.png
+reports/implementation/IMP5/evidence/IMP5-T03-designer-loop1-after-login-320.png
+reports/implementation/IMP5/evidence/IMP5-T03-designer-loop1-after-menu-320.png
+reports/implementation/IMP5/evidence/IMP5-T03-designer-loop1-after-settings-320.png
+reports/implementation/IMP5/evidence/IMP5-T03-designer-loop1-after-team-320.png
+reports/implementation/IMP5/evidence/IMP5-T03-designer-loop1-after-viewer-320.png
+reports/implementation/IMP5/evidence/IMP5-T03-designer-loop1-after.json
+reports/implementation/IMP5/evidence/IMP5-T03-designer-loop1-before-home-320.png
+reports/implementation/IMP5/evidence/IMP5-T03-designer-loop1-before.json
+reports/implementation/IMP5/evidence/IMP5-T03-designer-loop1-focused.txt
+reports/implementation/IMP5/evidence/IMP5-T03-designer-loop1-hygiene.txt
+reports/implementation/IMP5/evidence/IMP5-T03-designer-loop1-measure.txt
+reports/implementation/IMP5/evidence/IMP5-T03-designer-loop1-red.txt
+reports/implementation/IMP5/evidence/IMP5-T03-designer-loop1-static.txt
+reports/implementation/IMP5/evidence/IMP5-T03-designer-loop1-suite.txt
+tests/frontend/imp5-t03-ui.test.tsx
+
+Rutas prohibidas dentro del commit:
+(vacío: 0 archivos en backend/, tests/e2e/, docs/images/, STATE.md, docs/sdd/tasks.md)
+
+Rutas fuera de producto/tests/reportes:
+docs/architecture/04-api-and-component-contract.md
+
+git diff HEAD -- backend tests/e2e docs/images STATE.md docs/sdd/tasks.md:
+(vacío)
+
+Remotos / push:
+0 remotos; 0 git push
+HEAD: 2a5ba02d9df066f9e80ade63f244c1fa7efc7c5f
+
+Nota: el commit incluye 1 línea de `docs/architecture/04-api-and-component-contract.md` que actualiza el contrato de `M05` (390/360/320 + topbar). Documentación coherente con el fix; no es una ruta prohibida.

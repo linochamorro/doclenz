@@ -1,0 +1,17 @@
+IMP5-T03 tester - suite frontend completa (reejecución independiente)
+HEAD: e737e9851fb784251d2af0b15c6a1a825cb6b023
+Comando: cd frontend && pnpm test -- --run
+
+ Test Files  37 passed (37)
+      Tests  293 passed (293)
+   Duration  28.29s (transform 6.65s, setup 28.10s, import 25.18s, tests 37.36s, environment 75.84s)
+
+Re-collect por archivo nuevo (comando focalizado, 3 archivos):
+  cd frontend && pnpm exec vitest run ../tests/frontend/imp5-t03-lote.test.tsx ../tests/frontend/imp5-t03-ui.test.tsx ../tests/frontend/imp5-t03-pagination-backup.test.tsx
+ Test Files  3 passed (3)
+      Tests  39 passed (39)
+   Duration  5.56s (transform 1.78s, setup 1.76s, import 3.86s, tests 2.65s, environment 4.10s)
+  imp5-t03-lote.test.tsx = 16 pruebas (A03/A04/M08/B01/B02/B06/M07/D08/U05/chunks)
+  imp5-t03-ui.test.tsx = 19 pruebas (M04/B03/M03/B05/M12/M13/B07/B08/M05/D03/D06/U03)
+  imp5-t03-pagination-backup.test.tsx = 4 pruebas (B08 + BackupResponse)
+  Total nuevo/actualizado T03 = 16 + 19 + 4 = 39 (0 duplicados: archivos distintos)

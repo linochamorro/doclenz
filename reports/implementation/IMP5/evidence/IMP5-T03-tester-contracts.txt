@@ -1,0 +1,8 @@
+IMP5-T03 tester - contratos congelados
+HEAD: e737e9851fb784251d2af0b15c6a1a825cb6b023
+Comando: uv run --project backend python tools/scripts/export-contracts.py --check -> exit 0
+Contratos sincronizados y hashes vßlidos
+
+Comando: uv run --project backend python -m pytest tests/unit/test_contract_guard.py -q
+....                                                                     [100%]
+4 passed in 0.10s

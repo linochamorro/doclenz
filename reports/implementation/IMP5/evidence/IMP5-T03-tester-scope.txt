@@ -1,0 +1,113 @@
+IMP5-T03 tester - alcance (solo lectura; sin editar producto ni tests)
+HEAD: e737e9851fb784251d2af0b15c6a1a825cb6b023
+
+git diff --stat HEAD -- backend tests/e2e docs/images STATE.md docs/sdd/tasks.md:
+(vacío: 0 cambios)
+
+git status --porcelain -- backend tests/e2e docs/images STATE.md docs/sdd/tasks.md:
+(vacío: 0 cambios)
+
+git status --porcelain -- reports/implementation/IMP reports/implementation/IMP2:
+(vacío: IMP/IMP2 sin tocar)
+
+git remote -v:
+(sin remotos configurados: 0 git push)
+
+Archivos de esta verificación (solo evidencia/reporte del Tester):
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-B01-B02-lote.png
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-M03-respaldo.png
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-M04-equipo.png
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-M12-evals.png
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-contracts.txt
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-live.txt
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-mobile-evals-320.png
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-mobile-evals-390.png
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-mobile-home-320.png
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-mobile-home-390.png
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-mobile-library-320.png
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-mobile-library-390.png
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-mobile-login-320.png
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-mobile-login-390.png
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-mobile-settings-320.png
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-mobile-settings-390.png
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-mobile-team-320.png
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-mobile-team-390.png
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-mobile-viewer-320.png
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-mobile-viewer-390.png
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-mobile.json
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-static.txt
+?? reports/implementation/IMP5/evidence/IMP5-T03-tester-suite.txt
+
+Otros elementos sin seguimiento en el árbol (ajenos al Tester):
+?? .pi/
+?? reports/implementation/IMP5/IMP5-T03-task.md
+
+Archivos del bloque T03 en los commits del Developer/Designer (frontend + tests/frontend + docs/architecture/04):
+docs/architecture/04-api-and-component-contract.md
+frontend/index.html
+frontend/public/favicon.svg
+frontend/src/App.tsx
+frontend/src/features/evals/EvalsView.tsx
+frontend/src/features/library/ImportReviewView.tsx
+frontend/src/features/library/LibraryView.tsx
+frontend/src/features/library/components/ImportFolderDialog.tsx
+frontend/src/features/library/importFolder.ts
+frontend/src/features/profiles/ProfilesView.tsx
+frontend/src/features/query/QueryPanel.tsx
+frontend/src/features/receipts/receiptModel.ts
+frontend/src/features/search/SearchView.tsx
+frontend/src/features/search/components/SearchFilters.tsx
+frontend/src/features/settings/components/SystemTab.tsx
+frontend/src/features/shell/Topbar.tsx
+frontend/src/features/team/TeamView.tsx
+frontend/src/features/viewer/ReceiptEditor.tsx
+frontend/src/shared/api/adapters.ts
+frontend/src/shared/api/v1-planned-types.ts
+frontend/src/shared/i18n/dictionaries.ts
+frontend/src/styles.css
+reports/implementation/IMP5/IMP5-T03-designer.md
+reports/implementation/IMP5/IMP5-T03-developer.md
+reports/implementation/IMP5/evidence/IMP5-T03-designer-evals-1440.png
+reports/implementation/IMP5/evidence/IMP5-T03-designer-evals-390.png
+reports/implementation/IMP5/evidence/IMP5-T03-designer-focused.txt
+reports/implementation/IMP5/evidence/IMP5-T03-designer-home-390.png
+reports/implementation/IMP5/evidence/IMP5-T03-designer-hygiene.txt
+reports/implementation/IMP5/evidence/IMP5-T03-designer-login-390.png
+reports/implementation/IMP5/evidence/IMP5-T03-designer-overflow-run.txt
+reports/implementation/IMP5/evidence/IMP5-T03-designer-overflow.json
+reports/implementation/IMP5/evidence/IMP5-T03-designer-red.txt
+reports/implementation/IMP5/evidence/IMP5-T03-designer-settings-1440.png
+reports/implementation/IMP5/evidence/IMP5-T03-designer-settings-390.png
+reports/implementation/IMP5/evidence/IMP5-T03-designer-static.txt
+reports/implementation/IMP5/evidence/IMP5-T03-designer-suite.txt
+reports/implementation/IMP5/evidence/IMP5-T03-designer-team-1440.png
+reports/implementation/IMP5/evidence/IMP5-T03-designer-team-390.png
+reports/implementation/IMP5/evidence/IMP5-T03-designer-viewer-390-dark.png
+reports/implementation/IMP5/evidence/IMP5-T03-designer-viewer-390.png
+reports/implementation/IMP5/evidence/IMP5-T03-dev-cleanup-focused.txt
+reports/implementation/IMP5/evidence/IMP5-T03-dev-cleanup-hygiene.txt
+reports/implementation/IMP5/evidence/IMP5-T03-dev-cleanup-red.txt
+reports/implementation/IMP5/evidence/IMP5-T03-dev-cleanup-static.txt
+reports/implementation/IMP5/evidence/IMP5-T03-dev-cleanup-suite.txt
+reports/implementation/IMP5/evidence/IMP5-T03-dev-focused.txt
+reports/implementation/IMP5/evidence/IMP5-T03-dev-hygiene.txt
+reports/implementation/IMP5/evidence/IMP5-T03-dev-red-suite.txt
+reports/implementation/IMP5/evidence/IMP5-T03-dev-red.txt
+reports/implementation/IMP5/evidence/IMP5-T03-dev-static.txt
+reports/implementation/IMP5/evidence/IMP5-T03-dev-suite.txt
+tests/frontend/f05-t00-import-folder.test.tsx
+tests/frontend/f05-t01-a11y.test.tsx
+tests/frontend/imp-t02-auth-ux.test.tsx
+tests/frontend/imp-t03-receipts-ui.test.tsx
+tests/frontend/imp3-t02.test.tsx
+tests/frontend/imp4-t03-designer.test.tsx
+tests/frontend/imp4-t05-fix-lote.test.tsx
+tests/frontend/imp5-t03-lote.test.tsx
+tests/frontend/imp5-t03-pagination-backup.test.tsx
+tests/frontend/imp5-t03-ui.test.tsx
+tests/frontend/t03-profiles.test.tsx
+tests/frontend/t03-search.test.tsx
+tests/frontend/t04-settings.test.tsx
+
+Datos: 100 % sintéticos (admin/user del seed del arnés, facturas/boletas generadas en memoria).
+Sin dependencias nuevas, sin Docker, sin LLM reales, sin secretos.
