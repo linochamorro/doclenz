@@ -202,8 +202,31 @@ export function uploadErrorKey(error: unknown): TranslationKey {
     case "UNSUPPORTED_MEDIA_TYPE":
     case "HTTP_415":
       return "receipt.error.UNSUPPORTED_MEDIA_TYPE";
+    // IMP5-T03 (`U05`): archivos vacíos, corruptos o demasiado grandes.
+    case "INVALID_UPLOAD":
+      return "receipt.error.INVALID_UPLOAD";
+    case "INVALID_IMAGE":
+      return "receipt.error.INVALID_IMAGE";
+    case "PDF_TOO_MANY_PAGES":
+      return "receipt.error.PDF_TOO_MANY_PAGES";
+    case "FILE_TOO_LARGE":
+      return "receipt.error.FILE_TOO_LARGE";
+    case "QUOTA_EXCEEDED":
+    case "STORAGE_QUOTA_EXCEEDED":
+      return "receipt.error.STORAGE_QUOTA_EXCEEDED";
+    case "DISK_RESERVE_PROTECTED":
+      return "receipt.error.DISK_RESERVE_PROTECTED";
+    case "INVALID_MULTIPART":
+      return "receipt.error.INVALID_MULTIPART";
+    case "INVALID_FILE_FIELD":
+    case "INVALID_FORM_FIELD":
+      return "receipt.error.INVALID_FILE_FIELD";
+    case "OCR_FAILED":
+      return "receipt.error.OCR_FAILED";
+    case "STORAGE_UNAVAILABLE":
+      return "receipt.error.STORAGE_UNAVAILABLE";
     default:
-      return "state.error.title";
+      return "receipt.error.UNKNOWN";
   }
 }
 

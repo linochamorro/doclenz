@@ -1,0 +1,6 @@
+IMP5-T03 dev - verificacion estatica
+Comando 1: cd frontend; pnpm run typecheck (exit 0, sin errores)
+$ tsc --noEmit
+
+Comando 2: cd frontend; pnpm run lint (exit 0, sin errores)
+$ eslint src

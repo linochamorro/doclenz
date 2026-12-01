@@ -99,6 +99,17 @@ const docBoleta: AnyRecord = {
 
 const mocks = vi.hoisted(() => ({
   docs: { items: [] as AnyRecord[], total: 0, page: 1, page_size: 10 },
+  /** IMP5-T03 (`M07`): el filtro viaja al servidor vía `profile_id`. */
+  listDocuments: (params?: { profile_id?: string | null }) => {
+    const all = mocks.docs;
+    if (!params?.profile_id) {
+      return all;
+    }
+    const items = all.items.filter(
+      (item) => (item.profile_id ?? item.receipt?.receipt_type) === params.profile_id,
+    );
+    return { ...all, items, total: items.length };
+  },
   upload: vi.fn(),
   remove: vi.fn(),
   updateReceipt: vi.fn(),
@@ -132,7 +143,11 @@ vi.mock("../../frontend/src/shared/api/hooks", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../frontend/src/shared/api/hooks")>();
   return {
     ...actual,
-    useDocuments: () => ({ data: mocks.docs, isPending: false, isError: false }),
+    useDocuments: (params?: { profile_id?: string | null }) => ({
+      data: mocks.listDocuments(params),
+      isPending: false,
+      isError: false,
+    }),
     useQuota: () => ({
       data: { used_mb: 10, quota_mb: 512, usage_ratio: 0.02, blocked: false },
       isPending: false,

@@ -25,7 +25,7 @@ import type { TranslationKey } from "../../shared/i18n/dictionaries";
 import { useAuth } from "../auth/AuthProvider";
 import { formatMoney, normalizeReceipt, uploadErrorKey } from "../receipts/receiptModel";
 import { DropZone } from "./components/DropZone";
-import { IMPORT_NETWORK_ERROR_KEY } from "./importFolder";
+import { importRequestErrorKey } from "./importFolder";
 import {
   ImportFolderDialog,
   type ImportFolderState,
@@ -64,7 +64,13 @@ export function LibraryView() {
     phase: "uploading" | "processing";
   } | null>(null);
 
-  const documentsQuery = useDocuments({ page, page_size: PAGE_SIZE });
+  const documentsQuery = useDocuments({
+    page,
+    page_size: PAGE_SIZE,
+    // IMP5-T03 (`M07`): el tipo se filtra en el servidor (`profile_id`) para
+    // no limitar el filtro a los 10 documentos de la página actual.
+    profile_id: filter === "all" ? null : filter,
+  });
   // `A07`: la cuota real es legible por `admin` y `user`; nunca se consulta
   // `settings/system` desde aquí (esa ruta es solo para administradores).
   const quotaQuery = useQuota();
@@ -138,6 +144,9 @@ export function LibraryView() {
       const summary = await importFolder.mutateAsync({
         ...payload,
         profile_id: selectedProfile,
+        // IMP5-T03 (`A03`): el lote nace como borrador y no aparece en
+        // Inicio/Biblioteca hasta confirmar con «Guardar lote».
+        as_draft: true,
       } as ImportFolderRequest);
       // Conserva el resultado del lote en sessionStorage (acotado) para que la
       // página de revisión lo lea incluso si el usuario entra a editar un
@@ -146,8 +155,10 @@ export function LibraryView() {
       sessionStorage.setItem(IMPORT_REVIEW_STORAGE_KEY, JSON.stringify(summary));
       setImportState({ kind: "success", summary });
       navigate("/import-review");
-    } catch {
-      setImportState({ kind: "error", messageKey: IMPORT_NETWORK_ERROR_KEY });
+    } catch (error) {
+      // IMP5-T03 (`D08`): cada código del backend tiene su mensaje ES/EN; el
+      // genérico de red queda solo para fallos sin código.
+      setImportState({ kind: "error", messageKey: importRequestErrorKey(error) });
     }
   }
 
@@ -177,7 +188,6 @@ export function LibraryView() {
     const inferred = document.profile_id === "boleta" ? "boleta" : "factura";
     return { document, receipt, type: (receipt?.receipt_type ?? inferred) as ReceiptFilter };
   });
-  const visibleRows = rows.filter((row) => filter === "all" || row.type === filter);
 
   return (
     <section className="view">
@@ -232,7 +242,12 @@ export function LibraryView() {
               type="button"
               aria-pressed={filter === value}
               className={filter === value ? "segmented-active" : undefined}
-              onClick={() => setFilter(value)}
+              onClick={() => {
+                // IMP5-T03 (`M07`): al cambiar el filtro se vuelve a la
+                // página 1 para no consultar una página fuera del rango.
+                setFilter(value);
+                setPage(1);
+              }}
             >
               {t(value === "all" ? "library.filter.all" : `library.filter.${value}` as TranslationKey)}
             </button>
@@ -240,12 +255,15 @@ export function LibraryView() {
         </div>
       </div>
 
-      {rows.length === 0 ? (
+      {total === 0 && filter === "all" ? (
         <div className="empty-state" role="status">
           <h2>{t("library.empty.title")}</h2>
           <p>{t("library.empty.description")}</p>
         </div>
-      ) : visibleRows.length === 0 ? (
+      ) : rows.length === 0 ? (
+        // IMP5-T03 (`M07`): hay datos (u otra página/filtro) pero esta
+        // consulta no devuelve filas: «Sin resultados», nunca «Todavía no hay
+        // documentos».
         <div className="empty-state" role="status">
           <h2>{t("state.empty.title")}</h2>
           <p>{t("state.empty.description")}</p>
@@ -264,7 +282,7 @@ export function LibraryView() {
               </tr>
             </thead>
             <tbody>
-              {visibleRows.map(({ document, receipt, type }) => {
+              {rows.map(({ document, receipt, type }) => {
                 const number = receipt?.receipt_number || document.title;
                 const issuer = receipt?.issuer_name || "—";
                 const ruc = receipt?.issuer_ruc || "";

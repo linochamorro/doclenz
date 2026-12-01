@@ -4,6 +4,7 @@
  */
 
 import type {
+  DocumentChunkDto,
   DocumentDetail,
   DocumentSummary,
   FieldPatch,
@@ -15,6 +16,14 @@ import type {
 interface RawPage {
   page_number: number;
   extracted_text?: string | null;
+}
+
+interface RawChunk {
+  page_number: number;
+  chunk_index: number;
+  char_start: number;
+  char_end: number;
+  content: string;
 }
 
 interface RawField {
@@ -36,6 +45,7 @@ export interface RawDocumentDetail {
   review_status?: "draft" | "confirmed";
   pages?: RawPage[];
   fields?: RawField[];
+  chunks?: RawChunk[];
 }
 
 interface RawProfileField {
@@ -88,6 +98,15 @@ export function adaptDocumentDetail(raw: RawDocumentDetail): DocumentDetail {
       page: null,
       confidence: null,
     })),
+    chunks: (raw.chunks ?? []).map(
+      (chunk): DocumentChunkDto => ({
+        page_number: chunk.page_number,
+        chunk_index: chunk.chunk_index,
+        char_start: chunk.char_start,
+        char_end: chunk.char_end,
+        content: chunk.content,
+      }),
+    ),
   };
 }
 

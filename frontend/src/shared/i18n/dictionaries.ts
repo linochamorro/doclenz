@@ -128,6 +128,19 @@ export const es = {
   "receipt.error.UNREADABLE_RECEIPT":
     "No se pudo leer la información del comprobante. Sube una imagen o PDF con mayor calidad.",
   "receipt.error.UNSUPPORTED_MEDIA_TYPE": "Solo se aceptan archivos PDF e imágenes.",
+  // IMP5-T03 (`U05`): archivos vacíos, corruptos o fuera de límites.
+  "receipt.error.INVALID_UPLOAD": "El archivo está vacío o dañado y no se pudo leer.",
+  "receipt.error.INVALID_IMAGE": "La imagen está dañada o no se pudo decodificar.",
+  "receipt.error.PDF_TOO_MANY_PAGES": "El PDF tiene demasiadas páginas para procesarlo.",
+  "receipt.error.FILE_TOO_LARGE": "El archivo supera el límite de 50 MB.",
+  "receipt.error.STORAGE_QUOTA_EXCEEDED": "No hay espacio suficiente en la cuota.",
+  "receipt.error.DISK_RESERVE_PROTECTED":
+    "No hay espacio libre suficiente: el almacenamiento protege una reserva de disco.",
+  "receipt.error.INVALID_MULTIPART": "No se pudo leer el formulario de subida.",
+  "receipt.error.INVALID_FILE_FIELD": "Falta el archivo o el campo de subida no es válido.",
+  "receipt.error.OCR_FAILED": "No se pudo procesar el documento con OCR.",
+  "receipt.error.STORAGE_UNAVAILABLE": "El almacenamiento no está disponible en este momento.",
+  "receipt.error.UNKNOWN": "No se pudo procesar el archivo. Inténtalo de nuevo.",
 
   "library.importFolder.reason.NOT_A_RECEIPT": "El archivo no corresponde a una boleta ni a una factura.",
   "library.importFolder.reason.UNREADABLE_RECEIPT":
@@ -289,6 +302,35 @@ export const es = {
   "library.importFolder.reason.DEPTH_EXCEEDED": "Profundidad de carpetas excedida.",
   "library.importFolder.reason.DISK_RESERVE_PROTECTED": "Reserva de disco protegida.",
   "library.importFolder.reason.UNKNOWN": "No se pudo importar el archivo.",
+  // IMP5-T03 (`D08`): códigos reales del backend (lote y petición).
+  "library.importFolder.reason.INVALID_UPLOAD": "El archivo está vacío o dañado.",
+  "library.importFolder.reason.UNREADABLE_FILE": "No se pudo leer el archivo.",
+  "library.importFolder.reason.NOT_A_REGULAR_FILE": "No es un archivo regular.",
+  "library.importFolder.reason.FOLDER_UNREADABLE": "No se pudo leer la subcarpeta.",
+  "library.importFolder.reason.PERSISTENCE_FAILED": "No se pudo guardar el documento en la base de datos.",
+  "library.importFolder.reason.BATCH_TOO_LARGE": "El lote supera el tamaño total permitido (512 MB).",
+  "library.importFolder.reason.BATCH_TIME_BUDGET_EXCEEDED":
+    "El lote superó el tiempo máximo de procesamiento.",
+  "library.importFolder.reason.FOLDER_NOT_FOUND": "No se encontró la carpeta.",
+  "library.importFolder.reason.NOT_A_DIRECTORY": "La ruta indicada no es una carpeta.",
+  "library.importFolder.reason.PROTECTED_PATH": "Esa carpeta está protegida y no se puede importar.",
+  "library.importFolder.reason.PATH_OUTSIDE_ALLOWED_ROOT": "La carpeta está fuera de la raíz permitida.",
+  "library.importFolder.reason.INVALID_FOLDER_PATH": "La ruta de la carpeta no es válida.",
+  "library.importFolder.reason.UNSUPPORTED_PATH_FORM": "Esa forma de ruta no está admitida.",
+  "library.importFolder.reason.STORAGE_UNAVAILABLE": "El almacenamiento no está disponible.",
+  "library.importFolder.error.folderNotFound": "No se encontró la carpeta indicada.",
+  "library.importFolder.error.notADirectory": "La ruta indicada no es una carpeta.",
+  "library.importFolder.error.protectedPath": "Esa carpeta está protegida y no se puede importar.",
+  "library.importFolder.error.pathOutsideRoot": "La carpeta está fuera de la raíz permitida.",
+  "library.importFolder.error.invalidPath": "La ruta de la carpeta no es válida.",
+  "library.importFolder.error.unsupportedPathForm": "Esa forma de ruta no está admitida.",
+  "library.importFolder.error.symlinkEscape":
+    "La carpeta contiene enlaces que salen de la raíz permitida.",
+  "library.importFolder.error.quotaExceeded": "La cuota de almacenamiento no permite importar el lote.",
+  "library.importFolder.error.diskReserve":
+    "No hay espacio libre suficiente: se protege la reserva de disco.",
+  "library.importFolder.error.storageUnavailable":
+    "El almacenamiento no está disponible en este momento.",
 
   /* ---------------------------- /import-review ---------------------------- */
   "view.importReview.title": "Revisión de lote",
@@ -322,6 +364,13 @@ export const es = {
   "view.importReview.empty.title": "No hay nada que revisar",
   "view.importReview.empty.description": "Importa una carpeta para revisar el resultado del lote aquí.",
   "view.importReview.empty.button": "Ir a Biblioteca",
+  // IMP5-T03 (`A04`/`M08`): errores explícitos del lote (nunca silenciosos).
+  "view.importReview.error.reload":
+    "No se pudo volver a cargar el archivo. Se conservó la fila original.",
+  "view.importReview.error.deleteOld":
+    "El archivo nuevo se cargó, pero no se pudo eliminar el anterior.",
+  "view.importReview.error.delete": "No se pudo eliminar el documento. La fila se restauró.",
+  "view.importReview.error.saveBatch": "No se pudo guardar el lote. Inténtalo de nuevo.",
 
   /* --------------------------- /unreadable-review --------------------------- */
   "view.unreadableReview.title": "Archivo ilegible",
@@ -637,6 +686,19 @@ export const en: Record<TranslationKey, string> = {
   "receipt.error.UNREADABLE_RECEIPT":
     "The receipt information could not be read. Upload a higher-quality image or PDF.",
   "receipt.error.UNSUPPORTED_MEDIA_TYPE": "Only PDF files and images are accepted.",
+  // IMP5-T03 (`U05`): empty, corrupt or oversized files.
+  "receipt.error.INVALID_UPLOAD": "The file is empty or damaged and could not be read.",
+  "receipt.error.INVALID_IMAGE": "The image is damaged or could not be decoded.",
+  "receipt.error.PDF_TOO_MANY_PAGES": "The PDF has too many pages to process.",
+  "receipt.error.FILE_TOO_LARGE": "The file exceeds the 50 MB limit.",
+  "receipt.error.STORAGE_QUOTA_EXCEEDED": "There is not enough storage quota left.",
+  "receipt.error.DISK_RESERVE_PROTECTED":
+    "There is not enough free space: storage keeps a disk reserve protected.",
+  "receipt.error.INVALID_MULTIPART": "The upload form could not be read.",
+  "receipt.error.INVALID_FILE_FIELD": "The file is missing or the upload field is invalid.",
+  "receipt.error.OCR_FAILED": "The document could not be processed with OCR.",
+  "receipt.error.STORAGE_UNAVAILABLE": "Storage is not available right now.",
+  "receipt.error.UNKNOWN": "The file could not be processed. Please try again.",
 
   "library.importFolder.reason.NOT_A_RECEIPT": "The file is neither a sales receipt nor an invoice.",
   "library.importFolder.reason.UNREADABLE_RECEIPT":
@@ -797,6 +859,34 @@ export const en: Record<TranslationKey, string> = {
   "library.importFolder.reason.DEPTH_EXCEEDED": "Folder depth limit exceeded.",
   "library.importFolder.reason.DISK_RESERVE_PROTECTED": "Disk reserve protected.",
   "library.importFolder.reason.UNKNOWN": "The file could not be imported.",
+  // IMP5-T03 (`D08`): real backend codes (batch and request).
+  "library.importFolder.reason.INVALID_UPLOAD": "The file is empty or damaged.",
+  "library.importFolder.reason.UNREADABLE_FILE": "The file could not be read.",
+  "library.importFolder.reason.NOT_A_REGULAR_FILE": "It is not a regular file.",
+  "library.importFolder.reason.FOLDER_UNREADABLE": "The subfolder could not be read.",
+  "library.importFolder.reason.PERSISTENCE_FAILED": "The document could not be saved to the database.",
+  "library.importFolder.reason.BATCH_TOO_LARGE": "The batch exceeds the 512 MB total limit.",
+  "library.importFolder.reason.BATCH_TIME_BUDGET_EXCEEDED":
+    "The batch exceeded the maximum processing time.",
+  "library.importFolder.reason.FOLDER_NOT_FOUND": "The folder could not be found.",
+  "library.importFolder.reason.NOT_A_DIRECTORY": "The given path is not a folder.",
+  "library.importFolder.reason.PROTECTED_PATH": "That folder is protected and cannot be imported.",
+  "library.importFolder.reason.PATH_OUTSIDE_ALLOWED_ROOT": "The folder is outside the allowed root.",
+  "library.importFolder.reason.INVALID_FOLDER_PATH": "The folder path is not valid.",
+  "library.importFolder.reason.UNSUPPORTED_PATH_FORM": "That path form is not supported.",
+  "library.importFolder.reason.STORAGE_UNAVAILABLE": "Storage is not available.",
+  "library.importFolder.error.folderNotFound": "The given folder could not be found.",
+  "library.importFolder.error.notADirectory": "The given path is not a folder.",
+  "library.importFolder.error.protectedPath": "That folder is protected and cannot be imported.",
+  "library.importFolder.error.pathOutsideRoot": "The folder is outside the allowed root.",
+  "library.importFolder.error.invalidPath": "The folder path is not valid.",
+  "library.importFolder.error.unsupportedPathForm": "That path form is not supported.",
+  "library.importFolder.error.symlinkEscape":
+    "The folder contains links that point outside the allowed root.",
+  "library.importFolder.error.quotaExceeded": "The storage quota does not allow importing the batch.",
+  "library.importFolder.error.diskReserve":
+    "There is not enough free space: the disk reserve stays protected.",
+  "library.importFolder.error.storageUnavailable": "Storage is not available right now.",
 
   /* ---------------------------- /import-review ---------------------------- */
   "view.importReview.title": "Batch review",
@@ -830,6 +920,13 @@ export const en: Record<TranslationKey, string> = {
   "view.importReview.empty.title": "Nothing to review",
   "view.importReview.empty.description": "Import a folder to see the batch result here.",
   "view.importReview.empty.button": "Go to Library",
+  // IMP5-T03 (`A04`/`M08`): explicit batch errors (never silent).
+  "view.importReview.error.reload":
+    "The file could not be reloaded. The original row was kept.",
+  "view.importReview.error.deleteOld":
+    "The new file was uploaded, but the previous one could not be deleted.",
+  "view.importReview.error.delete": "The document could not be deleted. The row was restored.",
+  "view.importReview.error.saveBatch": "The batch could not be saved. Please try again.",
 
   /* --------------------------- /unreadable-review --------------------------- */
   "view.unreadableReview.title": "Unreadable file",

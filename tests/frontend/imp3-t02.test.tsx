@@ -174,7 +174,8 @@ describe("IMP3-T02 · CA-05 · ImportReviewView (/import-review)", () => {
     expect(screen.getByText("Archivos encontrados: 4")).toBeInTheDocument();
     expect(screen.getByText("Importados: 2")).toBeInTheDocument();
     expect(screen.getByText("Con alertas: 1")).toBeInTheDocument();
-    expect(screen.getByText("Fallidos: 2")).toBeInTheDocument();
+    expect(screen.getByText("Omitidos: 1")).toBeInTheDocument();
+    expect(screen.getByText("Fallidos: 1")).toBeInTheDocument();
 
     // Correcto: badge positivo y botón Ver completo.
     expect(screen.getByText("Cargado correctamente")).toBeInTheDocument();

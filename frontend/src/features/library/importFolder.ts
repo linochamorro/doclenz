@@ -24,6 +24,38 @@ const REASON_KEYS: Record<string, TranslationKey> = {
   TOO_MANY_FILES: "library.importFolder.reason.TOO_MANY_FILES",
   DEPTH_EXCEEDED: "library.importFolder.reason.DEPTH_EXCEEDED",
   DISK_RESERVE_PROTECTED: "library.importFolder.reason.DISK_RESERVE_PROTECTED",
+  // IMP5-T03 (`D08`): códigos reales del backend que antes caían en UNKNOWN.
+  INVALID_UPLOAD: "library.importFolder.reason.INVALID_UPLOAD",
+  UNREADABLE_FILE: "library.importFolder.reason.UNREADABLE_FILE",
+  NOT_A_REGULAR_FILE: "library.importFolder.reason.NOT_A_REGULAR_FILE",
+  FOLDER_UNREADABLE: "library.importFolder.reason.FOLDER_UNREADABLE",
+  PERSISTENCE_FAILED: "library.importFolder.reason.PERSISTENCE_FAILED",
+  BATCH_TOO_LARGE: "library.importFolder.reason.BATCH_TOO_LARGE",
+  BATCH_TIME_BUDGET_EXCEEDED: "library.importFolder.reason.BATCH_TIME_BUDGET_EXCEEDED",
+  FOLDER_NOT_FOUND: "library.importFolder.reason.FOLDER_NOT_FOUND",
+  NOT_A_DIRECTORY: "library.importFolder.reason.NOT_A_DIRECTORY",
+  PROTECTED_PATH: "library.importFolder.reason.PROTECTED_PATH",
+  PATH_OUTSIDE_ALLOWED_ROOT: "library.importFolder.reason.PATH_OUTSIDE_ALLOWED_ROOT",
+  INVALID_FOLDER_PATH: "library.importFolder.reason.INVALID_FOLDER_PATH",
+  UNSUPPORTED_PATH_FORM: "library.importFolder.reason.UNSUPPORTED_PATH_FORM",
+  STORAGE_UNAVAILABLE: "library.importFolder.reason.STORAGE_UNAVAILABLE",
+};
+
+/**
+ * Códigos de error de la **petición** de importación (respuesta 4xx/5xx del
+ * endpoint, no de cada archivo) con mensajes accionables para el diálogo.
+ */
+const REQUEST_ERROR_KEYS: Record<string, TranslationKey> = {
+  FOLDER_NOT_FOUND: "library.importFolder.error.folderNotFound",
+  NOT_A_DIRECTORY: "library.importFolder.error.notADirectory",
+  PROTECTED_PATH: "library.importFolder.error.protectedPath",
+  PATH_OUTSIDE_ALLOWED_ROOT: "library.importFolder.error.pathOutsideRoot",
+  INVALID_FOLDER_PATH: "library.importFolder.error.invalidPath",
+  UNSUPPORTED_PATH_FORM: "library.importFolder.error.unsupportedPathForm",
+  SYMLINK_ESCAPE: "library.importFolder.error.symlinkEscape",
+  QUOTA_EXCEEDED: "library.importFolder.error.quotaExceeded",
+  DISK_RESERVE_PROTECTED: "library.importFolder.error.diskReserve",
+  STORAGE_UNAVAILABLE: "library.importFolder.error.storageUnavailable",
 };
 
 const UNKNOWN_REASON_KEY: TranslationKey = "library.importFolder.reason.UNKNOWN";
@@ -49,6 +81,17 @@ export const IMPORT_NETWORK_ERROR_KEY: TranslationKey = "library.importFolder.er
 /** Traduce un código `reason` del resumen a una clave del diccionario tipado. */
 export function reasonTranslationKey(reason: string): TranslationKey {
   return REASON_KEYS[reason] ?? UNKNOWN_REASON_KEY;
+}
+
+/**
+ * Traduce el error de la petición de importación (no de un archivo concreto).
+ * `ApiError.code` ya transporta el código estable del backend; cualquier otro
+ * fallo conserva el aviso genérico de red.
+ */
+export function importRequestErrorKey(error: unknown): TranslationKey {
+  const record = typeof error === "object" && error !== null ? (error as { code?: unknown }) : null;
+  const code = typeof record?.code === "string" ? record.code.toUpperCase() : "";
+  return REQUEST_ERROR_KEYS[code] ?? IMPORT_NETWORK_ERROR_KEY;
 }
 
 /** Devuelve solo el nombre de archivo, sin componentes de ruta del servidor. */

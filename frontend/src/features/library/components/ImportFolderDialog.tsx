@@ -140,14 +140,18 @@ export function ImportFolderDialog({
           {state.kind === "loading" ? (
             <div className="import-progress" role="status" aria-live="polite">
               <p className="state-loading">{t("library.importFolder.submitting")}</p>
+              {/*
+                IMP5-T03 (`B02`): la API devuelve el resumen en una sola
+                respuesta, así que el avance real es desconocido. La barra es
+                indeterminada (sin `value`/`aria-valuenow`, nunca fija en 0) y
+                anuncia la etapa con `aria-valuetext`.
+              */}
               <progress
                 className="import-progress-bar"
-                value={0}
-                max={100}
-                aria-valuenow={0}
+                aria-label={t("library.importFolder.progress.label")}
+                aria-valuetext={t("library.importFolder.progress.text")}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-label={t("library.importFolder.progress.label")}
               />
               <span className="import-progress-text">
                 {t("library.importFolder.progress.text")}

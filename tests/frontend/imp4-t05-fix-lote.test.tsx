@@ -241,11 +241,13 @@ describe("IMP4-T05-fix · FIX-01 (D01) · «Volver a cargar» sube el archivo el
       within(newRow).getByRole("button", { name: /Eliminar boleta-sunat\.png/ }),
     ).toBeInTheDocument();
 
-    // Contadores: pasa a importado y deja de contar como fallido.
+    // Contadores: pasa a importado y deja de contar como fallido; el archivo
+    // omitido se informa por separado (`B01`).
     expect(screen.getByText("Archivos encontrados: 3")).toBeInTheDocument();
     expect(screen.getByText("Importados: 2")).toBeInTheDocument();
-    expect(screen.getByText("Fallidos: 1")).toBeInTheDocument();
-    expect(screen.queryByText("Fallidos: 2")).toBeNull();
+    expect(screen.getByText("Omitidos: 1")).toBeInTheDocument();
+    expect(screen.getByText("Fallidos: 0")).toBeInTheDocument();
+    expect(screen.queryByText("Fallidos: 1")).toBeNull();
 
     // «Guardar lote» incluye el documento recién creado.
     fireEvent.click(screen.getByRole("button", { name: "Guardar lote" }));
@@ -278,10 +280,12 @@ describe("IMP4-T05-fix · FIX-01 (D01) · «Volver a cargar» sube el archivo el
         "No se pudo leer la información del comprobante. Sube una imagen o PDF con mayor calidad.",
       ),
     );
-    // La fila original (y sus contadores) permanecen intactos.
+    // La fila original (y sus contadores) permanecen intactos: 1 fallido real
+    // y 1 omitido, contabilizados por separado (`B01`).
     expect(screen.getByText("imagen-borrosa.png")).toBeInTheDocument();
     expect(screen.queryByText("sigue-borrosa.png")).toBeNull();
-    expect(screen.getByText("Fallidos: 2")).toBeInTheDocument();
+    expect(screen.getByText("Fallidos: 1")).toBeInTheDocument();
+    expect(screen.getByText("Omitidos: 1")).toBeInTheDocument();
     expect(screen.getByText("Importados: 1")).toBeInTheDocument();
   });
 });

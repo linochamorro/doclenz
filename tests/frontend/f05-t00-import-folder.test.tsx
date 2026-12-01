@@ -145,6 +145,7 @@ describe("F05-T00 · CA-03 · Importar carpeta (RF-02b)", () => {
       folder_path: "Datos/2026",
       profile_id: "p1",
       recursive: false,
+      as_draft: true,
     });
   });
 
@@ -160,6 +161,7 @@ describe("F05-T00 · CA-03 · Importar carpeta (RF-02b)", () => {
       folder_path: "Datos/2026",
       profile_id: "p1",
       recursive: true,
+      as_draft: true,
     });
   });
 

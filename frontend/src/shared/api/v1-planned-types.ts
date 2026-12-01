@@ -79,6 +79,12 @@ export interface DocumentPage {
   image_url: string | null;
 }
 
+/**
+ * IMP5-T03 (`U05`/tipos): fragmento OCR real devuelto por el backend en
+ * `DocumentDetailResponse.chunks` (fuente de las citas verificables).
+ */
+export type DocumentChunkDto = Frozen["DocumentChunkResponse"];
+
 export interface ExtractedField {
   name: string;
   value: string;
@@ -89,6 +95,8 @@ export interface ExtractedField {
 export interface DocumentDetail extends DocumentSummary {
   pages: DocumentPage[];
   fields: ExtractedField[];
+  /** IMP5-T03: fragmentos OCR citables (`page_number/chunk_index/…`). */
+  chunks: DocumentChunkDto[];
   /** IMP-T03: ficha completa (ítems incluidos) para el visor editable. */
   receipt?: ReceiptResponseDto | null;
 }

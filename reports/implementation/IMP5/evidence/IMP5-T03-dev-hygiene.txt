@@ -1,0 +1,5 @@
+IMP5-T03 dev - higiene P4
+Comando: python tools/scripts/check-hygiene.py (ejecutado tras cada evidencia)
+Resultado: 0 findings (P4 = 0, sin secretos ni rutas de host indexadas).
+
+check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)

@@ -219,7 +219,8 @@ describe("IMP4-T03 · CA-07 · ImportReviewView ordenado", () => {
     expect(screen.getByText("Archivos encontrados: 4")).toBeInTheDocument();
     expect(screen.getByText("Importados: 1")).toBeInTheDocument();
     expect(screen.getByText("Con alertas: 0")).toBeInTheDocument();
-    expect(screen.getByText("Fallidos: 2")).toBeInTheDocument();
+    expect(screen.getByText("Omitidos: 1")).toBeInTheDocument();
+    expect(screen.getByText("Fallidos: 1")).toBeInTheDocument();
     unmount();
   });
 

@@ -6,6 +6,11 @@
  * documento, vista abreviada (tipo, número, emisor, fecha, total), acciones
  * «Ver completo», «Volver a cargar», «Eliminar» por fila y botón final
  * «Guardar lote». Paridad ES/EN, WCAG AA Claro/Oscuro, 0 gradientes.
+ *
+ * IMP5-T03 (`A04`/`M08`/`B01`/`B06`): «Volver a cargar» sube el archivo nuevo
+ * como borrador y sustituye la fila; el documento anterior solo se elimina si
+ * la subida tuvo éxito. Los errores de eliminar/guardar son visibles (con
+ * rollback de fila) y los `ObjectURL` de las miniaturas se revocan.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -60,6 +65,7 @@ function loadBatch(): ImportFolderSummary | null {
   try {
     return JSON.parse(raw) as ImportFolderSummary;
   } catch {
+    // Lote corrupto en `sessionStorage`: se ignora y la vista queda vacía.
     return null;
   }
 }
@@ -195,6 +201,8 @@ export function ImportReviewView() {
   const [rows, setRows] = useState<ReviewRow[]>([]);
   const [summary, setSummary] = useState<ImportFolderSummary | null>(null);
   const [reloadErrorKey, setReloadErrorKey] = useState<TranslationKey | null>(null);
+  const [deleteErrorKey, setDeleteErrorKey] = useState<TranslationKey | null>(null);
+  const [saveErrorKey, setSaveErrorKey] = useState<TranslationKey | null>(null);
   const confirmBatch = useConfirmBatch();
   const deleteDocument = useDeleteDocument();
   const upload = useUploadDocument();
@@ -204,23 +212,85 @@ export function ImportReviewView() {
   // Espejo sincrónico de `rows` para que la subida asíncrona de FIX-01 no
   // reemplace sobre una lista obsoleta ni resucite filas reconciliadas.
   const rowsRef = useRef<ReviewRow[]>([]);
+  // Resumen vigente para restaurar contadores si falla un borrado.
+  const summaryRef = useRef<ImportFolderSummary | null>(null);
+  const mountedRef = useRef(true);
 
-  function fetchThumbnail(documentId: string, onLoad: (url: string) => void) {
-    if (thumbnailCache.current.has(documentId)) {
-      onLoad(thumbnailCache.current.get(documentId)!);
+  function fetchThumbnail(
+    documentId: string,
+    onLoad: (url: string) => void,
+    onError?: () => void,
+  ) {
+    const cached = thumbnailCache.current.get(documentId);
+    if (cached) {
+      onLoad(cached);
       return;
     }
-    void requestBlob(
-      `${endpoints.documentPreview(documentId)}?thumbnail=true`,
-    )
+    void requestBlob(`${endpoints.documentPreview(documentId)}?thumbnail=true`)
       .then(({ blob }) => {
+        // `B06`: si la vista ya se desmontó, no se crea un `ObjectURL` que
+        // nadie va a poder revocar.
+        if (!mountedRef.current) {
+          return;
+        }
         const url = URL.createObjectURL(blob);
         thumbnailCache.current.set(documentId, url);
         onLoad(url);
       })
       .catch(() => {
-        // Silencioso: la miniatura no es crítica.
+        // La miniatura no es crítica, pero el fallo se refleja en la fila.
+        onError?.();
       });
+  }
+
+  function releaseThumbnail(documentId: string | null | undefined): void {
+    if (!documentId) {
+      return;
+    }
+    const url = thumbnailCache.current.get(documentId);
+    if (url) {
+      URL.revokeObjectURL(url);
+      thumbnailCache.current.delete(documentId);
+    }
+  }
+
+  function markThumbnailError(documentId: string): void {
+    setRows((current) =>
+      current.map((row) =>
+        row.documentId === documentId ? { ...row, thumbnailError: true } : row,
+      ),
+    );
+  }
+
+  function commitRows(next: ReviewRow[]): void {
+    rowsRef.current = next;
+    setRows(next);
+    const nextSummary = toSummary(next);
+    setSummary(nextSummary);
+    saveBatch(nextSummary);
+  }
+
+  function replaceRow(row: ReviewRow, replacement: ReviewRow, index: number): void {
+    const currentRows = rowsRef.current;
+    const byIdentity = currentRows.findIndex((candidate) => candidate === row);
+    const byKey = currentRows.findIndex(
+      (candidate) =>
+        candidate.name === row.name &&
+        candidate.kind === row.kind &&
+        candidate.documentId === row.documentId,
+    );
+    const targetIndex = byIdentity >= 0 ? byIdentity : byKey >= 0 ? byKey : index;
+    const safeIndex = Math.min(
+      Math.max(targetIndex, 0),
+      Math.max(currentRows.length - 1, 0),
+    );
+    commitRows(
+      sortRows(
+        currentRows.map((currentRow, currentIndex) =>
+          currentIndex === safeIndex ? replacement : currentRow,
+        ),
+      ),
+    );
   }
 
   const buildRowsCb = useCallback((data: ImportFolderSummary): ReviewRow[] => {
@@ -230,6 +300,23 @@ export function ImportReviewView() {
   useEffect(() => {
     rowsRef.current = rows;
   }, [rows]);
+
+  useEffect(() => {
+    summaryRef.current = summary;
+  }, [summary]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const cache = thumbnailCache.current;
+    return () => {
+      // `B06`: revoca todas las miniaturas vivas al desmontar.
+      mountedRef.current = false;
+      for (const url of cache.values()) {
+        URL.revokeObjectURL(url);
+      }
+      cache.clear();
+    };
+  }, []);
 
   useEffect(() => {
     if (hydratedRef.current) {
@@ -282,13 +369,17 @@ export function ImportReviewView() {
           ),
         );
         for (const documentId of updates.keys()) {
-          fetchThumbnail(documentId, (url) => {
-            setRows((current) =>
-              current.map((r) =>
-                r.documentId === documentId ? { ...r, thumbnailUrl: url } : r,
-              ),
-            );
-          });
+          fetchThumbnail(
+            documentId,
+            (url) => {
+              setRows((current) =>
+                current.map((r) =>
+                  r.documentId === documentId ? { ...r, thumbnailUrl: url } : r,
+                ),
+              );
+            },
+            () => markThumbnailError(documentId),
+          );
         }
       }
 
@@ -298,6 +389,9 @@ export function ImportReviewView() {
             current.filter((row) => !(row.documentId && removals.has(row.documentId))),
           ),
         );
+        for (const documentId of removals) {
+          releaseThumbnail(documentId);
+        }
         setSummary((current) =>
           current
             ? {
@@ -340,64 +434,77 @@ export function ImportReviewView() {
     input.onchange = async (event) => {
       const file = (event.target as HTMLInputElement).files?.[0];
       if (!file) return;
-      if (row.kind === "failed" || row.kind === "skipped") {
-        // FIX-01 (D01): subir de verdad el archivo elegido y sustituir la fila
-        // por el documento real para que «Guardar lote» lo incluya.
-        setReloadErrorKey(null);
-        try {
-          const detail = await upload.mutateAsync({
-            file,
-            profile_id: "auto",
-            title: file.name,
-          });
-          const replacement = buildReloadedRow(file, detail);
-          const currentRows = rowsRef.current;
-          const byIdentity = currentRows.findIndex((candidate) => candidate === row);
-          const byName = currentRows.findIndex(
-            (candidate) =>
-              candidate.name === row.name &&
-              candidate.kind === row.kind &&
-              !candidate.documentId,
-          );
-          const targetIndex = byIdentity >= 0 ? byIdentity : byName;
-          const next = sortRows(
-            currentRows.map((currentRow, currentIndex) =>
-              currentIndex === (targetIndex >= 0 ? targetIndex : index)
-                ? replacement
-                : currentRow,
-            ),
-          );
-          setRows(next);
-          const nextSummary = toSummary(next);
-          setSummary(nextSummary);
-          saveBatch(nextSummary);
-          if (replacement.documentId) {
-            fetchThumbnail(replacement.documentId, (url) => {
+      // `A04`: tanto una fila correcta/con alertas como una omitida/fallida
+      // suben el archivo elegido como borrador (`review_status: "draft"`).
+      // El documento anterior solo se elimina DESPUÉS del éxito de la subida.
+      const isDocumentRow = row.kind === "ok" || row.kind === "warnings";
+      setReloadErrorKey(null);
+      try {
+        const detail = await upload.mutateAsync({
+          file,
+          profile_id: "auto",
+          title: file.name,
+        });
+        const replacement = buildReloadedRow(file, detail);
+        replaceRow(row, replacement, index);
+
+        if (isDocumentRow && row.documentId) {
+          try {
+            await deleteDocument.mutateAsync(row.documentId);
+          } catch {
+            // El archivo nuevo ya está cargado: nunca se descarta. Se avisa
+            // que el borrador anterior quedó pendiente de limpieza.
+            setReloadErrorKey("view.importReview.error.deleteOld");
+          } finally {
+            releaseThumbnail(row.documentId);
+          }
+        }
+
+        if (replacement.documentId) {
+          const newDocumentId = replacement.documentId;
+          fetchThumbnail(
+            newDocumentId,
+            (url) => {
               setRows((current) =>
                 current.map((r) =>
-                  r.documentId === replacement.documentId
-                    ? { ...r, thumbnailUrl: url }
-                    : r,
+                  r.documentId === newDocumentId ? { ...r, thumbnailUrl: url } : r,
                 ),
               );
-            });
-          }
-        } catch (error) {
-          // Se conserva la fila original y se muestra el motivo real.
-          setReloadErrorKey(uploadErrorKey(error));
+            },
+            () => markThumbnailError(newDocumentId),
+          );
         }
-      } else if (row.documentId) {
-        void deleteDocument.mutateAsync(row.documentId);
-        setRows((current) => current.filter((r) => r.documentId !== row.documentId));
+      } catch (error) {
+        // Se conserva la fila original y se muestra el motivo real.
+        setReloadErrorKey(uploadErrorKey(error));
       }
     };
     input.click();
   }
 
-  function handleDelete(row: ReviewRow) {
-    if (!row.documentId) return;
-    void deleteDocument.mutateAsync(row.documentId);
-    setRows((current) => current.filter((r) => r.documentId !== row.documentId));
+  async function handleDelete(row: ReviewRow): Promise<void> {
+    const documentId = row.documentId;
+    if (!documentId) {
+      return;
+    }
+    const snapshotRows = rowsRef.current;
+    const snapshotSummary = summaryRef.current;
+    setDeleteErrorKey(null);
+    // Borrado optimista: si la API falla se restaura la fila y los contadores.
+    const next = snapshotRows.filter((candidate) => candidate.documentId !== documentId);
+    rowsRef.current = next;
+    setRows(next);
+    setSummary(toSummary(next));
+    try {
+      await deleteDocument.mutateAsync(documentId);
+      releaseThumbnail(documentId);
+      saveBatch(toSummary(next));
+    } catch {
+      rowsRef.current = snapshotRows;
+      setRows(snapshotRows);
+      setSummary(snapshotSummary);
+      setDeleteErrorKey("view.importReview.error.delete");
+    }
   }
 
   async function handleSaveBatch() {
@@ -407,6 +514,7 @@ export function ImportReviewView() {
         documentIds.push(row.documentId);
       }
     }
+    setSaveErrorKey(null);
     try {
       await confirmBatch.mutateAsync({ document_ids: documentIds });
       // Invalidar las consultas individuales de cada documento confirmado
@@ -417,7 +525,8 @@ export function ImportReviewView() {
       void queryClient.invalidateQueries({ queryKey: keys.documents });
       navigate("/library");
     } catch {
-      // Error manejado por la UI.
+      // `M08`: el fallo se muestra junto al botón; la revisión no se pierde.
+      setSaveErrorKey("view.importReview.error.saveBatch");
     }
   }
 
@@ -426,9 +535,9 @@ export function ImportReviewView() {
   const hasData = summary !== null;
 
   const warningsCount = rows.filter((r) => r.kind === "warnings").length;
-  const failedCount = rows.filter(
-    (r) => r.kind === "failed" || r.kind === "skipped",
-  ).length;
+  // `B01`: omitidos y fallidos son contadores distintos.
+  const skippedCount = rows.filter((r) => r.kind === "skipped").length;
+  const failedCount = rows.filter((r) => r.kind === "failed").length;
 
   return (
     <section className="view import-review">
@@ -458,6 +567,9 @@ export function ImportReviewView() {
             <p className="import-review-count import-review-count-warnings">
               {t("view.importReview.summary.warnings", { count: warningsCount })}
             </p>
+            <p className="import-review-count import-review-count-skipped">
+              {t("view.importReview.summary.skipped", { count: skippedCount })}
+            </p>
             <p className="import-review-count import-review-count-failed">
               {t("view.importReview.summary.failed", { count: failedCount })}
             </p>
@@ -466,6 +578,12 @@ export function ImportReviewView() {
           {reloadErrorKey ? (
             <p className="form-error" role="alert">
               {t(reloadErrorKey)}
+            </p>
+          ) : null}
+
+          {deleteErrorKey ? (
+            <p className="form-error" role="alert">
+              {t(deleteErrorKey)}
             </p>
           ) : null}
 
@@ -593,7 +711,7 @@ export function ImportReviewView() {
                           <button
                             type="button"
                             className="button-danger"
-                            onClick={() => handleDelete(row)}
+                            onClick={() => void handleDelete(row)}
                             aria-label={`${t("view.importReview.button.delete")} ${row.name}`}
                           >
                             {t("view.importReview.button.delete")}
@@ -617,6 +735,12 @@ export function ImportReviewView() {
               ))}
             </div>
           )}
+
+          {saveErrorKey ? (
+            <p className="form-error" role="alert">
+              {t(saveErrorKey)}
+            </p>
+          ) : null}
 
           <nav className="import-review-actions">
             <button
