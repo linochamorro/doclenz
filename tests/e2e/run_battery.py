@@ -55,7 +55,9 @@ from playwright.sync_api import sync_playwright
 # Por defecto van al bloque vigente; se puede cambiar con `--evidence-dir` o
 # con la variable `DOCLENZ_E2E_EVIDENCE_DIR`.
 DEFAULT_EVIDENCE = PROJECT_ROOT / "reports" / "implementation" / "IMP5" / "evidence"
-E2E_STEM = "IMP5-T04-e2e"
+# `IMP8-T01`: el prefijo de las evidencias es configurable para que cada bloque
+# escriba su propio juego (`IMP8-T01-dev-e2e-*`) sin reescribir los anteriores.
+E2E_STEM = os.environ.get("DOCLENZ_E2E_EVIDENCE_STEM", "IMP5-T04-e2e")
 
 
 def resolve_evidence_dir(cli_value: str | None = None) -> Path:
@@ -190,8 +192,8 @@ def main(evidence_dir: Path | None = None) -> int:
             encoding="utf-8",
         )
         if counts["failed"] == 0:
-            (evidence / "IMP5-T04-green.txt").write_text(
-                "IMP5-T04 - GREEN: bateria E2E Human-Like real en navegador real\n"
+            (evidence / f"{E2E_STEM}-green.txt").write_text(
+                f"{E2E_STEM} - GREEN: bateria E2E Human-Like real en navegador real\n"
                 f"Escenarios: {counts['total']} PASSED / {counts['failed']} FAILED\n"
                 "Sin clics artificiales en la pestaña Imagen (auto-carga verificada).\n"
                 "Capturas del Visor renovadas: 2 / 2 (1440x900, Claro/Oscuro)\n"

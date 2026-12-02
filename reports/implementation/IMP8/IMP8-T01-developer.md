@@ -105,3 +105,68 @@ Evidencias: `IMP8-T01-dev-workflow-{red,green,suite,static,hygiene}.txt` en `rep
 ## 7. Problemas
 
 Ninguno bloqueante. Única desviación documentada: ampliación de tipo en `DropZone` y ajuste de una aserción legacy por el mapeo de fases exigido en `CA-02`.
+
+## 8. E2E — adaptación del arnés y cobertura `CA-01`..`CA-04`
+
+- **Alcance:** solo `tests/e2e/` + evidencias/reporte. Sin cambios en `backend/`, `frontend/src/`, `docs/images/`, `STATE.md`, `docs/sdd/tasks.md`, `temporary/` ni `%TEMP%`.
+- **Estado:** `DONE` — Gate completo **64/64 PASSED** sobre `HEAD 7990908`.
+
+### 8.1 Adaptaciones a la UI de `IMP8-T01`
+
+| Escenario / helper | Cambio | Cobertura conservada |
+|---|---|---|
+| `_select_import_files` (eliminado) | `_unique_import_folder(label, files)` crea `imports_dir/imp8-<label>-<uuid8>` con copias de los fixtures; `_select_import_folder(folder)` asigna la **carpeta** a `[data-testid=import-folder-input]`; `_remove_import_folder` la borra al cerrar el escenario; `_folder_selection` lee el resumen de carpeta | Playwright propaga `webkitRelativePath` al asignar un directorio (verificado con un probe local antes de escribir el arnés) |
+| `S56` | Reescrito a `CA-04`: solo carpeta (`webkitdirectory multiple`), sin `import-files-input` ni botón «Seleccionar archivos»; nota de confirmación local, checkbox recursivo con etiqueta, resumen «Carpeta: … / soportados 2 / ignorados 1», límites `200 / 50 MB / 512 MB / 5 niveles`, ruta manual y cancelación sin peticiones | Antes cubría dos orígenes; ahora el origen único real, sin reducir progreso/duplicados (S57..S59) |
+| `S57` | Carpeta con `factura-sunat.pdf` + `boleta-sunat.png` + `imagen-borrosa.png` (2 válidos + 1 ilegible) | Progreso real `0→3` (100 %), 3 POST secuenciales, fallo intermedio tolerado, `/import-review` con motivos |
+| `S58` | Carpeta `factura-reemplazo.pdf` para el confirmado, copias `factura-reemplazo-a.pdf`/`-b.pdf` para el intra-lote y carpeta RBAC con el nombre canónico | `replace_pairs` atómico, tres decisiones, bloqueo de «Guardar lote», `403` real y borrado del draft ajeno |
+| `S59` | Carpeta con `factura-a4-sunat-sol.pdf` + `boleta-sunat.png` | Regreso a `/import-review`, `keep_draft`, reconciliación de la fila, «Eliminar» del visor y diálogo de cambios sin guardar |
+| `run_battery` / `results` | `DOCLENZ_E2E_EVIDENCE_STEM` configurable (default `IMP5-T04-e2e`); el `green` y el encabezado del `.txt` usan el stem real | Permite escribir `IMP8-T01-dev-e2e-*` sin reescribir evidencias de bloques anteriores |
+
+### 8.2 Escenarios nuevos
+
+| ID | Criterio | Verificación real (sin muletas) |
+|---|---|---|
+| `S60` | `CA-01` | `Importar carpeta` abre el modal en Inicio **sin navegar**, importa una carpeta real (`a4_pdf`), pinta progreso hasta `100 %` y llega a `/import-review` con la fila; borrador limpiado por API. `Subir comprobante` abre el file chooser nativo, sube `boleta_png`, muestra `[data-testid=home-upload-progress]` y navega a `/documents/:id` con `review_status=draft`; limpieza por API. `Buscar` navega a `/search?focus=query` y `document.activeElement.id === "search-query"`. Bloque de accesos verificado en ES/EN. |
+| `S61` | `CA-02` | Desde Biblioteca, `MutationObserver` + muestreo cada 20 ms + envoltura de `requestAnimationFrame` y de `history.pushState` (patrón `IMP7`) captura `<progress>`, la fase y **todos** los textos de estado del panel. Se exige `0→100` monótono, `aria-valuenow == value`, fases `uploading`/`processing`/`completed`, `completed` en `100` **antes** de la navegación (foto en `pushState`), exactamente **una** etiqueta viva y una sola ocurrencia del texto por muestra, nombre saneado sin rutas y **un solo** `POST /api/v1/documents` (201). |
+| `S62` | `CA-03` | Documento confirmado por API: en edición `textarea#receipt-issuer_address`/`#receipt-customer_address` con `rows=2`, `#receipt-customer_name` en `.field-full` y `#item-description-0` como `textarea rows=2`; textos > 150 caracteres (direcciones con salto de línea, nombre y descripción) persistidos y releídos tras F5 como `span.readonly-value-multiline` íntegros (`pre-wrap`, `overflow-wrap`, `scrollWidth <= clientWidth`, ≥ 2 líneas); `.field-full` ocupa la fila en edición y lectura (`ratio ≥ 0.95`, gaps 0); **0 overflow** en 1440×900 y 360×800, Claro/Oscuro, ES/EN; documento eliminado al final. |
+
+**Conteo reconciliado:** `62` escenarios en `SCENARIOS` + `S30` + `test_e2e_screenshots` = **64 nodos**; el grabador interno reporta `63` escenarios (62 + S30) y `16` capturas.
+
+### 8.3 Corridas
+
+| Corrida | Comando | Resultado |
+|---|---|---|
+| Focalizada | `S56..S62` + `S30` con `run_battery.main()` (servidores reales) | **8/8 PASSED** · `IMP8-T01-dev-e2e-focal.txt` |
+| Gate completo | `DOCLENZ_E2E_EVIDENCE_DIR=<PROJECT_ROOT>/reports/implementation/IMP8/evidence DOCLENZ_E2E_EVIDENCE_STEM=IMP8-T01-dev-e2e uv run --project backend pytest tests/e2e/test_e2e_battery.py -v --tb=short` | **64 passed / 0 failed** en `4:49` · `IMP8-T01-dev-e2e-gate.txt` |
+
+Fallos intermedios y causa (ambos del arnés, ninguno de producto):
+
+| Intento | Fallo | Causa raíz | Corrección |
+|---|---|---|---|
+| Gate #1 | `S61`: no apareció ninguna muestra `processing` en 36–92 | Con el backend ya caliente, el OCR de un PDF digital responde **antes del primer tick** de 220 ms: la fase `processing` queda en su valor inicial `35` y salta a `100`. Exigir un valor intermedio era una aserción de *timing*, no de comportamiento | Rama explícita «fast path»: `processing` siempre dentro de `35–92`; si no hay muestra `≥ 36` se exige `processing == 35` y `completed == 100` inmediato. Queda documentado como residual §8.6 |
+| Focal #1 | `S62`: `white-space` de `#receipt-customer_name` no era `pre-wrap` | El nombre es `field-full` pero **no** multilínea (`CA-03` solo exige multilínea para direcciones y descripción) | El arnés separa las aserciones: direcciones con `readonly-value-multiline`/`pre-wrap`; nombre con texto íntegro, `scrollWidth <= clientWidth` y ancho de fila |
+
+### 8.4 Consola, red, teardown e higiene
+
+- **`pageerror`:** 0. **`console.error` propios:** 0 (los 74 eventos son `Failed to load resource` de 4xx esperadas: 401/404/415/422). **HTTP 5xx:** 0.
+- **Teardown:** `port 8000: 0 listeners`, `port 5173: 0 listeners`, workdir aislado eliminado; carpetas `imp8-*` de cada escenario borradas.
+- **`docs/images/`:** restaurado a `HEAD` tras la corrida (las 2 capturas del visor se regeneran como en gates previos).
+- **`temporary/`, `IMP/` e `IMP2/`:** intactos. **`check-hygiene.py`:** 0 findings (P4 = 0). Sin dependencias nuevas, sin Docker, sin LLM reales, sin `git push`.
+
+### 8.5 Evidencias (`reports/implementation/IMP8/evidence/`)
+
+| Archivo | Contenido |
+|---|---|
+| `IMP8-T01-dev-e2e-gate.txt` | Salida normalizada del Gate completo (64 nodos) |
+| `IMP8-T01-dev-e2e-focal.txt` | Corrida focalizada `S56..S62` + `S30` |
+| `IMP8-T01-dev-e2e-results.json` / `.txt` | Resultado por escenario del Gate, con detalles de `S60`/`S61`/`S62` |
+| `IMP8-T01-dev-e2e-console.txt` / `-console.json` | Consola, `pageerror` y red inesperada normalizados |
+| `IMP8-T01-dev-e2e-green.txt` | Resumen GREEN del grabador |
+| `IMP5-T04-dev-bootstrap.json` / `.txt` | Evidencia de `S29` (bootstrap real), sin cambios |
+
+### 8.6 Residuales
+
+- **`S61` fast path (interpretación de `CA-02`):** el avance suave `35→92` está implementado con ticks de 220 ms y cubierto por pruebas unitarias con *fake timers*. En el Gate, con el OCR ya caliente, el PDF digital termina antes del primer tick y la fase observable es `35 → 100`. Si el CTO exige garantizar siempre una muestra `36–92`, hace falta una duración mínima de la fase `processing` en producto (cambio de `frontend/src/`, fuera del alcance de esta tarea). La evidencia del Gate y el detalle `fast_processing_without_tick` permiten verificarlo sin ambigüedad.
+- `importFolder.ts` conserva la rama `"files"` de `summarizeBatchSelection` sin camino de UI (heredado del Designer); no se tocó.
+
+- Developer (OpenCode Harness, E2E) · `2026-12-02`

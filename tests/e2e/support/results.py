@@ -105,7 +105,7 @@ class Recorder:
         )
         captured = sum(1 for item in self.screenshots if item.get("mode") == "captured")
         lines = [
-            "IMP5-T04 - Gate E2E Human-Like real: resultados por escenario",
+            f"{self.stem} - Gate E2E Human-Like real: resultados por escenario",
             f"Escenarios: {counts['total']} · PASSED: {counts['passed']} · FAILED: {counts['failed']}",
             f"Capturas del Visor renovadas (CA-09): {captured} / 2",
             f"Capturas verificadas en total (2 renovadas + 14 preexistentes): {counts['screenshots']} / 16",

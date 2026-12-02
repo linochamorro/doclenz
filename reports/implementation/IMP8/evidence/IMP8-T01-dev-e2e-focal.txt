@@ -1,0 +1,24 @@
+IMP8-T01 - corrida focalizada S56..S62 (bateria real, continue-on-failure)
+Comando: python -c "... SCENARIOS = [S56..S62] ..."; run_battery.main()
+Evidencia: navegador real (msedge headless) contra Uvicorn + Vite reales.
+Resultado: 8/8 PASSED (S56..S62 + S30). Sin page.route, mocks ni force.
+
+IMP8-T01-dev-e2e - Gate E2E Human-Like real: resultados por escenario
+Escenarios: 8 · PASSED: 8 · FAILED: 0
+Capturas del Visor renovadas (CA-09): 2 / 2
+Capturas verificadas en total (2 renovadas + 14 preexistentes): 16 / 16
+
+[S56] PASSED — IMP8 CA-04: modal exclusivo de carpeta (webkitdirectory + nota + recursivo + límites + resumen) (3.78s)
+[S57] PASSED — IMP8 CA-04: carpeta con 2 válidos + 1 ilegible — progreso real 0→100 % y 3 POST secuenciales (12.59s)
+[S58] PASSED — IMP7 CA-03: duplicados confirmados e intra-lote con decisión explícita, RBAC y reemplazo seguro (10.05s)
+[S59] PASSED — IMP8 CA-04: carpeta en el lote — «Ver completo» regresa, Guardar mantiene draft y Eliminar deja el resto intacto (7.30s)
+[S60] PASSED — IMP8 CA-01: accesos rápidos de Inicio (importar carpeta, subir comprobante y buscar con foco) (7.91s)
+[S61] PASSED — IMP8 CA-02: progreso individual real 0→100 % en 3 fases, una sola etiqueta viva (3.23s)
+[S62] PASSED — IMP8 CA-03: direcciones multilínea y nombre a fila completa sin recorte (1440×900 y 360×800) (12.44s)
+[S30] PASSED — CA-07: 2 capturas del Visor renovadas (1440x900) + 14 preexistentes verificadas (4.55s)
+
+Teardown:
+  - port 8000: 0 listeners
+  - port 5173: 0 listeners
+  - workdir removed: yes
+  - capturas reescritas: solo imp-05-viewer-receipt-items-{light,dark}.png

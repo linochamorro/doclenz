@@ -17,6 +17,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
+from uuid import uuid4
 
 try:
     from .support.api import ApiClient, ApiResponse, expect
@@ -319,10 +320,43 @@ _ROW_DELETE_NAME = re.compile(r"^Eliminar ")
 _BACK_TO_BATCH_NAME = re.compile(r"Volver a Revisión de lote")
 
 
-def _select_import_files(page: Any, paths: list[str]) -> None:
-    """Asigna archivos reales al input múltiple del modal (sin `force`)."""
+def _unique_import_folder(
+    ctx: BatteryContext, label: str, files: list[tuple[str, Path]]
+) -> Path:
+    """Crea una carpeta única con copias reales de los fixtures.
 
-    page.locator('[data-testid="import-files-input"]').set_input_files(paths)
+    `IMP8-T01` (`CA-04`): el modal solo acepta carpetas, así que cada escenario
+    prepara su propia carpeta dentro de `imports_dir` (el workdir aislado del
+    arnés) y la elimina al terminar. Nunca se usa `temporary/`.
+    """
+
+    folder = ctx.env.imports_dir / f"imp8-{label}-{uuid4().hex[:8]}"
+    folder.mkdir(parents=True, exist_ok=False)
+    for name, source in files:
+        assert source.is_file(), source
+        shutil.copy2(source, folder / name)
+    return folder
+
+
+def _remove_import_folder(ctx: BatteryContext, folder: Path) -> None:
+    """Borra solo la carpeta temporal del escenario dentro de `imports_dir`."""
+
+    assert folder.parent == ctx.env.imports_dir, folder
+    shutil.rmtree(folder, ignore_errors=True)
+
+
+def _select_import_folder(page: Any, folder: Path) -> None:
+    """Asigna una carpeta real al input `webkitdirectory` (sin `force`)."""
+
+    page.locator('[data-testid="import-folder-input"]').set_input_files(str(folder))
+
+
+def _folder_selection(page: Any) -> Any:
+    """Grupo de resumen previo de la carpeta elegida en el modal."""
+
+    return page.locator(".import-folder-dialog").get_by_role(
+        "group", name="Carpeta seleccionada", exact=True
+    )
 
 
 def _submit_import_dialog(page: Any) -> None:
@@ -428,6 +462,14 @@ def _delete_documents(ctx: BatteryContext, document_ids: list[str]) -> None:
         expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 404)
 
 
+def _discard_documents(ctx: BatteryContext, document_ids: list[str]) -> None:
+    """Limpieza tolerante a documentos ya eliminados por otro escenario."""
+
+    for document_id in document_ids:
+        if ctx.admin.request("GET", f"/api/v1/documents/{document_id}").status == 200:
+            expect(ctx.admin.request("DELETE", f"/api/v1/documents/{document_id}"), 204)
+
+
 def _install_progress_observer(page: Any) -> None:
     """Registra muestras reales de `<progress>` y del texto vivo del modal."""
 
@@ -493,6 +535,139 @@ def _install_progress_observer(page: Any) -> None:
 
 def _progress_samples(page: Any) -> list[dict[str, Any]]:
     return list(page.evaluate("() => window.__doclenzProgressSamples || []"))
+
+
+def _install_upload_progress_observer(page: Any) -> None:
+    """Registra muestras reales del progreso individual (`CA-02`).
+
+    Captura `<progress>` + la única etiqueta viva del panel de subida, el número
+    de etiquetas existentes (para detectar texto duplicado) y una foto justo
+    antes de cada `pushState` (la navegación al visor). Es medición pasiva: no
+    toca la app, no intercepta red y no usa `page.route`.
+    """
+
+    page.evaluate(
+        """() => {
+            window.__doclenzUploadSamples = [];
+            window.__doclenzUploadLast = null;
+            window.__doclenzUploadAtNavigation = null;
+            const read = () => {
+                const bar = document.querySelector('[data-testid="upload-progress"] progress');
+                if (!bar) return null;
+                const meter = bar.closest('[data-testid="upload-progress"]');
+                const panel = document.querySelector('.upload-panel') || meter;
+                const label = meter.querySelector('.drop-zone-progress-text');
+                const phaseClass = Array.from(meter.classList).find(
+                    (name) => name.startsWith('upload-progress-'),
+                );
+                const text = label ? label.textContent.trim() : '';
+                const statuses = Array.from(panel.querySelectorAll('[role="status"]')).map(
+                    (node) => node.textContent.trim(),
+                );
+                return {
+                    value: Number(bar.getAttribute('value')),
+                    max: Number(bar.getAttribute('max')),
+                    ariaNow: Number(bar.getAttribute('aria-valuenow')),
+                    phase: phaseClass ? phaseClass.replace('upload-progress-', '') : '',
+                    text,
+                    labelCount: meter.querySelectorAll('.drop-zone-progress-text').length,
+                    progressCount: meter.querySelectorAll('progress').length,
+                    statusTexts: statuses,
+                    panelOccurrences: text ? panel.innerText.split(text).length - 1 : 0,
+                };
+            };
+            const record = () => {
+                const sample = read();
+                if (!sample) return;
+                const last = window.__doclenzUploadLast;
+                if (last && JSON.stringify(last) === JSON.stringify(sample)) return;
+                window.__doclenzUploadLast = sample;
+                window.__doclenzUploadSamples.push(sample);
+            };
+            const observer = new MutationObserver(record);
+            observer.observe(document.documentElement, {
+                subtree: true,
+                childList: true,
+                attributes: true,
+                characterData: true,
+            });
+            window.__doclenzUploadObserver = observer;
+            window.__doclenzUploadTimer = setInterval(record, 20);
+            const raf = window.requestAnimationFrame.bind(window);
+            window.requestAnimationFrame = function (callback) {
+                return raf((timestamp) => {
+                    record();
+                    callback(timestamp);
+                });
+            };
+            const pushState = window.history.pushState.bind(window.history);
+            window.history.pushState = function (...args) {
+                window.__doclenzUploadAtNavigation = read();
+                record();
+                return pushState(...args);
+            };
+            record();
+        }"""
+    )
+
+
+def _upload_progress_samples(page: Any) -> list[dict[str, Any]]:
+    return list(page.evaluate("() => window.__doclenzUploadSamples || []"))
+
+
+def _full_width_metrics(page: Any, field_ids: list[str]) -> list[dict[str, Any]]:
+    """Mide si los campos `field-full` ocupan toda la fila de su grilla."""
+
+    return list(
+        page.evaluate(
+            """(ids) => ids.map((id) => {
+                const node = document.getElementById(id);
+                if (!node) return { id, found: false };
+                const field = node.closest('.field');
+                const grid = field ? field.closest('.receipt-field-grid') : null;
+                if (!field || !grid) return { id, found: false };
+                const f = field.getBoundingClientRect();
+                const g = grid.getBoundingClientRect();
+                return {
+                    id,
+                    found: true,
+                    fieldClass: field.className,
+                    fieldWidth: Math.round(f.width * 100) / 100,
+                    gridWidth: Math.round(g.width * 100) / 100,
+                    ratio: g.width > 0 ? Math.round((f.width / g.width) * 1000) / 1000 : 0,
+                    leftGap: Math.round((f.left - g.left) * 100) / 100,
+                    rightGap: Math.round((g.right - f.right) * 100) / 100,
+                };
+            })""",
+            field_ids,
+        )
+    )
+
+
+def _readonly_text_metrics(page: Any, field_id: str) -> dict[str, Any] | None:
+    """Texto y métricas de un campo en modo lectura (sin recorte)."""
+
+    return page.evaluate(
+        """(id) => {
+            const node = document.getElementById(id);
+            if (!node) return null;
+            const style = getComputedStyle(node);
+            const height = node.getBoundingClientRect().height;
+            const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4;
+            return {
+                tag: node.tagName,
+                className: node.className,
+                text: node.textContent,
+                whiteSpace: style.whiteSpace,
+                overflowWrap: style.overflowWrap,
+                height: Math.round(height * 100) / 100,
+                lines: lineHeight > 0 ? Math.round(height / lineHeight) : 0,
+                scrollWidth: node.scrollWidth,
+                clientWidth: node.clientWidth,
+            };
+        }""",
+        field_id,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -608,6 +783,24 @@ def _wait_for_review_status(
             return
         time.sleep(0.3)
     raise AssertionError(f"review_status: se esperaba {expected!r}, último valor {last!r}")
+
+
+def _wait_for_item_description(
+    ctx: BatteryContext, document_id: str, index: int, expected: str, timeout: float = 45.0
+) -> None:
+    """Espera el efecto persistido de la descripción de un ítem en la API real."""
+
+    deadline = time.monotonic() + timeout
+    last = ""
+    while time.monotonic() < deadline:
+        detail = expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200).json()
+        items = detail["receipt"]["items"]
+        if len(items) > index:
+            last = str(items[index]["description"])
+            if last == expected:
+                return
+        time.sleep(0.3)
+    raise AssertionError(f"items[{index}].description: se esperaba {expected!r}, último {last!r}")
 
 
 def _assert_clean_viewer(page: Any) -> None:
@@ -2932,12 +3125,21 @@ def s55_health(ctx: BatteryContext) -> dict[str, Any]:
 
 @scenario(
     "S56",
-    "IMP7 CA-01: «Seleccionar archivos» (múltiple) + «Seleccionar carpeta» (webkitdirectory), resumen y límites",
+    "IMP8 CA-04: modal exclusivo de carpeta (webkitdirectory + nota + recursivo + límites + resumen)",
 )
-def s56_import_picker_option_a(ctx: BatteryContext) -> dict[str, Any]:
-    """El modal ofrece ambos orígenes; la selección de archivos no exige carpeta."""
+def s56_import_folder_only(ctx: BatteryContext) -> dict[str, Any]:
+    """El modal solo permite seleccionar carpetas; no existe el origen «archivos»."""
 
     before = _total(ctx)
+    folder = _unique_import_folder(
+        ctx,
+        "s56",
+        [
+            ("factura-valida.pdf", ctx.fixture("factura_pdf")),
+            ("boleta-valida.png", ctx.fixture("boleta_png")),
+            ("nota.txt", ctx.fixture("text_txt")),
+        ],
+    )
     context, page = _ui_context(ctx)
     import_requests: list[str] = []
     page.on(
@@ -2953,45 +3155,40 @@ def s56_import_picker_option_a(ctx: BatteryContext) -> dict[str, Any]:
         _open_import_folder_dialog(page)
 
         dialog = page.locator(".import-folder-dialog")
-        files_button = dialog.get_by_role("button", name="Seleccionar archivos", exact=True)
         folder_button = dialog.get_by_role("button", name="Seleccionar carpeta", exact=True)
-        assert files_button.count() == 1 and files_button.is_visible()
         assert folder_button.count() == 1 and folder_button.is_visible()
-
-        files_input = dialog.locator('[data-testid="import-files-input"]')
         folder_input = dialog.locator('[data-testid="import-folder-input"]')
-        assert files_input.evaluate("(el) => el.multiple === true")
-        assert files_input.evaluate("(el) => el.type === 'file'")
-        assert files_input.get_attribute("accept") == ".pdf,.png,.jpg,.jpeg,.webp"
+        assert folder_input.count() == 1
+        assert folder_input.evaluate("(el) => el.type === 'file'")
         assert folder_input.evaluate("(el) => el.multiple === true")
         assert folder_input.evaluate("(el) => el.hasAttribute('webkitdirectory')")
 
         note = dialog.locator(".import-origin-note").inner_text()
         assert "confirmación local" in note, note
 
-        _select_import_files(
-            page,
-            [
-                str(ctx.fixture("factura_pdf")),
-                str(ctx.fixture("boleta_png")),
-                str(ctx.fixture("text_txt")),
-            ],
-        )
-        selection = dialog.get_by_role("group", name="Archivos seleccionados", exact=True)
+        recursive = dialog.locator("#import-folder-recursive")
+        assert recursive.count() == 1
+        assert recursive.evaluate("(el) => el.type === 'checkbox'")
+        assert "subcarpetas" in dialog.locator("label[for='import-folder-recursive']").inner_text()
+
+        # `CA-04`: refuerzo explícito del encargo (el veredicto base es el resumen real).
+        assert dialog.locator('[data-testid="import-files-input"]').count() == 0
+        assert dialog.get_by_role("button", name="Seleccionar archivos", exact=True).count() == 0
+
+        _select_import_folder(page, folder)
+        selection = _folder_selection(page)
         selection.wait_for(state="visible", timeout=15_000)
         selection_text = selection.inner_text()
-        assert "Archivos seleccionados" in selection_text, selection_text
+        assert f"Carpeta: {folder.name}" in selection_text, selection_text
         assert "Archivos soportados: 2" in selection_text, selection_text
         assert "Archivos ignorados: 1" in selection_text, selection_text
-        # Origen archivos: sin checkbox de subcarpetas ni error de «no es carpeta».
-        assert dialog.locator("#import-folder-recursive").count() == 0
         assert dialog.locator(".form-error[role=alert]").count() == 0
-        assert "no corresponde a una carpeta válida" not in dialog.inner_text()
 
         limits = dialog.locator(".import-limits").inner_text()
         assert "200 archivos" in limits, limits
         assert "50 MB" in limits, limits
         assert "512 MB" in limits, limits
+        assert "5 niveles" in limits, limits
 
         manual = dialog.locator("details.import-folder-manual")
         if not manual.evaluate("(node) => node.open"):
@@ -3007,29 +3204,37 @@ def s56_import_picker_option_a(ctx: BatteryContext) -> dict[str, Any]:
         assert import_requests == [], import_requests
 
         return {
-            "origins": ["files", "folder"],
-            "files_input": {
-                "multiple": True,
-                "accept": ".pdf,.png,.jpg,.jpeg,.webp",
-            },
-            "folder_input": {"webkitdirectory": True},
-            "selection": {"supported": 2, "ignored": 1},
-            "limits": {"files": 200, "per_file_mb": 50, "batch_mb": 512},
+            "origin": "folder-only",
+            "folder_input": {"multiple": True, "webkitdirectory": True},
+            "recursive_checkbox": True,
+            "selection": {"folder": folder.name, "supported": 2, "ignored": 1},
+            "limits": {"files": 200, "per_file_mb": 50, "batch_mb": 512, "depth": 5},
             "manual_path_available": True,
+            "files_picker_present": False,
             "imported_nothing": _total(ctx) == before,
         }
     finally:
         context.close()
+        _remove_import_folder(ctx, folder)
 
 
 @scenario(
     "S57",
-    "IMP7 CA-02: progreso real 0→100 % por archivo, 3 POST secuenciales y fallo intermedio sin abortar",
+    "IMP8 CA-04: carpeta con 2 válidos + 1 ilegible — progreso real 0→100 % y 3 POST secuenciales",
 )
 def s57_sequential_progress(ctx: BatteryContext) -> dict[str, Any]:
     """Mide `<progress>` real y la secuencialidad de `import-batch` con 2 válidos + 1 ilegible."""
 
     before = _total(ctx)
+    folder = _unique_import_folder(
+        ctx,
+        "s57",
+        [
+            ("factura-sunat.pdf", ctx.fixture("factura_pdf")),
+            ("boleta-sunat.png", ctx.fixture("boleta_png")),
+            ("imagen-borrosa.png", ctx.fixture("borrosa_png")),
+        ],
+    )
     context, page = _ui_context(ctx)
     events: dict[str, Any] = {"in_flight": 0, "max_in_flight": 0, "requests": 0, "statuses": []}
 
@@ -3059,19 +3264,11 @@ def s57_sequential_progress(ctx: BatteryContext) -> dict[str, Any]:
         page.wait_for_selector(".drop-zone input[type=file]", state="attached", timeout=20_000)
         _open_import_folder_dialog(page)
 
-        _select_import_files(
-            page,
-            [
-                str(ctx.fixture("factura_pdf")),
-                str(ctx.fixture("boleta_png")),
-                str(ctx.fixture("borrosa_png")),
-            ],
-        )
-        dialog = page.locator(".import-folder-dialog")
-        selection_text = dialog.get_by_role(
-            "group", name="Archivos seleccionados", exact=True
-        ).inner_text()
+        _select_import_folder(page, folder)
+        selection_text = _folder_selection(page).inner_text()
+        assert f"Carpeta: {folder.name}" in selection_text, selection_text
         assert "Archivos soportados: 3" in selection_text, selection_text
+        assert "Archivos ignorados: 0" in selection_text, selection_text
 
         _install_progress_observer(page)
         _submit_import_dialog(page)
@@ -3142,6 +3339,7 @@ def s57_sequential_progress(ctx: BatteryContext) -> dict[str, Any]:
         }
     finally:
         context.close()
+        _remove_import_folder(ctx, folder)
 
 
 @scenario(
@@ -3152,6 +3350,20 @@ def s58_duplicates(ctx: BatteryContext) -> dict[str, Any]:
     """Reemplazo de un confirmado, «Cargar nuevamente» intra-lote y RBAC de `user`."""
 
     before = _total(ctx)
+    single_folder = _unique_import_folder(
+        ctx, "s58-single", [("factura-reemplazo.pdf", ctx.fixture("factura_reemplazo_pdf"))]
+    )
+    intra_folder = _unique_import_folder(
+        ctx,
+        "s58-intra",
+        [
+            ("factura-reemplazo-a.pdf", ctx.fixture("factura_reemplazo_pdf")),
+            ("factura-reemplazo-b.pdf", ctx.fixture("factura_reemplazo_pdf")),
+        ],
+    )
+    rbac_folder = _unique_import_folder(
+        ctx, "s58-rbac", [("factura-reemplazo.pdf", ctx.fixture("factura_reemplazo_pdf"))]
+    )
     prepared = expect(_upload(ctx.admin, ctx.fixture("factura_reemplazo_pdf")), 201).json()
     prepared_id = prepared["id"]
     assert prepared["review_status"] == "confirmed", prepared["review_status"]
@@ -3162,7 +3374,7 @@ def s58_duplicates(ctx: BatteryContext) -> dict[str, Any]:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
         _open_import_folder_dialog(page)
-        _select_import_files(page, [str(ctx.fixture("factura_reemplazo_pdf"))])
+        _select_import_folder(page, single_folder)
         _submit_import_dialog(page)
         _wait_import_review(page)
 
@@ -3219,10 +3431,7 @@ def s58_duplicates(ctx: BatteryContext) -> dict[str, Any]:
         before_intra = _total(ctx)
         page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
         _open_import_folder_dialog(page)
-        _select_import_files(
-            page,
-            [str(ctx.fixture("factura_reemplazo_pdf")), str(ctx.fixture("factura_reemplazo_pdf"))],
-        )
+        _select_import_folder(page, intra_folder)
         _submit_import_dialog(page)
         _wait_import_review(page)
         intra_rows = _wait_duplicate_rows(page, 2)
@@ -3250,7 +3459,7 @@ def s58_duplicates(ctx: BatteryContext) -> dict[str, Any]:
             _login(user_page, USER_USERNAME, USER_PASSWORD)
             user_page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
             _open_import_folder_dialog(user_page)
-            _select_import_files(user_page, [str(ctx.fixture("factura_reemplazo_pdf"))])
+            _select_import_folder(user_page, rbac_folder)
             _submit_import_dialog(user_page)
             _wait_import_review(user_page)
 
@@ -3299,11 +3508,14 @@ def s58_duplicates(ctx: BatteryContext) -> dict[str, Any]:
         }
     finally:
         context.close()
+        _remove_import_folder(ctx, single_folder)
+        _remove_import_folder(ctx, intra_folder)
+        _remove_import_folder(ctx, rbac_folder)
 
 
 @scenario(
     "S59",
-    "IMP7 CA-04: «Ver completo» regresa a /import-review, Guardar mantiene draft y Eliminar deja el resto intacto",
+    "IMP8 CA-04: carpeta en el lote — «Ver completo» regresa, Guardar mantiene draft y Eliminar deja el resto intacto",
 )
 def s59_batch_return(ctx: BatteryContext) -> dict[str, Any]:
     """Regreso al lote con datos reconciliados, borrado desde el visor y diálogo sin guardar."""
@@ -3311,12 +3523,17 @@ def s59_batch_return(ctx: BatteryContext) -> dict[str, Any]:
     before = _total(ctx)
     a4_name = ctx.fixture("a4_pdf").name
     boleta_name = ctx.fixture("boleta_png").name
+    folder = _unique_import_folder(
+        ctx,
+        "s59",
+        [(a4_name, ctx.fixture("a4_pdf")), (boleta_name, ctx.fixture("boleta_png"))],
+    )
     context, page = _ui_context(ctx)
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
         _open_import_folder_dialog(page)
-        _select_import_files(page, [str(ctx.fixture("a4_pdf")), str(ctx.fixture("boleta_png"))])
+        _select_import_folder(page, folder)
         _submit_import_dialog(page)
         _wait_import_review(page)
 
@@ -3420,6 +3637,460 @@ def s59_batch_return(ctx: BatteryContext) -> dict[str, Any]:
         }
     finally:
         context.close()
+        _remove_import_folder(ctx, folder)
+
+
+# ---------------------------------------------------------------------------
+# IMP8-T01 (CA-01..CA-04): accesos rápidos, progreso individual y campos largos
+# ---------------------------------------------------------------------------
+
+
+@scenario(
+    "S60",
+    "IMP8 CA-01: accesos rápidos de Inicio (importar carpeta, subir comprobante y buscar con foco)",
+)
+def s60_home_quick_actions(ctx: BatteryContext) -> dict[str, Any]:
+    """Cada acceso de Inicio ejecuta la acción real, sin pasar por Biblioteca."""
+
+    folder = _unique_import_folder(
+        ctx, "s60-folder", [("factura-a4-sunat-sol.pdf", ctx.fixture("a4_pdf"))]
+    )
+    context, page = _ui_context(ctx)
+    imported_draft_ids: list[str] = []
+    uploaded_draft_id = ""
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/", wait_until="domcontentloaded")
+        page.wait_for_selector(".home-quick .quick-link", timeout=20_000)
+        home_url = page.url
+
+        # --- «Importar carpeta»: el mismo modal, sin abandonar Inicio ---
+        page.get_by_role(
+            "button", name=re.compile(r"^(Importar carpeta|Import folder)$")
+        ).click()
+        dialog = page.locator(".import-folder-dialog")
+        dialog.wait_for(state="visible", timeout=10_000)
+        assert page.url == home_url, page.url
+        opened_without_navigation = page.url == home_url
+
+        _select_import_folder(page, folder)
+        selection_text = _folder_selection(page).inner_text()
+        assert "Archivos soportados: 1" in selection_text, selection_text
+
+        _install_progress_observer(page)
+        _submit_import_dialog(page)
+        _wait_import_review(page)
+        samples = _progress_samples(page)
+        assert samples, "el modal no pintó progreso real desde Inicio"
+        assert samples[-1]["value"] == 1 and "100 %" in samples[-1]["text"], samples
+        batch = _batch_summary(page)
+        imported_draft_ids = list(batch["imported_documents"])
+        assert len(imported_draft_ids) == 1, batch
+        assert _review_row(page, "factura-a4-sunat-sol.pdf").count() == 1
+        _delete_documents(ctx, imported_draft_ids)
+        imported_draft_ids = []
+
+        # --- «Subir comprobante»: selector nativo + progreso y visor draft ---
+        page.goto(UI_BASE + "/", wait_until="domcontentloaded")
+        page.wait_for_selector(".home-quick .quick-link", timeout=20_000)
+        with page.expect_file_chooser(timeout=20_000) as chooser_info:
+            page.get_by_role(
+                "button", name=re.compile(r"^(Subir comprobante|Upload receipt)$")
+            ).click()
+        chooser_info.value.set_files(str(ctx.fixture("boleta_png")))
+        meter = page.locator('[data-testid="home-upload-progress"]')
+        meter.wait_for(state="visible", timeout=30_000)
+        assert meter.locator("progress[role=progressbar]").count() == 1
+        assert meter.locator(".drop-zone-progress-text").inner_text().strip()
+
+        page.wait_for_url("**/documents/*", timeout=120_000)
+        page.wait_for_selector(".viewer-grid", timeout=30_000)
+        uploaded_draft_id = page.url.rsplit("/", 1)[-1].split("?", 1)[0]
+        assert page.locator(".status-banner").count() >= 1, "el borrador debe abrir como borrador"
+        detail = expect(
+            ctx.admin.request("GET", f"/api/v1/documents/{uploaded_draft_id}"), 200
+        ).json()
+        assert detail["review_status"] == "draft", detail["review_status"]
+        assert detail["receipt"]["receipt_number"] == "B002-00000077", detail["receipt"]
+        _delete_documents(ctx, [uploaded_draft_id])
+        uploaded_draft_id = ""
+
+        # --- «Buscar»: navega con ?focus=query y enfoca #search-query ---
+        page.goto(UI_BASE + "/", wait_until="domcontentloaded")
+        page.wait_for_selector(".home-quick .quick-link", timeout=20_000)
+        assert page.locator(".home-quick").get_attribute("aria-label") == "Accesos rápidos"
+        es_labels = page.locator(".home-quick .quick-link").all_inner_texts()
+        assert any("Subir comprobante" in label for label in es_labels), es_labels
+        assert any("Importar carpeta" in label for label in es_labels), es_labels
+        assert any("Buscar" in label for label in es_labels), es_labels
+        page.locator(".home-quick").get_by_role("link", name="Buscar", exact=True).click()
+        page.wait_for_url("**/search?focus=query", timeout=20_000)
+        page.wait_for_selector("#search-query", timeout=20_000)
+        page.wait_for_function(
+            "() => document.activeElement && document.activeElement.id === 'search-query'"
+        )
+        focused = page.evaluate("() => document.activeElement.id")
+
+        # --- ES/EN del bloque de accesos (real y barato) ---
+        page.goto(UI_BASE + "/", wait_until="domcontentloaded")
+        page.wait_for_selector(".home-quick .quick-link", timeout=20_000)
+        _language(page, "English")
+        page.wait_for_function(
+            """() => document.querySelector('.home-quick')?.getAttribute('aria-label')
+                === 'Quick actions'"""
+        )
+        en_labels = page.locator(".home-quick .quick-link").all_inner_texts()
+        assert any("Upload receipt" in label for label in en_labels), en_labels
+        assert any("Import folder" in label for label in en_labels), en_labels
+        assert any("Search" in label for label in en_labels), en_labels
+        _language(page, "Español")
+
+        return {
+            "import_folder": {
+                "opened_from_home_without_navigation": opened_without_navigation,
+                "files": 1,
+                "reached": "/import-review",
+                "final_percent": samples[-1]["value"],
+            },
+            "upload": {
+                "progress_testid": "home-upload-progress",
+                "status": "draft",
+                "navigated_to_viewer": True,
+            },
+            "search": {"url": "/search?focus=query", "focused_id": focused},
+            "i18n": {"es": es_labels, "en": en_labels},
+        }
+    finally:
+        context.close()
+        _remove_import_folder(ctx, folder)
+        if imported_draft_ids:
+            _discard_documents(ctx, imported_draft_ids)
+        if uploaded_draft_id:
+            _discard_documents(ctx, [uploaded_draft_id])
+
+
+@scenario(
+    "S61",
+    "IMP8 CA-02: progreso individual real 0→100 % en 3 fases, una sola etiqueta viva",
+)
+def s61_individual_upload_progress(ctx: BatteryContext) -> dict[str, Any]:
+    """Sube `factura-sunat.pdf` desde el DropZone y audita el progreso por fases."""
+
+    before = _total(ctx)
+    context, page = _ui_context(ctx)
+    upload_requests: list[str] = []
+    upload_statuses: list[int] = []
+    document_id = ""
+
+    def is_upload_request(request: Any) -> bool:
+        return request.method == "POST" and request.url.rstrip("/").endswith(
+            "/api/v1/documents"
+        )
+
+    page.on(
+        "request",
+        lambda request: upload_requests.append(request.url)
+        if is_upload_request(request)
+        else None,
+    )
+    page.on(
+        "response",
+        lambda response: upload_statuses.append(response.status)
+        if is_upload_request(response.request)
+        else None,
+    )
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector(".drop-zone input[type=file]", state="attached", timeout=20_000)
+
+        _install_upload_progress_observer(page)
+        _select_file_dropzone(page, str(ctx.fixture("factura_pdf")))
+        page.wait_for_url("**/documents/*", timeout=120_000)
+        page.wait_for_selector(".viewer-grid", timeout=30_000)
+        document_id = page.url.rsplit("/", 1)[-1].split("?", 1)[0]
+
+        samples = _upload_progress_samples(page)
+        at_navigation = page.evaluate("() => window.__doclenzUploadAtNavigation || null")
+        assert samples, "el observer no capturó ninguna muestra del progreso individual"
+
+        values = [sample["value"] for sample in samples]
+        assert {sample["max"] for sample in samples} == {100}, samples
+        assert values[0] == 0, samples[0]
+        assert all(previous <= current for previous, current in zip(values, values[1:])), samples
+        assert values[-1] == 100, samples[-1]
+        assert all(sample["ariaNow"] == sample["value"] for sample in samples), samples
+
+        phases = {sample["phase"] for sample in samples}
+        assert {"uploading", "processing", "completed"} <= phases, phases
+        uploading = [sample for sample in samples if sample["phase"] == "uploading"]
+        processing = [sample for sample in samples if sample["phase"] == "processing"]
+        completed = [sample for sample in samples if sample["phase"] == "completed"]
+        assert any(sample["value"] <= 35 for sample in uploading), uploading
+        assert processing, "el progreso no mostró la fase de OCR"
+        assert all(35 <= sample["value"] <= 92 for sample in processing), processing
+        assert completed and completed[-1]["value"] == 100, completed[-1] if completed else None
+        assert "Completado" in completed[-1]["text"], completed[-1]
+        assert "100 %" in completed[-1]["text"], completed[-1]
+
+        # El avance suave (+3/+2 cada 220 ms) solo es observable si el OCR dura
+        # más de un tick. Con el backend ya caliente un PDF digital responde
+        # antes y la fase `processing` queda en su valor inicial 35 para saltar
+        # al 100 % en el frame siguiente. Se exige entonces esa transición
+        # inmediata en lugar de inventar una muestra intermedia artificial.
+        intermediate = [sample for sample in processing if sample["value"] >= 36]
+        fast_processing = not intermediate
+        if fast_processing:
+            assert processing[-1]["value"] == 35, processing
+            assert completed[0]["value"] == 100, completed[:1]
+
+        # Una sola etiqueta viva por muestra: sin duplicar el texto de estado.
+        for sample in samples:
+            assert sample["progressCount"] == 1, sample
+            assert sample["labelCount"] == 1, sample
+            assert len(sample["statusTexts"]) == 1, sample
+            assert sample["text"] != "", sample
+            assert sample["panelOccurrences"] == 1, sample
+
+        # Nombre saneado: solo el archivo, sin rutas del host.
+        assert all(
+            "/" not in sample["text"] and "\\" not in sample["text"] for sample in samples
+        ), samples
+        assert any("factura-sunat.pdf" in sample["text"] for sample in uploading), uploading
+
+        # El 100 % completado se pintó antes de abandonar la ruta al visor.
+        assert at_navigation is not None, "no se capturó la foto previa a la navegación"
+        assert at_navigation["value"] == 100, at_navigation
+        assert at_navigation["phase"] == "completed", at_navigation
+        assert "Completado" in at_navigation["text"], at_navigation
+
+        assert len(upload_requests) == 1, upload_requests
+        assert upload_statuses == [201], upload_statuses
+        assert _total(ctx) == before, "el borrador no debe contar en Biblioteca"
+
+        return {
+            "document": {"status": "draft", "navigated_to_viewer": True},
+            "progress": {
+                "samples": len(samples),
+                "values": values,
+                "phases": sorted(phases),
+                "first": values[0],
+                "last": values[-1],
+                "processing_samples": [sample["value"] for sample in processing],
+                "fast_processing_without_tick": fast_processing,
+                "single_label_per_sample": True,
+                "at_navigation": at_navigation,
+            },
+            "network": {"posts": len(upload_requests), "statuses": upload_statuses},
+            "cleanup": {"total_restored": _total(ctx) == before},
+        }
+    finally:
+        context.close()
+        if document_id:
+            _discard_documents(ctx, [document_id])
+
+
+@scenario(
+    "S62",
+    "IMP8 CA-03: direcciones multilínea y nombre a fila completa sin recorte (1440×900 y 360×800)",
+)
+def s62_full_width_fields(ctx: BatteryContext) -> dict[str, Any]:
+    """Comprueba estructura, persistencia íntegra y 0 overflow en 4 combinaciones."""
+
+    created = expect(_upload(ctx.admin, ctx.fixture("factura_pdf")), 201).json()
+    document_id = created["id"]
+    long_issuer = (
+        "Avenida de los Próceres Independientes 1450, Interior B, Piso 7, Oficina 704, "
+        "Urbanización Jardines del Sol, Distrito de Santiago de Surco, Lima, Perú\n"
+        "Referencia: frente al parque central, ingreso por la puerta lateral del edificio."
+    )
+    long_customer = (
+        "Calle Los Nogales 238, Torre Azul, Departamento 1203, Residencial Vista Alegre, "
+        "Distrito de Miraflores, Lima, Perú\n"
+        "Coordinaciones: recepción en la portería principal de lunes a viernes."
+    )
+    long_name = (
+        "Consorcio Internacional de Servicios Integrales, Soluciones Tecnológicas y "
+        "Consultoría Especializada del Pacífico Sur Sociedad Anónima Cerrada — Sucursal Lima"
+    )
+    long_item = (
+        "Servicio integral de implementación, configuración y soporte técnico especializado "
+        "para la plataforma documental, incluyendo capacitación\n"
+        "al equipo administrativo y acompañamiento durante el primer trimestre."
+    )
+    for label, value in (
+        ("issuer_address", long_issuer),
+        ("customer_address", long_customer),
+        ("customer_name", long_name),
+        ("item_description", long_item),
+    ):
+        assert len(value) > 150, (label, len(value))
+
+    measurements: dict[str, Any] = {}
+    try:
+        context, page = _ui_context(ctx)
+        try:
+            _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+            page.goto(UI_BASE + f"/documents/{document_id}", wait_until="domcontentloaded")
+            page.wait_for_selector(".receipt-editor .items-table tbody tr", timeout=30_000)
+            assert page.locator("button:has-text('Editar')").count() >= 1
+            page.locator("button:has-text('Editar')").click()
+            page.wait_for_selector("textarea#receipt-issuer_address", timeout=20_000)
+
+            # --- estructura de edición ---
+            issuer_area = page.locator("textarea#receipt-issuer_address")
+            customer_area = page.locator("textarea#receipt-customer_address")
+            assert issuer_area.count() == 1 and customer_area.count() == 1
+            assert issuer_area.get_attribute("rows") == "2"
+            assert customer_area.get_attribute("rows") == "2"
+            assert "field-textarea" in (issuer_area.get_attribute("class") or "")
+            customer_name_class = page.locator("#receipt-customer_name").evaluate(
+                "(el) => el.closest('.field').className"
+            )
+            assert "field-full" in customer_name_class, customer_name_class
+            item_description = page.locator("#item-description-0")
+            assert item_description.evaluate("(el) => el.tagName") == "TEXTAREA"
+            assert item_description.get_attribute("rows") == "2"
+            assert "item-description" in (item_description.get_attribute("class") or "")
+
+            edit_widths = _full_width_metrics(
+                page,
+                ["receipt-customer_name", "receipt-issuer_address", "receipt-customer_address"],
+            )
+            for metric in edit_widths:
+                assert metric["found"], metric
+                assert "field-full" in metric["fieldClass"], metric
+                assert metric["ratio"] >= 0.95, metric
+                assert abs(metric["leftGap"]) <= 1 and abs(metric["rightGap"]) <= 1, metric
+
+            # --- rellenar y guardar ---
+            issuer_area.fill(long_issuer)
+            customer_area.fill(long_customer)
+            page.fill("#receipt-customer_name", long_name)
+            page.fill("#item-description-0", long_item)
+            page.get_by_role("button", name="Guardar", exact=True).click()
+            _wait_for_receipt_field(ctx, document_id, "issuer_address", long_issuer)
+            _wait_for_receipt_field(ctx, document_id, "customer_address", long_customer)
+            _wait_for_receipt_field(ctx, document_id, "customer_name", long_name)
+            _wait_for_item_description(ctx, document_id, 0, long_item)
+
+            # --- modo lectura tras F5: texto completo y sin recorte ---
+            page.reload(wait_until="domcontentloaded")
+            page.wait_for_selector(".receipt-editor #receipt-issuer_address", timeout=30_000)
+            read_metrics: dict[str, Any] = {}
+            for field_id, expected in (
+                ("receipt-issuer_address", long_issuer),
+                ("receipt-customer_address", long_customer),
+            ):
+                metric = _readonly_text_metrics(page, field_id)
+                assert metric is not None, field_id
+                assert metric["tag"] == "SPAN", metric
+                assert metric["text"] == expected, field_id
+                assert "readonly-value-multiline" in metric["className"], metric
+                assert metric["whiteSpace"] == "pre-wrap", metric
+                assert metric["overflowWrap"] in {"anywhere", "break-word"}, metric
+                assert metric["scrollWidth"] <= metric["clientWidth"] + 1, metric
+                assert metric["lines"] >= 2, metric
+                read_metrics[field_id] = metric
+
+            # El nombre del cliente es `field-full` (no multilínea): se exige el
+            # texto íntegro y sin desborde, no una regla de `white-space`.
+            name_metric = _readonly_text_metrics(page, "receipt-customer_name")
+            assert name_metric is not None
+            assert name_metric["tag"] == "SPAN", name_metric
+            assert name_metric["text"] == long_name, name_metric["text"]
+            assert name_metric["scrollWidth"] <= name_metric["clientWidth"] + 1, name_metric
+            assert name_metric["lines"] >= 2, name_metric
+            read_metrics["receipt-customer_name"] = name_metric
+
+            item_read = page.locator(".items-table tbody tr").first.locator(
+                ".readonly-value-multiline"
+            )
+            assert item_read.count() == 1
+            assert item_read.evaluate("(el) => el.textContent") == long_item
+
+            read_widths = _full_width_metrics(
+                page,
+                ["receipt-customer_name", "receipt-issuer_address", "receipt-customer_address"],
+            )
+            for metric in read_widths:
+                assert metric["found"], metric
+                assert "field-full" in metric["fieldClass"], metric
+                assert metric["ratio"] >= 0.95, metric
+                assert abs(metric["leftGap"]) <= 1 and abs(metric["rightGap"]) <= 1, metric
+
+            desktop_measure = _measure_overflow(page)
+            assert desktop_measure["viewport"] == [1440, 900], desktop_measure
+            assert desktop_measure["overflow"] <= 0, desktop_measure
+            measurements["1440x900-light-es"] = desktop_measure
+        finally:
+            context.close()
+
+        combos = [
+            (VIEWPORT_DESKTOP, "dark", "English", "Issuer address", "1440x900-dark-en"),
+            (
+                {"width": 360, "height": 800},
+                "light",
+                "English",
+                "Issuer address",
+                "360x800-light-en",
+            ),
+            (
+                {"width": 360, "height": 800},
+                "dark",
+                "Español",
+                "Dirección del emisor",
+                "360x800-dark-es",
+            ),
+        ]
+        for viewport, theme, language, expected_label, label in combos:
+            local_context, local_page = _ui_context(ctx, viewport)
+            try:
+                _login(local_page, ADMIN_USERNAME, ADMIN_PASSWORD)
+                local_page.goto(
+                    UI_BASE + f"/documents/{document_id}", wait_until="domcontentloaded"
+                )
+                local_page.wait_for_selector(
+                    ".receipt-editor #receipt-issuer_address", timeout=30_000
+                )
+                _language(local_page, language)
+                _theme(local_page, theme)
+                local_page.wait_for_timeout(250)
+                label_text = local_page.locator(
+                    "label[for='receipt-issuer_address']"
+                ).inner_text()
+                assert expected_label in label_text, (label, label_text)
+                assert local_page.locator("#receipt-issuer_address").inner_text() == long_issuer
+                measure = _measure_overflow(local_page)
+                assert measure["viewport"] == [viewport["width"], viewport["height"]], measure
+                assert measure["overflow"] <= 0, {"combo": label, **measure}
+                measurements[label] = measure
+            finally:
+                local_context.close()
+
+        return {
+            "document": {"status_before": created["review_status"], "status_after": "confirmed"},
+            "structure": {
+                "issuer_address": "textarea rows=2",
+                "customer_address": "textarea rows=2",
+                "customer_name": "field-full",
+                "item_description": "textarea rows=2",
+            },
+            "read_mode": {
+                field_id: {
+                    "chars": len(metric["text"]),
+                    "lines": metric["lines"],
+                    "white_space": metric["whiteSpace"],
+                    "scroll_width": metric["scrollWidth"],
+                    "client_width": metric["clientWidth"],
+                }
+                for field_id, metric in read_metrics.items()
+            },
+            "full_width": {"edit": edit_widths, "read": read_widths},
+            "overflow": measurements,
+        }
+    finally:
+        _discard_documents(ctx, [document_id])
 
 
 # ---------------------------------------------------------------------------
