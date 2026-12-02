@@ -37,6 +37,16 @@ vi.mock("../../frontend/src/shared/api/hooks", () => ({
     isPending: false,
     isError: false,
   }),
+  // `IMP8-T01` (`CA-01`): Inicio consume los flujos compartidos de Biblioteca.
+  useUploadDocument: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useQuota: () => ({
+    data: { used_mb: 0, quota_mb: 512, usage_ratio: 0, blocked: false },
+    isPending: false,
+    isError: false,
+  }),
+  useProfiles: () => ({ data: { items: [], total: 0 }, isPending: false, isError: false }),
+  useImportFolder: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useImportBatchSequential: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 describe("shell de navegación accesible", () => {

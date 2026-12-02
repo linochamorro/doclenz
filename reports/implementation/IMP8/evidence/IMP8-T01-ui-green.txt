@@ -1,0 +1,6 @@
+# IMP8-T01 (Designer) - GREEN de UI (CA-01..CA-04)
+# Fecha: 2026-12-02 - HEAD 562f2d1
+# Comando: pnpm --dir frontend exec vitest run ../tests/frontend/imp8-t01-{home-ui,progress-ui,editor-layout,import-dialog}.test.tsx
+
+Test Files  4 passed (4)
+Tests  19 passed (19)

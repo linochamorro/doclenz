@@ -76,6 +76,10 @@ vi.mock("../../frontend/src/shared/api/hooks", () => ({
   useUpdateDocumentFields: () => ({ mutateAsync: mocks.updateFields, isPending: false }),
   useDeleteDocument: () => ({ mutateAsync: mocks.removeDoc, isPending: false }),
   useUpdateReceipt: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  // `IMP8-T01` (`CA-01`): Inicio consume los flujos compartidos de Biblioteca.
+  useUploadDocument: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useImportFolder: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useImportBatchSequential: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useSystemSettings: () => ({ data: settings, isPending: false, isError: false }),
   useQuota: () => ({
     data: { used_mb: 10, quota_mb: 1024, usage_ratio: 0.01, blocked: false },

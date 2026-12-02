@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "../../frontend/node_modules/react-router-dom";
 
 import type {
   Profile,
@@ -70,9 +71,11 @@ function makeResult(index: number): SearchResult {
 
 function renderSearch() {
   return render(
-    <I18nProvider>
-      <SearchView />
-    </I18nProvider>,
+    <MemoryRouter initialEntries={["/search"]}>
+      <I18nProvider>
+        <SearchView />
+      </I18nProvider>
+    </MemoryRouter>,
   );
 }
 

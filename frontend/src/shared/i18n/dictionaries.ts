@@ -261,8 +261,11 @@ export const es = {
   "library.upload.profile": "Perfil documental",
   "library.uploading": "Subiendo…",
   "library.upload.progress": "Progreso de subida",
-  "library.upload.uploading": "Subiendo {percent} %…",
-  "library.upload.processing": "Procesando el documento (OCR)…",
+  "library.upload.uploading": "Subiendo {name}: {percent} %…",
+  "library.upload.uploadingNoName": "Subiendo: {percent} %…",
+  "library.upload.processing": "Procesando OCR y extrayendo datos… {percent} %",
+  "library.upload.completed": "Completado: {name} (100 %)",
+  "library.upload.completedNoName": "Completado (100 %)",
   "upload.error.tooLarge": "El archivo supera el límite de 50 MB.",
   "upload.error.quotaExceeded": "No hay espacio suficiente en la cuota.",
   "upload.error.extension": "Formato de archivo no permitido.",
@@ -298,12 +301,9 @@ export const es = {
   "library.importFolder.limits.text": "Hasta 200 archivos · 50 MB por archivo · 512 MB en total por lote · hasta 5 niveles de subcarpetas",
   "library.importFolder.progress.label": "Progreso de importación",
   "library.importFolder.progress.text": "Procesando carpeta…",
-  /* IMP7-T02 (CA-01/CA-02): dos orígenes y progreso real archivo por archivo. */
-  "library.importFolder.selectFiles": "Seleccionar archivos",
+  /* IMP7-T02 (CA-01/CA-02): progreso real archivo por archivo. */
   "library.importFolder.folderPermissionNote":
     "El navegador pedirá confirmación local para acceder a la carpeta.",
-  "library.importFolder.limits.textFiles":
-    "Hasta 200 archivos · 50 MB por archivo · 512 MB en total por lote",
   "library.importFolder.progress.preparing": "Preparando el lote…",
   "library.importFolder.progress.live":
     "Procesando {current} de {total} ({percent} %): {name}",
@@ -900,8 +900,11 @@ export const en: Record<TranslationKey, string> = {
   "library.upload.profile": "Document profile",
   "library.uploading": "Uploading…",
   "library.upload.progress": "Upload progress",
-  "library.upload.uploading": "Uploading {percent} %…",
-  "library.upload.processing": "Processing document (OCR)…",
+  "library.upload.uploading": "Uploading {name}: {percent} %…",
+  "library.upload.uploadingNoName": "Uploading: {percent} %…",
+  "library.upload.processing": "Processing OCR and extracting data… {percent} %",
+  "library.upload.completed": "Completed: {name} (100 %)",
+  "library.upload.completedNoName": "Completed (100 %)",
   "upload.error.tooLarge": "The file exceeds the 50 MB limit.",
   "upload.error.quotaExceeded": "Not enough space left in the quota.",
   "upload.error.extension": "File format not allowed.",
@@ -937,12 +940,9 @@ export const en: Record<TranslationKey, string> = {
   "library.importFolder.limits.text": "Up to 200 files · 50 MB per file · 512 MB total per batch · up to 5 subfolder levels",
   "library.importFolder.progress.label": "Import progress",
   "library.importFolder.progress.text": "Processing folder…",
-  /* IMP7-T02 (CA-01/CA-02): two origins and real per-file progress. */
-  "library.importFolder.selectFiles": "Select files",
+  /* IMP7-T02 (CA-01/CA-02): real per-file progress. */
   "library.importFolder.folderPermissionNote":
     "Your browser will ask for local confirmation to access the folder.",
-  "library.importFolder.limits.textFiles":
-    "Up to 200 files · 50 MB per file · 512 MB total per batch",
   "library.importFolder.progress.preparing": "Preparing the batch…",
   "library.importFolder.progress.live":
     "Processing {current} of {total} ({percent}%): {name}",

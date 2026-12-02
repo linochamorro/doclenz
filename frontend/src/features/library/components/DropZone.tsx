@@ -6,13 +6,22 @@ import { quotaLevel, validateUpload } from "../../../shared/domain/quotas";
 import { isAllowedExtension } from "../../../shared/domain/upload";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../../shared/i18n/dictionaries";
+import { UploadProgressMeter } from "./UploadProgressMeter";
 
 export interface DropZoneProps {
   usedMb: number;
   quotaMb: number;
   disabled?: boolean;
-  /** Progreso de la subida en curso; cuando se omite no se muestra la barra. */
-  progress?: { percent: number; phase: "uploading" | "processing" | "completed" } | null;
+  /**
+   * Progreso de la subida en curso; cuando se omite no se muestra la barra.
+   * `IMP8-T01` (`CA-02`): incluye el nombre saneado para una única etiqueta
+   * viva («Subiendo … / Procesando … / Completado»).
+   */
+  progress?: {
+    percent: number;
+    phase: "uploading" | "processing" | "completed";
+    fileName?: string;
+  } | null;
   onFile: (file: File) => void;
 }
 
@@ -123,20 +132,12 @@ export function DropZone({
         />
       </div>
       {progress ? (
-        <div className="drop-zone-progress" role="region" aria-label={t("library.upload.progress")}>
-          <progress
-            role="progressbar"
-            aria-valuenow={progress.percent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            value={progress.percent}
-            max={100}
-          />
-          <span className="drop-zone-progress-text">
-            {progress.phase === "uploading"
-              ? t("library.upload.uploading", { percent: String(progress.percent) })
-              : t("library.upload.processing")}
-          </span>
+        <div
+          className="drop-zone-progress-region"
+          role="region"
+          aria-label={t("library.upload.progress")}
+        >
+          <UploadProgressMeter progress={progress} />
         </div>
       ) : null}
       {errorKey ? (

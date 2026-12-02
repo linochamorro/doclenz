@@ -158,12 +158,6 @@ function makeFile(name: string, relativePath?: string, size = 1024): File {
   return file;
 }
 
-function selectFiles(files: File[]) {
-  const input = screen.getByTestId("import-files-input");
-  Object.defineProperty(input, "files", { configurable: true, value: files });
-  fireEvent.change(input);
-}
-
 function selectFolder(files: File[]) {
   const input = screen.getByTestId("import-folder-input");
   Object.defineProperty(input, "files", { configurable: true, value: files });
@@ -330,54 +324,49 @@ beforeEach(() => {
   });
 });
 
-describe("IMP7-T02 · CA-01 · dos orígenes en el modal", () => {
-  it("1. archivos y carpeta conviven; la selección de archivos no es «no es carpeta»", () => {
+describe("IMP7-T02 · CA-01 · origen exclusivo de carpeta (IMP8-T01 · CA-04)", () => {
+  it("1. solo carpeta: sin «Seleccionar archivos» ni `import-files-input`; resumen y recursivo intactos", () => {
     renderDialog();
 
-    expect(screen.getByRole("button", { name: "Seleccionar archivos" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Seleccionar archivos" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("import-files-input")).toBeNull();
     expect(screen.getByRole("button", { name: "Seleccionar carpeta" })).toBeInTheDocument();
-
-    const filesInput = screen.getByTestId("import-files-input");
-    expect(filesInput).toHaveAttribute("multiple");
-    expect(filesInput).toHaveAttribute("accept", ".pdf,.png,.jpg,.jpeg,.webp");
-    expect(filesInput).not.toHaveAttribute("webkitdirectory");
 
     const folderInput = screen.getByTestId("import-folder-input");
     expect(folderInput).toHaveAttribute("webkitdirectory");
     expect(folderInput).toHaveAttribute("multiple");
 
-    // La nota del permiso local solo acompaña a «Seleccionar carpeta».
+    // La nota del permiso local acompaña al selector de carpeta.
     expect(
       screen.getByText("El navegador pedirá confirmación local para acceder a la carpeta."),
     ).toBeInTheDocument();
 
-    selectFiles([makeFile("uno.pdf"), makeFile("notas.txt")]);
-    expect(screen.getByText("Archivos seleccionados")).toBeInTheDocument();
+    selectFolder([
+      makeFile("a.pdf", "Datos/a.pdf"),
+      makeFile("b.txt", "Datos/b.txt"),
+    ]);
+    expect(screen.getByText("Carpeta: Datos")).toBeInTheDocument();
     expect(screen.getByText("Archivos soportados: 1")).toBeInTheDocument();
     expect(screen.getByText("Archivos ignorados: 1")).toBeInTheDocument();
     expect(
-      screen.getByText("Hasta 200 archivos · 50 MB por archivo · 512 MB en total por lote"),
+      screen.getByText(
+        "Hasta 200 archivos · 50 MB por archivo · 512 MB en total por lote · hasta 5 niveles de subcarpetas",
+      ),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByText("La selección no corresponde a una carpeta válida."),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Incluir subcarpetas (recursivo)")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Incluir subcarpetas (recursivo)")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Importar" })).toBeEnabled();
 
     // La ruta manual (compatibilidad con el Gate vigente) sigue disponible.
     expect(screen.getByLabelText("Ruta de la carpeta")).toBeInTheDocument();
-
-    selectFolder([makeFile("a.pdf", "Datos/a.pdf"), makeFile("b.txt", "Datos/b.txt")]);
-    expect(screen.getByText("Carpeta: Datos")).toBeInTheDocument();
-    expect(screen.getByLabelText("Incluir subcarpetas (recursivo)")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Importar" })).toBeEnabled();
   });
 
-  it("1b. en inglés los dos orígenes y la nota se traducen completos", () => {
+  it("1b. en inglés el origen carpeta y la nota se traducen completos", () => {
     window.localStorage.setItem("doclenz.locale", "en");
     renderDialog();
 
-    expect(screen.getByRole("button", { name: "Select files" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Select files" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Select folder" })).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -405,12 +394,12 @@ describe("IMP7-T02 · CA-02 · progreso real archivo por archivo", () => {
     await screen.findByText("Todavía no hay documentos");
     await user.click(screen.getByRole("button", { name: "Importar carpeta" }));
 
-    selectFiles([
-      makeFile("uno.pdf"),
-      makeFile("dos.pdf"),
-      makeFile("tres.pdf"),
-      makeFile("cuatro.pdf"),
-      makeFile("factura.pdf"),
+    selectFolder([
+      makeFile("uno.pdf", "Datos/uno.pdf"),
+      makeFile("dos.pdf", "Datos/dos.pdf"),
+      makeFile("tres.pdf", "Datos/tres.pdf"),
+      makeFile("cuatro.pdf", "Datos/cuatro.pdf"),
+      makeFile("factura.pdf", "Datos/factura.pdf"),
     ]);
     await user.click(screen.getByRole("button", { name: "Importar" }));
 
@@ -466,7 +455,11 @@ describe("IMP7-T02 · CA-02 · progreso real archivo por archivo", () => {
     withProviders(<LibraryView />, ["/library"]);
     await screen.findByText("Todavía no hay documentos");
     await user.click(screen.getByRole("button", { name: "Importar carpeta" }));
-    selectFiles([makeFile("ok-1.pdf"), makeFile("rechazada.pdf"), makeFile("notas.txt")]);
+    selectFolder([
+      makeFile("ok-1.pdf", "Datos/ok-1.pdf"),
+      makeFile("rechazada.pdf", "Datos/rechazada.pdf"),
+      makeFile("notas.txt", "Datos/notas.txt"),
+    ]);
     await user.click(screen.getByRole("button", { name: "Importar" }));
 
     await waitFor(() =>
@@ -759,17 +752,18 @@ describe("IMP7-T02 · al volver, /import-review refresca y re-evalúa duplicados
 describe("IMP7-T02 · i18n, a11y y estilos", () => {
   it("12. claves nuevas completas en ES/EN, sin gradientes y con testids estables", () => {
     const keys: TranslationKey[] = [
-      "library.importFolder.selectFiles",
       "library.importFolder.folderPermissionNote",
       "library.importFolder.selection.files",
       "library.importFolder.selection.emptyFiles",
       "library.importFolder.selection.noSupportedFiles",
-      "library.importFolder.limits.textFiles",
       "library.importFolder.progress.live",
       "library.importFolder.progress.done",
       "library.importFolder.progress.preparing",
       "library.importFolder.error.tooManyFiles",
       "library.importFolder.error.batchTooLarge",
+      "library.upload.uploading",
+      "library.upload.processing",
+      "library.upload.completed",
       "view.importReview.duplicates.badge",
       "view.importReview.duplicates.keep",
       "view.importReview.duplicates.replace",
@@ -799,7 +793,7 @@ describe("IMP7-T02 · i18n, a11y y estilos", () => {
       "utf8",
     );
     expect(dialog).not.toMatch(/linear-gradient|radial-gradient/i);
-    expect(dialog).toContain('data-testid="import-files-input"');
+    expect(dialog).not.toContain('data-testid="import-files-input"');
     expect(dialog).toContain('data-testid="import-folder-input"');
     const review = readFileSync(
       join(process.cwd(), "src", "features", "library", "ImportReviewView.tsx"),

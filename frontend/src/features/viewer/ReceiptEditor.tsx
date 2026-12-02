@@ -78,6 +78,14 @@ interface FieldDef {
   key: TextFieldKey;
   label: TranslationKey;
   date?: boolean;
+  /**
+   * `CA-03` (`IMP8-T01`): metadatos de layout para que los textos largos no se
+   * corten. `full` ocupa toda la fila; `twoThirds` ocupa 2/3 en ≥1024 px y la
+   * fila completa en pantallas menores.
+   */
+  layout?: "full" | "twoThirds";
+  /** `CA-03`: en edición usa `<textarea rows={2}>` y en lectura texto multilínea. */
+  multiline?: boolean;
 }
 
 const HEADER_FIELDS: readonly FieldDef[] = [
@@ -92,15 +100,25 @@ const HEADER_FIELDS: readonly FieldDef[] = [
 
 const ISSUER_FIELDS: readonly FieldDef[] = [
   { key: "issuer_ruc", label: "receiptField.issuer_ruc" },
-  { key: "issuer_name", label: "receiptField.issuer_name" },
-  { key: "issuer_address", label: "receiptField.issuer_address" },
+  { key: "issuer_name", label: "receiptField.issuer_name", layout: "twoThirds" },
+  {
+    key: "issuer_address",
+    label: "receiptField.issuer_address",
+    layout: "full",
+    multiline: true,
+  },
 ];
 
 const CUSTOMER_FIELDS: readonly FieldDef[] = [
   { key: "customer_doc_type", label: "receiptField.customer_doc_type" },
   { key: "customer_doc_number", label: "receiptField.customer_doc_number" },
-  { key: "customer_name", label: "receiptField.customer_name" },
-  { key: "customer_address", label: "receiptField.customer_address" },
+  { key: "customer_name", label: "receiptField.customer_name", layout: "full" },
+  {
+    key: "customer_address",
+    label: "receiptField.customer_address",
+    layout: "full",
+    multiline: true,
+  },
 ];
 
 const AMOUNT_FIELDS: readonly FieldDef[] = [
@@ -165,20 +183,38 @@ function FieldGroup({
         const error = editable ? errors[field.key] : undefined;
         const inputId = `receipt-${field.key}`;
         const errorId = `${inputId}-error`;
+        const fieldClassName =
+          field.layout === "full"
+            ? "field field-full"
+            : field.layout === "twoThirds"
+              ? "field field-two-thirds"
+              : "field";
         return (
-          <div className="field" key={field.key}>
+          <div className={fieldClassName} key={field.key}>
             <label htmlFor={inputId}>{t(field.label)}</label>
             {editable ? (
               <>
-                <input
-                  id={inputId}
-                  type={field.date ? "date" : "text"}
-                  inputMode={field.date ? undefined : "decimal"}
-                  value={receipt[field.key]}
-                  aria-invalid={error ? "true" : undefined}
-                  aria-describedby={error ? errorId : undefined}
-                  onChange={(event) => onChange(field.key, event.target.value)}
-                />
+                {field.multiline ? (
+                  <textarea
+                    id={inputId}
+                    rows={2}
+                    className="field-textarea"
+                    value={receipt[field.key]}
+                    aria-invalid={error ? "true" : undefined}
+                    aria-describedby={error ? errorId : undefined}
+                    onChange={(event) => onChange(field.key, event.target.value)}
+                  />
+                ) : (
+                  <input
+                    id={inputId}
+                    type={field.date ? "date" : "text"}
+                    inputMode={field.date ? undefined : "decimal"}
+                    value={receipt[field.key]}
+                    aria-invalid={error ? "true" : undefined}
+                    aria-describedby={error ? errorId : undefined}
+                    onChange={(event) => onChange(field.key, event.target.value)}
+                  />
+                )}
                 {error ? (
                   <span id={errorId} className="form-error" role="alert">
                     {t(error)}
@@ -188,7 +224,11 @@ function FieldGroup({
             ) : (
               <span
                 id={inputId}
-                className="readonly-value"
+                className={
+                  field.multiline
+                    ? "readonly-value readonly-value-multiline"
+                    : "readonly-value"
+                }
                 aria-readonly="true"
               >
                 {receipt[field.key]}
@@ -565,14 +605,16 @@ export function ReceiptEditor({
                     </span>
                   )}
                 </td>
-                <td>
+                <td className="item-description-cell">
                   <label className="sr-only" htmlFor={`item-description-${index}`}>
                     {t("receiptItem.description")} {index + 1}
                   </label>
                   {editable ? (
                     <>
-                      <input
+                      <textarea
                         id={`item-description-${index}`}
+                        rows={2}
+                        className="item-description"
                         value={item.description}
                         aria-invalid={itemErrors[index] ? "true" : undefined}
                         aria-describedby={
@@ -591,7 +633,7 @@ export function ReceiptEditor({
                       ) : null}
                     </>
                   ) : (
-                    <span className="readonly-value" aria-readonly="true">
+                    <span className="readonly-value readonly-value-multiline" aria-readonly="true">
                       {item.description}
                     </span>
                   )}

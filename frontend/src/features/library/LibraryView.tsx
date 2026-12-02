@@ -165,13 +165,6 @@ export function LibraryView() {
               void uploadWorkflow.upload(file);
             }}
           />
-          {uploadWorkflow.progress ? (
-            <p className="state-loading" role="status">
-              {uploadWorkflow.progress.phase === "processing"
-                ? t("library.upload.processing")
-                : `${uploadWorkflow.progress.percent} %`}
-            </p>
-          ) : null}
           {uploadWorkflow.errorKey ? (
             <p className="form-error" role="alert">
               {t(uploadWorkflow.errorKey)}

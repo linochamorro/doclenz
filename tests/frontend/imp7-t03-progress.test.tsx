@@ -88,14 +88,15 @@ function LocationProbe() {
   return <div data-testid="location">{location.pathname}</div>;
 }
 
-function makeFile(name: string): File {
+function makeFile(name: string, relativePath = `Datos/${name}`): File {
   const file = new File([new Uint8Array(4)], name, { type: "application/pdf" });
   Object.defineProperty(file, "size", { configurable: true, value: 1024 });
+  Object.defineProperty(file, "webkitRelativePath", { configurable: true, value: relativePath });
   return file;
 }
 
-function selectFiles(files: File[]) {
-  const input = screen.getByTestId("import-files-input");
+function selectFolder(files: File[]) {
+  const input = screen.getByTestId("import-folder-input");
   Object.defineProperty(input, "files", { configurable: true, value: files });
   // eslint-disable-next-line testing-library/no-node-access
   input.dispatchEvent(new Event("change", { bubbles: true }));
@@ -241,7 +242,7 @@ describe("IMP7-T03 Loop 1 · CA-02 · el 100 % se commitea antes de navegar", ()
 
     await screen.findByText("Todavía no hay documentos");
     await user.click(screen.getByRole("button", { name: "Importar carpeta" }));
-    selectFiles([makeFile("factura-sunat.pdf"), makeFile("boleta-sunat.png"), makeFile("imagen-borrosa.png")]);
+    selectFolder([makeFile("factura-sunat.pdf"), makeFile("boleta-sunat.png"), makeFile("imagen-borrosa.png")]);
     await user.click(screen.getByRole("button", { name: "Importar" }));
 
     const timeout = new Promise<never>((_, reject) => {

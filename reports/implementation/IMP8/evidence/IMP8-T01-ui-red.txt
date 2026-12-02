@@ -1,0 +1,24 @@
+# IMP8-T01 (Designer) — RED de UI (CA-01..CA-04)
+# Comando: pnpm --dir frontend exec vitest run ../tests/frontend/imp8-t01-{home-ui,progress-ui,editor-layout,import-dialog}.test.tsx
+# Fecha: 2026-12-02 · HEAD 562f2d1
+# Resultado: 4 archivos fallidos / 16 pruebas fallidas / 3 aprobadas (las que validan ausencia previa)
+
+# Fallos por archivo (recortado, sin volcar el DOM completo):
+FAIL  ../tests/frontend/imp8-t01-editor-layout.test.tsx > IMP8-T01 ┬À CA-03 ┬À ReceiptEditor ┬À campos completos > 1. direcciones de emisor y cliente usan textarea rows=2 a ancho completo
+FAIL  ../tests/frontend/imp8-t01-editor-layout.test.tsx > IMP8-T01 ┬À CA-03 ┬À ReceiptEditor ┬À campos completos > 2. raz├│n social del emisor ocupa 2/3 y el nombre del cliente va a ancho completo
+FAIL  ../tests/frontend/imp8-t01-editor-layout.test.tsx > IMP8-T01 ┬À CA-03 ┬À ReceiptEditor ┬À campos completos > 3. la descripci├│n del ├¡tem se edita en un textarea amplio
+FAIL  ../tests/frontend/imp8-t01-editor-layout.test.tsx > IMP8-T01 ┬À CA-03 ┬À ReceiptEditor ┬À campos completos > 4. en lectura las direcciones muestran el texto completo multil├¡nea
+FAIL  ../tests/frontend/imp8-t01-home-ui.test.tsx > IMP8-T01 ┬À CA-01 ┬À accesos r├ípidos reales en Inicio > 1. ┬½Subir comprobante┬╗ abre el input oculto y sube el archivo con progreso vivo
+FAIL  ../tests/frontend/imp8-t01-home-ui.test.tsx > IMP8-T01 ┬À CA-01 ┬À accesos r├ípidos reales en Inicio > 2. un formato no permitido muestra un error accesible sin llamar a la API
+FAIL  ../tests/frontend/imp8-t01-home-ui.test.tsx > IMP8-T01 ┬À CA-01 ┬À accesos r├ípidos reales en Inicio > 3. ┬½Importar carpeta┬╗ abre el modal en Inicio sin navegar a Biblioteca
+FAIL  ../tests/frontend/imp8-t01-home-ui.test.tsx > IMP8-T01 ┬À CA-01 ┬À accesos r├ípidos reales en Inicio > 4. ┬½Buscar┬╗ navega a /search?focus=query y enfoca el buscador
+FAIL  ../tests/frontend/imp8-t01-home-ui.test.tsx > IMP8-T01 ┬À CA-01 ┬À modal de carpeta compartido > 6. cerrar el modal de Inicio no navega y deja la vista intacta
+FAIL  ../tests/frontend/imp8-t01-import-dialog.test.tsx > IMP8-T01 ┬À CA-04 ┬À ImportFolderDialog ┬À solo carpetas > 1. no existe ┬½Seleccionar archivos┬╗ ni `import-files-input`
+FAIL  ../tests/frontend/imp8-t01-import-dialog.test.tsx > IMP8-T01 ┬À CA-04 ┬À ImportFolderDialog ┬À solo carpetas > 2. conserva carpeta, nota de permiso, recursivo, l├¡mites y ruta manual
+FAIL  ../tests/frontend/imp8-t01-import-dialog.test.tsx > IMP8-T01 ┬À CA-04 ┬À ImportFolderDialog ┬À solo carpetas > 3. la selecci├│n de carpeta resume soportados/ignorados y el nombre
+FAIL  ../tests/frontend/imp8-t01-import-dialog.test.tsx > IMP8-T01 ┬À CA-04 ┬À ImportFolderDialog ┬À solo carpetas > 4. en ingl├®s mantiene solo el origen carpeta con su nota
+FAIL  ../tests/frontend/imp8-t01-progress-ui.test.tsx > IMP8-T01 ┬À CA-02 ┬À DropZone ┬À fases y etiqueta ├║nica > 1. uploading: ┬½Subiendo {nombre}: {percent} %┬╗ con barra 0..35
+FAIL  ../tests/frontend/imp8-t01-progress-ui.test.tsx > IMP8-T01 ┬À CA-02 ┬À DropZone ┬À fases y etiqueta ├║nica > 2. processing: una sola etiqueta con avance 35..92 y animaci├│n activa
+FAIL  ../tests/frontend/imp8-t01-progress-ui.test.tsx > IMP8-T01 ┬À CA-02 ┬À DropZone ┬À fases y etiqueta ├║nica > 3. completed: ┬½Completado: {nombre} (100 %)┬╗ con el nombre saneado
+Test Files  4 failed (4)
+Tests  16 failed | 3 passed (19)

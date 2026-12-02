@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { useExportReceiptsXlsx, useSearch } from "../../shared/api/hooks";
 import type {
@@ -167,6 +168,10 @@ function SearchResults({ baseRequest, terms }: SearchResultsProps) {
 export function SearchView() {
   const { t } = useI18n();
   const exportReceipts = useExportReceiptsXlsx();
+  // `IMP8-T01` (`CA-01`): «Buscar» desde Inicio llega con `?focus=query`.
+  // Solo esa visita enfoca el campo; una visita normal no roba el foco.
+  const [searchParams] = useSearchParams();
+  const focusQuery = searchParams.get("focus") === "query";
 
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<FilterValues>(emptyFilters);
@@ -174,6 +179,13 @@ export function SearchView() {
   const [submitCount, setSubmitCount] = useState(0);
   const [requiredError, setRequiredError] = useState(false);
   const [exportState, setExportState] = useState<ExportState>({ kind: "idle" });
+
+  useEffect(() => {
+    if (!focusQuery) {
+      return;
+    }
+    document.getElementById("search-query")?.focus();
+  }, [focusQuery]);
 
   const baseRequest = useMemo<SearchRequest>(() => {
     const parsed = parseQuery(submitted?.query ?? "");

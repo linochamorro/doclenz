@@ -2,14 +2,29 @@
  * Inicio real (IMP-T02): consume `GET /api/v1/receipts/summary` y muestra
  * tarjetas de totales, acumulado por moneda, comprobantes recientes y
  * accesos rápidos. Estados: carga, error, vacío accionable y normal.
+ *
+ * `IMP8-T01` (`CA-01`): los accesos rápidos ejecutan la acción real — subir un
+ * comprobante con el selector nativo y progreso vivo en Inicio, abrir el mismo
+ * `ImportFolderDialog` de Biblioteca sin navegar, o ir a Búsqueda con el campo
+ * enfocado — conservando la apariencia de Dirección A (`.quick-link`).
  */
 
 import { FolderInput, Search, Upload } from "lucide-react";
+import { useRef, type ChangeEvent } from "react";
 import { Link } from "react-router-dom";
 
 import { useReceiptsSummary } from "../../shared/api/hooks";
 import type { ReceiptSummary } from "../../shared/api/v1-planned-types";
+import { canImportFolder } from "../../shared/domain/rbac";
 import { useI18n } from "../../shared/i18n/I18nProvider";
+import { useAuth } from "../auth/AuthProvider";
+import { ImportFolderDialog } from "../library/components/ImportFolderDialog";
+import { UploadProgressMeter } from "../library/components/UploadProgressMeter";
+import { useFolderImportWorkflow } from "../library/importWorkflow";
+import { useReceiptUpload } from "../library/uploadWorkflow";
+
+/** Extensiones aceptadas por la recepción de comprobantes (`ADR-002`). */
+const UPLOAD_ACCEPT = ".pdf,.png,.jpg,.jpeg,.webp";
 
 function SummaryCards({ summary }: { summary: ReceiptSummary }) {
   const { t } = useI18n();
@@ -90,33 +105,30 @@ function RecentTable({ summary }: { summary: ReceiptSummary }) {
   );
 }
 
-function QuickLinks() {
-  const { t } = useI18n();
-
-  return (
-    <section className="panel home-quick" aria-label={t("home.quick.title")}>
-      <h2>{t("home.quick.title")}</h2>
-      <div className="home-quick-links">
-        <Link className="quick-link" to="/library">
-          <Upload size={18} aria-hidden={true} />
-          <span>{t("home.quick.upload")}</span>
-        </Link>
-        <Link className="quick-link" to="/library">
-          <FolderInput size={18} aria-hidden={true} />
-          <span>{t("home.quick.import")}</span>
-        </Link>
-        <Link className="quick-link" to="/search">
-          <Search size={18} aria-hidden={true} />
-          <span>{t("home.quick.search")}</span>
-        </Link>
-      </div>
-    </section>
-  );
-}
-
 export function HomeView() {
   const { t } = useI18n();
+  const { user } = useAuth();
   const { data, isPending, isError } = useReceiptsSummary();
+  // `IMP8-T01`: mismos flujos que Biblioteca; Inicio solo consume su API.
+  const uploadWorkflow = useReceiptUpload();
+  const folderImport = useFolderImportWorkflow();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const importAllowed = canImportFolder(user);
+  const uploading = uploadWorkflow.progress !== null;
+
+  function handleUploadClick() {
+    // El selector nativo se abre de forma síncrona dentro del gesto de clic.
+    uploadWorkflow.clearError();
+    fileInputRef.current?.click();
+  }
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) {
+      void uploadWorkflow.upload(file);
+    }
+  }
 
   return (
     <section className="view home-view">
@@ -155,7 +167,70 @@ export function HomeView() {
         )
       ) : null}
 
-      <QuickLinks />
+      <section className="panel home-quick" aria-label={t("home.quick.title")}>
+        <h2>{t("home.quick.title")}</h2>
+        <div className="home-quick-links">
+          <button
+            type="button"
+            className="quick-link"
+            onClick={handleUploadClick}
+            disabled={uploading}
+            aria-busy={uploading}
+          >
+            <Upload size={18} aria-hidden={true} />
+            <span>{t("home.quick.upload")}</span>
+          </button>
+          <input
+            ref={fileInputRef}
+            data-testid="home-upload-input"
+            className="visually-hidden-file"
+            type="file"
+            accept={UPLOAD_ACCEPT}
+            aria-hidden="true"
+            tabIndex={-1}
+            onChange={handleFileChange}
+          />
+          {importAllowed ? (
+            <button
+              type="button"
+              className="quick-link"
+              onClick={folderImport.openImport}
+            >
+              <FolderInput size={18} aria-hidden={true} />
+              <span>{t("home.quick.import")}</span>
+            </button>
+          ) : null}
+          <Link className="quick-link" to="/search?focus=query">
+            <Search size={18} aria-hidden={true} />
+            <span>{t("home.quick.search")}</span>
+          </Link>
+        </div>
+
+        {uploadWorkflow.progress ? (
+          <UploadProgressMeter
+            progress={uploadWorkflow.progress}
+            testId="home-upload-progress"
+          />
+        ) : null}
+        {uploadWorkflow.errorKey ? (
+          <p className="form-error home-upload-error" role="alert">
+            {t(uploadWorkflow.errorKey)}
+          </p>
+        ) : null}
+      </section>
+
+      {folderImport.importOpen ? (
+        <ImportFolderDialog
+          state={folderImport.importState}
+          onImport={(payload) => {
+            void folderImport.importManual(payload);
+          }}
+          onImportBatch={(payload) => {
+            void folderImport.importSelection(payload);
+          }}
+          onClose={folderImport.closeImport}
+        />
+      ) : null}
     </section>
   );
 }

@@ -430,9 +430,21 @@ describe("IMP-T02 · CA-06 · Auth, login, header, footer, navegación e Inicio"
     expect(screen.getByText("Proveedor S.A.C.")).toBeInTheDocument();
 
     const quick = screen.getByRole("region", { name: /accesos rápidos/i });
-    expect(within(quick).getByRole("link", { name: "Subir comprobante" })).toHaveAttribute("href", "/library");
-    expect(within(quick).getByRole("link", { name: "Importar carpeta" })).toHaveAttribute("href", "/library");
-    expect(within(quick).getByRole("link", { name: "Buscar" })).toHaveAttribute("href", "/search");
+    // `IMP8-T01` (`CA-01`): los accesos rápidos ejecutan la acción real.
+    expect(
+      within(quick).getByRole("button", { name: "Subir comprobante" }),
+    ).toBeInTheDocument();
+    expect(
+      within(quick).getByRole("button", { name: "Importar carpeta" }),
+    ).toBeInTheDocument();
+    expect(within(quick).getByRole("link", { name: "Buscar" })).toHaveAttribute(
+      "href",
+      "/search?focus=query",
+    );
+    expect(within(quick).getByTestId("home-upload-input")).toHaveAttribute(
+      "type",
+      "file",
+    );
   });
 
   it("18. Inicio muestra un estado vacío accionable cuando no hay comprobantes", async () => {

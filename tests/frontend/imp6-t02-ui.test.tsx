@@ -642,9 +642,11 @@ describe("IMP6-T02 · CA-04 · Filtros ordenados y rango de montos", () => {
   it("15. agrupa fechas y montos en filas y retira «Fecha exacta»", () => {
     render(
       <QueryProvider>
-        <I18nProvider>
-          <SearchView />
-        </I18nProvider>
+        <MemoryRouter initialEntries={["/search"]}>
+          <I18nProvider>
+            <SearchView />
+          </I18nProvider>
+        </MemoryRouter>
       </QueryProvider>,
     );
 
@@ -668,9 +670,11 @@ describe("IMP6-T02 · CA-04 · Filtros ordenados y rango de montos", () => {
   it("16. rechaza montos negativos sin ejecutar la búsqueda", () => {
     const view = render(
       <QueryProvider>
-        <I18nProvider>
-          <SearchView />
-        </I18nProvider>
+        <MemoryRouter initialEntries={["/search"]}>
+          <I18nProvider>
+            <SearchView />
+          </I18nProvider>
+        </MemoryRouter>
       </QueryProvider>,
     );
 
@@ -689,9 +693,11 @@ describe("IMP6-T02 · CA-04 · Filtros ordenados y rango de montos", () => {
   it("17. rechaza rangos invertidos de fechas y de montos", () => {
     render(
       <QueryProvider>
-        <I18nProvider>
-          <SearchView />
-        </I18nProvider>
+        <MemoryRouter initialEntries={["/search"]}>
+          <I18nProvider>
+            <SearchView />
+          </I18nProvider>
+        </MemoryRouter>
       </QueryProvider>,
     );
 
@@ -717,9 +723,11 @@ describe("IMP6-T02 · CA-04 · Filtros ordenados y rango de montos", () => {
     const user = userEvent.setup();
     render(
       <QueryProvider>
-        <I18nProvider>
-          <SearchView />
-        </I18nProvider>
+        <MemoryRouter initialEntries={["/search"]}>
+          <I18nProvider>
+            <SearchView />
+          </I18nProvider>
+        </MemoryRouter>
       </QueryProvider>,
     );
 
@@ -744,9 +752,11 @@ describe("IMP6-T03 loop 1 · A01 · consulta vacía sin filtros", () => {
   function renderSearch() {
     return render(
       <QueryProvider>
-        <I18nProvider>
-          <SearchView />
-        </I18nProvider>
+        <MemoryRouter initialEntries={["/search"]}>
+          <I18nProvider>
+            <SearchView />
+          </I18nProvider>
+        </MemoryRouter>
       </QueryProvider>,
     );
   }
@@ -838,9 +848,11 @@ describe("IMP6-T02 · CA-05 · Exportar a Excel", () => {
     const user = userEvent.setup();
     render(
       <QueryProvider>
-        <I18nProvider>
-          <SearchView />
-        </I18nProvider>
+        <MemoryRouter initialEntries={["/search"]}>
+          <I18nProvider>
+            <SearchView />
+          </I18nProvider>
+        </MemoryRouter>
       </QueryProvider>,
     );
 

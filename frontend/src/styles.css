@@ -503,17 +503,27 @@ mark {
 }
 
 .field input,
-.field select {
+.field select,
+.field textarea {
   width: 100%;
   padding: 9px 11px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-surface-foreground);
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.field textarea {
+  min-height: 44px;
+  line-height: 1.4;
+  resize: vertical;
 }
 
 .field input:disabled,
-.field select:disabled {
+.field select:disabled,
+.field textarea:disabled {
   background: var(--color-muted);
   color: var(--color-muted-foreground);
   cursor: not-allowed;
@@ -879,6 +889,35 @@ mark {
 .drop-zone-progress-text {
   font-size: 13px;
   color: var(--color-muted-foreground);
+}
+
+/*
+ * IMP8-T01 (`CA-02`): durante el OCR la barra pulsa de forma plana (sin
+ * gradientes) para que el avance 35..92 no parezca congelado.
+ */
+.upload-progress-processing progress::-webkit-progress-value {
+  animation: upload-progress-pulse 1.4s ease-in-out infinite;
+}
+
+.upload-progress-processing progress::-moz-progress-bar {
+  animation: upload-progress-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes upload-progress-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .upload-progress-processing progress::-webkit-progress-value,
+  .upload-progress-processing progress::-moz-progress-bar {
+    animation: none;
+  }
 }
 
 .drop-zone-uploading {
@@ -2058,12 +2097,34 @@ mark {
   border-radius: var(--radius);
   background: var(--color-background);
   color: var(--color-accent);
+  font-family: inherit;
+  font-size: inherit;
   font-weight: 600;
+  text-align: left;
   text-decoration: none;
+}
+
+/* IMP8-T01 (`CA-01`): mismo aspecto para enlaces y botones de acción real. */
+button.quick-link {
+  width: 100%;
+  cursor: pointer;
+}
+
+button.quick-link:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .quick-link:hover {
   border-color: var(--color-accent);
+}
+
+.home-quick .upload-progress {
+  margin-top: 14px;
+}
+
+.home-quick .home-upload-error {
+  margin-top: 12px;
 }
 
 /* ------------------------ IMP-T03: comprobantes -------------------------- */
@@ -2153,6 +2214,28 @@ mark {
 
 .receipt-field-grid .field {
   margin-bottom: 0;
+  min-width: 0;
+}
+
+/* IMP8-T01 (`CA-03`): los textos largos nunca se cortan en columnas estrechas. */
+.receipt-field-grid .field-full {
+  grid-column: 1 / -1;
+}
+
+.receipt-field-grid .field-two-thirds {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 1024px) {
+  .receipt-field-grid .field-two-thirds {
+    grid-column: span 2;
+  }
+}
+
+.readonly-value-multiline {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .receipt-warnings {
@@ -2186,6 +2269,26 @@ mark {
   background: var(--color-surface);
   color: var(--color-surface-foreground);
   font-size: 14px;
+}
+
+/* IMP8-T01 (`CA-03`): la descripción prioriza ancho y se edita multilínea. */
+.items-table .item-description,
+.items-table textarea {
+  width: 100%;
+  min-width: 72px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-surface-foreground);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.items-table .item-description-cell {
+  min-width: 260px;
 }
 
 .items-table td {

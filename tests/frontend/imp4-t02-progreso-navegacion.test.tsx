@@ -109,7 +109,13 @@ function wrapLibrary(node: React.ReactNode, initialEntries: string[] = ["/"]) {
   );
 }
 
-function renderDropZone(progress = null) {
+function renderDropZone(
+  progress: {
+    percent: number;
+    phase: "uploading" | "processing" | "completed";
+    fileName?: string;
+  } | null = null,
+) {
   return render(
     wrapLibrary(
       <DropZone usedMb={0} quotaMb={512} progress={progress} onFile={vi.fn()} />,
@@ -144,18 +150,20 @@ describe("IMP4-T02 · CA-05 · DropZone: botón estilizado y barra de progreso",
   });
 
   it("2. muestra la barra de progreso (role=" + '"progressbar"' + ") con porcentaje mientras sube", () => {
-    renderDropZone({ percent: 40, phase: "uploading" });
+    renderDropZone({ percent: 40, phase: "uploading", fileName: "factura.pdf" });
     const progress = screen.getByRole("progressbar");
     expect(progress).toHaveAttribute("aria-valuenow", "40");
     expect(progress).toHaveAttribute("aria-valuemin", "0");
     expect(progress).toHaveAttribute("aria-valuemax", "100");
-    expect(screen.getByText("Subiendo 40 %…")).toBeInTheDocument();
+    expect(screen.getByText("Subiendo factura.pdf: 40 %…")).toBeInTheDocument();
   });
 
   it("3. muestra la fase de procesamiento (OCR) al 100 %", () => {
-    renderDropZone({ percent: 100, phase: "processing" });
+    renderDropZone({ percent: 100, phase: "processing", fileName: "factura.pdf" });
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "100");
-    expect(screen.getByText("Procesando el documento (OCR)…")).toBeInTheDocument();
+    expect(
+      screen.getByText("Procesando OCR y extrayendo datos… 100 %"),
+    ).toBeInTheDocument();
   });
 
   it("4. advierte al soltar múltiples archivos y carga solo el primero", () => {
@@ -284,14 +292,18 @@ describe("IMP4-T02 · CA-05 · flujo borrador (draft) al subir un documento", ()
         .getAllByRole("progressbar")
         .some((bar) => bar.getAttribute("aria-valuenow") === "9"),
     ).toBe(true);
-    expect(screen.getByText("Subiendo 9 %…")).toBeInTheDocument();
-    expect(screen.getByText("9 %")).toBeInTheDocument();
-    // Fase de procesamiento OCR: se muestra tanto en el estado de LibraryView
-    // como en la barra de progreso de DropZone.
+    expect(screen.getByText("Subiendo x.pdf: 9 %…")).toBeInTheDocument();
+    // `IMP8-T01` (`CA-02`): una sola etiqueta viva — DropZone es la única
+    // fuente del estado; LibraryView ya no duplica «Procesando…».
     act(() => {
       onProgressHandler({ phase: "processing", percent: 100 });
     });
-    expect(screen.getAllByText("Procesando el documento (OCR)…")).toHaveLength(2);
+    expect(screen.getAllByText(/Procesando OCR y extrayendo datos…/)).toHaveLength(1);
+    expect(
+      screen
+        .getAllByRole("progressbar")
+        .some((bar) => bar.getAttribute("aria-valuenow") === "35"),
+    ).toBe(true);
     expect(onProgressHandler).toBeDefined();
   });
 });
