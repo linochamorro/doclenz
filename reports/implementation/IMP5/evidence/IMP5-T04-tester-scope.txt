@@ -1,0 +1,60 @@
+# IMP5-T04 - Tester: alcance del commit y separacion de activos
+HEAD: 019f3bb
+
+== git show --stat HEAD ==
+019f3bbc55957bee0cef5e3a637f1235b474a27d
+feat(IMP5-T04): gate E2E real sin clics artificiales, capturas y DoD (57/57)
+
+ docs/images/imp-05-viewer-receipt-items-dark.png   |  Bin 85402 -> 95732 bytes
+ docs/images/imp-05-viewer-receipt-items-light.png  |  Bin 84800 -> 95496 bytes
+ frontend/pnpm-lock.yaml                            |    8 +-
+ reports/audits/IMP5/IMP5-T04-dependency-auditor.md |  203 ++++
+ reports/implementation/IMP5/IMP5-T04-developer.md  |  171 ++++
+ reports/implementation/IMP5/IMP5-T04-task.md       |   55 ++
+ .../IMP5/evidence/IMP5-T04-dev-audit.txt           |   10 +
+ .../IMP5/evidence/IMP5-T04-dev-bootstrap.json      |   69 ++
+ .../IMP5/evidence/IMP5-T04-dev-bootstrap.txt       |   19 +
+ .../IMP5/evidence/IMP5-T04-dev-contracts.txt       |    9 +
+ .../evidence/IMP5-T04-dev-dependency-closure.txt   |   38 +
+ .../IMP5/evidence/IMP5-T04-dev-e2e.txt             |   67 ++
+ .../IMP5/evidence/IMP5-T04-dev-hygiene.txt         |    2 +
+ .../IMP5/evidence/IMP5-T04-dev-s04-no-error.png    |  Bin 0 -> 20311 bytes
+ .../evidence/IMP5-T04-dev-s04-product-defect.txt   |   28 +
+ .../IMP5/evidence/IMP5-T04-dev-static-backend.txt  |    8 +
+ .../IMP5/evidence/IMP5-T04-dev-static.txt          |   20 +
+ .../IMP5/evidence/IMP5-T04-dev-suite-canonical.txt |   29 +
+ .../IMP5/evidence/IMP5-T04-dev-suite-frontend.txt  |   90 ++
+ .../IMP5/evidence/IMP5-T04-dev-suite-inverted.txt  |   29 +
+ .../IMP5/evidence/IMP5-T04-e2e-console.json        |  133 +++
+ .../IMP5/evidence/IMP5-T04-e2e-console.txt         |  126 +++
+ .../IMP5/evidence/IMP5-T04-e2e-results.json        | 1036 ++++++++++++++++++++
+ .../IMP5/evidence/IMP5-T04-e2e-results.txt         |   67 ++
+ .../IMP5/evidence/IMP5-T04-green.txt               |    6 +
+ tests/e2e/battery.py                               |  989 ++++++++++++++++++-
+ tests/e2e/run_battery.py                           |   48 +-
+ tests/e2e/support/bootstrap_probe.py               |   13 +-
+ tests/e2e/support/provision.py                     |   47 +
+ tests/e2e/support/results.py                       |   21 +-
+ tests/e2e/test_e2e_battery.py                      |    4 +-
+ 31 files changed, 3284 insertions(+), 61 deletions(-)
+
+== Cambios en backend/, frontend/src/, IMP/ o IMP2/ dentro de HEAD ==
+conteo=0
+
+== Archivos de docs/images modificados en HEAD ==
+docs/images/imp-05-viewer-receipt-items-dark.png
+docs/images/imp-05-viewer-receipt-items-light.png
+
+== Capturas totales en docs/images ==
+total=30 modificadas_en_HEAD=2
+
+== Remotos y push ==
+remotos=0 ramas=* main
+
+== Hashes de reports/implementation/IMP/evidence y IMP2/evidence ==
+archivos_base=73
+comparacion_final=SIN CAMBIOS
+
+== SHA-256 de las 2 capturas del Visor en HEAD ==
+imp-05-viewer-receipt-items-light.png D424E6C9C46DEF87A1E81CF6DE68A8841D61EE704AB214C6A96C3D8C988544A5
+imp-05-viewer-receipt-items-dark.png 96309A6E2EDB0BC679866C4A5EA942C89B268E094E560DB5DBD71F96C48498A2

@@ -2,19 +2,19 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-11-28` (`IMP5-T01..T03` **PASSED**: backend, cookie/visor/cuota y lote/UI/móvil; 294/294 frontend. En curso `IMP5-T04`: Gate E2E sin clic artificial + `OBS-IMP4-02` + capturas + DoD) |
+| **Última actualización** | `2026-11-28` (`P-05-IMP5` **CERRADO — CONFORME / PASSED**: IMP5-T01..T04, Gate E2E **57/57**, backend 626+626, frontend 296/296, contratos 4/4, audits 0; pausa para validación de Lino antes de `P-05b`) |
 | **Estructura del proyecto** | `Canónica completa` |
-| **Fase actual** | `P-05-IMP5 EN CURSO — T01/T02/T03 PASSED; IMP5-T04 (Gate E2E final + capturas + DoD)` |
-| **Única tarea o bloque autorizado** | `Ejecutar docs/sdd/packages/P-05-IMP5-full-audit-remediation.md (IMP5-T01..IMP5-T04) en OpenCode Harness; T01/T02/T03 PASSED; detenerse al cerrar IMP5-T04 para revisión CTO y validación final de Lino antes de P-05b` |
-| **Último dictamen verificado** | `IMP5-T03 PASSED (Tester independiente, HEAD 2a5ba02): CA-06/CA-07; lote as_draft oculto hasta Guardar, recarga real con POST antes de DELETE, rollback/errores, Omitidos separado, filtros servidor, Equipo activo/inactivo, respaldo backup_id, Evals/i18n, Perfiles eliminado, favicon, D03/U03/U05/D08; 294/294 frontend, 39 pruebas T03, 36 checks en vivo, movil 320/360/390 en 0, contratos 0 drift/guardia 4/4, higiene 0, teardown 0, 0 push` |
+| **Fase actual** | `P-05-IMP5 CERRADO (CONFORME / PASSED) — PAUSA PARA VALIDACIÓN FINAL DE LINO` |
+| **Única tarea o bloque autorizado** | `Validación manual de Lino con reports/verification/P05-IMP5-architect.md §5; después P-05b (F05-T05, limpieza tests/.tmp y capturas viejas, LICENSE/badge/errores README, playwright a dev, G-11 y G-12)` |
+| **Último dictamen verificado** | `P-05-IMP5 CONFORME / PASSED (Architect OpenCode): IMP5-T01..T04 PASSED; A06 embeddings reales, D07/D09 cookie HttpOnly única, A07 cuota, A05 citas, M01-M13, B01-B08 y diferidos; Gate E2E 57/57 sin clics artificiales, backend 626+626, frontend 296/296, contratos 0 drift/guardia 4/4, uv/pnpm audit 0 (cross-spawn 7.1.2), higiene 0 (P4 = 0), IMP/IMP2 intactos, temporary/ intacto, 0 push` |
 | **Harness en curso** | `OpenCode Harness (P-05-IMP5)` |
-| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: commits locales en main (hasta 2a5ba02 + cierre T03); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
+| **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: commits locales en main (hasta 019f3bb + cierre P-05-IMP5); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
 | **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-10, G-11 (borrado físico temporary/ en P-05b), G-12 (publicación GitHub doclenz en P-05b)` |
 
 ## 1. Trabajo en curso
-**`IMP5-T03` PASSED (`2026-11-28`, HEAD `2a5ba02`)** — lote `as_draft` real, recarga con reemplazo, rollback/errores, Omitidos/progreso/miniaturas, filtro de Biblioteca en servidor, Equipo activo/inactivo, respaldo real, Evals/i18n, móvil 320/360/390 sin overflow, Perfiles eliminado y diferidos `D03`/`D06`/`D08`/`U03`/`U05`. Tester: **294/294** frontend, 39 pruebas T03 y **36 checks en vivo**; Loop 1 resolvió `TST-IMP5-T03-01`; higiene 0, teardown 0, 0 push.
+**`P-05-IMP5` cerrado como `CONFORME / PASSED` (`2026-11-28`, HEAD `019f3bb`)** — 4/4 tareas y 10/10 criterios. Se cerró el 100 % del inventario `IMP4-T07` (7 ALTA, 13 MEDIA, 8 BAJA y 7 diferidos) con las decisiones de Lino (`A06` embeddings reales en ingesta; `D07/D09` cookie `HttpOnly` única). **DocLenz está listo para la validación final de Lino** con `reports/verification/P05-IMP5-architect.md §5`.
 
-**`IMP5-T04` en curso (`2026-11-28`)** — Gate E2E Human-Like final: parametrizar `OBS-IMP4-02` en `run_battery.py` (sin `IMP2/evidence`), actualizar el contador `Fallidos: 2 · Omitidos: 1`, quitar el clic artificial en «Imagen», verificar `A01..A07`/`M01..M05`/`D06`/`D07-D09`, renovar capturas y DoD completo antes de la parada para Lino.
+**Resultados finales:** Gate E2E **57/57** sin clics artificiales en «Imagen»; backend **626+626** (ambos órdenes); frontend **296/296**; contratos 0 drift/guardia 4/4; `ruff`/`mypy --strict`/`tsc`/`eslint`/`build` en 0; `uv audit`/`pnpm audit` 0 (`cross-spawn 7.1.2`); higiene 0 (P4 = 0); `IMP`/`IMP2` intactos; `temporary/` intacto; 0 push.
 
 **Paso 0 — `P-05-IMP5` en OpenCode Harness (`2026-11-28`):** acceso operativo real confirmado y declarado en `reports/implementation/IMP5/IMP5-T01-task.md §1` — cinco contratos de rol legibles en `.agents/roles/`, invocación efectiva de subagentes independientes `Auditor`, `Developer`, `Designer` y `Tester` (sesiones hijas separadas, sin suplantación, ruta del proyecto solo en memoria) y seis skills presentes/expuestas (`.agents/skills/`): `security-audit`, `browser-qa`, `ui-ux-pro-max`, `impeccable`, `root-cause-diagnosis`, `performance-review`. Sin `NEEDS_CONTEXT`.
 
@@ -35,9 +35,9 @@
 **Paso 0 — `IMP4-T04`/`IMP4-T05` en OpenCode Harness (`2026-11-27`):** acceso operativo real confirmado y declarado en `reports/implementation/IMP4/IMP4-T04-task.md §1.1` y `IMP4-T05-chaos-task.md §1` — cinco contratos de rol legibles en `.agents/roles/`, invocación efectiva de subagentes independientes `Developer`, `Designer` y `Tester` (sesiones hijas separadas, sin suplantación, ruta del proyecto solo en memoria) y seis skills presentes/expuestas (`.agents/skills/`): `browser-qa`, `impeccable`, `root-cause-diagnosis`, `performance-review`, `security-audit`, `ui-ux-pro-max`. Sin `NEEDS_CONTEXT`.
 
 ## 2. Pendientes inmediatos (en orden de prioridad)
-1. **Autorizar el bloque correctivo único de `IMP4-T07`** (`reports/verification/P05-IMP4-full-audit-architect.md`): Bloque 1 funcional (`A01` visor auto-carga, `A02` multipágina, `A03` lote `as_draft`, `A04` recarga sin borrado, `A07` cuota/403, `M01` pestañas, `M02` Cancelar, `M03` respaldo, `M04` Equipo, `M05` overflow), Bloque 2 contratos (`A05` citas + `chunk_index`, `M09` confirm-batch, `M10` `operation_id`, `M11` search/query con `Receipt`) — Responsable: `Lino/CTO` → `Architect`.
-2. **Decisiones materiales de Lino:** `A06` búsqueda híbrida (indexar embeddings en ingesta con backfill vs declarar búsqueda léxica) y `D07`/`D09` fuente única de sesión (Bearer recomendado vs cookie) — Responsable: `Lino`.
-3. Tras el bloque correctivo y su verificación (TDD + Gate E2E + auditoría de regresión), abrir `P-05b`: limpieza de capturas viejas + erratas `README.md` + `LICENSE` MIT + badge CI + `playwright` a `dev` + `OBS-IMP4-02` + diferidos `D03/D06/D08/U03/U05` + `F05-T05` (auditoría final global e historial Git) + `F05-T06` (`G-11` borrado físico `temporary/` y `G-12` publicación GitHub `doclenz`) — Responsable: `CTO` → `Architect`.
+1. **Validación manual final de Lino** con `reports/verification/P05-IMP5-architect.md §5` (20 puntos: sesión cookie, visor auto-cargado/multipágina/pestañas/citas/Cancelar, lote draft y recarga real, cuota, Equipo, Settings, móvil 320–390, Evals y errores) — Responsable: `Lino`.
+2. **Revisión CTO** del cierre `P-05-IMP5` y de los reports de T04 — Responsable: `CTO`.
+3. Abrir `P-05b` tras ambas: limpieza de `tests/.tmp` y 14 capturas viejas, backfill de embeddings de documentos previos, benchmark de latencia/cuota, `LICENSE` MIT + badge CI + erratas `README.md`, `playwright` a `dev`, `F05-T05` (auditoría final global e historial Git) y `F05-T06` (`G-11` borrado físico `temporary/` y `G-12` publicación GitHub `doclenz`) — Responsable: `CTO` → `Architect`.
 
 ## 3. Bloqueos activos
 | ID / Tarea | Causa del bloqueo (`BLOCKED` / `GATE` / `NEEDS_CONTEXT`) | Quién desbloquea | Desde |
@@ -47,6 +47,7 @@
 ## 4. Últimos hitos cerrados
 | Fecha | Fase / Tarea | Veredicto | Reporte verificable |
 |---|---|---|---|
+| `2026-11-28` | `P-05-IMP5` — remediación integral `IMP4-T07` (IMP5-T01..T04) | `CONFORME / PASSED` (CA-01..10, E2E 57/57) | `reports/verification/P05-IMP5-architect.md` |
 | `2026-11-28` | `IMP4-T07` — auditoría integral (Tester en vivo + Auditor estático) | `COMPLETADA — NO CONFORME` (0 C/7 A/13 M/8 B + 7 diferidos) | `reports/verification/P05-IMP4-full-audit-architect.md` |
 | `2026-11-28` | `IMP4-T06` — consistencia Inicio ↔ Biblioteca + borrado tolerante sin archivo físico + BD local saneada | `CONFORME / PASSED` (CA-01..04, E2E 44/44) | `reports/implementation/IMP4/IMP4-T06-architect.md` |
 | `2026-11-28` | `IMP4-T05 / IMP4-T05-fix` — auditoría adversaria 20 escenarios + correcciones D01/D02/D05/D10/D04/U01/U04 | `CONFORME / PASSED` (7/7 FIX, 0 regresiones, E2E 44/44) | `reports/verification/P05-IMP4-chaos-architect.md` |
@@ -73,6 +74,15 @@
 | `2026-11-20` | `Preparación inicial CTO` | `LISTO PARA INTAKE` | `AGENTS.md`, `STATE.md`, `.agents/roles/architect.md` |
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
+
+### `2026-11-28` — `Architect (OpenCode / cierre P-05-IMP5)`
+- **`P-05-IMP5` CONFORME / PASSED** (IMP5-T01..T04, CA-01..CA-10). Decisiones de Lino aplicadas: `A06` embeddings reales en ingesta (FastEmbed, fallback seguro) y `D07/D09` cookie `HttpOnly` única con CSRF y logout revocando.
+- **Backend:** `A06`, `A07` cuota, `A05` `chunk_index` + recall de cabecera, `M04`/`M09`/`M10`/`M11`/`B08`, `A05b`; Auditor PRE/POST + Loop 2 sin bloqueantes. **626+626** backend.
+- **Frontend:** cookie única sin token, visor auto-cargado/multipágina/pestañas/citas/Cancelar/reset, cuota real; lote `as_draft`/recarga real/errores, Biblioteca servidor, Equipo, Settings, Evals/i18n, móvil 320/360/390, Perfiles/diferidos. **296/296**.
+- **Gate E2E final:** **57/57** (56 escenarios + capturas) sin clics artificiales en «Imagen»; `OBS-IMP4-02` con evidencias en `IMP5/evidence`; `IMP`/`IMP2` intactos (73 hashes). S04 (login fallido) y `cross-spawn@7.1.2` remediados; `pnpm audit` 0.
+- **DoD:** contratos 0 drift/guardia 4/4; ruff/mypy/tsc/eslint/build 0; uv/pnpm audit 0; higiene 0 (P4 = 0); teardown 0; `temporary/` intacto; 0 push.
+- **Reportes:** `reports/verification/P05-IMP5-architect.md` (guía de Lino §5), `IMP5-T04-architect.md`, `IMP5-T04-tester.md` y reportes T01..T04; `docs/sdd/tasks.md` y `STATE.md` actualizados.
+- **Detención:** pausa para revisión CTO y validación final de Lino antes de `P-05b`. No borrar `temporary/` (G-11); no `git push` (G-12).
 
 ### `2026-11-28` — `Architect (OpenCode / auditoría integral IMP4-T07)`
 - **Vía A — Tester en vivo:** 58 escenarios con Playwright CLI real (escritorio/móvil, Claro/Oscuro, ES/EN, 0 muletas): 42 OK, 10 FALLO, 6 observaciones; 0 `pageerror`, 0 HTTP 5xx, 11 `console.error` (red 4xx esperada/favicon). Confirmó `H-BASE-01/02/03`.
