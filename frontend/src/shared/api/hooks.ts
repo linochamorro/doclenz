@@ -30,18 +30,23 @@ import { endpoints, type DocumentListParams } from "./endpoints";
 import type {
   BackupRequest,
   BackupResponse,
+  BatchProgress,
   ConfirmBatchRequest,
   DocumentDetail,
   DocumentDetailResponse,
   DocumentFieldsPatch,
   DocumentList,
+  DuplicateCheckRequest,
+  DuplicateCheckResponse,
   EvalsRun,
   EvalsRunCreate,
   EvalsRunList,
   ExportReceiptsParams,
   ImportBatchSummary,
+  ImportFolderIssue,
   ImportFolderRequest,
   ImportFolderSummary,
+  ImportFolderSuccessItem,
   LoginRequest,
   LoginResponse,
   Profile,
@@ -426,6 +431,192 @@ export function useImportBatch(): UseMutationResult<
   });
 }
 
+/* ---------------- IMP7-T02 (`CA-02`): lote secuencial con progreso ------------ */
+
+/**
+ * Límites del lote archivado en cliente. Espejo de
+ * `features/library/importFolder.ts` (la UI los muestra en el resumen previo):
+ * esta capa no importa `features/` para mantener la dirección de dependencia.
+ */
+export const SEQUENTIAL_BATCH_LIMITS = {
+  maxFiles: 200,
+  maxFileBytes: 50 * 1024 * 1024,
+  maxTotalBytes: 512 * 1024 * 1024,
+} as const;
+
+const SEQUENTIAL_BATCH_EXTENSIONS = new Set(["pdf", "png", "jpg", "jpeg", "webp"]);
+
+/**
+ * Errores globales del lote: si el **primer** archivo falla por cuota o
+ * almacenamiento no disponible, no tiene sentido seguir subiendo el resto
+ * (todos fallarían y llenarían la lista de fallos). Cualquier otro código
+ * (p. ej. `NOT_A_RECEIPT`, `UNREADABLE_RECEIPT`, un 500 puntual) es un fallo
+ * individual: se registra en `failed` y el lote continúa hasta el 100 %.
+ */
+const GLOBAL_BATCH_FAILURE_CODES = new Set(["STORAGE_QUOTA_EXCEEDED", "STORAGE_UNAVAILABLE"]);
+
+/** Extensión en minúsculas, sin punto; cadena vacía si el archivo no tiene. */
+function sequentialBatchExtension(name: string): string {
+  const dot = name.lastIndexOf(".");
+  return dot >= 0 ? name.slice(dot + 1).toLowerCase() : "";
+}
+
+/** Código estable del fallo de un archivo; `UNKNOWN` si no es un `ApiError`. */
+function batchFailureReason(error: unknown): string {
+  const code =
+    typeof error === "object" && error !== null
+      ? (error as { code?: unknown }).code
+      : undefined;
+  return typeof code === "string" && code.length > 0 ? code : "UNKNOWN";
+}
+
+/** Una petición `import-batch` con un único archivo, siempre `as_draft`. */
+function uploadSingleBatchFile(file: File): Promise<ImportBatchSummary> {
+  const form = new FormData();
+  form.append("files", file);
+  form.append("as_draft", "true");
+  return requestWithProgress<ImportBatchSummary>(
+    "POST",
+    endpoints.importBatch(),
+    form,
+    () => {},
+  );
+}
+
+/** Opciones de la agregación pura del resumen secuencial. */
+export interface AggregateBatchOptions {
+  /** Ignorados en cliente (extensión/tamaño) que el backend nunca vio. */
+  skipped?: readonly ImportFolderIssue[];
+  /** Fallos de transporte por archivo (petición rechazada o error de red). */
+  failed?: readonly ImportFolderIssue[];
+  /** Archivos en alcance; por defecto `skipped + Σ total_found` de las partes. */
+  totalFound?: number;
+}
+
+/**
+ * Agrega los resúmenes de N peticiones de un archivo en uno solo, sin red.
+ * `total_found` cuenta **todos** los archivos en alcance (procesados +
+ * ignorados + fallidos), de modo que
+ * `imported + skipped + failed === total_found` se puede verificar en UI.
+ */
+export function aggregateBatchSummary(
+  parts: readonly ImportBatchSummary[],
+  options: AggregateBatchOptions = {},
+): ImportBatchSummary {
+  const skipped = [...(options.skipped ?? [])];
+  const failed = [...(options.failed ?? [])];
+  const importedDocuments: string[] = [];
+  const importedItems: ImportFolderSuccessItem[] = [];
+  let imported = 0;
+  let foundInParts = 0;
+  let batchId = "";
+
+  for (const part of parts) {
+    imported += part.imported;
+    foundInParts += part.total_found;
+    importedDocuments.push(...part.imported_documents);
+    importedItems.push(...part.imported_items);
+    skipped.push(...part.skipped);
+    failed.push(...part.failed);
+    if (batchId.length === 0 && part.batch_id) {
+      batchId = part.batch_id;
+    }
+  }
+
+  return {
+    imported,
+    total_found: options.totalFound ?? skipped.length + foundInParts,
+    imported_documents: importedDocuments,
+    skipped,
+    failed,
+    imported_items: importedItems,
+    batch_id: batchId,
+    document_ids: [...importedDocuments],
+  };
+}
+
+/** Variables de `useImportBatchSequential`: archivos y callback de progreso. */
+export interface ImportBatchSequentialVariables {
+  files: File[];
+  /** «Incluir subcarpetas»: filtra en cliente hasta 5 niveles. */
+  recursive?: boolean;
+  /** Se invoca antes de cada archivo (0-based) y al 100 % (`currentName=""`). */
+  onProgress?: (progress: BatchProgress) => void;
+}
+
+/**
+ * `CA-02`: sube los archivos **de uno en uno y en orden** (nunca en paralelo)
+ * para exponer progreso real archivo por archivo. Cada petición lleva un solo
+ * `files` + `as_draft=true`; la cookie `HttpOnly` y el CSRF ya los resuelve el
+ * cliente. Los archivos no soportados o > 50 MB se omiten sin petición y un
+ * fallo individual se registra en `failed` sin abortar el lote. Solo se aborta
+ * si el primer archivo falla por cuota/almacenamiento (`GLOBAL_BATCH_FAILURE_CODES`).
+ */
+export function useImportBatchSequential(): UseMutationResult<
+  ImportBatchSummary,
+  ApiError,
+  ImportBatchSequentialVariables
+> {
+  const queryClient = useQueryClient();
+  return useMutation<ImportBatchSummary, ApiError, ImportBatchSequentialVariables>({
+    mutationFn: async ({ files, recursive = false, onProgress }) => {
+      const inScope = selectBatchFiles(files, recursive);
+      const supported: File[] = [];
+      const preSkipped: ImportFolderIssue[] = [];
+
+      for (const file of inScope) {
+        if (!SEQUENTIAL_BATCH_EXTENSIONS.has(sequentialBatchExtension(file.name))) {
+          preSkipped.push({ name: file.name, reason: "UNSUPPORTED_EXTENSION" });
+        } else if (file.size > SEQUENTIAL_BATCH_LIMITS.maxFileBytes) {
+          preSkipped.push({ name: file.name, reason: "FILE_TOO_LARGE" });
+        } else {
+          supported.push(file);
+        }
+      }
+
+      if (supported.length > SEQUENTIAL_BATCH_LIMITS.maxFiles) {
+        throw new ApiError(422, "TOO_MANY_FILES", "Demasiados archivos para el lote.");
+      }
+      const totalBytes = supported.reduce((sum, file) => sum + file.size, 0);
+      if (totalBytes > SEQUENTIAL_BATCH_LIMITS.maxTotalBytes) {
+        throw new ApiError(422, "BATCH_TOO_LARGE", "El lote supera el tamaño máximo.");
+      }
+
+      const total = supported.length;
+      const parts: ImportBatchSummary[] = [];
+      const transportFailures: ImportFolderIssue[] = [];
+
+      // Barra visible desde 0 % incluso antes de la primera subida.
+      onProgress?.({ processed: 0, total, currentName: "" });
+
+      let processed = 0;
+      for (const file of supported) {
+        onProgress?.({ processed, total, currentName: file.name });
+        try {
+          parts.push(await uploadSingleBatchFile(file));
+        } catch (error) {
+          const reason = batchFailureReason(error);
+          transportFailures.push({ name: file.name, reason });
+          if (processed === 0 && GLOBAL_BATCH_FAILURE_CODES.has(reason)) {
+            throw error;
+          }
+        }
+        processed += 1;
+      }
+
+      onProgress?.({ processed: total, total, currentName: "" });
+      return aggregateBatchSummary(parts, {
+        skipped: preSkipped,
+        failed: transportFailures,
+        totalFound: total + preSkipped.length,
+      });
+    },
+    onSuccess: () => {
+      invalidateReceiptViews(queryClient);
+    },
+  });
+}
+
 /* ----------------------- IMP6-T01 (`CA-05`): exportación Excel ----------------- */
 
 /** Libro descargado: se devuelve para feedback/telemetría de la UI. */
@@ -483,6 +674,25 @@ export function useConfirmBatch(): UseMutationResult<
     onSuccess: () => {
       invalidateReceiptViews(queryClient);
     },
+  });
+}
+
+/* ---------------------- IMP7-T02 (`CA-03`): duplicados ----------------------- */
+
+/**
+ * `CA-03`: consulta duplicados contra la Biblioteca confirmada y dentro del
+ * mismo lote para los borradores de `/import-review`. Es de solo lectura (aunque
+ * el contrato use `POST` por volumen de ids), así que no invalida cachés: cada
+ * llamada devuelve la foto actual y la vista decide cuándo repetirla.
+ */
+export function useCheckDuplicates(): UseMutationResult<
+  DuplicateCheckResponse,
+  ApiError,
+  DuplicateCheckRequest
+> {
+  return useMutation<DuplicateCheckResponse, ApiError, DuplicateCheckRequest>({
+    mutationFn: (payload) =>
+      request<DuplicateCheckResponse>("POST", endpoints.checkDuplicates(), payload),
   });
 }
 

@@ -187,6 +187,15 @@ function errorCode(payload: unknown): string | undefined {
       return nested.code;
     }
   }
+  // El backend de documentos devuelve `{"detail": {"code": "..."}}` en los
+  // rechazos de ingesta (`NOT_A_RECEIPT`, `TOO_MANY_FILES`, cuota...). Sin
+  // esto, `ApiError.code` se quedaba en el genérico `http_<status>`.
+  if (typeof candidate.detail === "object" && candidate.detail !== null) {
+    const nested = candidate.detail as Record<string, unknown>;
+    if (typeof nested.code === "string") {
+      return nested.code;
+    }
+  }
   return undefined;
 }
 

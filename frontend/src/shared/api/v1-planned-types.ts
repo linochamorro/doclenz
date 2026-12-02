@@ -30,9 +30,24 @@ export type ReceiptSummaryResponse = Frozen["ReceiptSummaryResponse"];
 /** IMP5-T02 / `A07`: cuota real de solo lectura para `admin` y `user`. */
 export type QuotaResponse = Frozen["QuotaResponse"];
 
+/**
+ * IMP7-T02 (`CA-03`): par explícito de reemplazo aceptado por
+ * `POST /api/v1/documents/confirm-batch`. `document_id` es el borrador nuevo
+ * y `replace_document_id` el comprobante confirmado que se elimina.
+ */
+export interface ReplacePair {
+  document_id: string;
+  replace_document_id: string;
+}
+
 /** Cuerpo de `POST /api/v1/documents/confirm-batch` (regenerado en IMP4-T02). */
 export interface ConfirmBatchRequest {
   document_ids: string[];
+  /**
+   * IMP7-T02 (`CA-03`): reemplazos elegidos por el usuario. Se reenvía tal
+   * cual (sin filtrar); el backend valida RBAC y atomicidad.
+   */
+  replace_pairs?: ReplacePair[];
 }
 
 /**
@@ -345,6 +360,57 @@ export interface ImportFolderSummary {
 export interface ImportBatchSummary extends ImportFolderSummary {
   batch_id: string;
   document_ids?: string[];
+}
+
+/* ------------- IMP7-T02 (`CA-02`/`CA-03`): duplicados y progreso ------------- */
+
+/** Cuerpo de `POST /api/v1/documents/check-duplicates` (contrato de IMP7-T01). */
+export type DuplicateCheckRequest = Frozen["DuplicateCheckRequest"];
+
+/**
+ * Comprobante confirmado que coincide con la tupla SUNAT
+ * `(receipt_type, series, correlative)` del borrador. `total_amount` viaja
+ * como decimal serializado (cadena) y la UI lo formatea, nunca lo suma.
+ */
+export interface DuplicateMatch {
+  document_id: string;
+  receipt_number: string | null;
+  issuer_name: string | null;
+  issue_date: string | null;
+  total_amount: string | null;
+  /** `admin` o propietario del comprobante existente. */
+  can_replace: boolean;
+}
+
+/**
+ * Resultado de duplicados para un borrador: `matches` son coincidencias contra
+ * la Biblioteca confirmada y `batch_duplicate_ids` los borradores hermanos del
+ * mismo lote con igual tupla. Los tres campos SUNAT van normalizados y son
+ * `null` cuando la tupla está incompleta (nunca se marca duplicado).
+ */
+export interface DuplicateCheckItem {
+  document_id: string;
+  receipt_type: "boleta" | "factura" | null;
+  series: string | null;
+  correlative: string | null;
+  matches: DuplicateMatch[];
+  batch_duplicate_ids: string[];
+}
+
+export interface DuplicateCheckResponse {
+  items: DuplicateCheckItem[];
+}
+
+/**
+ * Progreso real archivo por archivo de `useImportBatchSequential`.
+ * `processed` es 0-based antes de subir el archivo `processed + 1` y llega a
+ * `total` al cerrar el lote; `currentName` es el nombre crudo del archivo (la
+ * UI lo sanea con `safeDisplayName`) y queda vacío al 100 %.
+ */
+export interface BatchProgress {
+  processed: number;
+  total: number;
+  currentName: string;
 }
 
 /* --------------- IMP-T02: GET /api/v1/receipts/summary ---------------------- */

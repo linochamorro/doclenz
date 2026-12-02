@@ -79,6 +79,11 @@ export const endpoints = {
   },
   /** IMP4-T02: confirma borradores en lote. */
   confirmBatch: () => route("documents", "confirm-batch"),
+  /**
+   * IMP7-T02 (`CA-03`): detección de duplicados contra la Biblioteca
+   * confirmada y dentro del mismo lote (`POST`, exige cookie/CSRF).
+   */
+  checkDuplicates: () => route("documents", "check-duplicates"),
   importFolder: () => route("documents", "import-folder"),
   /**
    * IMP6-T01 (`CA-02`): lote multipart subido con el selector nativo de
