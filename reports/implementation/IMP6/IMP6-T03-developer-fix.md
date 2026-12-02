@@ -95,3 +95,58 @@ Los 3 `skipped` son preexistentes (2 symlinks en Windows + 1 PostgreSQL CI).
 - `reports/implementation/IMP6/evidence/IMP6-T03-dev-a01-{red,green,focused-search,focused-ingestion,static,suite-canonical,hygiene}.txt`.
 
 Sin cambios en `frontend/`, `tests/e2e/`, `STATE.md`, `docs/sdd/tasks.md`, contratos, dependencias ni `temporary/`.
+
+---
+
+# IMP6-T03 — Developer fix (loop de arnés E2E): selector ambiguo de «Importar carpeta»
+
+- **Bloque:** `P-05-IMP6` · **Tarea:** `IMP6-T03` (loop de corrección del Gate E2E) · **Riesgo:** `3`
+- **Rol:** `Developer` (sesión hija independiente, OpenCode Harness)
+- **Base auditada:** `HEAD bc2d5e6` · **Fecha:** `2026-12-02` · **P4 = 0**
+- **Alcance:** exclusivamente el arnés `tests/e2e/battery.py`. **0** cambios de producto (`backend/`, `frontend/src/`), `docs/images/`, `STATE.md`, `docs/sdd/tasks.md`, `temporary/`, `IMP/` ni `IMP2/`.
+- **Datos:** 100 % sintéticos · Sin Docker · Sin LLM reales · Sin `%TEMP%` (validación focalizada en la carpeta temporal aprobada del harness, fuera del repo) · 0 `git push`.
+
+---
+
+## 7. Dictamen del loop
+
+1. **Dictamen:** **DONE**. Gate E2E Human-Like **57/57 PASSED** (56 escenarios + `test_e2e_screenshots`).
+2. **Causa:** **dos** cambios de UI de `IMP6-T02` rompieron el arnés, no el producto:
+   - `CA-05` añadió «Exportar a Excel» junto a «Importar carpeta», ambos con `class="button-secondary"` dentro de `.library-header` → `page.locator(".library-header button.button-secondary")` resuelve **2** elementos y Playwright aborta por *strict mode* (fallo reportado por el Tester en S16/S38/S39/S42).
+   - `CA-02` añadió selección nativa de carpeta y movió `#import-folder-path` dentro de `<details class="import-folder-manual">` **plegado**, y añadió «Seleccionar carpeta» (`button-secondary`) al diálogo → (a) el campo de ruta dejó de ser visible para `page.fill` y (b) `.import-folder-dialog .button-secondary` también pasó a resolver 2 botones.
+3. **Corrección (arnés):** helpers estables por **rol + nombre accesible** (ES/EN, sin depender del idioma) y expansión explícita de la sección manual:
+   - `_open_import_folder_dialog(page)`: `get_by_role("button", name=/^(Importar carpeta|Import folder)$/)` + espera visible, luego espera `.import-folder-dialog`.
+   - `_fill_import_folder_path(page, folder)`: si `<details class="import-folder-manual">` está cerrado, pulsa su `summary` y escribe `#import-folder-path` (interacción humana real, no `force`).
+   - `_cancel_import_folder_dialog(page)`: `get_by_role("button", name=/^(Cancelar|Cancel)$/)` dentro del diálogo.
+   - Sustituidos los 4 sitios de S16/S38/S39/S42. **Ninguna aserción relajada**, sin `force=True`, sin `nth()` posicional, sin mocks.
+4. **Progresión:** primera corrida del loop **54/57** (S16/S39/S42 fallaban ya no por *strict mode* sino porque `#import-folder-path` estaba oculto en el `<details>` plegado; S38 ya en verde); tras el helper de ruta, validación focalizada S16/S39/S42 **3/3 PASSED** y Gate completo **57/57**.
+5. **Evidencia:** `IMP6-T03-dev-e2e-fix.txt` (salida completa del Gate, normalizada a `<PROJECT_ROOT>`), `IMP6-T03-dev-e2e-fix-hygiene.txt`.
+6. **Consola/red:** `IMP5-T04-e2e-console.json` → **0 `pageerror`**, **0 HTTP 5xx** (60 eventos, todos 4xx esperados: 401/415/422); teardown limpio (0 listeners en 8000/5173, workdir eliminado).
+7. **Calidad/Higiene:** `check-hygiene.py` → **0 findings (P4 = 0)**; sin cambios de producto, contratos ni dependencias.
+8. **Cierre:** commit local en `main` con `tests/e2e/battery.py`, este reporte y su evidencia; **sin push** (`G-12`). El Tester debe reejecutar el Gate como verificación independiente.
+
+### 7.1 Detalle de selectores antes → después
+
+| Escenario | Antes (frágil) | Después (estable) |
+|---|---|---|
+| S16, S38, S39, S42 | `.library-header button.button-secondary` (2 nodos) | `get_by_role("button", name=/^(Importar carpeta\|Import folder)$/)` |
+| S16, S39, S42 | `page.fill("#import-folder-path", …)` con el `<details>` cerrado | expandir `details.import-folder-manual` + `fill` |
+| S38 | `.import-folder-dialog .button-secondary` (2 nodos) | `get_by_role("button", name=/^(Cancelar\|Cancel)$/)` dentro del diálogo |
+
+### 7.2 Verificación
+
+| Control | Comando | Resultado | Evidencia |
+|---|---|---|---|
+| Gate E2E Human-Like | `uv run --project backend pytest tests/e2e/test_e2e_battery.py -v --tb=short` | **57 passed / 0 failed** (221,94 s) | `IMP6-T03-dev-e2e-fix.txt` |
+| Validación focalizada (iteración) | S16 + S39 + S42 aislados sobre entorno real | **3/3 PASSED** | no versionada (carpeta temporal aprobada del harness) |
+| Higiene | `uv run --project backend python tools/scripts/check-hygiene.py` | **0 findings (P4 = 0)** | `IMP6-T03-dev-e2e-fix-hygiene.txt` |
+
+Nota: la captura de pantalla del arnés reescribe `docs/images/imp-05-viewer-receipt-items-{light,dark}.png` en cada corrida; se restauraron a `HEAD` para no incluir cambios fuera de alcance y `docs/images/` queda intacto.
+
+### 7.3 Archivos tocados en este loop
+
+- `tests/e2e/battery.py` (3 helpers nuevos + 4 escenarios actualizados).
+- `reports/implementation/IMP6/IMP6-T03-developer-fix.md` (esta sección).
+- `reports/implementation/IMP6/evidence/IMP6-T03-dev-e2e-fix.txt`, `…-fix-hygiene.txt`.
+
+Sin cambios en `backend/`, `frontend/src/`, `docs/images/`, `STATE.md`, `docs/sdd/tasks.md`, `temporary/`, `IMP/` ni `IMP2/`.

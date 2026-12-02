@@ -215,6 +215,41 @@ def _language(page: Any, label: str) -> None:
     page.get_by_role("button", name=label, exact=True).click()
 
 
+# IMP6-T03 (`S16`/`S38`/`S39`/`S42`): la cabecera de Biblioteca pasó a tener
+# dos `button.button-secondary` («Importar carpeta» y «Exportar a Excel»), así
+# que la clase CSS ya no identifica un único botón. Los helpers resuelven por
+# rol + nombre accesible (ES/EN) para no depender de la posición ni del idioma.
+_IMPORT_FOLDER_NAME = re.compile(r"^(Importar carpeta|Import folder)$")
+_CANCEL_NAME = re.compile(r"^(Cancelar|Cancel)$")
+
+
+def _open_import_folder_dialog(page: Any) -> None:
+    trigger = page.get_by_role("button", name=_IMPORT_FOLDER_NAME)
+    trigger.wait_for(state="visible", timeout=20_000)
+    trigger.click()
+    page.wait_for_selector(".import-folder-dialog", timeout=10_000)
+
+
+def _cancel_import_folder_dialog(page: Any) -> None:
+    dialog = page.locator(".import-folder-dialog")
+    dialog.get_by_role("button", name=_CANCEL_NAME).click()
+
+
+def _fill_import_folder_path(page: Any, folder: Path) -> None:
+    """Despliega «Ruta manual» del diálogo y escribe la carpeta.
+
+    IMP6-T02 movió `#import-folder-path` dentro de un `<details>` plegado (el
+    camino principal es el selector nativo de carpeta), así que el campo no es
+    visible hasta que la persona usuaria abre la sección.
+    """
+    manual = page.locator(".import-folder-dialog details.import-folder-manual")
+    manual.wait_for(state="attached", timeout=10_000)
+    if not manual.evaluate("(node) => node.open"):
+        manual.locator("summary").click()
+    page.fill("#import-folder-path", str(folder))
+
+
+
 def _upload(
     client: ApiClient,
     path: Path,
@@ -885,10 +920,8 @@ def s16_mixed_folder(ctx: BatteryContext) -> dict[str, Any]:
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
-        page.wait_for_selector(".library-header button.button-secondary", timeout=20_000)
-        page.locator(".library-header button.button-secondary").click()
-        page.wait_for_selector(".import-folder-dialog", timeout=10_000)
-        page.fill("#import-folder-path", str(ctx.env.import_path("mixed_folder")))
+        _open_import_folder_dialog(page)
+        _fill_import_folder_path(page, ctx.env.import_path("mixed_folder"))
         page.locator(".import-folder-dialog button[type=submit]").click()
         # Tras submittear, la app navega a /import-review (diseño IMP3-T02).
         page.wait_for_url(UI_BASE + "/import-review", timeout=30_000)
@@ -1570,14 +1603,13 @@ def s38_multi_file_notice_and_batch_limits(ctx: BatteryContext) -> dict[str, Any
         assert "Solo se cargará el primero" in notice, notice
 
         # Diálogo de importación por carpeta: límites del lote visibles.
-        page.locator(".library-header button.button-secondary").click()
-        page.wait_for_selector(".import-folder-dialog", timeout=10_000)
+        _open_import_folder_dialog(page)
         limits = page.locator(".import-limits").inner_text()
         assert "200 archivos" in limits, limits
         assert "50 MB" in limits, limits
         assert "512 MB" in limits, limits
         assert "5 niveles" in limits, limits
-        page.locator(".import-folder-dialog .button-secondary").click()
+        _cancel_import_folder_dialog(page)
 
         return {
             "multi_file_notice": notice,
@@ -1603,10 +1635,8 @@ def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
-        page.wait_for_selector(".library-header button.button-secondary", timeout=20_000)
-        page.locator(".library-header button.button-secondary").click()
-        page.wait_for_selector(".import-folder-dialog", timeout=10_000)
-        page.fill("#import-folder-path", str(ctx.env.import_path("review_folder")))
+        _open_import_folder_dialog(page)
+        _fill_import_folder_path(page, ctx.env.import_path("review_folder"))
         page.locator(".import-folder-dialog button[type=submit]").click()
         page.wait_for_url(UI_BASE + "/import-review", timeout=180_000)
         page.wait_for_selector(".import-review-summary", timeout=20_000)
@@ -1927,14 +1957,12 @@ def s42_batch_import_confirm_all(ctx: BatteryContext) -> dict[str, Any]:
         page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
 
         # Abrir diálogo de importación: NO debe haber selector de perfil.
-        page.wait_for_selector(".library-header button.button-secondary", timeout=20_000)
-        page.locator(".library-header button.button-secondary").click()
-        page.wait_for_selector(".import-folder-dialog", timeout=10_000)
+        _open_import_folder_dialog(page)
         assert page.locator("select#import-profile, #profile-select").count() == 0, \
             "no debe haber selector de perfil en el diálogo"
 
         # Barra de progreso visible durante el procesamiento del lote.
-        page.fill("#import-folder-path", str(ctx.env.import_path("mixed_folder")))
+        _fill_import_folder_path(page, ctx.env.import_path("mixed_folder"))
         page.locator(".import-folder-dialog button[type=submit]").click()
         page.wait_for_url(UI_BASE + "/import-review", timeout=180_000)
         page.wait_for_selector(".import-review-summary", timeout=20_000)
