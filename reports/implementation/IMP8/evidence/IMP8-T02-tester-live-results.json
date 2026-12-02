@@ -1,0 +1,335 @@
+{
+  "head": "7cd333a",
+  "sections": [
+    {
+      "id": "CA-01",
+      "status": "PASSED",
+      "error": "",
+      "details": {
+        "home_url": "http://127.0.0.1:5173/",
+        "upload_parallel_guard": {
+          "upload_disabled": true,
+          "import_disabled": true,
+          "meter_text": "Subiendo boleta-escaneada-alta-resolucion.png: 0 %…"
+        },
+        "upload": {
+          "file_chooser_native": true,
+          "progress_testid": "home-upload-progress",
+          "live_text_sample": "Subiendo boleta-escaneada-alta-resolucion.png: 0 %…",
+          "navigated_to": "/documents/<id>",
+          "status_banner": 1
+        },
+        "import": {
+          "opened_without_navigation": true,
+          "modal_title": "Importar carpeta",
+          "upload_disabled_with_modal": true,
+          "summary": "Carpeta: tester-ca01-7e890c12\n\nArchivos soportados: 1\n\nArchivos ignorados: 1",
+          "reached_import_review": true,
+          "imported_documents": 1,
+          "progress": {
+            "samples": 1,
+            "values": [
+              0
+            ],
+            "nav": {
+              "at": 930,
+              "value": 1,
+              "max": 1,
+              "ariaNow": "1",
+              "ariaMax": "1",
+              "text": "Lote procesado al 100 % (1 archivos)."
+            }
+          },
+          "duplicate_from_home": {
+            "badge": true,
+            "three_decisions": true,
+            "removed_from_batch": true,
+            "confirmed_kept": true
+          }
+        },
+        "search": {
+          "url": "/search?focus=query",
+          "focused_id": "search-query"
+        },
+        "mutual_exclusion": {
+          "upload_disabled_with_modal": true,
+          "restored_after_close": true
+        }
+      }
+    },
+    {
+      "id": "CA-02",
+      "status": "PASSED",
+      "error": "",
+      "details": {
+        "progress": {
+          "samples": 17,
+          "values": [
+            0,
+            35,
+            38,
+            40,
+            43,
+            45,
+            48,
+            50,
+            53,
+            55,
+            58,
+            60,
+            63,
+            65,
+            68,
+            70,
+            100
+          ],
+          "phases": [
+            "completed",
+            "processing",
+            "uploading"
+          ],
+          "nav": {
+            "at": 3791,
+            "value": 100,
+            "max": 100,
+            "ariaNow": "100",
+            "ariaMin": "0",
+            "ariaMax": "100",
+            "ariaLabel": "Progreso de subida",
+            "phase": "completed",
+            "text": "Completado: boleta-escaneada-alta-resolucion.png (100 %)",
+            "statusCount": 1,
+            "progressCount": 1,
+            "textOccurrences": 1,
+            "className": "drop-zone-progress upload-progress upload-progress-completed",
+            "pulseRule": true,
+            "pseudoAnimation": "none"
+          },
+          "processing_screenshot": true,
+          "pulse_rule": true,
+          "pseudo_animation": [
+            "none"
+          ],
+          "post_status": 201,
+          "completed_after_response": true,
+          "uploading_values": [
+            0
+          ],
+          "processing_values": [
+            35,
+            38,
+            40,
+            43,
+            45,
+            48,
+            50,
+            53,
+            55,
+            58,
+            60,
+            63,
+            65,
+            68,
+            70
+          ]
+        }
+      }
+    },
+    {
+      "id": "CA-03",
+      "status": "PASSED",
+      "error": "",
+      "details": {
+        "edit_widths": {
+          "receipt-issuer_name": {
+            "found": true,
+            "tag": "INPUT",
+            "fieldClass": "field field-two-thirds",
+            "ratio": 0.6588235294117647,
+            "left_gap": 174,
+            "right_gap": 0,
+            "nodeRatio": 0.6588235294117647
+          },
+          "receipt-customer_name": {
+            "found": true,
+            "tag": "INPUT",
+            "fieldClass": "field field-full",
+            "ratio": 1,
+            "left_gap": 0,
+            "right_gap": 0,
+            "nodeRatio": 1
+          },
+          "receipt-issuer_address": {
+            "found": true,
+            "tag": "TEXTAREA",
+            "fieldClass": "field field-full",
+            "ratio": 1,
+            "left_gap": 0,
+            "right_gap": 0,
+            "nodeRatio": 1
+          },
+          "receipt-customer_address": {
+            "found": true,
+            "tag": "TEXTAREA",
+            "fieldClass": "field field-full",
+            "ratio": 1,
+            "left_gap": 0,
+            "right_gap": 0,
+            "nodeRatio": 1
+          }
+        },
+        "overflow": {
+          "1440x900-light-es": {
+            "viewport": [
+              1440,
+              900
+            ],
+            "rootScroll": 1440,
+            "rootClient": 1440,
+            "bodyScroll": 1440,
+            "bodyClient": 1440,
+            "overflow": 0,
+            "scrollX": 0
+          },
+          "1440x900-dark-en": {
+            "viewport": [
+              1440,
+              900
+            ],
+            "rootScroll": 1440,
+            "rootClient": 1440,
+            "bodyScroll": 1440,
+            "bodyClient": 1440,
+            "overflow": 0,
+            "scrollX": 0
+          },
+          "360x800-light-en": {
+            "viewport": [
+              360,
+              800
+            ],
+            "rootScroll": 360,
+            "rootClient": 360,
+            "bodyScroll": 360,
+            "bodyClient": 360,
+            "overflow": 0,
+            "scrollX": 0
+          },
+          "360x800-dark-es": {
+            "viewport": [
+              360,
+              800
+            ],
+            "rootScroll": 360,
+            "rootClient": 360,
+            "bodyScroll": 360,
+            "bodyClient": 360,
+            "overflow": 0,
+            "scrollX": 0
+          }
+        },
+        "read_metrics": {
+          "receipt-issuer_address": {
+            "chars": 232,
+            "lines": 5,
+            "white_space": "pre-wrap",
+            "scroll_width": 510,
+            "client_width": 510
+          },
+          "receipt-customer_address": {
+            "chars": 185,
+            "lines": 3,
+            "white_space": "pre-wrap",
+            "scroll_width": 510,
+            "client_width": 510
+          },
+          "receipt-customer_name": {
+            "chars": 158,
+            "lines": 3,
+            "white_space": "normal",
+            "scroll_width": 510,
+            "client_width": 510
+          }
+        },
+        "read_mode_full_text": true
+      }
+    },
+    {
+      "id": "CA-04",
+      "status": "PASSED",
+      "error": "",
+      "details": {
+        "modal": {
+          "folder_only": true,
+          "no_select_files": true,
+          "webkitdirectory_multiple": true,
+          "permission_note": true,
+          "limits": [
+            "200",
+            "50 MB",
+            "512 MB"
+          ],
+          "recursive_checkbox": true,
+          "manual_path": true
+        },
+        "import_flow": {
+          "samples": 2,
+          "values": [
+            0,
+            1
+          ],
+          "nav": {
+            "at": 3989,
+            "value": 2,
+            "max": 2,
+            "ariaNow": "2",
+            "ariaMax": "2",
+            "text": "Lote procesado al 100 % (2 archivos)."
+          },
+          "imported_documents": 2,
+          "posts": 2,
+          "max_in_flight": 1,
+          "returned_to_import_review": true
+        },
+        "duplicates": {
+          "badge": true,
+          "three_decisions": true,
+          "save_blocked": true,
+          "empty_batch_notice": true,
+          "save_disabled_with_zero_rows": true,
+          "removed_from_batch": true,
+          "replace_pairs": true,
+          "replaced_confirmed": true
+        }
+      }
+    }
+  ],
+  "console": {
+    "errors": [],
+    "page_errors": [],
+    "http_4xx": [
+      "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+      "HTTP 404 http://127.0.0.1:5173/api/v1/documents/<id>/preview?thumbnail=true",
+      "HTTP 404 http://127.0.0.1:5173/api/v1/documents/<id>/preview?thumbnail=true"
+    ],
+    "http_5xx": []
+  },
+  "extra": {
+    "fixtures": {
+      "scanned_image": "temporary/imp8-t02-tester/live-fixtures/boleta-escaneada-alta-resolucion.png"
+    },
+    "environment": {
+      "api": "http://127.0.0.1:8000",
+      "ui": "http://127.0.0.1:5173",
+      "db": "tests/.tmp/e2e-<uuid>/metadata.sqlite3",
+      "isolated": true,
+      "documented_commands": "uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 + pnpm dev --host 127.0.0.1 --port 5173"
+    },
+    "teardown": [
+      "port 8000: 0 listeners",
+      "port 5173: 0 listeners",
+      "workdir removed: yes"
+    ],
+    "elapsed_seconds": 46.8
+  }
+}
