@@ -7,32 +7,22 @@
  * `UNSUPPORTED_MEDIA_TYPE`.
  */
 
-import { useRef, useState } from "react";
-import { flushSync } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
 
-import { ApiError, ProgressEvent, storeUnreadableFile } from "../../shared/api/client";
 import {
   useDocuments,
   useExportReceiptsXlsx,
-  useImportBatchSequential,
-  useImportFolder,
-  useProfiles,
   useQuota,
-  useUploadDocument,
 } from "../../shared/api/hooks";
-import type { BatchProgress, ImportFolderRequest } from "../../shared/api/v1-planned-types";
 import { canDeleteDocument, canImportFolder } from "../../shared/domain/rbac";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
 import { useAuth } from "../auth/AuthProvider";
-import { formatMoney, normalizeReceipt, uploadErrorKey } from "../receipts/receiptModel";
+import { formatMoney, normalizeReceipt } from "../receipts/receiptModel";
 import { DropZone } from "./components/DropZone";
-import { importRequestErrorKey } from "./importFolder";
-import {
-  ImportFolderDialog,
-  type ImportFolderState,
-} from "./components/ImportFolderDialog";
+import { ImportFolderDialog } from "./components/ImportFolderDialog";
+import { useFolderImportWorkflow } from "./importWorkflow";
+import { useReceiptUpload } from "./uploadWorkflow";
 import { QuotaBar } from "./components/QuotaBar";
 import { ReceiptDeleteButton } from "./components/ReceiptDeleteButton";
 
@@ -51,29 +41,14 @@ interface LibraryDocument {
   receipt?: unknown;
 }
 
-const IMPORT_REVIEW_STORAGE_KEY = "doclenz.importReviewBatch";
-
 export function LibraryView() {
   const { t } = useI18n();
   const { user } = useAuth();
-  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState<ReceiptFilter>("all");
-  const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
-  const [importOpen, setImportOpen] = useState(false);
-  const [importState, setImportState] = useState<ImportFolderState>({ kind: "idle" });
   const [exportState, setExportState] = useState<
     { kind: "idle" } | { kind: "success"; filename: string } | { kind: "error" }
   >({ kind: "idle" });
-  const [uploadProgress, setUploadProgress] = useState<{
-    percent: number;
-    phase: "uploading" | "processing";
-  } | null>(null);
-  // `CA-02`: último progreso emitido por el hook secuencial; permite fijar el
-  // 100 % antes de navegar a `/import-review`.
-  const lastBatchProgressRef = useRef<BatchProgress | null>(null);
-  /** Lectura indirecta: evita que TS estreche el ref a `null` tras reiniciarlo. */
-  const readLastBatchProgress = (): BatchProgress | null => lastBatchProgressRef.current;
 
   const documentsQuery = useDocuments({
     page,
@@ -85,11 +60,10 @@ export function LibraryView() {
   // `A07`: la cuota real es legible por `admin` y `user`; nunca se consulta
   // `settings/system` desde aquí (esa ruta es solo para administradores).
   const quotaQuery = useQuota();
-  const profilesQuery = useProfiles();
-  const upload = useUploadDocument();
-  const importFolder = useImportFolder();
-  const importBatch = useImportBatchSequential();
   const exportReceipts = useExportReceiptsXlsx();
+  // `IMP8-T01`: flujos compartidos con Inicio; la vista solo consume su API.
+  const uploadWorkflow = useReceiptUpload();
+  const folderImport = useFolderImportWorkflow();
   const importAllowed = canImportFolder(user);
 
   const quota = quotaQuery.data;
@@ -97,130 +71,9 @@ export function LibraryView() {
   const usedMb = quota ? quota.used_mb : 0;
   const blocked = quota?.blocked ?? false;
 
-  const profiles = profilesQuery.data?.items ?? [];
-  // El perfil ya no se elige al subir: el catálogo fijo (boleta/factura) solo
-  // aporta el valor por defecto del diálogo de importación por lote (RF-02b).
-  const selectedProfile = profiles[0]?.id ?? "";
   const documents = (documentsQuery.data?.items ?? []) as LibraryDocument[];
   const total = documentsQuery.data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-
-  function handleFile(file: File) {
-    setErrorKey(null);
-    setUploadProgress({ percent: 0, phase: "uploading" });
-    // `profile_id` es un campo legacy que el backend acepta pero ignora: la
-    // clasificación boleta/factura es automática. Se envía un centinela corto
-    // para que el hook actual siga construyendo un FormData válido. El
-    // documento se sube como borrador (`review_status: "draft"`).
-    void upload
-      .mutateAsync({
-        file,
-        profile_id: "auto",
-        title: file.name,
-        onProgress: (event: ProgressEvent) =>
-          setUploadProgress({ percent: event.percent, phase: event.phase }),
-      } as unknown as Parameters<typeof upload.mutateAsync>[0])
-      .then((detail) => {
-        setUploadProgress(null);
-        // 201: navegar inmediatamente al visor de revisión del documento,
-        // sin mostrarlo antes en la tabla de Biblioteca.
-        void navigate(`/documents/${encodeURIComponent(detail.id)}`);
-      })
-      .catch((error: unknown) => {
-        setUploadProgress(null);
-        if (error instanceof ApiError && error.status === 422 && error.code === "UNREADABLE_RECEIPT") {
-          // No se guarda en BD: se pasa el `File` en memoria a la vista de
-          // revisión de archivo ilegible.
-          const key = storeUnreadableFile(file);
-          void navigate(`/unreadable-review?file=${encodeURIComponent(key)}`);
-          return;
-        }
-        // `NOT_A_RECEIPT` / `415 UNSUPPORTED_MEDIA_TYPE` y el resto: rechazo
-        // claro mantenido (clave i18n estable, nunca `str(exc)`).
-        setErrorKey(uploadErrorKey(error));
-      });
-  }
-
-  function openImport() {
-    setImportState({ kind: "idle" });
-    setImportOpen(true);
-  }
-
-  function closeImport() {
-    setImportOpen(false);
-    setImportState({ kind: "idle" });
-  }
-
-  async function handleImport(payload: { folder_path: string; recursive: boolean }) {
-    setImportState({ kind: "loading" });
-    try {
-      const summary = await importFolder.mutateAsync({
-        ...payload,
-        profile_id: selectedProfile,
-        // IMP5-T03 (`A03`): el lote nace como borrador y no aparece en
-        // Inicio/Biblioteca hasta confirmar con «Guardar lote».
-        as_draft: true,
-      } as ImportFolderRequest);
-      // Conserva el resultado del lote en sessionStorage (acotado) para que la
-      // página de revisión lo lea incluso si el usuario entra a editar un
-      // documento y regresa. Luego navega a /import-review (cierra el modal al
-      // cambiar de ruta en la aplicación real).
-      sessionStorage.setItem(IMPORT_REVIEW_STORAGE_KEY, JSON.stringify(summary));
-      setImportState({ kind: "success", summary });
-      navigate("/import-review");
-    } catch (error) {
-      // IMP5-T03 (`D08`): cada código del backend tiene su mensaje ES/EN; el
-      // genérico de red queda solo para fallos sin código.
-      setImportState({ kind: "error", messageKey: importRequestErrorKey(error) });
-    }
-  }
-
-  /**
-   * `CA-02`: importa la selección (archivos sueltos o carpeta) **de uno en
-   * uno** con `useImportBatchSequential`, que aplica `selectBatchFiles` antes
-   * de cada `multipart/form-data` y emite progreso real archivo por archivo.
-   */
-  async function handleImportBatch(payload: { files: File[]; recursive: boolean }) {
-    lastBatchProgressRef.current = null;
-    setImportState({ kind: "loading" });
-    try {
-      const summary = await importBatch.mutateAsync({
-        files: payload.files,
-        recursive: payload.recursive,
-        onProgress: (progress) => {
-          lastBatchProgressRef.current = progress;
-          setImportState({ kind: "loading", progress });
-        },
-      });
-      const last = readLastBatchProgress();
-      if (last) {
-        // `CA-02` (IMP7-T03 Loop 1): el hook emite el tick `processed: total`
-        // y `mutateAsync` resuelve en la misma microtarea, así que React agrupa
-        // ese estado con `success` + `navigate` y el modal se desmonta sin
-        // pintar nunca el 100 %. `flushSync` commitea el estado final de forma
-        // síncrona (fuera de render/efectos: continuación async del handler) y
-        // el siguiente frame lo pinta antes de abandonar la ruta.
-        flushSync(() => {
-          setImportState({
-            kind: "loading",
-            progress: { ...last, processed: last.total, currentName: "" },
-          });
-        });
-        await new Promise<void>((resolve) => {
-          if (typeof requestAnimationFrame === "function") {
-            requestAnimationFrame(() => resolve());
-          } else {
-            resolve();
-          }
-        });
-      }
-      sessionStorage.setItem(IMPORT_REVIEW_STORAGE_KEY, JSON.stringify(summary));
-      setImportState({ kind: "success", summary });
-      navigate("/import-review");
-    } catch (error) {
-      setImportState({ kind: "error", messageKey: importRequestErrorKey(error) });
-    }
-  }
 
   /** `CA-05`: descarga el libro Excel con el filtro de tipo vigente. */
   async function handleExport() {
@@ -271,7 +124,7 @@ export function LibraryView() {
         </div>
         <div className="library-actions">
           {importAllowed ? (
-            <button type="button" className="button-secondary" onClick={openImport}>
+            <button type="button" className="button-secondary" onClick={folderImport.openImport}>
               {t("library.importFolder.action")}
             </button>
           ) : null}
@@ -306,20 +159,22 @@ export function LibraryView() {
           <DropZone
             usedMb={usedMb}
             quotaMb={quotaMb}
-            disabled={upload.isPending}
-            progress={uploadProgress}
-            onFile={handleFile}
+            disabled={uploadWorkflow.progress !== null}
+            progress={uploadWorkflow.progress}
+            onFile={(file) => {
+              void uploadWorkflow.upload(file);
+            }}
           />
-          {uploadProgress ? (
+          {uploadWorkflow.progress ? (
             <p className="state-loading" role="status">
-              {uploadProgress.phase === "processing"
+              {uploadWorkflow.progress.phase === "processing"
                 ? t("library.upload.processing")
-                : `${uploadProgress.percent} %`}
+                : `${uploadWorkflow.progress.percent} %`}
             </p>
           ) : null}
-          {errorKey ? (
+          {uploadWorkflow.errorKey ? (
             <p className="form-error" role="alert">
-              {t(errorKey)}
+              {t(uploadWorkflow.errorKey)}
             </p>
           ) : null}
           {blocked ? (
@@ -434,12 +289,16 @@ export function LibraryView() {
         </nav>
       ) : null}
 
-      {importOpen ? (
+      {folderImport.importOpen ? (
         <ImportFolderDialog
-          state={importState}
-          onImport={(payload) => void handleImport(payload)}
-          onImportBatch={(payload) => void handleImportBatch(payload)}
-          onClose={closeImport}
+          state={folderImport.importState}
+          onImport={(payload) => {
+            void folderImport.importManual(payload);
+          }}
+          onImportBatch={(payload) => {
+            void folderImport.importSelection(payload);
+          }}
+          onClose={folderImport.closeImport}
         />
       ) : null}
     </section>

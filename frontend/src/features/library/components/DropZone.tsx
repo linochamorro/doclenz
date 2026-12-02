@@ -12,7 +12,7 @@ export interface DropZoneProps {
   quotaMb: number;
   disabled?: boolean;
   /** Progreso de la subida en curso; cuando se omite no se muestra la barra. */
-  progress?: { percent: number; phase: "uploading" | "processing" } | null;
+  progress?: { percent: number; phase: "uploading" | "processing" | "completed" } | null;
   onFile: (file: File) => void;
 }
 

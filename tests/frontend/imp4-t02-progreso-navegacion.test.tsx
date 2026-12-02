@@ -274,11 +274,18 @@ describe("IMP4-T02 · CA-05 · flujo borrador (draft) al subir un documento", ()
       target: { files: [makeFile("x.pdf", "application/pdf")] },
     });
     await waitFor(() => expect(onProgressHandler).toBeDefined());
-    // Fase de subida con porcentaje real.
+    // Fase de subida con porcentaje real. `IMP8-T01` (`CA-02`) mapea el
+    // 0..100 real de XHR a 0..35: 25 % de subida ⇒ 9 % de la barra total.
     act(() => {
       onProgressHandler({ phase: "uploading", percent: 25 });
     });
-    expect(screen.getByText("25 %")).toBeInTheDocument();
+    expect(
+      screen
+        .getAllByRole("progressbar")
+        .some((bar) => bar.getAttribute("aria-valuenow") === "9"),
+    ).toBe(true);
+    expect(screen.getByText("Subiendo 9 %…")).toBeInTheDocument();
+    expect(screen.getByText("9 %")).toBeInTheDocument();
     // Fase de procesamiento OCR: se muestra tanto en el estado de LibraryView
     // como en la barra de progreso de DropZone.
     act(() => {

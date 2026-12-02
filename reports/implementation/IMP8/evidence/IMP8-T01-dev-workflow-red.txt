@@ -1,0 +1,36 @@
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:14068) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ÔØ» ../tests/frontend/imp8-t01-workflow.test.tsx (0 test)
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ» Failed Suites 1 ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+
+ FAIL  ../tests/frontend/imp8-t01-workflow.test.tsx [ ../tests/frontend/imp8-t01-workflow.test.tsx ]
+Error: Failed to resolve import "../../frontend/src/features/library/importWorkflow" from "../tests/frontend/imp8-t01-workflow.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: <PROJECT_ROOT>/tests/frontend/imp8-t01-workflow.test.tsx:74:0
+  40 |  const __vi_import_0__ = await import("@testing-library/react");
+  41 |  const __vi_import_1__ = await import("../../frontend/src/shared/api/client");
+  42 |  const __vi_import_2__ = await import("../../frontend/src/features/library/importWorkflow");
+     |                                       ^
+  43 |  const __vi_import_3__ = await import("../../frontend/src/features/library/uploadWorkflow");
+  44 |  
+ ÔØ» TransformPluginContext._formatLog node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29250:43
+ ÔØ» TransformPluginContext.error node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29247:14
+ ÔØ» normalizeUrl node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27370:18
+ ÔØ» node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27428:32
+ ÔØ» TransformPluginContext.transform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27396:4
+ ÔØ» EnvironmentPluginContainer.transform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29048:14
+ ÔØ» loadAndTransform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:22914:26
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[1/1]ÔÄ»
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  16:10:54
+   Duration  2.23s (transform 163ms, setup 575ms, import 0ms, tests 0ms, environment 1.17s)
+
+
