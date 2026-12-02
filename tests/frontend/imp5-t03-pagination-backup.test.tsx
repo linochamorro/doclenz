@@ -88,6 +88,13 @@ vi.mock("../../frontend/src/shared/api/hooks", async (importOriginal) => {
     }),
     useUploadDocument: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useImportFolder: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useImportBatch: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useExportReceiptsXlsx: () => ({
+      mutateAsync: vi.fn(),
+      isPending: false,
+      isError: false,
+      error: null,
+    }),
     useDeleteDocument: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useSystemSettings: () => ({
       data: mocks.settings,

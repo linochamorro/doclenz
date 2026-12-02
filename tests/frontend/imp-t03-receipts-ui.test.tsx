@@ -542,15 +542,17 @@ describe("IMP-T03 · CA-08 · búsqueda, Evals y calidad visual", () => {
     };
   });
 
-  it("16. búsqueda ofrece Todos/Boleta/Factura, fechas y placeholder de comprobantes", async () => {
+  it("16. búsqueda ofrece Todos/Boleta/Factura, rango de fechas y de montos", async () => {
     render(wrap(<SearchView />));
     const typeFilter = await screen.findByRole("combobox", { name: rx("tipo de comprobante") });
     expect(within(typeFilter).getByRole("option", { name: rx("todos") })).toBeInTheDocument();
     expect(within(typeFilter).getByRole("option", { name: "Boleta" })).toBeInTheDocument();
     expect(within(typeFilter).getByRole("option", { name: "Factura" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Fecha exacta")).toBeInTheDocument();
-    expect(screen.getByLabelText("Desde")).toBeInTheDocument();
-    expect(screen.getByLabelText("Hasta")).toBeInTheDocument();
+    expect(screen.getByLabelText("Fecha desde")).toBeInTheDocument();
+    expect(screen.getByLabelText("Fecha hasta")).toBeInTheDocument();
+    expect(screen.getByLabelText("Monto mínimo")).toBeInTheDocument();
+    expect(screen.getByLabelText("Monto máximo")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Fecha exacta")).not.toBeInTheDocument();
     const query = screen.getByRole("textbox", { name: "Texto de búsqueda" });
     expect(query.getAttribute("placeholder")).toMatch(rx("ruc|razón social|serie|producto"));
   });

@@ -37,6 +37,8 @@ export interface ReceiptEditorProps {
   onEdit?: () => void;
   onDelete?: () => void;
   onSaved?: () => void;
+  /** `CA-01`: regreso explícito a la Biblioteca junto a Editar/Eliminar. */
+  onBackToLibrary?: () => void;
 }
 
 type TextFieldKey =
@@ -242,6 +244,7 @@ export function ReceiptEditor({
   onEdit,
   onDelete,
   onSaved,
+  onBackToLibrary,
 }: ReceiptEditorProps) {
   const { t } = useI18n();
   const editable = mode === "edit";
@@ -676,6 +679,15 @@ export function ReceiptEditor({
                   onClick={onDelete}
                 >
                   {t("common.delete")}
+                </button>
+              ) : null}
+              {onBackToLibrary ? (
+                <button
+                  type="button"
+                  className="button-secondary"
+                  onClick={onBackToLibrary}
+                >
+                  {t("viewer.backToLibrary")}
                 </button>
               ) : null}
             </>

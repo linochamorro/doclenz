@@ -1,13 +1,24 @@
-/** Búsqueda híbrida con filtros combinables, paginación completa y citas. */
+/**
+ * Búsqueda híbrida con filtros combinables, paginación completa, citas y
+ * exportación Excel del subconjunto filtrado (`IMP6-T02 · CA-04/CA-05`).
+ */
 
 import { useEffect, useMemo, useState } from "react";
 
-import { useSearch } from "../../shared/api/hooks";
-import type { SearchRequest } from "../../shared/api/v1-planned-types";
+import { useExportReceiptsXlsx, useSearch } from "../../shared/api/hooks";
+import type {
+  ExportReceiptsParams,
+  SearchRequest,
+} from "../../shared/api/v1-planned-types";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import { QueryPanel } from "../query/QueryPanel";
 import { ResultCard } from "./components/ResultCard";
-import { SearchFilters, emptyFilters, type FilterValues } from "./components/SearchFilters";
+import {
+  SearchFilters,
+  emptyFilters,
+  hasActiveFilters,
+  type FilterValues,
+} from "./components/SearchFilters";
 import { termsFromQuery } from "./components/SafeHighlight";
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -16,6 +27,11 @@ interface SubmittedSearch {
   query: string;
   filters: FilterValues;
 }
+
+type ExportState =
+  | { kind: "idle" }
+  | { kind: "success"; filename: string }
+  | { kind: "error" };
 
 /** Separa la frase entre comillas del resto de términos de la consulta. */
 function parseQuery(raw: string): { text: string; phrase: string } {
@@ -40,12 +56,14 @@ function optional(value: string): string | null {
 
 export function SearchView() {
   const { t } = useI18n();
+  const exportReceipts = useExportReceiptsXlsx();
 
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<FilterValues>(emptyFilters);
   const [submitted, setSubmitted] = useState<SubmittedSearch | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [exportState, setExportState] = useState<ExportState>({ kind: "idle" });
 
   const activeRequest = useMemo<SearchRequest>(() => {
     const parsed = parseQuery(submitted?.query ?? "");
@@ -54,9 +72,11 @@ export function SearchView() {
       // IMP-T03: el filtro de tipo de comprobante se envía como `profile_id`
       // (el backend persiste boleta/factura en ese campo).
       profile_id: optional(submitted?.filters.receipt_type ?? ""),
-      date_eq: optional(submitted?.filters.date_eq ?? ""),
       date_from: optional(submitted?.filters.date_from ?? ""),
       date_to: optional(submitted?.filters.date_to ?? ""),
+      // IMP6-T02 (`CA-04`): rango de montos sobre comprobantes confirmados.
+      amount_min: optional(submitted?.filters.amount_min ?? ""),
+      amount_max: optional(submitted?.filters.amount_max ?? ""),
       phrase: optional(submitted?.filters.phrase ?? "") ?? optional(parsed.phrase),
       mode: submitted?.filters.mode ?? "hybrid",
       page,
@@ -65,6 +85,26 @@ export function SearchView() {
   }, [submitted, page, pageSize]);
 
   const searchQuery = useSearch(activeRequest);
+
+  const filtersActive = submitted !== null && hasActiveFilters(submitted.filters);
+
+  /** `CA-05`: exporta con los filtros de la búsqueda ejecutada. */
+  const exportParams = useMemo<ExportReceiptsParams>(() => {
+    const applied = submitted?.filters;
+    const parsed = parseQuery(submitted?.query ?? "");
+    const receiptType =
+      applied?.receipt_type === "boleta" || applied?.receipt_type === "factura"
+        ? applied.receipt_type
+        : null;
+    return {
+      receipt_type: receiptType,
+      date_from: optional(applied?.date_from ?? ""),
+      date_to: optional(applied?.date_to ?? ""),
+      amount_min: optional(applied?.amount_min ?? ""),
+      amount_max: optional(applied?.amount_max ?? ""),
+      q: optional(parsed.text),
+    };
+  }, [submitted]);
 
   // El backend comunica el tamaño de página efectivo; se adopta para paginar.
   const reportedSize = searchQuery.data?.page_size;
@@ -85,10 +125,21 @@ export function SearchView() {
   function handleSubmit() {
     setPage(1);
     setSubmitted({ query, filters });
+    setExportState({ kind: "idle" });
   }
 
   function goToPage(next: number) {
     setPage(Math.min(Math.max(1, next), lastPage));
+  }
+
+  async function handleExport() {
+    setExportState({ kind: "idle" });
+    try {
+      const result = await exportReceipts.mutateAsync(exportParams);
+      setExportState({ kind: "success", filename: result.filename });
+    } catch {
+      setExportState({ kind: "error" });
+    }
   }
 
   return (
@@ -109,10 +160,34 @@ export function SearchView() {
       <section className="search-results" aria-label={t("search.results.title")}>
         <div className="toolbar">
           <h2>{t("search.results.title")}</h2>
-          <span className="counter" aria-live="polite">
-            {t("search.pagination.summary", { start, end, total })}
-          </span>
+          <div className="toolbar-actions">
+            <span className="counter" aria-live="polite">
+              {t("search.pagination.summary", { start, end, total })}
+            </span>
+            <button
+              type="button"
+              className="button-secondary"
+              disabled={!filtersActive || exportReceipts.isPending}
+              aria-busy={exportReceipts.isPending}
+              onClick={() => {
+                void handleExport();
+              }}
+            >
+              {exportReceipts.isPending ? t("export.downloading") : t("export.action")}
+            </button>
+          </div>
         </div>
+
+        {exportState.kind === "error" ? (
+          <p className="form-error" role="alert">
+            {t("export.error")}
+          </p>
+        ) : null}
+        {exportState.kind === "success" ? (
+          <p className="form-success" role="status">
+            {t("export.success", { filename: exportState.filename })}
+          </p>
+        ) : null}
 
         {searchQuery.isPending ? (
           <p className="state-loading" role="status">

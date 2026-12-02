@@ -13,6 +13,8 @@ import { useNavigate } from "react-router-dom";
 import { ApiError, ProgressEvent, storeUnreadableFile } from "../../shared/api/client";
 import {
   useDocuments,
+  useExportReceiptsXlsx,
+  useImportBatch,
   useImportFolder,
   useProfiles,
   useQuota,
@@ -59,6 +61,9 @@ export function LibraryView() {
   const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [importState, setImportState] = useState<ImportFolderState>({ kind: "idle" });
+  const [exportState, setExportState] = useState<
+    { kind: "idle" } | { kind: "success"; filename: string } | { kind: "error" }
+  >({ kind: "idle" });
   const [uploadProgress, setUploadProgress] = useState<{
     percent: number;
     phase: "uploading" | "processing";
@@ -77,6 +82,8 @@ export function LibraryView() {
   const profilesQuery = useProfiles();
   const upload = useUploadDocument();
   const importFolder = useImportFolder();
+  const importBatch = useImportBatch();
+  const exportReceipts = useExportReceiptsXlsx();
   const importAllowed = canImportFolder(user);
 
   const quota = quotaQuery.data;
@@ -162,6 +169,39 @@ export function LibraryView() {
     }
   }
 
+  /**
+   * `CA-02`: importa la carpeta elegida con el selector nativo. El hook
+   * `useImportBatch` aplica `selectBatchFiles` (1 nivel o hasta 5) antes de
+   * construir el `multipart/form-data`.
+   */
+  async function handleImportBatch(payload: { files: File[]; recursive: boolean }) {
+    setImportState({ kind: "loading" });
+    try {
+      const summary = await importBatch.mutateAsync({
+        files: payload.files,
+        recursive: payload.recursive,
+      });
+      sessionStorage.setItem(IMPORT_REVIEW_STORAGE_KEY, JSON.stringify(summary));
+      setImportState({ kind: "success", summary });
+      navigate("/import-review");
+    } catch (error) {
+      setImportState({ kind: "error", messageKey: importRequestErrorKey(error) });
+    }
+  }
+
+  /** `CA-05`: descarga el libro Excel con el filtro de tipo vigente. */
+  async function handleExport() {
+    setExportState({ kind: "idle" });
+    try {
+      const result = await exportReceipts.mutateAsync({
+        receipt_type: filter === "all" ? null : filter,
+      });
+      setExportState({ kind: "success", filename: result.filename });
+    } catch {
+      setExportState({ kind: "error" });
+    }
+  }
+
   if (documentsQuery.isPending) {
     return (
       <section className="view">
@@ -196,12 +236,36 @@ export function LibraryView() {
           <h1>{t("view.library.title")}</h1>
           <p className="view-subtitle">{t("view.library.subtitle")}</p>
         </div>
-        {importAllowed ? (
-          <button type="button" className="button-secondary" onClick={openImport}>
-            {t("library.importFolder.action")}
+        <div className="library-actions">
+          {importAllowed ? (
+            <button type="button" className="button-secondary" onClick={openImport}>
+              {t("library.importFolder.action")}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="button-secondary"
+            disabled={exportReceipts.isPending}
+            aria-busy={exportReceipts.isPending}
+            onClick={() => {
+              void handleExport();
+            }}
+          >
+            {exportReceipts.isPending ? t("export.downloading") : t("export.action")}
           </button>
-        ) : null}
+        </div>
       </header>
+
+      {exportState.kind === "error" ? (
+        <p className="form-error" role="alert">
+          {t("export.error")}
+        </p>
+      ) : null}
+      {exportState.kind === "success" ? (
+        <p className="form-success" role="status">
+          {t("export.success", { filename: exportState.filename })}
+        </p>
+      ) : null}
 
       <div className="library-grid">
         <QuotaBar usedMb={usedMb} quotaMb={quotaMb} />
@@ -341,6 +405,7 @@ export function LibraryView() {
         <ImportFolderDialog
           state={importState}
           onImport={(payload) => void handleImport(payload)}
+          onImportBatch={(payload) => void handleImportBatch(payload)}
           onClose={closeImport}
         />
       ) : null}

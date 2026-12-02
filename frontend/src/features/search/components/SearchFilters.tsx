@@ -1,4 +1,10 @@
-/** Formulario controlado de consulta y filtros combinables de búsqueda. */
+/**
+ * Formulario controlado de consulta y filtros combinables de búsqueda.
+ *
+ * IMP6-T02 (`CA-04`): filas lógicas (tipo/frase/modo · rango de fechas ·
+ * rango de montos), sin «Fecha exacta» redundante en la UI, con validación de
+ * negativos/rangos invertidos y búsqueda permitida solo con filtros activos.
+ */
 
 import type { FormEvent } from "react";
 
@@ -9,9 +15,11 @@ import type { TranslationKey } from "../../../shared/i18n/dictionaries";
 export interface FilterValues {
   /** IMP-T03: filtro rápido por tipo de comprobante (boleta/factura). */
   receipt_type: string;
-  date_eq: string;
   date_from: string;
   date_to: string;
+  /** `CA-04`: rango de montos sobre `receipts.total_amount`. */
+  amount_min: string;
+  amount_max: string;
   phrase: string;
   mode: SearchMode;
 }
@@ -19,12 +27,61 @@ export interface FilterValues {
 export function emptyFilters(): FilterValues {
   return {
     receipt_type: "",
-    date_eq: "",
     date_from: "",
     date_to: "",
+    amount_min: "",
+    amount_max: "",
     phrase: "",
     mode: "hybrid",
   };
+}
+
+/** `CA-04`: ¿hay algún filtro activo que justifique una búsqueda sin texto? */
+export function hasActiveFilters(filters: FilterValues): boolean {
+  return (
+    filters.receipt_type !== "" ||
+    filters.phrase.trim() !== "" ||
+    filters.date_from !== "" ||
+    filters.date_to !== "" ||
+    filters.amount_min.trim() !== "" ||
+    filters.amount_max.trim() !== ""
+  );
+}
+
+export type FilterError = "dateRange" | "amountInvalid" | "amountRange";
+
+const FILTER_ERROR_KEYS: Record<FilterError, TranslationKey> = {
+  dateRange: "search.validation.dateRange",
+  amountInvalid: "search.validation.amountInvalid",
+  amountRange: "search.validation.amountRange",
+};
+
+/** Importes admitidos por el API: decimal no negativo con hasta 2 decimales. */
+const AMOUNT_PATTERN = /^\d+(?:\.\d{1,2})?$/;
+
+/** `CA-04`: errores de rango; una lista vacía significa formulario válido. */
+export function validateFilters(filters: FilterValues): FilterError[] {
+  const errors: FilterError[] = [];
+  if (
+    filters.date_from !== "" &&
+    filters.date_to !== "" &&
+    filters.date_from > filters.date_to
+  ) {
+    errors.push("dateRange");
+  }
+
+  const amounts = [filters.amount_min, filters.amount_max].map((value) => value.trim());
+  const invalid = amounts.some((value) => value !== "" && !AMOUNT_PATTERN.test(value));
+  if (invalid) {
+    errors.push("amountInvalid");
+  } else if (
+    amounts[0] !== "" &&
+    amounts[1] !== "" &&
+    Number(amounts[0]) > Number(amounts[1])
+  ) {
+    errors.push("amountRange");
+  }
+  return errors;
 }
 
 export interface SearchFiltersProps {
@@ -49,14 +106,18 @@ export function SearchFilters({
   onSubmit,
 }: SearchFiltersProps) {
   const { t } = useI18n();
+  const errors = validateFilters(filters);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (errors.length > 0) {
+      return;
+    }
     onSubmit();
   }
 
   return (
-    <form className="panel search-form" onSubmit={handleSubmit}>
+    <form className="panel search-form" onSubmit={handleSubmit} noValidate>
       <div className="field">
         <label htmlFor="search-query">{t("search.query.label")}</label>
         <input
@@ -70,7 +131,8 @@ export function SearchFilters({
 
       <fieldset className="filter-fieldset">
         <legend>{t("search.filters.title")}</legend>
-        <div className="filter-grid">
+
+        <div className="filter-row filter-row-3">
           <div className="field">
             <label htmlFor="search-receipt-type">{t("search.filter.receiptType")}</label>
             <select
@@ -82,33 +144,6 @@ export function SearchFilters({
               <option value="boleta">{t("receipt.type.boleta")}</option>
               <option value="factura">{t("receipt.type.factura")}</option>
             </select>
-          </div>
-          <div className="field">
-            <label htmlFor="search-date-eq">{t("search.filter.dateEq")}</label>
-            <input
-              id="search-date-eq"
-              type="date"
-              value={filters.date_eq}
-              onChange={(event) => onFiltersChange({ date_eq: event.target.value })}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="search-date-from">{t("search.filter.dateFrom")}</label>
-            <input
-              id="search-date-from"
-              type="date"
-              value={filters.date_from}
-              onChange={(event) => onFiltersChange({ date_from: event.target.value })}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="search-date-to">{t("search.filter.dateTo")}</label>
-            <input
-              id="search-date-to"
-              type="date"
-              value={filters.date_to}
-              onChange={(event) => onFiltersChange({ date_to: event.target.value })}
-            />
           </div>
           <div className="field">
             <label htmlFor="search-phrase">{t("search.filter.phrase")}</label>
@@ -134,10 +169,92 @@ export function SearchFilters({
             </select>
           </div>
         </div>
+
+        <div className="filter-row filter-row-2">
+          <div className="field">
+            <label htmlFor="search-date-from">{t("search.filter.dateFrom")}</label>
+            <input
+              id="search-date-from"
+              type="date"
+              value={filters.date_from}
+              aria-invalid={errors.includes("dateRange") ? "true" : undefined}
+              aria-describedby={errors.includes("dateRange") ? "search-filter-errors" : undefined}
+              onChange={(event) => onFiltersChange({ date_from: event.target.value })}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="search-date-to">{t("search.filter.dateTo")}</label>
+            <input
+              id="search-date-to"
+              type="date"
+              value={filters.date_to}
+              aria-invalid={errors.includes("dateRange") ? "true" : undefined}
+              aria-describedby={errors.includes("dateRange") ? "search-filter-errors" : undefined}
+              onChange={(event) => onFiltersChange({ date_to: event.target.value })}
+            />
+          </div>
+        </div>
+
+        <div className="filter-row filter-row-2">
+          <div className="field">
+            <label htmlFor="search-amount-min">{t("search.filter.amountMin")}</label>
+            <input
+              id="search-amount-min"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step="0.01"
+              value={filters.amount_min}
+              aria-invalid={
+                errors.includes("amountInvalid") || errors.includes("amountRange")
+                  ? "true"
+                  : undefined
+              }
+              aria-describedby={
+                errors.includes("amountInvalid") || errors.includes("amountRange")
+                  ? "search-filter-errors"
+                  : undefined
+              }
+              onChange={(event) => onFiltersChange({ amount_min: event.target.value })}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="search-amount-max">{t("search.filter.amountMax")}</label>
+            <input
+              id="search-amount-max"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step="0.01"
+              value={filters.amount_max}
+              aria-invalid={
+                errors.includes("amountInvalid") || errors.includes("amountRange")
+                  ? "true"
+                  : undefined
+              }
+              aria-describedby={
+                errors.includes("amountInvalid") || errors.includes("amountRange")
+                  ? "search-filter-errors"
+                  : undefined
+              }
+              onChange={(event) => onFiltersChange({ amount_max: event.target.value })}
+            />
+          </div>
+        </div>
+
+        {errors.length > 0 ? (
+          <div className="filter-errors" id="search-filter-errors">
+            {errors.map((error) => (
+              <p key={error} className="form-error" role="alert">
+                {t(FILTER_ERROR_KEYS[error])}
+              </p>
+            ))}
+          </div>
+        ) : null}
       </fieldset>
 
       <div className="form-actions">
-        <button className="button-primary" type="submit">
+        <button className="button-primary" type="submit" disabled={errors.length > 0}>
           {t("common.search")}
         </button>
       </div>

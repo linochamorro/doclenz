@@ -63,6 +63,13 @@ vi.mock("../../frontend/src/shared/api/hooks", () => ({
   }),
   useUploadDocument: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useImportFolder: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useImportBatch: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useExportReceiptsXlsx: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+    isError: false,
+    error: null,
+  }),
 }));
 
 describe("F04-T03 · CA-06 — Perfiles retirados del producto", () => {

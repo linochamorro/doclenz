@@ -226,7 +226,8 @@ describe("F05-T01 · CA-06 · focus trap y sidebar inerte", () => {
 
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(screen.getByLabelText("Ruta de la carpeta")).toHaveFocus();
+    // IMP6-T02 (CA-02): el foco inicial pasa al selector nativo de carpetas.
+    expect(screen.getByRole("button", { name: "Seleccionar carpeta" })).toHaveFocus();
 
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

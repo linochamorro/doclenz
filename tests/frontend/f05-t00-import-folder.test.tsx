@@ -70,6 +70,14 @@ vi.mock("../../frontend/src/shared/api/hooks", () => ({
   }),
   useUploadDocument: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useImportFolder: () => ({ mutateAsync: mocks.importMock, isPending: false }),
+  // IMP6-T02: la Biblioteca incorpora lote por archivos y exportación Excel.
+  useImportBatch: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useExportReceiptsXlsx: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+    isError: false,
+    error: null,
+  }),
 }));
 
 import { LibraryView } from "../../frontend/src/features/library/LibraryView";
@@ -108,13 +116,14 @@ describe("F05-T00 · CA-03 · Importar carpeta (RF-02b)", () => {
     mocks.importMock.mockResolvedValue(SUMMARY);
   });
 
-  it("1. abre un dialog accesible con aria-modal y foco inicial en la ruta", () => {
+  it("1. abre un dialog accesible con aria-modal y foco inicial en el selector nativo", () => {
     openDialog();
     const dialog = screen.getByRole("dialog", { name: "Importar carpeta" });
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(dialog).toHaveAttribute("aria-labelledby", "import-folder-title");
     expect(dialog).toHaveAttribute("aria-describedby", "import-folder-description");
-    expect(screen.getByLabelText("Ruta de la carpeta")).toHaveFocus();
+    // IMP6-T02 (CA-02): el flujo principal es el explorador nativo de carpetas.
+    expect(screen.getByRole("button", { name: "Seleccionar carpeta" })).toHaveFocus();
   });
 
   it("2. cierra con Escape y con Cancelar, y atrapa el Tab dentro del diálogo", () => {
@@ -124,7 +133,7 @@ describe("F05-T00 · CA-03 · Importar carpeta (RF-02b)", () => {
     const cancel = screen.getByRole("button", { name: "Cancelar" });
     cancel.focus();
     fireEvent.keyDown(dialog, { key: "Tab" });
-    expect(screen.getByLabelText("Ruta de la carpeta")).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Seleccionar carpeta" })).toHaveFocus();
 
     fireEvent.keyDown(dialog, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

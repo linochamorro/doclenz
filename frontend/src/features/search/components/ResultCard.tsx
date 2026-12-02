@@ -1,6 +1,17 @@
-/** Tarjeta de un resultado: fragmento resaltado de forma segura y su cita. */
+/**
+ * Tarjeta de un resultado de búsqueda.
+ *
+ * IMP6-T02 (`CA-03`): cuando el backend enriquece el resultado con la ficha
+ * estructurada (`SearchResult.receipt`), se muestra una ficha limpia y
+ * escaneable del comprobante (tipo, serie-correlativo, emisor/RUC, fecha,
+ * moneda, subtotal/IGV/total e ítems coincidentes). El OCR crudo solo se usa
+ * como respaldo cuando el comprobante no tiene ficha estructurada.
+ */
 
 import type { SearchResult } from "../../../shared/api/v1-planned-types";
+import { useI18n } from "../../../shared/i18n/I18nProvider";
+import type { TranslationKey } from "../../../shared/i18n/dictionaries";
+import { formatMoney } from "../../receipts/receiptModel";
 import { CitationLink } from "./CitationLink";
 import { SafeHighlight } from "./SafeHighlight";
 
@@ -18,25 +29,102 @@ export interface ResultCardProps {
 }
 
 export function ResultCard({ result, terms }: ResultCardProps) {
+  const { t } = useI18n();
   const extended = result as ResultWithMatchType;
   const matchType = extended.match_type ?? extended.matchType;
   const chunkIndex = extended.chunk_index ?? extended.chunkIndex;
+  const receipt = result.receipt ?? null;
+
+  const citation = (
+    <CitationLink
+      documentId={result.document_id}
+      title={result.title}
+      page={result.page}
+      citation={result.citation}
+      chunkIndex={chunkIndex}
+      score={result.score}
+      matchType={matchType}
+    />
+  );
+
+  if (!receipt) {
+    return (
+      <li className="result-card panel">
+        <h3 className="result-title">{result.title}</h3>
+        <p className="result-snippet">
+          <SafeHighlight text={result.snippet} terms={terms} />
+        </p>
+        {citation}
+      </li>
+    );
+  }
+
+  const seriesCorrelative = [receipt.series, receipt.correlative].filter(Boolean).join("-");
+  const number = receipt.receipt_number || seriesCorrelative || result.title;
+  const matchedItems = receipt.matched_items ?? [];
+  const typeKey = `receipt.type.${receipt.receipt_type}` as TranslationKey;
 
   return (
     <li className="result-card panel">
-      <h3 className="result-title">{result.title}</h3>
-      <p className="result-snippet">
-        <SafeHighlight text={result.snippet} terms={terms} />
-      </p>
-      <CitationLink
-        documentId={result.document_id}
-        title={result.title}
-        page={result.page}
-        citation={result.citation}
-        chunkIndex={chunkIndex}
-        score={result.score}
-        matchType={matchType}
-      />
+      <div className="result-receipt-header">
+        <span className="receipt-badge">{t(typeKey)}</span>
+        <h3 className="result-title">{number}</h3>
+      </div>
+
+      <dl className="result-receipt-grid">
+        <div className="result-field">
+          <dt>{t("receiptField.issuer_name")}</dt>
+          <dd>{receipt.issuer_name || "—"}</dd>
+        </div>
+        <div className="result-field">
+          <dt>{t("receiptField.issuer_ruc")}</dt>
+          <dd>{receipt.issuer_ruc || "—"}</dd>
+        </div>
+        <div className="result-field">
+          <dt>{t("receiptField.issue_date")}</dt>
+          <dd>{receipt.issue_date || "—"}</dd>
+        </div>
+        <div className="result-field">
+          <dt>{t("receiptField.currency")}</dt>
+          <dd>{receipt.currency || "PEN"}</dd>
+        </div>
+        <div className="result-field">
+          <dt>{t("receiptField.subtotal")}</dt>
+          <dd>{formatMoney(receipt.subtotal)}</dd>
+        </div>
+        <div className="result-field">
+          <dt>{t("receiptField.tax_igv")}</dt>
+          <dd>{formatMoney(receipt.tax_igv)}</dd>
+        </div>
+        <div className="result-field result-field-total">
+          <dt>{t("receiptField.total_amount")}</dt>
+          <dd>{formatMoney(receipt.total_amount)}</dd>
+        </div>
+      </dl>
+
+      {matchedItems.length > 0 ? (
+        <div className="result-items">
+          <h4>{t("viewer.receipt.section.items")}</h4>
+          <ul>
+            {matchedItems.map((item) => (
+              <li key={`${item.line_number}-${item.description}`}>
+                <span className="result-item-line">{item.line_number}</span>
+                <span className="result-item-description">
+                  <SafeHighlight text={item.description} terms={terms} />
+                </span>
+                {item.quantity ? (
+                  <span className="cell-secondary">
+                    {item.quantity}
+                    {item.unit ? ` ${item.unit}` : ""}
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {citation}
     </li>
   );
 }

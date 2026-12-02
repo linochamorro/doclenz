@@ -298,6 +298,25 @@ export const es = {
   "library.importFolder.limits.text": "Hasta 200 archivos · 50 MB por archivo · 512 MB en total por lote · hasta 5 niveles de subcarpetas",
   "library.importFolder.progress.label": "Progreso de importación",
   "library.importFolder.progress.text": "Procesando carpeta…",
+  /* IMP6-T02 (CA-02): selector nativo de carpetas y validaciones previas. */
+  "library.importFolder.selectFolder": "Seleccionar carpeta",
+  "library.importFolder.manual.toggle": "Escribir una ruta manualmente",
+  "library.importFolder.manual.hint":
+    "Opción secundaria para lotes que ya están en una carpeta del equipo.",
+  "library.importFolder.selection.label": "Carpeta seleccionada",
+  "library.importFolder.selection.folder": "Carpeta: {name}",
+  "library.importFolder.selection.supported": "Archivos soportados: {count}",
+  "library.importFolder.selection.ignored": "Archivos ignorados: {count}",
+  "library.importFolder.selection.empty": "No se seleccionó ninguna carpeta.",
+  "library.importFolder.selection.notAFolder":
+    "La selección no corresponde a una carpeta válida.",
+  "library.importFolder.selection.noSupported":
+    "La carpeta no contiene archivos soportados (PDF, PNG, JPG/JPEG, WEBP).",
+  "library.importFolder.selection.tooMany":
+    "El lote supera el máximo de 200 archivos.",
+  "library.importFolder.selection.tooLargeFile":
+    "Hay archivos de más de 50 MB y no se pueden importar.",
+  "library.importFolder.selection.tooLargeTotal": "El lote supera los 512 MB en total.",
   "library.importFolder.reason.FILE_TOO_LARGE": "Archivo demasiado grande (más de 50 MB).",
   "library.importFolder.reason.UNSUPPORTED_MEDIA_TYPE": "Formato de archivo no admitido.",
   "library.importFolder.reason.PATH_OUTSIDE_ROOT": "Ruta fuera de la carpeta permitida.",
@@ -414,6 +433,14 @@ export const es = {
   "viewer.delete.forbidden": "No tienes permiso para eliminar este documento.",
   "viewer.delete.error": "No se pudo eliminar el documento. Inténtalo de nuevo.",
   "viewer.notfound": "No se encontró el documento.",
+  /* IMP6-T02 (CA-01): regreso explícito a la biblioteca. */
+  "viewer.backToLibrary": "Volver a Biblioteca",
+  "viewer.backToLibraryArrow": "← Volver a Biblioteca",
+  "viewer.unsaved.title": "Cambios sin guardar",
+  "viewer.unsaved.description":
+    "Si sales ahora perderás los cambios que no has guardado. ¿Quieres salir sin guardar?",
+  "viewer.unsaved.confirm": "Salir sin guardar",
+  "viewer.unsaved.keepEditing": "Seguir editando",
 
   /* ----------------------- IMP4-T02: visor borrador/confirmado ----------------------- */
   "viewer.draft.banner.success": "Cargado correctamente — revisa y guarda para confirmar",
@@ -429,8 +456,16 @@ export const es = {
   "search.query.placeholder": "Busca por RUC, razón social, serie o producto…",
   "search.filters.title": "Filtros",
   "search.filter.dateEq": "Fecha exacta",
-  "search.filter.dateFrom": "Desde",
-  "search.filter.dateTo": "Hasta",
+  "search.filter.dateFrom": "Fecha desde",
+  "search.filter.dateTo": "Fecha hasta",
+  "search.filter.amountMin": "Monto mínimo",
+  "search.filter.amountMax": "Monto máximo",
+  "search.validation.dateRange":
+    "La fecha desde no puede ser posterior a la fecha hasta.",
+  "search.validation.amountInvalid": "El monto debe ser un número mayor o igual a 0.",
+  "search.validation.amountRange":
+    "El monto mínimo no puede ser mayor que el monto máximo.",
+  "search.validation.required": "Escribe un texto o activa al menos un filtro.",
   "search.filter.phrase": "Frase exacta",
   "search.filter.mode": "Modo",
   "search.mode.hybrid": "Híbrido",
@@ -439,6 +474,11 @@ export const es = {
   "search.results.title": "Resultados",
   "search.empty.title": "Sin coincidencias",
   "search.empty.description": "Prueba con otros términos o ajusta los filtros.",
+  /* IMP6-T02 (CA-05): exportación Excel compartida por Biblioteca y Búsqueda. */
+  "export.action": "Exportar a Excel",
+  "export.downloading": "Exportando…",
+  "export.success": "Excel descargado: {filename}",
+  "export.error": "No se pudo exportar el Excel. Inténtalo de nuevo.",
   "search.pagination.label": "Paginación de resultados",
   "search.pagination.first": "Primera",
   "search.pagination.prev": "Anterior",
@@ -849,6 +889,25 @@ export const en: Record<TranslationKey, string> = {
   "library.importFolder.limits.text": "Up to 200 files · 50 MB per file · 512 MB total per batch · up to 5 subfolder levels",
   "library.importFolder.progress.label": "Import progress",
   "library.importFolder.progress.text": "Processing folder…",
+  /* IMP6-T02 (CA-02): native folder picker and pre-import validation. */
+  "library.importFolder.selectFolder": "Select folder",
+  "library.importFolder.manual.toggle": "Enter a path manually",
+  "library.importFolder.manual.hint":
+    "Secondary option for batches already stored in a folder on this machine.",
+  "library.importFolder.selection.label": "Selected folder",
+  "library.importFolder.selection.folder": "Folder: {name}",
+  "library.importFolder.selection.supported": "Supported files: {count}",
+  "library.importFolder.selection.ignored": "Ignored files: {count}",
+  "library.importFolder.selection.empty": "No folder was selected.",
+  "library.importFolder.selection.notAFolder":
+    "The selection is not a valid folder.",
+  "library.importFolder.selection.noSupported":
+    "The folder has no supported files (PDF, PNG, JPG/JPEG, WEBP).",
+  "library.importFolder.selection.tooMany":
+    "The batch exceeds the maximum of 200 files.",
+  "library.importFolder.selection.tooLargeFile":
+    "Some files are larger than 50 MB and cannot be imported.",
+  "library.importFolder.selection.tooLargeTotal": "The batch exceeds 512 MB in total.",
   "library.importFolder.reason.FILE_TOO_LARGE": "File too large (over 50 MB).",
   "library.importFolder.reason.UNSUPPORTED_MEDIA_TYPE": "Unsupported file format.",
   "library.importFolder.reason.PATH_OUTSIDE_ROOT": "Path outside the allowed folder.",
@@ -964,6 +1023,14 @@ export const en: Record<TranslationKey, string> = {
   "viewer.delete.forbidden": "You do not have permission to delete this document.",
   "viewer.delete.error": "The document could not be deleted. Try again.",
   "viewer.notfound": "Document not found.",
+  /* IMP6-T02 (CA-01): explicit return to the library. */
+  "viewer.backToLibrary": "Back to Library",
+  "viewer.backToLibraryArrow": "← Back to Library",
+  "viewer.unsaved.title": "Unsaved changes",
+  "viewer.unsaved.description":
+    "If you leave now you will lose the changes you have not saved. Leave without saving?",
+  "viewer.unsaved.confirm": "Leave without saving",
+  "viewer.unsaved.keepEditing": "Keep editing",
 
   /* ----------------------- IMP4-T02: visor borrador/confirmado ----------------------- */
   "viewer.draft.banner.success": "Uploaded correctly — review and save to confirm",
@@ -979,8 +1046,15 @@ export const en: Record<TranslationKey, string> = {
   "search.query.placeholder": "Search by RUC, legal name, series or product…",
   "search.filters.title": "Filters",
   "search.filter.dateEq": "Exact date",
-  "search.filter.dateFrom": "From",
-  "search.filter.dateTo": "To",
+  "search.filter.dateFrom": "From date",
+  "search.filter.dateTo": "To date",
+  "search.filter.amountMin": "Minimum amount",
+  "search.filter.amountMax": "Maximum amount",
+  "search.validation.dateRange": "The start date cannot be later than the end date.",
+  "search.validation.amountInvalid": "The amount must be a number greater than or equal to 0.",
+  "search.validation.amountRange":
+    "The minimum amount cannot be greater than the maximum amount.",
+  "search.validation.required": "Enter text or enable at least one filter.",
   "search.filter.phrase": "Exact phrase",
   "search.filter.mode": "Mode",
   "search.mode.hybrid": "Hybrid",
@@ -989,6 +1063,11 @@ export const en: Record<TranslationKey, string> = {
   "search.results.title": "Results",
   "search.empty.title": "No matches",
   "search.empty.description": "Try other terms or adjust the filters.",
+  /* IMP6-T02 (CA-05): Excel export shared by Library and Search. */
+  "export.action": "Export to Excel",
+  "export.downloading": "Exporting…",
+  "export.success": "Excel downloaded: {filename}",
+  "export.error": "The Excel file could not be exported. Please try again.",
   "search.pagination.label": "Results pagination",
   "search.pagination.first": "First",
   "search.pagination.prev": "Previous",

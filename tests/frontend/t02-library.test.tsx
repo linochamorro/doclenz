@@ -22,6 +22,13 @@ vi.mock("../../frontend/src/shared/api/hooks", () => ({
   useProfiles: () => ({ data: { items: [{ id: "p1", name: "General" }] } }),
   useUploadDocument: () => ({ mutateAsync: mocks.upload, isPending: false }),
   useImportFolder: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useImportBatch: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useExportReceiptsXlsx: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+    isError: false,
+    error: null,
+  }),
 }));
 
 vi.mock("../../frontend/src/features/auth/AuthProvider", () => ({

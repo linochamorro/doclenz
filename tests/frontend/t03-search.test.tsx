@@ -44,6 +44,13 @@ vi.mock("../../frontend/src/shared/api/hooks", () => ({
     isPending: false,
     isError: false,
   }),
+  // IMP6-T02 (CA-05): la búsqueda expone la exportación con filtros activos.
+  useExportReceiptsXlsx: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+    isError: false,
+    error: null,
+  }),
 }));
 
 import { SearchView } from "../../frontend/src/features/search/SearchView";
@@ -107,9 +114,10 @@ describe("F04-T03 · CA-06 — búsqueda híbrida", () => {
       screen.getByRole("combobox", { name: "Tipo de comprobante" }),
       "factura",
     );
-    fireEvent.change(screen.getByLabelText("Fecha exacta"), { target: { value: "2026-01-15" } });
-    fireEvent.change(screen.getByLabelText("Desde"), { target: { value: "2026-01-01" } });
-    fireEvent.change(screen.getByLabelText("Hasta"), { target: { value: "2026-01-31" } });
+    fireEvent.change(screen.getByLabelText("Fecha desde"), { target: { value: "2026-01-01" } });
+    fireEvent.change(screen.getByLabelText("Fecha hasta"), { target: { value: "2026-01-31" } });
+    fireEvent.change(screen.getByLabelText("Monto mínimo"), { target: { value: "10" } });
+    fireEvent.change(screen.getByLabelText("Monto máximo"), { target: { value: "200" } });
     await user.type(screen.getByRole("textbox", { name: "Frase exacta" }), "Suiza Labs");
     await user.selectOptions(screen.getByRole("combobox", { name: "Modo" }), "lexical");
     await user.click(screen.getByRole("button", { name: "Buscar" }));
@@ -118,14 +126,17 @@ describe("F04-T03 · CA-06 — búsqueda híbrida", () => {
       query: "factura",
       // IMP5-T03 (`B07`): el tipo de comprobante sustituye al selector legacy.
       profile_id: "factura",
-      date_eq: "2026-01-15",
       date_from: "2026-01-01",
       date_to: "2026-01-31",
+      amount_min: "10",
+      amount_max: "200",
       phrase: "Suiza Labs",
       mode: "lexical",
       page: 1,
       page_size: 2,
     });
+    // IMP6-T02 (CA-04): «Fecha exacta» sale de la UI y del request.
+    expect(lastRequest()).not.toHaveProperty("date_eq");
   });
 
   it("extrae la frase entre comillas de la consulta hacia el campo phrase", async () => {

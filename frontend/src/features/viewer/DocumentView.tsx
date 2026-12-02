@@ -125,6 +125,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   const [selectedPage, setSelectedPage] = useState(requestedPage ?? 1);
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<TranslationKey | null>(null);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<TranslationKey | null>(null);
@@ -142,6 +143,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   const [previewError, setPreviewError] = useState<TranslationKey | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const leaveDialogRef = useRef<HTMLDivElement>(null);
   const objectUrlRef = useRef<string | null>(null);
   const previewAbortRef = useRef<AbortController | null>(null);
   const chunkFocusRef = useRef<HTMLLIElement | null>(null);
@@ -194,6 +196,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
     setEditMode(false);
     setFieldValues({});
     setConfirmOpen(false);
+    setLeaveOpen(false);
     setDeleteError(null);
     setSaved(false);
     setSaveError(null);
@@ -224,6 +227,13 @@ export function DocumentView({ documentId }: DocumentViewProps) {
     active: confirmOpen,
     containerRef: dialogRef,
     onClose: () => setConfirmOpen(false),
+    initialFocus: "container",
+  });
+
+  useFocusTrap({
+    active: leaveOpen,
+    containerRef: leaveDialogRef,
+    onClose: () => setLeaveOpen(false),
     initialFocus: "container",
   });
 
@@ -321,6 +331,18 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   const hasWarnings = detail.receipt ? detail.receipt.validation_warnings_json?.length ?? 0 : 0;
   const canEdit = isDraft || isLegacy || editMode;
 
+  /**
+   * `CA-01`: regreso explícito a la Biblioteca. En edición nunca se descarta
+   * el trabajo sin confirmación: se respeta el flujo Guardar/Cancelar.
+   */
+  function handleBackToLibrary() {
+    if (canEdit) {
+      setLeaveOpen(true);
+      return;
+    }
+    void navigate("/library");
+  }
+
   async function handleDownload() {
     setDownloading(true);
     setDownloadError(null);
@@ -393,6 +415,13 @@ export function DocumentView({ documentId }: DocumentViewProps) {
           ) : null}
         </div>
         <div className="document-actions">
+          <button
+            className="button-secondary"
+            type="button"
+            onClick={handleBackToLibrary}
+          >
+            {t("viewer.backToLibraryArrow")}
+          </button>
           {!isDraft && (
             <>
               <button
@@ -544,6 +573,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
             onEdit={() => setEditMode(true)}
             onCancel={() => setEditMode(false)}
             onDelete={handleDelete}
+            onBackToLibrary={handleBackToLibrary}
             onSaved={() => {
               void queryClient.invalidateQueries({ queryKey: keys.document(id) });
               setEditMode(false);
@@ -645,6 +675,42 @@ export function DocumentView({ documentId }: DocumentViewProps) {
                 onClick={() => setConfirmOpen(false)}
               >
                 {t("common.cancel")}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {leaveOpen ? (
+        <div className="dialog-backdrop">
+          <div
+            className="alertdialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="viewer-unsaved-title"
+            aria-describedby="viewer-unsaved-description"
+            tabIndex={-1}
+            ref={leaveDialogRef}
+          >
+            <h2 id="viewer-unsaved-title">{t("viewer.unsaved.title")}</h2>
+            <p id="viewer-unsaved-description">{t("viewer.unsaved.description")}</p>
+            <div className="form-actions">
+              <button
+                className="button-primary"
+                type="button"
+                onClick={() => {
+                  setLeaveOpen(false);
+                  void navigate("/library");
+                }}
+              >
+                {t("viewer.unsaved.confirm")}
+              </button>
+              <button
+                className="button-secondary"
+                type="button"
+                onClick={() => setLeaveOpen(false)}
+              >
+                {t("viewer.unsaved.keepEditing")}
               </button>
             </div>
           </div>

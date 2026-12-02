@@ -102,3 +102,100 @@ export function safeDisplayName(name: string): string {
     ? `${trimmed.slice(0, MAX_NAME_LENGTH - 1)}…`
     : trimmed;
 }
+
+/* ------------------- IMP6-T02 (CA-02): selector nativo --------------------- */
+
+/** Límites del lote (`import-batch`), replicados en cliente para avisar antes. */
+export const BATCH_MAX_FILES = 200;
+export const BATCH_MAX_FILE_BYTES = 50 * 1024 * 1024;
+export const BATCH_MAX_TOTAL_BYTES = 512 * 1024 * 1024;
+/** `MAX_IMPORT_DEPTH = 5` del backend para `import-folder`. */
+export const BATCH_MAX_DEPTH = 5;
+
+const SUPPORTED_BATCH_EXTENSIONS = new Set(["pdf", "png", "jpg", "jpeg", "webp"]);
+
+/** Extensión en minúsculas, sin punto; cadena vacía si no hay. */
+export function batchFileExtension(name: string): string {
+  const dot = name.lastIndexOf(".");
+  return dot >= 0 ? name.slice(dot + 1).toLowerCase() : "";
+}
+
+/**
+ * Profundidad de carpeta del archivo elegido con `webkitdirectory`
+ * (raíz de la carpeta = 0). `null` cuando la selección no aporta jerarquía.
+ */
+export function batchFileDepth(file: File): number | null {
+  const relative = file.webkitRelativePath;
+  if (!relative) {
+    return null;
+  }
+  return Math.max(0, relative.split("/").length - 2);
+}
+
+/** Resumen previo a importar: carpeta, conteos y error accionable. */
+export interface FolderSelectionSummary {
+  folderName: string | null;
+  isFolder: boolean;
+  supported: File[];
+  supportedCount: number;
+  ignoredCount: number;
+  totalBytes: number;
+  errorKey: TranslationKey | null;
+}
+
+/**
+ * Evalúa la selección nativa **antes** de llamar a `useImportBatch`. El envío
+ * real vuelve a filtrar con `selectBatchFiles` (fuente única de la
+ * profundidad); aquí solo se anticipa el mismo resultado para informar al
+ * usuario y bloquear lotes inválidos.
+ */
+export function summarizeFolderSelection(
+  files: Iterable<File>,
+  recursive: boolean,
+): FolderSelectionSummary {
+  const list = Array.from(files);
+  const isFolder =
+    list.length > 0 &&
+    list.every(
+      (file) => typeof file.webkitRelativePath === "string" && file.webkitRelativePath !== "",
+    );
+  const folderName =
+    isFolder && list[0]?.webkitRelativePath
+      ? list[0].webkitRelativePath.split("/")[0]
+      : null;
+
+  const inScope = list.filter((file) => {
+    const depth = batchFileDepth(file);
+    return depth !== null && depth <= BATCH_MAX_DEPTH && (recursive || depth === 0);
+  });
+  const candidates = inScope.filter((file) =>
+    SUPPORTED_BATCH_EXTENSIONS.has(batchFileExtension(file.name)),
+  );
+  const supported = candidates.filter((file) => file.size <= BATCH_MAX_FILE_BYTES);
+  const totalBytes = supported.reduce((sum, file) => sum + file.size, 0);
+
+  let errorKey: TranslationKey | null = null;
+  if (list.length === 0) {
+    errorKey = "library.importFolder.selection.empty";
+  } else if (!isFolder) {
+    errorKey = "library.importFolder.selection.notAFolder";
+  } else if (supported.length > BATCH_MAX_FILES) {
+    errorKey = "library.importFolder.selection.tooMany";
+  } else if (candidates.some((file) => file.size > BATCH_MAX_FILE_BYTES)) {
+    errorKey = "library.importFolder.selection.tooLargeFile";
+  } else if (totalBytes > BATCH_MAX_TOTAL_BYTES) {
+    errorKey = "library.importFolder.selection.tooLargeTotal";
+  } else if (supported.length === 0) {
+    errorKey = "library.importFolder.selection.noSupported";
+  }
+
+  return {
+    folderName,
+    isFolder,
+    supported,
+    supportedCount: supported.length,
+    ignoredCount: list.length - supported.length,
+    totalBytes,
+    errorKey,
+  };
+}

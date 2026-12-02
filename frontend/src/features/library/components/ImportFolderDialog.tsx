@@ -1,14 +1,17 @@
 /**
- * Modal «Importar carpeta» (RF-02b, F05-T00).
+ * Modal «Importar carpeta» (RF-02b, F05-T00 · IMP6-T02 CA-02).
+ *
+ * Flujo principal: selector nativo de carpetas del sistema operativo
+ * (`<input type="file" webkitdirectory multiple />`) con conteo de archivos
+ * soportados/ignorados antes de importar. La ruta manual se conserva como
+ * opción secundaria para no romper el lote local ya soportado.
  *
  * Dirección A · Mesa de trabajo Navy: superficies planas, tokens semánticos,
  * tipografía Lexend/Source Sans 3 y cero gradientes. Muestra únicamente nombres
  * saneados y razones traducidas: nunca rutas del servidor ni `detail`/`str(exc)`.
- * Sin selector de perfil documental (clasificación automática); con barra de
- * progreso visible durante la carga del lote.
  */
 
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { useFocusTrap } from "../../../shared/a11y/useFocusTrap";
 import type {
@@ -17,7 +20,12 @@ import type {
 } from "../../../shared/api/v1-planned-types";
 import type { TranslationKey } from "../../../shared/i18n/dictionaries";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
-import { reasonTranslationKey, safeDisplayName } from "../importFolder";
+import {
+  reasonTranslationKey,
+  safeDisplayName,
+  summarizeFolderSelection,
+  type FolderSelectionSummary,
+} from "../importFolder";
 
 /** Estados explícitos y excluyentes del modal (normal/carga/éxito/error). */
 export type ImportFolderState =
@@ -26,9 +34,12 @@ export type ImportFolderState =
   | { kind: "success"; summary: ImportFolderSummary }
   | { kind: "error"; messageKey: TranslationKey };
 
-interface ImportFolderDialogProps {
+export interface ImportFolderDialogProps {
   state: ImportFolderState;
+  /** Ruta manual (opción secundaria y compatibilidad con el lote local). */
   onImport: (payload: { folder_path: string; recursive: boolean }) => void;
+  /** Selección nativa de carpeta; `useImportBatch` filtra la profundidad. */
+  onImportBatch?: (payload: { files: File[]; recursive: boolean }) => void;
   onClose: () => void;
 }
 
@@ -56,29 +67,62 @@ function IssueList({
   );
 }
 
+/** Atributos no tipados de React para abrir el explorador de carpetas. */
+const DIRECTORY_INPUT_ATTRIBUTES = { webkitdirectory: "", directory: "" } as Record<
+  string,
+  string
+>;
+
 export function ImportFolderDialog({
   state,
   onImport,
+  onImportBatch,
   onClose,
 }: ImportFolderDialogProps) {
   const { t } = useI18n();
   const [folderPath, setFolderPath] = useState("");
   const [recursive, setRecursive] = useState(false);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [selection, setSelection] = useState<FolderSelectionSummary | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
-  const pathRef = useRef<HTMLInputElement>(null);
+  const selectFolderRef = useRef<HTMLButtonElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useFocusTrap({
     active: true,
     containerRef: dialogRef,
     onClose,
-    initialFocusRef: pathRef,
+    initialFocusRef: selectFolderRef,
   });
 
   const busy = state.kind === "loading";
+  const batchReady = selection !== null && selection.supportedCount > 0 && !selection.errorKey;
+  const manualReady = folderPath.trim() !== "";
+  const canSubmit = !busy && (batchReady || manualReady);
+
+  function applySelection(files: File[], nextRecursive: boolean) {
+    setSelectedFiles(files);
+    setSelection(files.length > 0 ? summarizeFolderSelection(files, nextRecursive) : null);
+  }
+
+  function handleFilesChange(event: ChangeEvent<HTMLInputElement>) {
+    applySelection(Array.from(event.target.files ?? []), recursive);
+  }
+
+  function handleRecursiveChange(next: boolean) {
+    setRecursive(next);
+    if (selectedFiles.length > 0) {
+      setSelection(summarizeFolderSelection(selectedFiles, next));
+    }
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || folderPath.trim() === "") {
+    if (!canSubmit) {
+      return;
+    }
+    if (batchReady && selection) {
+      onImportBatch?.({ files: selectedFiles, recursive });
       return;
     }
     onImport({ folder_path: folderPath.trim(), recursive });
@@ -99,43 +143,104 @@ export function ImportFolderDialog({
         <p id="import-folder-description" className="cell-secondary">
           {t("library.importFolder.description")}
         </p>
-        <div className="import-limits" role="note" aria-label={t("library.importFolder.limits.title")}>
+        <div
+          className="import-limits"
+          role="note"
+          aria-label={t("library.importFolder.limits.title")}
+        >
           <strong>{t("library.importFolder.limits.title")}</strong>
           <p>{t("library.importFolder.limits.text")}</p>
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div className="field">
-            <label htmlFor="import-folder-path">
-              {t("library.importFolder.field.folderPath")}
-            </label>
-            <input
-              id="import-folder-path"
-              ref={pathRef}
-              type="text"
-              value={folderPath}
-              onChange={(event) => setFolderPath(event.target.value)}
+          <div className="import-folder-picker">
+            <button
+              ref={selectFolderRef}
+              type="button"
+              className="button-secondary"
+              onClick={() => fileInputRef.current?.click()}
               disabled={busy}
-              required
-              aria-describedby="import-folder-path-hint"
+            >
+              {t("library.importFolder.selectFolder")}
+            </button>
+            <input
+              ref={fileInputRef}
+              data-testid="import-folder-input"
+              className="visually-hidden-file"
+              type="file"
+              multiple
+              aria-hidden="true"
+              tabIndex={-1}
+              disabled={busy}
+              onChange={handleFilesChange}
+              {...DIRECTORY_INPUT_ATTRIBUTES}
             />
-            <span id="import-folder-path-hint" className="field-hint">
-              {t("library.importFolder.field.folderPathHint")}
-            </span>
           </div>
+
+          {selection ? (
+            <div
+              className="import-folder-selection"
+              role="group"
+              aria-label={t("library.importFolder.selection.label")}
+            >
+              {selection.folderName ? (
+                <p className="import-folder-name">
+                  {t("library.importFolder.selection.folder", {
+                    name: selection.folderName,
+                  })}
+                </p>
+              ) : null}
+              <p className="import-count">
+                {t("library.importFolder.selection.supported", {
+                  count: selection.supportedCount,
+                })}
+              </p>
+              <p className="import-count">
+                {t("library.importFolder.selection.ignored", {
+                  count: selection.ignoredCount,
+                })}
+              </p>
+              {selection.errorKey ? (
+                <p className="form-error" role="alert">
+                  {t(selection.errorKey)}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="field inline-check">
             <input
               id="import-folder-recursive"
               type="checkbox"
               checked={recursive}
-              onChange={(event) => setRecursive(event.target.checked)}
+              onChange={(event) => handleRecursiveChange(event.target.checked)}
               disabled={busy}
             />
             <label htmlFor="import-folder-recursive">
               {t("library.importFolder.field.recursive")}
             </label>
           </div>
+
+          <details className="import-folder-manual">
+            <summary>{t("library.importFolder.manual.toggle")}</summary>
+            <p className="field-hint">{t("library.importFolder.manual.hint")}</p>
+            <div className="field">
+              <label htmlFor="import-folder-path">
+                {t("library.importFolder.field.folderPath")}
+              </label>
+              <input
+                id="import-folder-path"
+                type="text"
+                value={folderPath}
+                onChange={(event) => setFolderPath(event.target.value)}
+                disabled={busy}
+                aria-describedby="import-folder-path-hint"
+              />
+              <span id="import-folder-path-hint" className="field-hint">
+                {t("library.importFolder.field.folderPathHint")}
+              </span>
+            </div>
+          </details>
 
           {state.kind === "loading" ? (
             <div className="import-progress" role="status" aria-live="polite">
@@ -180,17 +285,19 @@ export function ImportFolderDialog({
               <p className="import-count">
                 {t("library.importFolder.summary.failed", { count: state.summary.failed.length })}
               </p>
-              <IssueList issues={state.summary.skipped} labelKey="library.importFolder.summary.skippedList" />
-              <IssueList issues={state.summary.failed} labelKey="library.importFolder.summary.failedList" />
+              <IssueList
+                issues={state.summary.skipped}
+                labelKey="library.importFolder.summary.skippedList"
+              />
+              <IssueList
+                issues={state.summary.failed}
+                labelKey="library.importFolder.summary.failedList"
+              />
             </div>
           ) : null}
 
           <div className="form-actions">
-            <button
-              type="submit"
-              className="button-primary"
-              disabled={busy || folderPath.trim() === ""}
-            >
+            <button type="submit" className="button-primary" disabled={!canSubmit}>
               {busy ? t("library.importFolder.submitting") : t("library.importFolder.submit")}
             </button>
             <button type="button" className="button-secondary" onClick={onClose} disabled={busy}>
