@@ -8,6 +8,7 @@
  */
 
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useNavigate } from "react-router-dom";
 
 import { ApiError, ProgressEvent, storeUnreadableFile } from "../../shared/api/client";
@@ -193,11 +194,17 @@ export function LibraryView() {
       });
       const last = readLastBatchProgress();
       if (last) {
-        // `CA-02`: el último tick y la navegación ocurren en el mismo instante;
-        // se fija el 100 % y se espera un frame real de pintura antes de salir.
-        setImportState({
-          kind: "loading",
-          progress: { ...last, processed: last.total, currentName: "" },
+        // `CA-02` (IMP7-T03 Loop 1): el hook emite el tick `processed: total`
+        // y `mutateAsync` resuelve en la misma microtarea, así que React agrupa
+        // ese estado con `success` + `navigate` y el modal se desmonta sin
+        // pintar nunca el 100 %. `flushSync` commitea el estado final de forma
+        // síncrona (fuera de render/efectos: continuación async del handler) y
+        // el siguiente frame lo pinta antes de abandonar la ruta.
+        flushSync(() => {
+          setImportState({
+            kind: "loading",
+            progress: { ...last, processed: last.total, currentName: "" },
+          });
         });
         await new Promise<void>((resolve) => {
           if (typeof requestAnimationFrame === "function") {

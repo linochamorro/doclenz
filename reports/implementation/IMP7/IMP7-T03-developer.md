@@ -1,6 +1,6 @@
 # IMP7-T03 — Developer: Gate E2E Human-Like `S56`..`S59` y adaptación de `S39`/`S42`
 
-- **Estado:** `BLOCKED` (harness entregado; el Gate no alcanza 100 % por un defecto real de producto en `CA-02`)
+- **Estado:** `DONE` (harness entregado + Loop 1: defecto de producto `CA-02` corregido; Gate 61/61)
 - **Rol:** `Developer` · **Fase:** `P-05-IMP7` · **Tarea:** `IMP7-T03` · **Riesgo:** 2
 - **Base Git:** `HEAD 8240d30` (`fix(IMP7-T02): keep batch drafts unconfirmed on save and paint completed progress`) · **Fecha:** `2026-12-02`
 - **Ámbito ejecutado:** solo `tests/e2e/battery.py` + reporte/evidencias. **No** se tocó `backend/`, `frontend/src/`, `docs/images/`, `STATE.md`, `docs/sdd/tasks.md`, `temporary/` ni `%TEMP%`.
@@ -114,3 +114,75 @@ Sin `RIESGO ACEPTADO` con ID `G-10`; no se aceptaron riesgos ni se relajaron cri
 | `temporary/` · `IMP/` · `IMP2/` · `docs/images/` | inspección/`git status` | intactos (`docs/images` restaurado a `HEAD`) |
 
 **Detención:** el arnés queda entregado y reproducible; el bloqueo es de producto (`CA-02`) y requiere el loop del Architect → Designer antes de reabrir el Gate.
+
+---
+
+## 8. §Loop 1 — Corrección de `CA-02` (`2026-12-02`)
+
+- **Estado:** `DONE` · **HEAD base:** `720db1d` · **Ámbito:** `frontend/src/` + prueba de regresión + evidencias. Sin cambios en `tests/e2e/`, `backend/`, `docs/images/`, `STATE.md`, `docs/sdd/tasks.md`, `temporary/`, `%TEMP%`; 0 dependencias, 0 Docker, 0 `git push`.
+- **Defecto:** `DEV-IMP7-T03-03` (`S57`: el 100 % del progreso no se commiteaba antes de navegar a `/import-review`).
+
+### 8.1 Causa raíz confirmada
+
+`useImportBatchSequential` emite el último tick (`processed: total`, `currentName: ""`) y resuelve `mutateAsync` en la misma cadena de microtareas. `LibraryView.handleImportBatch` fijaba el 100 % y esperaba **un** `requestAnimationFrame`, pero React 19 agrupa ese `setImportState` con `setImportState(success)` + `navigate` cuando el frame se resuelve antes de su tarea de commit (`MessageChannel`). Resultado: el modal se desmonta desde el penúltimo tick y el 100 % nunca se pinta. `S57` lo midió con `value="2" max="3"` en `history.pushState`.
+
+### 8.2 Fix aplicado
+
+En `frontend/src/features/library/LibraryView.tsx` (`handleImportBatch`):
+
+1. `flushSync(() => setImportState({ kind: "loading", progress: { ...last, processed: last.total, currentName: "" } }))` para commitear el 100 % de forma síncrona.
+2. Esperar **un** `requestAnimationFrame` real (con fallback si no existe) para que el frame pinte ese estado.
+3. Recién entonces `sessionStorage`, `setImportState(success)` y `navigate("/import-review")`.
+
+`flushSync` se llama únicamente en la continuación async del handler de submit (nunca en render, efecto o lifecycle); la prueba de regresión verifica que no aparece ningún `console.error` de React distinto del aviso esperado de `act`. El ref `lastBatchProgressRef`, la ruta manual (`handleImport`) y el resto del flujo quedan intactos.
+
+### 8.3 TDD RED → GREEN
+
+Prueba nueva: `tests/frontend/imp7-t03-progress.test.tsx`. No fuerza el commit con `act()`: simula la importación secuencial con una macrotarea real por archivo, modela el límite de frame con `requestAnimationFrame` en microtarea (el orden medido en el navegador: el frame gana a la tarea de commit) y registra con `MutationObserver` cada muestra de `[data-testid=import-progress]`. Exige que la **última** muestra anterior a `/import-review` tenga `value === max` y el texto `Lote procesado al 100 % (3 archivos).`
+
+| Etapa | Evidencia | Resultado real |
+|---|---|---|
+| RED | `IMP7-T03-loop1-red.txt` | **1 failed / 1 test**: `expected '2' to be '3'` — última muestra antes de navegar `value="2"`, `max="3"` (mismo síntoma que `S57`). |
+| GREEN focalizado | `IMP7-T03-loop1-green.txt` | **4 passed / 0 failed** (nueva + 3 de `imp7-t02-loop1.test.tsx`). |
+| Suite frontend | `IMP7-T03-loop1-suite.txt` | **367 passed / 0 failed en 44 archivos**. |
+| Typecheck · lint · build | `IMP7-T03-loop1-static.txt` | `tsc --noEmit` 0 · `eslint src` 0 · `vite build` 0. |
+
+### 8.4 Gate E2E completo
+
+`DOCLENZ_E2E_EVIDENCE_DIR=<PROJECT_ROOT>/reports/implementation/IMP7/evidence uv run --project backend pytest tests/e2e/test_e2e_battery.py -v --tb=short`
+
+| Métrica | Resultado |
+|---|---|
+| Nodos | **61** (59 escenarios `S00..S29`/`S31..S59` + `S30` + `test_e2e_screenshots`) |
+| PASSED | **61** |
+| FAILED / ERROR | **0** |
+| Duración | 256,73 s |
+| `S57` | **PASSED** — «progreso real 0→100 % por archivo, 3 POST secuenciales y fallo intermedio sin abortar» |
+| `S56` / `S58` / `S59` | **PASSED** |
+| `S39` / `S42` | **PASSED** (sin regresión) |
+
+**Consola / red:** **0 `pageerror`**, **0 HTTP 5xx** y **0 `console.error` propios**. Solo 4xx esperados (401 de sondeo sin cookie, 415/422 de rechazos sintéticos y 404 de reemplazo/borrado). Evidencia: `IMP7-T03-loop1-e2e.txt` + artefactos del arnés.
+
+### 8.5 Teardown e higiene
+
+- **0 listeners** en 8000/5173 tras el Gate; workdir temporal eliminado por el arnés.
+- `docs/images/imp-05-viewer-receipt-items-{light,dark}.png` y los 4 archivos rastreados `IMP5-T04-e2e-*` reescritos por el arnés fueron **restaurados a `HEAD`**; el extracto propio queda en `IMP7-T03-loop1-e2e.txt`.
+- `temporary/`, `IMP/`, `IMP2/` intactos; `STATE.md` sin tocar por este loop.
+- `check-hygiene.py` → **0 findings (P4 = 0)** (`IMP7-T03-loop1-hygiene.txt`).
+
+### 8.6 Problemas del loop
+
+| ID | Problema | Impacto | Causa raíz | Evidencia | Estado | Acción / responsable |
+|---|---|---|---|---|---|---|
+| `DEV-IMP7-T03-03` | `S57`: el 100 % no se pintaba antes de navegar | `CA-02` no verificable en vivo; Gate 60/61 | Commit de React posterior al `rAF` y agrupado con `success` + `navigate` | RED `expected '2' to be '3'`; GREEN 4/4; Gate 61/61 | **RESUELTO** | `flushSync` + frame real en `LibraryView` — `Developer` |
+| `DEV-IMP7-T03-06` | La prueba de `IMP7-T02` no cubría el scheduling real | El E2E falló con la suite en verde | `act()` forzaba el flush síncrono | `imp7-t03-progress.test.tsx` (MutationObserver, sin `act` de flush) | **RESUELTO** | Regresión permanente — `Developer` |
+
+Sin `RIESGO ACEPTADO` con ID `G-10`; no se relajó ninguna aserción de `tests/e2e/`.
+
+### 8.7 Archivos y evidencias del Loop 1
+
+- **Producto:** `frontend/src/features/library/LibraryView.tsx`.
+- **Prueba:** `tests/frontend/imp7-t03-progress.test.tsx` (nueva).
+- **Reporte:** `reports/implementation/IMP7/IMP7-T03-developer.md` (§8).
+- **Evidencias:** `IMP7-T03-loop1-{red,green,suite,static,e2e,hygiene}.txt` (rutas normalizadas a `<PROJECT_ROOT>`, sin secretos ni datos reales).
+- **Commit local:** `fix(IMP7-T03): flush completed batch progress before navigating` (sin push).
