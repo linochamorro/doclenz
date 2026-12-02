@@ -161,8 +161,6 @@ def _assert_vectors(api: F02ApiContext, document_id: str, *, expected: bool) -> 
     chunks = _chunks(api, document_id)
     assert chunks
     for chunk in chunks:
-        if chunk.chunk_index == 1_000_000:
-            continue
         if expected:
             assert _vector_length(chunk) == 384
         else:
@@ -309,13 +307,14 @@ def test_adapter_is_called_once_per_document_not_once_per_chunk(
     f02_api.client.app.state.ingestion_embedding_adapter = adapter
     created = _upload(f02_api)
 
-    chunks = [chunk for chunk in _chunks(f02_api, created["id"]) if chunk.chunk_index != 1_000_000]
-    assert chunks
+    all_chunks = _chunks(f02_api, created["id"])
+    assert all_chunks
     assert adapter.calls == 1
-    assert adapter.texts == len(chunks)
+    # IMP6/CA-03: el resumen estructurado se vectoriza en la misma llamada.
+    assert adapter.texts == len(all_chunks)
 
 
-def test_patch_receipt_does_not_vectorize_the_summary_chunk(
+def test_patch_receipt_vectorizes_the_edited_summary_chunk(
     f02_api: F02ApiContext,
 ) -> None:
     created = _upload(f02_api)
@@ -339,7 +338,7 @@ def test_patch_receipt_does_not_vectorize_the_summary_chunk(
         chunk for chunk in _chunks(f02_api, document_id) if chunk.chunk_index == 1_000_000
     ]
     assert len(summary) == 1
-    assert summary[0].embedding_vector is None
+    assert _vector_length(summary[0]) == 384
 
 
 def test_real_fastembed_ingestion_generates_semantic_hits(

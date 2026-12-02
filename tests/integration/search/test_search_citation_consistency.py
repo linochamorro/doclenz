@@ -218,7 +218,10 @@ def test_edited_header_is_recalled_through_a_real_chunk(f03_api: F03ApiContext) 
     hit = hits[0]
     assert (hit["page"], hit["chunk_index"]) == (2, 0)
     assert hit["chunk_index"] != SUMMARY_CHUNK_INDEX
-    assert hit["snippet"] == "texto OCR base sin el dato corregido"
+    # IMP6/CA-03: la tarjeta usa datos estructurados limpios, no el OCR crudo.
+    assert "ZETA-9000" in hit["snippet"]
+    assert "texto OCR base sin el dato corregido" not in hit["snippet"]
+    assert hit["receipt"]["issuer_name"] == "EMISOR CABECERA ZETA-9000"
 
     query = f03_api.client.post(
         "/api/v1/query",

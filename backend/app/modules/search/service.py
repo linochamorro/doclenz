@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import re
 from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
 
 import numpy as np
-from sqlalchemy import select, text
+from sqlalchemy import case, select, text
 from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.orm import Session
 
@@ -32,7 +33,7 @@ _FTS_TOKEN = re.compile(r"\w+", re.UNICODE)
 
 _LEXICAL_SQL = text(
     "SELECT c.id, c.document_id, d.title, d.profile_id, d.document_date, "
-    "c.page_number, c.chunk_index, c.char_start, c.char_end, c.content "
+    "c.page_number, c.chunk_index, c.char_start, c.char_end, c.content, r.total_amount "
     "FROM document_chunks_fts "
     "JOIN document_chunks AS c ON c.id = document_chunks_fts.document_chunk_id "
     "JOIN documents AS d ON d.id = c.document_id "
@@ -45,7 +46,8 @@ _LEXICAL_SQL = text(
 )
 
 _SUMMARY_RECALL_SQL = text(
-    "SELECT c.document_id, d.title, d.profile_id, d.document_date, c.content "
+    "SELECT c.document_id, d.title, d.profile_id, d.document_date, c.content, "
+    "r.total_amount "
     "FROM document_chunks_fts "
     "JOIN document_chunks AS c ON c.id = document_chunks_fts.document_chunk_id "
     "JOIN documents AS d ON d.id = c.document_id "
@@ -76,6 +78,21 @@ def parse_iso_date(value: str | None) -> date | None:
         raise SearchValidationError("INVALID_DATE") from error
 
 
+def _coerce_decimal(value: object) -> Decimal | None:
+    if value is None:
+        return None
+    if isinstance(value, Decimal):
+        return value
+    if isinstance(value, (int, float)):
+        return Decimal(str(value))
+    if isinstance(value, str):
+        try:
+            return Decimal(value)
+        except InvalidOperation:
+            return None
+    return None
+
+
 def build_filters(
     *,
     profile_id: str | None,
@@ -84,16 +101,34 @@ def build_filters(
     date_to: str | None,
     phrase: str | None,
     review_status: str | None = None,
+    amount_min: Decimal | None = None,
+    amount_max: Decimal | None = None,
 ) -> SearchFilters:
-    """Construye los filtros de dominio validando las fechas."""
+    """Construye los filtros de dominio validando fechas y montos."""
 
+    if amount_min is not None and amount_min < 0:
+        raise SearchValidationError("INVALID_AMOUNT")
+    if amount_max is not None and amount_max < 0:
+        raise SearchValidationError("INVALID_AMOUNT")
+    if (
+        amount_min is not None
+        and amount_max is not None
+        and amount_min > amount_max
+    ):
+        raise SearchValidationError("INVALID_AMOUNT_RANGE")
+    parsed_from = parse_iso_date(date_from)
+    parsed_to = parse_iso_date(date_to)
+    if parsed_from is not None and parsed_to is not None and parsed_from > parsed_to:
+        raise SearchValidationError("INVALID_DATE_RANGE")
     return SearchFilters(
         profile_id=profile_id or None,
         date_eq=parse_iso_date(date_eq),
-        date_from=parse_iso_date(date_from),
-        date_to=parse_iso_date(date_to),
+        date_from=parsed_from,
+        date_to=parsed_to,
         phrase=phrase or None,
         review_status=review_status,
+        amount_min=amount_min,
+        amount_max=amount_max,
     )
 
 
@@ -189,9 +224,115 @@ def summary_recall_candidates(session: Session, match: str) -> list[RetrievalCan
                 char_start=first_chunk.char_start,
                 char_end=first_chunk.char_end,
                 snippet=first_chunk.content,
+                total_amount=_coerce_decimal(row.total_amount),
+                match_text=row.content,
             )
         )
     return _dedupe_candidates(candidates)
+
+
+def _filters_active(filters: SearchFilters) -> bool:
+    return any(
+        value is not None
+        for value in (
+            filters.profile_id,
+            filters.date_eq,
+            filters.date_from,
+            filters.date_to,
+            filters.amount_min,
+            filters.amount_max,
+            filters.review_status,
+        )
+    )
+
+
+def _filter_only_candidates(
+    session: Session, filters: SearchFilters
+) -> list[RetrievalCandidate]:
+    """Devuelve comprobantes por filtros cuando la consulta de texto está vacía.
+
+    IMP6/CA-04 permite buscar solo con tipo, fechas o rango de montos. Cada
+    comprobante se ancla a su primer chunk real para conservar citas válidas.
+    """
+
+    if not _filters_active(filters):
+        return []
+    statement = (
+        select(Receipt, Document)
+        .join(Document, Document.id == Receipt.document_id)
+        .where(Document.review_status == "confirmed")
+    )
+    if filters.profile_id is not None:
+        statement = statement.where(Receipt.receipt_type == filters.profile_id)
+    if filters.date_eq is not None:
+        statement = statement.where(Receipt.issue_date == filters.date_eq)
+    if filters.date_from is not None:
+        statement = statement.where(Receipt.issue_date >= filters.date_from)
+    if filters.date_to is not None:
+        statement = statement.where(Receipt.issue_date <= filters.date_to)
+    if filters.amount_min is not None:
+        statement = statement.where(Receipt.total_amount >= filters.amount_min)
+    if filters.amount_max is not None:
+        statement = statement.where(Receipt.total_amount <= filters.amount_max)
+    rows = session.execute(
+        statement.order_by(
+            Receipt.receipt_type.asc(),
+            case((Receipt.issue_date.is_(None), 1), else_=0).asc(),
+            Receipt.issue_date.desc(),
+            Receipt.issuer_name.asc(),
+            Receipt.receipt_number.asc(),
+            Document.id.asc(),
+        )
+    ).all()
+    if not rows:
+        return []
+    document_ids = [document.id for _, document in rows]
+    first_chunks = session.scalars(
+        select(DocumentChunk)
+        .where(
+            DocumentChunk.document_id.in_(document_ids),
+            DocumentChunk.chunk_index != SUMMARY_CHUNK_INDEX,
+        )
+        .order_by(
+            DocumentChunk.document_id,
+            DocumentChunk.page_number,
+            DocumentChunk.chunk_index,
+        )
+    ).all()
+    first_by_document: dict[str, DocumentChunk] = {}
+    for chunk in first_chunks:
+        first_by_document.setdefault(chunk.document_id, chunk)
+    summary_contents: dict[str, str] = {
+        document_id: content
+        for document_id, content in session.execute(
+            select(DocumentChunk.document_id, DocumentChunk.content).where(
+                DocumentChunk.document_id.in_(document_ids),
+                DocumentChunk.chunk_index == SUMMARY_CHUNK_INDEX,
+            )
+        ).all()
+    }
+    candidates: list[RetrievalCandidate] = []
+    for receipt, document in rows:
+        first_chunk = first_by_document.get(document.id)
+        if first_chunk is None:
+            continue
+        candidates.append(
+            RetrievalCandidate(
+                document_id=document.id,
+                document_title=document.title,
+                profile_id=document.profile_id,
+                document_date=document.document_date,
+                review_status=document.review_status,
+                page_number=first_chunk.page_number,
+                chunk_index=first_chunk.chunk_index,
+                char_start=first_chunk.char_start,
+                char_end=first_chunk.char_end,
+                snippet=first_chunk.content,
+                total_amount=_coerce_decimal(receipt.total_amount),
+                match_text=summary_contents.get(document.id),
+            )
+        )
+    return apply_filters(candidates, filters)
 
 
 def _lexical_candidates(session: Session, match: str) -> list[RetrievalCandidate]:
@@ -214,10 +355,19 @@ def _lexical_candidates(session: Session, match: str) -> list[RetrievalCandidate
             char_start=int(row.char_start),
             char_end=int(row.char_end),
             snippet=row.content,
+            total_amount=_coerce_decimal(row.total_amount),
         )
         for row in rows
     ]
-    return _dedupe_candidates([*direct, *summary_recall_candidates(session, match)])
+    summary = summary_recall_candidates(session, match)
+    direct_documents = {candidate.document_id for candidate in direct}
+    summary_only = [
+        candidate for candidate in summary if candidate.document_id not in direct_documents
+    ]
+    # IMP6/CA-03: el resumen estructurado manda cuando el OCR no contiene el
+    # dato (p. ej. un RUC editado); sus coincidencias se emiten primero, sin
+    # desplazar las citas verificables de coincidencias directas.
+    return _dedupe_candidates([*summary_only, *direct])
 
 
 def _semantic_candidates(
@@ -233,16 +383,14 @@ def _semantic_candidates(
         return []
 
     scored: list[tuple[float, RetrievalCandidate]] = []
+    summary_scores: dict[str, float] = {}
     rows = session.execute(
-        select(DocumentChunk, Document)
+        select(DocumentChunk, Document, Receipt.total_amount)
         .join(Document, DocumentChunk.document_id == Document.id)
         .join(Receipt, Receipt.document_id == Document.id)
-        .where(
-            Document.review_status == "confirmed",
-            DocumentChunk.chunk_index != SUMMARY_CHUNK_INDEX,
-        )
+        .where(Document.review_status == "confirmed")
     ).all()
-    for chunk, document in rows:
+    for chunk, document, total_amount in rows:
         raw_vector = chunk.embedding_vector
         if raw_vector is None:
             continue
@@ -250,6 +398,11 @@ def _semantic_candidates(
         if vector.shape != (VECTOR_DIMENSIONS,) or not np.isfinite(vector).all():
             continue
         similarity = cosine_similarity(query_vector, vector)
+        if chunk.chunk_index == SUMMARY_CHUNK_INDEX:
+            previous = summary_scores.get(document.id)
+            if previous is None or similarity > previous:
+                summary_scores[document.id] = similarity
+            continue
         scored.append(
             (
                 similarity,
@@ -264,9 +417,26 @@ def _semantic_candidates(
                     char_start=chunk.char_start,
                     char_end=chunk.char_end,
                     snippet=chunk.content,
+                    total_amount=_coerce_decimal(total_amount),
                 ),
             )
         )
+
+    # IMP6/CA-03: el resumen estructurado se prioriza por documento, pero la
+    # cita sigue apuntando a un chunk real y verificable.
+    best_index: dict[str, int] = {}
+    for index, (similarity, candidate) in enumerate(scored):
+        previous_index = best_index.get(candidate.document_id)
+        if previous_index is None or similarity > scored[previous_index][0]:
+            best_index[candidate.document_id] = index
+    for document_id, summary_score in summary_scores.items():
+        best = best_index.get(document_id)
+        if best is None:
+            continue
+        current_score, candidate = scored[best]
+        if summary_score > current_score:
+            scored[best] = (summary_score, candidate)
+
     scored.sort(
         key=lambda pair: (
             -pair[0],
@@ -306,6 +476,9 @@ def run_search(*, session: Session, adapter: EmbeddingPort, query: SearchQuery) 
         match = fts_match_expression(query.query, filters.phrase)
         if match:
             candidates = apply_filters(_lexical_candidates(session, match), filters)
+        else:
+            candidates = _filter_only_candidates(session, filters)
+        if candidates:
             lexical_hits = [
                 to_search_hit(candidate, score=float(rank), match_type="lexical")
                 for rank, candidate in enumerate(candidates, start=1)

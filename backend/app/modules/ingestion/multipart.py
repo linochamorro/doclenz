@@ -22,6 +22,11 @@ class FilePartTooLarge(MultiPartException):
         super().__init__("FILE_TOO_LARGE")
 
 
+class FileBatchTooLarge(MultiPartException):
+    def __init__(self) -> None:
+        super().__init__("BATCH_TOO_LARGE")
+
+
 class ReservedUploadFile(UploadFile):
     def __init__(
         self,
@@ -57,18 +62,22 @@ class ConfinedMultiPartParser(MultiPartParser):
         storage: LocalQuotaStorageAdapter,
         staging_directory: Path,
         reservation_id: str,
+        max_files: int = 1,
+        max_total_bytes: int = MAX_DOCUMENT_BYTES,
     ) -> None:
         self._storage = storage
         self._staging_directory = staging_directory
         self._reservation_id = reservation_id
         self._current_file_bytes = 0
+        self._total_file_bytes = 0
+        self._max_total_bytes = max_total_bytes
         self._staged_paths: list[Path] = []
         self._multipart_files: list[UploadFile] = []
         self.digest = hashlib.sha256()
         super().__init__(
             headers,
             stream,
-            max_files=1,
+            max_files=max_files,
             max_fields=self._max_fields,
             max_part_size=self._max_part_size,
         )
@@ -83,9 +92,12 @@ class ConfinedMultiPartParser(MultiPartParser):
             next_size = self._current_file_bytes + incoming
             if next_size > MAX_DOCUMENT_BYTES:
                 raise FilePartTooLarge()
+            if self._total_file_bytes + incoming > self._max_total_bytes:
+                raise FileBatchTooLarge()
             self._storage.reserve_incoming_bytes(self._reservation_id, incoming)
             self.digest.update(data[start:end])
             self._current_file_bytes = next_size
+            self._total_file_bytes += incoming
         super().on_part_data(data, start, end)
 
     def on_headers_finished(self) -> None:
@@ -99,8 +111,8 @@ class ConfinedMultiPartParser(MultiPartParser):
         self._current_part.field_name = field_name
         if b"filename" in options:
             self._current_files += 1
-            if self._current_files > 1:
-                raise MultiPartException("Only one uploaded file is allowed.")
+            if self._current_files > self.max_files:
+                raise MultiPartException("Too many uploaded files.")
             filename = self._decode(options[b"filename"])
             temporary = NamedTemporaryFile(
                 mode="w+b",

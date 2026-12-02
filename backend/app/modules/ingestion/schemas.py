@@ -135,3 +135,14 @@ class FolderImportResponse(BaseModel):
     skipped: list[FolderImportItem]
     failed: list[FolderImportItem]
     imported_items: list[FolderImportSuccessItem] = Field(default_factory=list)
+
+
+class ImportBatchResponse(FolderImportResponse):
+    """Resumen de ``POST /api/v1/documents/import-batch`` para /import-review.
+
+    Conserva los campos de ``FolderImportResponse`` y añade la identidad del lote
+    para que la revisión pueda reconciliarse tras una recarga.
+    """
+
+    batch_id: str
+    document_ids: list[str] = Field(default_factory=list)

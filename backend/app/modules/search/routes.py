@@ -5,14 +5,20 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy.orm import Session
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
 
-from app.adapters.db.models import User
+from app.adapters.db.models import Receipt, User
 from app.adapters.embeddings import NullEmbeddingAdapter
 from app.core.dependencies import current_user, database_session
 from app.domain.search import SearchQuery, format_citation
 from app.modules.search.schemas import SearchRequest, SearchResponse, SearchResult
 from app.modules.search.service import SearchValidationError, build_filters, run_search
+from app.modules.search.structured import (
+    build_search_receipt,
+    clean_snippet,
+    query_terms,
+)
 
 search_router = APIRouter(prefix="/search", tags=["search"])
 
@@ -35,6 +41,8 @@ def search(
             date_to=payload.date_to,
             phrase=payload.phrase,
             review_status="confirmed",
+            amount_min=payload.amount_min,
+            amount_max=payload.amount_max,
         )
     except SearchValidationError as error:
         raise HTTPException(status_code=422, detail={"code": error.code}) from error
@@ -51,19 +59,48 @@ def search(
         adapter = NullEmbeddingAdapter()
     page = run_search(session=session, adapter=adapter, query=query)
 
-    return SearchResponse(
-        items=[
+    document_ids = [hit.document_id for hit in page.items]
+    receipts = (
+        session.scalars(
+            select(Receipt)
+            .options(selectinload(Receipt.items))
+            .where(Receipt.document_id.in_(document_ids))
+        ).all()
+        if document_ids
+        else []
+    )
+    receipts_by_document = {receipt.document_id: receipt for receipt in receipts}
+    terms = query_terms(payload.query, payload.phrase)
+
+    items: list[SearchResult] = []
+    for hit in page.items:
+        receipt = receipts_by_document.get(hit.document_id)
+        block = build_search_receipt(receipt, terms) if receipt is not None else None
+        snippet = (
+            clean_snippet(
+                block,
+                chunk_snippet=hit.snippet,
+                query=payload.query,
+                phrase=payload.phrase,
+            )
+            if block is not None
+            else hit.snippet
+        )
+        items.append(
             SearchResult(
                 document_id=hit.document_id,
                 title=hit.document_title,
                 page=hit.page_number,
                 chunk_index=hit.chunk_index,
-                snippet=hit.snippet,
+                snippet=snippet,
                 score=hit.score,
                 citation=format_citation(hit),
+                receipt=block,
             )
-            for hit in page.items
-        ],
+        )
+
+    return SearchResponse(
+        items=items,
         total=page.total,
         page=page.page,
         page_size=page.page_size,

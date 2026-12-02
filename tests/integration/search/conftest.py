@@ -227,6 +227,20 @@ def _seed(session: Session, embedding_adapter: EmbeddingPort) -> None:
                 name_en="Note",
                 is_system_default=True,
             ),
+            DocumentProfile(
+                id="factura",
+                slug="factura",
+                name_es="Factura",
+                name_en="Invoice",
+                is_system_default=True,
+            ),
+            DocumentProfile(
+                id="boleta",
+                slug="boleta",
+                name_es="Boleta",
+                name_en="Receipt",
+                is_system_default=True,
+            ),
             User(
                 id="admin-test",
                 username="admin-test",
@@ -338,6 +352,9 @@ def _build_context(embedding_adapter: EmbeddingPort) -> Iterator[F03ApiContext]:
             session_factory=sessions,
             embedding_adapter=embedding_adapter,
         )
+        # IMP6/CA-03: la edición y la ingesta comparten el mismo adaptador de
+        # embeddings que la búsqueda para que el resumen quede vectorizado.
+        app.state.ingestion_embedding_adapter = embedding_adapter
         context = F03ApiContext(
             client=TestClient(app),
             sessions=sessions,

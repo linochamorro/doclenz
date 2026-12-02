@@ -11,6 +11,7 @@ import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
+from decimal import Decimal
 from typing import Literal
 
 from app.ports import SearchHit
@@ -33,6 +34,8 @@ class SearchFilters:
     date_to: date | None = None
     phrase: str | None = None
     review_status: str | None = None
+    amount_min: Decimal | None = None
+    amount_max: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -60,6 +63,8 @@ class RetrievalCandidate:
     char_start: int
     char_end: int
     snippet: str
+    total_amount: Decimal | None = None
+    match_text: str | None = None
 
 
 @dataclass(frozen=True)
@@ -169,7 +174,21 @@ def apply_filters(
             candidate.document_date is None or candidate.document_date > filters.date_to
         ):
             continue
-        if filters.phrase is not None and not phrase_matches(candidate.snippet, filters.phrase):
+        if filters.phrase is not None and not (
+            phrase_matches(candidate.snippet, filters.phrase)
+            or (
+                candidate.match_text is not None
+                and phrase_matches(candidate.match_text, filters.phrase)
+            )
+        ):
+            continue
+        if filters.amount_min is not None and (
+            candidate.total_amount is None or candidate.total_amount < filters.amount_min
+        ):
+            continue
+        if filters.amount_max is not None and (
+            candidate.total_amount is None or candidate.total_amount > filters.amount_max
+        ):
             continue
         if filters.review_status is not None and candidate.review_status != filters.review_status:
             continue

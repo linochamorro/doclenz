@@ -42,11 +42,13 @@ def test_search_dto_matches_planned_contract(f03_api: F03ApiContext) -> None:
         "snippet",
         "score",
         "citation",
+        "receipt",
     }
     assert isinstance(item["score"], float)
     assert item["page"] >= 1
     assert "pág." in item["citation"]
     assert item["snippet"]
+    assert item["receipt"] is not None
 
 
 def test_user_role_can_search(f03_api: F03ApiContext) -> None:

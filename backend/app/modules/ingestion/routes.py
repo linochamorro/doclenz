@@ -47,10 +47,17 @@ from app.core.dependencies import (
 from app.domain.receipts import RECEIPT_MESSAGES, ReceiptRejection
 from app.modules.ingestion.folder_import import (
     FolderImportInputError,
+    ImportLimitExceeded,
     ImportLimits,
+    StagedUpload,
     run_folder_import,
+    run_staged_import,
 )
-from app.modules.ingestion.multipart import ConfinedMultiPartParser, FilePartTooLarge
+from app.modules.ingestion.multipart import (
+    ConfinedMultiPartParser,
+    FileBatchTooLarge,
+    FilePartTooLarge,
+)
 from app.modules.ingestion.path_policy import (
     FolderPathError,
     FolderPathPolicy,
@@ -66,6 +73,7 @@ from app.modules.ingestion.schemas import (
     DocumentSummaryResponse,
     FolderImportRequest,
     FolderImportResponse,
+    ImportBatchResponse,
 )
 from app.modules.ingestion.validation import (
     MAX_DOCUMENT_BYTES,
@@ -83,11 +91,13 @@ from app.modules.receipts.service import (
     overwrite_receipt,
     persist_receipt,
     receipt_response,
+    summary_content,
 )
 from app.modules.search.embedding_index import (
     adapter_for_request,
     assign_embeddings,
     build_page_chunks,
+    safe_embed,
 )
 from app.modules.settings.routes import _load_system_settings, _storage_adapter
 from app.ports import EmbeddingPort, OcrPage, OcrPort
@@ -111,13 +121,23 @@ def _content_disposition(kind: str, filename: str) -> str:
 
 
 def _vectorize_upload_chunks(
-    request: Request, semantic_enabled: bool, chunks: Sequence[DocumentChunk]
-) -> int:
-    """Resuelve el adaptador y vectoriza fuera del event loop (N-02)."""
+    request: Request,
+    semantic_enabled: bool,
+    chunks: Sequence[DocumentChunk],
+    extra_texts: Sequence[str] = (),
+) -> list[list[float] | None]:
+    """Resuelve el adaptador y vectoriza fuera del event loop (N-02).
 
-    return assign_embeddings(
-        chunks, adapter_for_request(request, semantic_enabled=semantic_enabled)
-    )
+    ``IMP6/CA-03`` incluye el texto del resumen estructurado en la misma llamada
+    al adaptador, de modo que ingesta y edición comparten una sola vectorización.
+    """
+
+    adapter = adapter_for_request(request, semantic_enabled=semantic_enabled)
+    texts = [chunk.content for chunk in chunks] + list(extra_texts)
+    vectors = safe_embed(adapter, texts)
+    for chunk, vector in zip(chunks, vectors[: len(chunks)], strict=True):
+        chunk.embedding_vector = vector
+    return vectors[len(chunks) :]
 
 
 def _ocr_adapter(request: Request) -> OcrPort:
@@ -364,11 +384,12 @@ async def upload_document(
             page_count=len(ocr_pages) if ocr_pages else detected.page_count,
         )
         try:
-            await run_in_threadpool(
+            summary_vectors = await run_in_threadpool(
                 _vectorize_upload_chunks,
                 request,
                 row.semantic_enabled,
                 chunk_rows,
+                [summary_content(receipt_data)],
             )
             session.add(document)
             session.flush()
@@ -378,6 +399,7 @@ async def upload_document(
                 receipt_data,
                 user_id=user.id,
                 title=title,
+                summary_embedding=summary_vectors[0] if summary_vectors else None,
             )
             session.add_all(page_rows)
             session.add_all(chunk_rows)
@@ -459,6 +481,129 @@ def import_folder(
         raise HTTPException(status_code=413, detail={"code": "DISK_RESERVE_PROTECTED"}) from error
     except (StoragePathError, StorageMetricsError) as error:
         raise HTTPException(status_code=503, detail={"code": "STORAGE_UNAVAILABLE"}) from error
+
+
+@ingestion_router.post("/import-batch", response_model=ImportBatchResponse)
+async def import_batch(
+    request: Request,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+) -> ImportBatchResponse:
+    """Importa archivos multipart como borradores reutilizando el lote local.
+
+    ``CA-02``: exige cookie/CSRF para escrituras, fuerza ``as_draft`` y comparte
+    validación, OCR, extracción y persistencia con ``/import-folder``.
+    """
+
+    require_cookie_write_origin(request, app_settings)
+    row = _load_system_settings(session, app_settings)
+    try:
+        storage = _storage_adapter(row)
+        staging_directory = storage.incoming_directory()
+    except (StoragePathError, ValueError) as error:
+        raise HTTPException(status_code=503, detail={"code": "STORAGE_UNAVAILABLE"}) from error
+    if not request.headers.get("content-type", "").lower().startswith(
+        "multipart/form-data"
+    ):
+        raise HTTPException(status_code=422, detail={"code": "INVALID_MULTIPART"})
+
+    limits: ImportLimits = getattr(request.app.state, "import_limits", None) or ImportLimits()
+    reservation_id = uuid4().hex
+    parser = ConfinedMultiPartParser(
+        request.headers,
+        request.stream(),
+        storage=storage,
+        staging_directory=staging_directory,
+        reservation_id=reservation_id,
+        max_files=limits.max_files + 1,
+        max_total_bytes=limits.max_batch_bytes,
+    )
+    form: FormData | None = None
+    try:
+        form = await parser.parse()
+        if set(form.keys()) - {"files", "file", "as_draft"}:
+            raise HTTPException(status_code=422, detail={"code": "INVALID_FORM_FIELD"})
+        _form_text(form, "as_draft", max_length=8)
+        raw_uploads = [*form.getlist("files"), *form.getlist("file")]
+        if any(not isinstance(item, UploadFile) for item in raw_uploads):
+            raise HTTPException(status_code=422, detail={"code": "INVALID_FILE_FIELD"})
+        uploads = cast("list[UploadFile]", raw_uploads)
+        if not uploads:
+            raise HTTPException(status_code=422, detail={"code": "NO_FILES"})
+        if len(uploads) > limits.max_files:
+            raise HTTPException(status_code=422, detail={"code": "TOO_MANY_FILES"})
+        if sum(upload.size or 0 for upload in uploads) > limits.max_batch_bytes:
+            raise HTTPException(status_code=422, detail={"code": "BATCH_TOO_LARGE"})
+
+        staged_paths = parser.staged_files
+        if len(staged_paths) != len(uploads):
+            raise HTTPException(status_code=422, detail={"code": "INVALID_FILE_FIELD"})
+        staged_uploads: list[StagedUpload] = []
+        for upload, staged_path in zip(uploads, staged_paths, strict=True):
+            upload.file.flush()
+            upload.file.close()
+            size = staged_path.stat().st_size
+            if size < 1:
+                raise HTTPException(status_code=422, detail={"code": "INVALID_UPLOAD"})
+            staged_uploads.append(
+                StagedUpload(
+                    name=_safe_original_filename(upload.filename),
+                    path=staged_path,
+                    size=size,
+                )
+            )
+
+        outcome = await run_in_threadpool(
+            run_staged_import,
+            session=session,
+            user=user,
+            storage=storage,
+            uploads=staged_uploads,
+            limits=limits,
+            ocr_adapter=_ocr_adapter(request),
+            embedding_adapter=adapter_for_request(
+                request, semantic_enabled=row.semantic_enabled
+            ),
+            as_draft=True,
+        )
+        batch_id = uuid4().hex
+        return ImportBatchResponse(
+            imported=outcome.imported,
+            total_found=outcome.total_found,
+            imported_documents=outcome.imported_documents,
+            skipped=outcome.skipped,
+            failed=outcome.failed,
+            imported_items=outcome.imported_items,
+            batch_id=batch_id,
+            document_ids=outcome.imported_documents,
+        )
+    except (ImportLimitExceeded, FolderImportInputError) as error:
+        code = error.code.value if isinstance(error, ImportLimitExceeded) else error.code
+        raise HTTPException(status_code=422, detail={"code": code}) from error
+    except FilePartTooLarge as error:
+        raise HTTPException(status_code=413, detail={"code": "FILE_TOO_LARGE"}) from error
+    except FileBatchTooLarge as error:
+        raise HTTPException(status_code=413, detail={"code": "BATCH_TOO_LARGE"}) from error
+    except StorageQuotaExceeded as error:
+        raise HTTPException(
+            status_code=413, detail={"code": "STORAGE_QUOTA_EXCEEDED"}
+        ) from error
+    except DiskReserveProtected as error:
+        raise HTTPException(status_code=413, detail={"code": "DISK_RESERVE_PROTECTED"}) from error
+    except MultiPartException as error:
+        raise HTTPException(status_code=422, detail={"code": "INVALID_MULTIPART"}) from error
+    except (StoragePathError, StorageMetricsError) as error:
+        raise HTTPException(status_code=503, detail={"code": "STORAGE_UNAVAILABLE"}) from error
+    finally:
+        try:
+            if form is not None:
+                await form.close()
+        finally:
+            try:
+                parser.cleanup_staged_files()
+            finally:
+                storage.release_incoming_reservation(reservation_id)
 
 
 @ingestion_router.get("", response_model=DocumentListResponse)
@@ -643,7 +788,16 @@ def patch_document_receipt(
     receipt = session.scalar(select(Receipt).where(Receipt.document_id == document_id))
     if receipt is None:
         raise HTTPException(status_code=404, detail={"code": "RECEIPT_NOT_FOUND"})
-    apply_receipt_patch(session, receipt, payload, user.id)
+    row = _load_system_settings(session, app_settings)
+    apply_receipt_patch(
+        session,
+        receipt,
+        payload,
+        user.id,
+        embedding_adapter=adapter_for_request(
+            request, semantic_enabled=row.semantic_enabled
+        ),
+    )
     document = session.get(Document, document_id)
     assert document is not None
     document.review_status = "confirmed"
@@ -696,7 +850,16 @@ def reextract_document(
     except Exception as error:
         raise _receipt_rejection("UNREADABLE_RECEIPT") from error
 
-    overwrite_receipt(session, receipt, document, receipt_data, user_id=user.id)
+    overwrite_receipt(
+        session,
+        receipt,
+        document,
+        receipt_data,
+        user_id=user.id,
+        embedding_adapter=adapter_for_request(
+            request, semantic_enabled=row.semantic_enabled
+        ),
+    )
     _replace_pages_and_chunks(
         session,
         document_id,

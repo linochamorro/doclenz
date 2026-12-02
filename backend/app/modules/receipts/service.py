@@ -28,6 +28,8 @@ from app.modules.receipts.schemas import (
     ReceiptSummaryResponse,
     RecentReceipt,
 )
+from app.modules.search.embedding_index import assign_embeddings
+from app.ports import EmbeddingPort
 
 _SUMMARY_CHUNK_INDEX = SUMMARY_CHUNK_INDEX
 _RECENT_LIMIT = 10
@@ -97,11 +99,24 @@ def _summary_content(data: ReceiptData) -> str:
     return " | ".join(part for part in parts if part)
 
 
-def _upsert_summary_chunk(session: Session, document_id: str, data: ReceiptData) -> None:
+def summary_content(data: ReceiptData) -> str:
+    """Texto indexable del resumen estructurado (público para la ingesta)."""
+
+    return _summary_content(data)
+
+
+def _upsert_summary_chunk(
+    session: Session,
+    document_id: str,
+    data: ReceiptData,
+    embedding_adapter: EmbeddingPort | None = None,
+    summary_embedding: list[float] | None = None,
+) -> None:
     """Indexa el resumen en un chunk real con offsets revalidables (PRE-08).
 
-    ``C-08``: el resumen se excluye de la recuperación y de las citas, por lo
-    que no se vectoriza (ahorra CPU) ni se re-vectoriza al editar la cabecera.
+    ``IMP6/CA-03``: el resumen también se vectoriza y se re-vectoriza al editar
+    la cabecera para que léxico, semántico e híbrido encuentren los datos
+    confirmados/editados. La cita sigue apuntando a un chunk OCR real.
     """
 
     content = _summary_content(data)
@@ -115,18 +130,25 @@ def _upsert_summary_chunk(session: Session, document_id: str, data: ReceiptData)
         existing.content = content
         existing.char_start = 0
         existing.char_end = len(content)
+        if summary_embedding is not None:
+            existing.embedding_vector = summary_embedding
+        elif embedding_adapter is not None:
+            assign_embeddings([existing], embedding_adapter)
         return
-    session.add(
-        DocumentChunk(
-            id=str(uuid4()),
-            document_id=document_id,
-            page_number=1,
-            chunk_index=_SUMMARY_CHUNK_INDEX,
-            content=content,
-            char_start=0,
-            char_end=len(content),
-        )
+    chunk = DocumentChunk(
+        id=str(uuid4()),
+        document_id=document_id,
+        page_number=1,
+        chunk_index=_SUMMARY_CHUNK_INDEX,
+        content=content,
+        char_start=0,
+        char_end=len(content),
     )
+    if summary_embedding is not None:
+        chunk.embedding_vector = summary_embedding
+    elif embedding_adapter is not None:
+        assign_embeddings([chunk], embedding_adapter)
+    session.add(chunk)
 
 
 def persist_receipt(
@@ -136,6 +158,8 @@ def persist_receipt(
     *,
     user_id: str,
     title: str | None = None,
+    embedding_adapter: EmbeddingPort | None = None,
+    summary_embedding: list[float] | None = None,
 ) -> Receipt:
     """Crea la cabecera, los ítems y el chunk indexable dentro de la transacción."""
 
@@ -175,7 +199,9 @@ def persist_receipt(
     document.profile_id = data.receipt_type
     document.title = (title or data.title)[:300]
     document.document_date = data.issue_date
-    _upsert_summary_chunk(session, document.id, data)
+    _upsert_summary_chunk(
+        session, document.id, data, embedding_adapter, summary_embedding
+    )
     session.flush()
     return receipt
 
@@ -187,6 +213,7 @@ def overwrite_receipt(
     data: ReceiptData,
     *,
     user_id: str,
+    embedding_adapter: EmbeddingPort | None = None,
 ) -> Receipt:
     """Repuebla cabecera, ítems, título y chunk desde una re-extracción.
 
@@ -234,7 +261,7 @@ def overwrite_receipt(
     document.title = data.title[:300]
     document.document_date = data.issue_date
     document.updated_at = func.now()
-    _upsert_summary_chunk(session, document.id, data)
+    _upsert_summary_chunk(session, document.id, data, embedding_adapter)
     session.flush()
     return receipt
 
@@ -290,7 +317,11 @@ def _as_receipt_data(receipt: Receipt, items: Sequence[ReceiptItemInput]) -> Rec
 
 
 def apply_receipt_patch(
-    session: Session, receipt: Receipt, payload: ReceiptPatchRequest, user_id: str
+    session: Session,
+    receipt: Receipt,
+    payload: ReceiptPatchRequest,
+    user_id: str,
+    embedding_adapter: EmbeddingPort | None = None,
 ) -> Receipt:
     """Aplica una edición humana fijando auditoría y warnings en servidor."""
 
@@ -350,7 +381,7 @@ def apply_receipt_patch(
         issuer = payload.issuer_name or "Emisor no identificado"
         document.title = f"{kind} {number} — {issuer}"[:300]
         document.updated_at = func.now()
-        _upsert_summary_chunk(session, document.id, updated)
+        _upsert_summary_chunk(session, document.id, updated, embedding_adapter)
     session.flush()
     return receipt
 
@@ -412,4 +443,5 @@ __all__ = [
     "overwrite_receipt",
     "persist_receipt",
     "receipt_response",
+    "summary_content",
 ]

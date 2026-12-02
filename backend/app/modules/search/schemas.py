@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import date
+from decimal import Decimal
+
 from pydantic import BaseModel, Field
 
 from app.domain.citations import QueryMode
 from app.domain.search import SearchMode
+from app.modules.receipts.schemas import ReceiptType
 
 
 class SearchRequest(BaseModel):
@@ -14,10 +18,43 @@ class SearchRequest(BaseModel):
     date_eq: str | None = None
     date_from: str | None = None
     date_to: str | None = None
+    amount_min: Decimal | None = None
+    amount_max: Decimal | None = None
     phrase: str | None = None
     mode: SearchMode = "hybrid"
     page: int = Field(default=1, ge=1)
     page_size: int = Field(default=20, ge=1, le=200)
+
+
+class SearchReceiptItem(BaseModel):
+    """Ítem estructurado que coincide con la consulta."""
+
+    line_number: int
+    description: str
+    quantity: Decimal | None = None
+    unit: str | None = None
+    unit_price: Decimal | None = None
+    line_total: Decimal | None = None
+
+
+class SearchReceipt(BaseModel):
+    """Cabecera estructurada confirmada/editada de un comprobante."""
+
+    receipt_type: ReceiptType
+    series: str | None = None
+    correlative: str | None = None
+    receipt_number: str | None = None
+    issue_date: date | None = None
+    issuer_ruc: str | None = None
+    issuer_name: str | None = None
+    customer_doc_type: str | None = None
+    customer_doc_number: str | None = None
+    customer_name: str | None = None
+    currency: str = "PEN"
+    subtotal: Decimal | None = None
+    tax_igv: Decimal | None = None
+    total_amount: Decimal | None = None
+    matched_items: list[SearchReceiptItem] = Field(default_factory=list)
 
 
 class SearchResult(BaseModel):
@@ -28,6 +65,7 @@ class SearchResult(BaseModel):
     snippet: str
     score: float
     citation: str
+    receipt: SearchReceipt | None = None
 
 
 class SearchResponse(BaseModel):

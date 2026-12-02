@@ -11,8 +11,9 @@ import hashlib
 import os
 import stat
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from uuid import uuid4
 
@@ -232,6 +233,205 @@ def enumerate_candidates(
             yield _Candidate(name=_safe_name(entry.name), path=real, size=metadata.st_size)
 
 
+BATCH_EXTENSIONS = frozenset({".pdf", ".png", ".jpg", ".jpeg", ".webp"})
+
+
+@dataclass(frozen=True, slots=True)
+class StagedUpload:
+    """Archivo ya recibido en el staging confinado del almacenamiento."""
+
+    name: str
+    path: Path
+    size: int
+
+
+@dataclass
+class _BatchProcessor:
+    """Procesa un archivo con el pipeline común de validación, OCR y persistencia."""
+
+    session: Session
+    user: User
+    storage: LocalQuotaStorageAdapter
+    response: FolderImportResponse
+    ocr: OcrPort
+    embedding_adapter: EmbeddingPort | None
+    review_status: str
+    published_bytes: int = 0
+
+    def process(
+        self, *, name: str, chunks: Callable[[], Iterator[bytes]]
+    ) -> bool:
+        """Importa un archivo; devuelve ``True`` si el lote debe detenerse."""
+
+        digest = hashlib.sha256()
+        detected: DetectedDocument | None = None
+        classified: ReceiptData | None = None
+        pages: list[OcrPage] = []
+
+        def staged_chunks() -> Iterator[bytes]:
+            for piece in chunks():
+                digest.update(piece)
+                yield piece
+
+        def validate(temp_path: Path) -> None:
+            """Valida, hace OCR y clasifica antes de publicar (PRE-04)."""
+
+            nonlocal detected, classified, pages
+            detected = validate_staged_upload(temp_path, name)
+            content = temp_path.read_bytes()
+            try:
+                extracted, classified = extract_and_classify(
+                    self.ocr, content, detected.media_type
+                )
+                pages = list(extracted)
+            except ReceiptRejection as error:
+                code = (
+                    FolderImportReason.NOT_A_RECEIPT
+                    if error.code == "NOT_A_RECEIPT"
+                    else FolderImportReason.UNREADABLE_RECEIPT
+                )
+                raise FolderReceiptRejection(code) from error
+            except Exception as error:
+                raise FolderReceiptRejection(FolderImportReason.UNREADABLE_RECEIPT) from error
+
+        object_key = uuid4().hex
+        try:
+            stored = self.storage.store_stream(
+                staged_chunks(),
+                "application/octet-stream",
+                object_key,
+                max_bytes=MAX_DOCUMENT_BYTES,
+                validate_staged=validate,
+            )
+        except StorageQuotaExceeded:
+            self.response.failed.append(_item(name, FolderImportReason.QUOTA_EXCEEDED))
+            return True
+        except DiskReserveProtected:
+            self.response.failed.append(
+                _item(name, FolderImportReason.DISK_RESERVE_PROTECTED)
+            )
+            return True
+        except StorageObjectTooLarge:
+            self.response.failed.append(_item(name, FolderImportReason.FILE_TOO_LARGE))
+            return False
+        except FolderReceiptRejection as error:
+            self.response.failed.append(_item(name, error.code))
+            return False
+        except DocumentValidationError as error:
+            reason = {
+                "FILE_TOO_LARGE": FolderImportReason.FILE_TOO_LARGE,
+                "INVALID_UPLOAD": FolderImportReason.INVALID_UPLOAD,
+            }.get(error.code, FolderImportReason.UNSUPPORTED_MEDIA_TYPE)
+            self.response.failed.append(_item(name, reason))
+            return False
+        except (StoragePathError, OSError, ValueError):
+            self.response.failed.append(_item(name, FolderImportReason.INVALID_UPLOAD))
+            return False
+
+        detected_document = detected
+        receipt_data = classified
+        if detected_document is None or receipt_data is None:
+            self.response.failed.append(_item(name, FolderImportReason.INVALID_UPLOAD))
+            return False
+
+        document_id = str(uuid4())
+        title = (Path(name).stem or name)[:300]
+        page_rows = [
+            DocumentPage(
+                id=str(uuid4()),
+                document_id=document_id,
+                page_number=page.page_number,
+                extracted_text=page.text,
+            )
+            for page in pages
+        ]
+        chunk_rows = build_page_chunks(document_id, pages)
+        if self.embedding_adapter is not None:
+            assign_embeddings(chunk_rows, self.embedding_adapter)
+        document = Document(
+            id=document_id,
+            profile_id=receipt_data.receipt_type,
+            uploaded_by=self.user.id,
+            title=title,
+            original_filename=name,
+            mime_type=detected_document.media_type,
+            detected_format=detected_document.detected_format,
+            size_bytes=stored.size_bytes,
+            sha256=digest.hexdigest(),
+            storage_rel_path=stored.object_key,
+            document_date=receipt_data.issue_date,
+            review_status=self.review_status,
+            ocr_status="ready",
+            ocr_engine=(
+                "RapidOCR ONNX CPU"
+                if getattr(self.ocr, "ocr_used", False)
+                else "PyMuPDF/UTF-8"
+            ),
+            page_count=len(pages) if pages else detected_document.page_count,
+        )
+        try:
+            self.session.add(document)
+            self.session.flush()
+            persist_receipt(
+                self.session,
+                document,
+                receipt_data,
+                user_id=self.user.id,
+                title=title,
+                embedding_adapter=self.embedding_adapter,
+            )
+            self.session.add_all(page_rows)
+            self.session.add_all(chunk_rows)
+            self.session.commit()
+            self.session.refresh(document)
+            self.response.imported_items.append(
+                FolderImportSuccessItem(
+                    document_id=document_id,
+                    name=name,
+                    receipt_type=receipt_data.receipt_type,
+                    receipt_number=receipt_data.receipt_number,
+                    validation_warnings=list(receipt_data.validation_warnings_json),
+                )
+            )
+        except Exception:
+            self.session.rollback()
+            try:
+                self.storage.delete(stored.object_key)
+            except (OSError, StoragePathError):
+                pass
+            self.response.failed.append(
+                _item(name, FolderImportReason.PERSISTENCE_FAILED)
+            )
+            return False
+
+        self.published_bytes += stored.size_bytes
+        self.response.imported += 1
+        self.response.imported_documents.append(document_id)
+        return False
+
+
+def _batch_storage(
+    storage: LocalQuotaStorageAdapter, published_bytes: Callable[[], int]
+) -> LocalQuotaStorageAdapter:
+    base_used = storage.metrics().used_bytes
+
+    def used_provider() -> int:
+        return base_used + published_bytes()
+
+    return LocalQuotaStorageAdapter(
+        storage.root,
+        quota_bytes=storage.quota_bytes,
+        reserve_bytes=storage.reserve_bytes,
+        used_bytes_provider=used_provider,
+    )
+
+
+def _read_path(path: Path) -> Iterator[bytes]:
+    with path.open("rb") as stream:
+        while chunk := stream.read(_READ_CHUNK_BYTES):
+            yield chunk
+
+
 def run_folder_import(
     *,
     session: Session,
@@ -246,7 +446,6 @@ def run_folder_import(
 ) -> FolderImportResponse:
     """Importa una carpeta completa y devuelve el resumen ``continue-on-error``."""
 
-    ocr = ocr_adapter if ocr_adapter is not None else LocalOcrAdapter()
     response = FolderImportResponse(
         imported=0,
         total_found=0,
@@ -255,159 +454,17 @@ def run_folder_import(
         failed=[],
     )
     root = resolve_import_root(payload.folder_path, policy)
-
-    base_used = storage.metrics().used_bytes
-    published: list[int] = [0]
-
-    def used_provider() -> int:
-        return base_used + published[0]
-
-    batch_storage = LocalQuotaStorageAdapter(
-        storage.root,
-        quota_bytes=storage.quota_bytes,
-        reserve_bytes=storage.reserve_bytes,
-        used_bytes_provider=used_provider,
-    )
     active_limits = limits or ImportLimits()
-
-    def process(candidate: _Candidate) -> bool:
-        """Importa un archivo; devuelve ``True`` si el lote debe detenerse."""
-        digest = hashlib.sha256()
-        detected: DetectedDocument | None = None
-        classified: ReceiptData | None = None
-        pages: list[OcrPage] = []
-
-        def staged_chunks() -> Iterator[bytes]:
-            for piece in _read_confined(candidate.path, _READ_CHUNK_BYTES):
-                digest.update(piece)
-                yield piece
-
-        def validate(temp_path: Path) -> None:
-            """Valida, hace OCR y clasifica antes de publicar (PRE-04)."""
-
-            nonlocal detected, classified, pages
-            detected = validate_staged_upload(temp_path, candidate.name)
-            content = temp_path.read_bytes()
-            try:
-                extracted, classified = extract_and_classify(ocr, content, detected.media_type)
-                pages = list(extracted)
-            except ReceiptRejection as error:
-                code = (
-                    FolderImportReason.NOT_A_RECEIPT
-                    if error.code == "NOT_A_RECEIPT"
-                    else FolderImportReason.UNREADABLE_RECEIPT
-                )
-                raise FolderReceiptRejection(code) from error
-            except Exception as error:
-                raise FolderReceiptRejection(FolderImportReason.UNREADABLE_RECEIPT) from error
-
-        object_key = uuid4().hex
-        try:
-            stored = batch_storage.store_stream(
-                staged_chunks(),
-                "application/octet-stream",
-                object_key,
-                max_bytes=MAX_DOCUMENT_BYTES,
-                validate_staged=validate,
-            )
-        except StorageQuotaExceeded:
-            response.failed.append(_item(candidate.name, FolderImportReason.QUOTA_EXCEEDED))
-            return True
-        except DiskReserveProtected:
-            response.failed.append(_item(candidate.name, FolderImportReason.DISK_RESERVE_PROTECTED))
-            return True
-        except StorageObjectTooLarge:
-            response.failed.append(_item(candidate.name, FolderImportReason.FILE_TOO_LARGE))
-            return False
-        except FolderReceiptRejection as error:
-            response.failed.append(_item(candidate.name, error.code))
-            return False
-        except DocumentValidationError as error:
-            reason = {
-                "FILE_TOO_LARGE": FolderImportReason.FILE_TOO_LARGE,
-                "INVALID_UPLOAD": FolderImportReason.INVALID_UPLOAD,
-            }.get(error.code, FolderImportReason.UNSUPPORTED_MEDIA_TYPE)
-            response.failed.append(_item(candidate.name, reason))
-            return False
-        except (StoragePathError, OSError, ValueError):
-            response.failed.append(_item(candidate.name, FolderImportReason.INVALID_UPLOAD))
-            return False
-
-        detected_document = detected
-        receipt_data = classified
-        if detected_document is None or receipt_data is None:
-            response.failed.append(_item(candidate.name, FolderImportReason.INVALID_UPLOAD))
-            return False
-
-        document_id = str(uuid4())
-        review_status = "draft" if payload.as_draft else "confirmed"
-        page_rows = [
-            DocumentPage(
-                id=str(uuid4()),
-                document_id=document_id,
-                page_number=page.page_number,
-                extracted_text=page.text,
-            )
-            for page in pages
-        ]
-        chunk_rows = build_page_chunks(document_id, pages)
-        if embedding_adapter is not None:
-            assign_embeddings(chunk_rows, embedding_adapter)
-        document = Document(
-            id=document_id,
-            profile_id=receipt_data.receipt_type,
-            uploaded_by=user.id,
-            title=(Path(candidate.name).stem or candidate.name)[:300],
-            original_filename=candidate.name,
-            mime_type=detected_document.media_type,
-            detected_format=detected_document.detected_format,
-            size_bytes=stored.size_bytes,
-            sha256=digest.hexdigest(),
-            storage_rel_path=stored.object_key,
-            document_date=receipt_data.issue_date,
-            review_status=review_status,
-            ocr_status="ready",
-            ocr_engine=(
-                "RapidOCR ONNX CPU" if getattr(ocr, "ocr_used", False) else "PyMuPDF/UTF-8"
-            ),
-            page_count=len(pages) if pages else detected_document.page_count,
-        )
-        try:
-            session.add(document)
-            session.flush()
-            persist_receipt(
-                session,
-                document,
-                receipt_data,
-                user_id=user.id,
-                title=(Path(candidate.name).stem or candidate.name)[:300],
-            )
-            session.add_all(page_rows)
-            session.add_all(chunk_rows)
-            session.commit()
-            session.refresh(document)
-            response.imported_items.append(
-                FolderImportSuccessItem(
-                    document_id=document_id,
-                    name=candidate.name,
-                    receipt_type=receipt_data.receipt_type,
-                    receipt_number=receipt_data.receipt_number,
-                    validation_warnings=list(receipt_data.validation_warnings_json),
-                )
-            )
-        except Exception:
-            session.rollback()
-            try:
-                batch_storage.delete(stored.object_key)
-            except (OSError, StoragePathError):
-                pass
-            response.failed.append(_item(candidate.name, FolderImportReason.PERSISTENCE_FAILED))
-            return False
-
-        published[0] += stored.size_bytes
-        response.imported += 1
-        response.imported_documents.append(document_id)
-        return False
+    processor = _BatchProcessor(
+        session=session,
+        user=user,
+        storage=storage,
+        response=response,
+        ocr=ocr_adapter if ocr_adapter is not None else LocalOcrAdapter(),
+        embedding_adapter=embedding_adapter,
+        review_status="draft" if payload.as_draft else "confirmed",
+    )
+    processor.storage = _batch_storage(storage, lambda: processor.published_bytes)
 
     budget = BatchBudget(active_limits, now=now or time.monotonic)
     for candidate in enumerate_candidates(
@@ -422,12 +479,88 @@ def run_folder_import(
         except ImportLimitExceeded as error:
             response.failed.append(_item(candidate.name, error.code))
             break
-        if process(candidate):
+        if processor.process(
+            name=candidate.name,
+            chunks=partial(_read_confined, candidate.path, _READ_CHUNK_BYTES),
+        ):
+            break
+    return response
+
+
+def run_staged_import(
+    *,
+    session: Session,
+    user: User,
+    storage: LocalQuotaStorageAdapter,
+    uploads: Sequence[StagedUpload],
+    limits: ImportLimits | None = None,
+    now: Callable[[], float] | None = None,
+    ocr_adapter: OcrPort | None = None,
+    embedding_adapter: EmbeddingPort | None = None,
+    as_draft: bool = True,
+) -> FolderImportResponse:
+    """Procesa archivos ya recibidos por multipart con el pipeline de lote.
+
+    Reutiliza exactamente la misma validación, OCR, extracción, persistencia y
+    presupuesto que ``run_folder_import``; el modo ``draft`` es obligatorio para
+    la revisión posterior en ``/import-review``.
+    """
+
+    active_limits = limits or ImportLimits()
+    if len(uploads) > active_limits.max_files:
+        raise ImportLimitExceeded(FolderImportReason.TOO_MANY_FILES)
+    if sum(upload.size for upload in uploads) > active_limits.max_batch_bytes:
+        raise ImportLimitExceeded(FolderImportReason.BATCH_TOO_LARGE)
+
+    response = FolderImportResponse(
+        imported=0,
+        total_found=len(uploads),
+        imported_documents=[],
+        skipped=[],
+        failed=[],
+    )
+    if not uploads:
+        raise FolderImportInputError("NO_FILES")
+
+    processor = _BatchProcessor(
+        session=session,
+        user=user,
+        storage=storage,
+        response=response,
+        ocr=ocr_adapter if ocr_adapter is not None else LocalOcrAdapter(),
+        embedding_adapter=embedding_adapter,
+        review_status="draft" if as_draft else "confirmed",
+    )
+    processor.storage = _batch_storage(storage, lambda: processor.published_bytes)
+    budget = BatchBudget(active_limits, now=now or time.monotonic)
+
+    for upload in uploads:
+        name = _safe_name(upload.name)
+        if Path(name).suffix.casefold() not in BATCH_EXTENSIONS:
+            response.skipped.append(_item(name, FolderImportReason.UNSUPPORTED_EXTENSION))
+            continue
+        if upload.size < 1:
+            response.failed.append(_item(name, FolderImportReason.INVALID_UPLOAD))
+            continue
+        if upload.size > MAX_DOCUMENT_BYTES:
+            response.failed.append(_item(name, FolderImportReason.FILE_TOO_LARGE))
+            continue
+        try:
+            budget.check_time()
+            budget.account(upload.size)
+        except ImportLimitExceeded as error:
+            response.failed.append(_item(name, error.code))
+            continue
+        if processor.process(
+            name=name,
+            chunks=partial(_read_path, upload.path),
+        ):
             break
     return response
 
 
 __all__ = [
+    "BATCH_EXTENSIONS",
     "BATCH_TIMEOUT_SECONDS",
     "MAX_IMPORT_BATCH_BYTES",
     "MAX_IMPORT_DEPTH",
@@ -436,6 +569,8 @@ __all__ = [
     "FolderImportInputError",
     "ImportLimits",
     "ImportLimitExceeded",
+    "StagedUpload",
     "enumerate_candidates",
     "run_folder_import",
+    "run_staged_import",
 ]

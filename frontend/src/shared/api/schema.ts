@@ -163,6 +163,16 @@ export interface components {
       "llm_enabled": boolean;
       "status": "ok";
     };
+    "ImportBatchResponse":     {
+      "batch_id": string;
+      "document_ids"?: Array<string>;
+      "failed": Array<components["schemas"]["FolderImportItem"]>;
+      "imported": number;
+      "imported_documents": Array<string>;
+      "imported_items"?: Array<components["schemas"]["FolderImportSuccessItem"]>;
+      "skipped": Array<components["schemas"]["FolderImportItem"]>;
+      "total_found": number;
+    };
     "LoginRequest":     {
       "password": string;
       "username": string;
@@ -311,7 +321,34 @@ export interface components {
       "receipt_type": "boleta" | "factura";
       "total_amount"?: string | null;
     };
+    "SearchReceipt":     {
+      "correlative"?: string | null;
+      "currency"?: string;
+      "customer_doc_number"?: string | null;
+      "customer_doc_type"?: string | null;
+      "customer_name"?: string | null;
+      "issue_date"?: string | null;
+      "issuer_name"?: string | null;
+      "issuer_ruc"?: string | null;
+      "matched_items"?: Array<components["schemas"]["SearchReceiptItem"]>;
+      "receipt_number"?: string | null;
+      "receipt_type": "boleta" | "factura";
+      "series"?: string | null;
+      "subtotal"?: string | null;
+      "tax_igv"?: string | null;
+      "total_amount"?: string | null;
+    };
+    "SearchReceiptItem":     {
+      "description": string;
+      "line_number": number;
+      "line_total"?: string | null;
+      "quantity"?: string | null;
+      "unit"?: string | null;
+      "unit_price"?: string | null;
+    };
     "SearchRequest":     {
+      "amount_max"?: number | string | null;
+      "amount_min"?: number | string | null;
       "date_eq"?: string | null;
       "date_from"?: string | null;
       "date_to"?: string | null;
@@ -333,6 +370,7 @@ export interface components {
       "citation": string;
       "document_id": string;
       "page": number;
+      "receipt"?: components["schemas"]["SearchReceipt"] | null;
       "score": number;
       "snippet": string;
       "title": string;
