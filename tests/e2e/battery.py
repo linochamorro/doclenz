@@ -3857,6 +3857,13 @@ def s61_individual_upload_progress(ctx: BatteryContext) -> dict[str, Any]:
             "/" not in sample["text"] and "\\" not in sample["text"] for sample in samples
         ), samples
         assert any("factura-sunat.pdf" in sample["text"] for sample in uploading), uploading
+        # `CA-02` (A01): la fase de OCR también repite el nombre saneado y el
+        # porcentaje numérico, sin relajar el resto de la aserción.
+        assert processing, "el progreso no mostró la fase de OCR"
+        assert all("factura-sunat.pdf" in sample["text"] for sample in processing), processing
+        assert all(
+            str(sample["value"]) in sample["text"] for sample in processing
+        ), processing
 
         # El 100 % completado se pintó antes de abandonar la ruta al visor.
         assert at_navigation is not None, "no se capturó la foto previa a la navegación"

@@ -300,6 +300,39 @@ describe("IMP8-T01 · useReceiptUpload · CA-02 · progreso por fases", () => {
       vi.advanceTimersByTime(10_000);
     });
   });
+
+  it("9. desmontar antes del primer `processing` no arranca temporizador ni actualiza estado", () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const pending = deferred<{ id: string }>();
+    let emit: ProgressHandler | null = null;
+    mocks.uploadDocument.mockImplementation((variables: { onProgress?: ProgressHandler }) => {
+      emit = variables.onProgress ?? null;
+      return pending.promise;
+    });
+
+    const { result, unmount } = renderHook(() => useReceiptUpload());
+    act(() => {
+      void result.current.upload(makeFile("factura-sintetica.pdf"));
+    });
+    act(() => emit!({ phase: "uploading", percent: 100 }));
+    expect(result.current.progress?.phase).toBe("uploading");
+    expect(vi.getTimerCount()).toBe(0);
+
+    // El usuario navega: el componente se desmonta antes de que el XHR emita
+    // el primer `processing`. El callback sigue vivo en el cliente.
+    unmount();
+    act(() => emit!({ phase: "processing", percent: 100 }));
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+
+    // Ningún intervalo nuevo late tras el desmontaje y React no avisa de
+    // actualizaciones de estado sobre un componente desmontado.
+    expect(vi.getTimerCount()).toBe(0);
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
 });
 
 describe("IMP8-T01 · useReceiptUpload · validaciones locales y errores", () => {

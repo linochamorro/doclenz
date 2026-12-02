@@ -64,6 +64,9 @@ export function useReceiptUpload(): ReceiptUploadWorkflow {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const processingRef = useRef(false);
   const busyRef = useRef(false);
+  // `A02`: los callbacks del XHR sobreviven al desmontaje del consumidor. Este
+  // ref impide programar el ticker o actualizar estado tras el cleanup.
+  const mountedRef = useRef(true);
 
   const stopTicker = useCallback(() => {
     if (timerRef.current !== null) {
@@ -73,13 +76,27 @@ export function useReceiptUpload(): ReceiptUploadWorkflow {
   }, []);
 
   // Limpieza obligatoria al desmontar (navegación, cierre de la vista, etc.).
-  useEffect(() => () => stopTicker(), [stopTicker]);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      stopTicker();
+    };
+  }, [stopTicker]);
 
   const startTicker = useCallback(() => {
+    // `A02`: nunca arrancar ni mantener un intervalo si la vista ya no existe.
+    if (!mountedRef.current) {
+      return;
+    }
     stopTicker();
     // Avance suave y determinista: +3, +2, +3, +2… hasta 92.
     let increment = 3;
     timerRef.current = setInterval(() => {
+      if (!mountedRef.current) {
+        stopTicker();
+        return;
+      }
       const step = increment;
       increment = increment === 3 ? 2 : 3;
       setProgress((current) => {
@@ -133,6 +150,10 @@ export function useReceiptUpload(): ReceiptUploadWorkflow {
           profile_id: "auto",
           title: file.name,
           onProgress: (event: ProgressEvent) => {
+            // `A02`: el XHR puede seguir emitiendo después del desmontaje.
+            if (!mountedRef.current) {
+              return;
+            }
             if (event.phase === "uploading") {
               if (processingRef.current) {
                 return;
@@ -170,13 +191,18 @@ export function useReceiptUpload(): ReceiptUploadWorkflow {
 
         stopTicker();
         // El 100 % se commitea de forma síncrona y el siguiente frame lo pinta
-        // antes de abandonar la ruta hacia el visor.
-        flushSync(() => {
-          setProgress({ percent: 100, phase: "completed", fileName });
-        });
-        await nextPaintFrame();
+        // antes de abandonar la ruta hacia el visor. Si la vista ya se
+        // desmontó (`A02`) no se actualiza estado.
+        if (mountedRef.current) {
+          flushSync(() => {
+            setProgress({ percent: 100, phase: "completed", fileName });
+          });
+          await nextPaintFrame();
+        }
         void navigate(`/documents/${encodeURIComponent(detail.id)}`);
-        setProgress(null);
+        if (mountedRef.current) {
+          setProgress(null);
+        }
       } catch (error) {
         stopTicker();
         if (
@@ -187,18 +213,24 @@ export function useReceiptUpload(): ReceiptUploadWorkflow {
           // Decisión `IMP8-T01`: el rechazo legible es terminal, así que también
           // se pinta al 100 % antes de abrir `/unreadable-review` con el `File`
           // en memoria (no se guarda en BD).
-          flushSync(() => {
-            setProgress({ percent: 100, phase: "completed", fileName });
-          });
-          await nextPaintFrame();
+          if (mountedRef.current) {
+            flushSync(() => {
+              setProgress({ percent: 100, phase: "completed", fileName });
+            });
+            await nextPaintFrame();
+          }
           const key = storeUnreadableFile(file);
           void navigate(`/unreadable-review?file=${encodeURIComponent(key)}`);
-          setProgress(null);
+          if (mountedRef.current) {
+            setProgress(null);
+          }
           return;
         }
-        setProgress(null);
-        // Clave i18n estable: `NOT_A_RECEIPT`, `415`, etc. Nunca `str(exc)`.
-        setErrorKey(uploadErrorKey(error));
+        if (mountedRef.current) {
+          setProgress(null);
+          // Clave i18n estable: `NOT_A_RECEIPT`, `415`, etc. Nunca `str(exc)`.
+          setErrorKey(uploadErrorKey(error));
+        }
       } finally {
         busyRef.current = false;
       }

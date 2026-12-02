@@ -209,6 +209,44 @@ describe("IMP8-T01 · CA-01 · accesos rápidos reales en Inicio", () => {
     const searchInput = screen.getByLabelText("Texto de búsqueda");
     expect(document.activeElement).not.toBe(searchInput);
   });
+
+  it("7. una subida en curso deshabilita «Importar carpeta» y evita la acción competidora", async () => {
+    renderHome();
+    const quick = screen.getByRole("region", { name: /accesos rápidos/i });
+    const uploadButton = within(quick).getByRole("button", { name: "Subir comprobante" });
+    const importButton = within(quick).getByRole("button", { name: "Importar carpeta" });
+    expect(uploadButton).toBeEnabled();
+    expect(importButton).toBeEnabled();
+
+    const input = screen.getByTestId("home-upload-input");
+    fireEvent.change(input, { target: { files: [makeFile("factura-sintetica.pdf")] } });
+
+    await waitFor(() => expect(requestWithProgressMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(importButton).toBeDisabled());
+    expect(uploadButton).toBeDisabled();
+    expect(uploadButton).toHaveAttribute("aria-busy", "true");
+
+    // La acción deshabilitada no abre el modal ni compite con la navegación.
+    fireEvent.click(importButton);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByTestId("location")).toHaveTextContent("/");
+  });
+
+  it("8. con el modal de importación abierto, «Subir comprobante» queda deshabilitado", async () => {
+    const user = userEvent.setup();
+    renderHome();
+    const quick = screen.getByRole("region", { name: /accesos rápidos/i });
+
+    await user.click(within(quick).getByRole("button", { name: "Importar carpeta" }));
+    await screen.findByRole("dialog");
+
+    const uploadButton = within(quick).getByRole("button", { name: "Subir comprobante" });
+    expect(uploadButton).toBeDisabled();
+    expect(uploadButton).toHaveAttribute("aria-busy", "true");
+    // Reabrir el modal mientras está abierto tampoco reinicia el flujo.
+    expect(within(quick).getByRole("button", { name: "Importar carpeta" })).toBeDisabled();
+    expect(screen.getByTestId("location")).toHaveTextContent("/");
+  });
 });
 
 describe("IMP8-T01 · CA-01 · modal de carpeta compartido", () => {

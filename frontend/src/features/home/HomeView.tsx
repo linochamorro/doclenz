@@ -115,6 +115,10 @@ export function HomeView() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const importAllowed = canImportFolder(user);
   const uploading = uploadWorkflow.progress !== null;
+  // `A03`: los dos flujos de Inicio navegan por su cuenta; se excluyen entre
+  // sí para que no compitan dos navegaciones.
+  const importing =
+    folderImport.importOpen || folderImport.importState.kind === "loading";
 
   function handleUploadClick() {
     // El selector nativo se abre de forma síncrona dentro del gesto de clic.
@@ -174,8 +178,8 @@ export function HomeView() {
             type="button"
             className="quick-link"
             onClick={handleUploadClick}
-            disabled={uploading}
-            aria-busy={uploading}
+            disabled={uploading || importing}
+            aria-busy={uploading || importing}
           >
             <Upload size={18} aria-hidden={true} />
             <span>{t("home.quick.upload")}</span>
@@ -195,6 +199,8 @@ export function HomeView() {
               type="button"
               className="quick-link"
               onClick={folderImport.openImport}
+              disabled={uploading || importing}
+              aria-busy={uploading}
             >
               <FolderInput size={18} aria-hidden={true} />
               <span>{t("home.quick.import")}</span>

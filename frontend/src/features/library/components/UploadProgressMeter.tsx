@@ -38,7 +38,9 @@ export function UploadProgressMeter({
       ? t("library.upload.uploading", { name, percent })
       : t("library.upload.uploadingNoName", { percent });
   } else if (phase === "processing") {
-    text = t("library.upload.processing", { percent });
+    text = name
+      ? t("library.upload.processing", { name, percent })
+      : t("library.upload.processingNoName", { percent });
   } else {
     text = name
       ? t("library.upload.completed", { name })
@@ -52,6 +54,7 @@ export function UploadProgressMeter({
     >
       <progress
         role="progressbar"
+        aria-label={t("library.upload.progress")}
         aria-valuenow={percent}
         aria-valuemin={0}
         aria-valuemax={100}

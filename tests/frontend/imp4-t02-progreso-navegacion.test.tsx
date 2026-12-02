@@ -162,7 +162,7 @@ describe("IMP4-T02 · CA-05 · DropZone: botón estilizado y barra de progreso",
     renderDropZone({ percent: 100, phase: "processing", fileName: "factura.pdf" });
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "100");
     expect(
-      screen.getByText("Procesando OCR y extrayendo datos… 100 %"),
+      screen.getByText("Procesando OCR y extrayendo datos… 100 %: factura.pdf"),
     ).toBeInTheDocument();
   });
 

@@ -44,21 +44,41 @@ describe("IMP8-T01 · CA-02 · DropZone · fases y etiqueta única", () => {
     expect(statuses).toHaveLength(1);
     expect(statuses[0]).toHaveTextContent("Subiendo factura.pdf: 18 %");
     expect(statuses[0]).toHaveAttribute("aria-live", "polite");
+    // `I01`: la barra tiene nombre accesible propio además del valor.
+    expect(progress).toHaveAccessibleName("Progreso de subida");
   });
 
-  it("2. processing: una sola etiqueta con avance 35..92 y animación activa", () => {
-    renderZone({ percent: 43, phase: "processing", fileName: "factura.pdf" });
+  it("2. processing: nombre saneado, porcentaje, una sola etiqueta y animación activa", () => {
+    renderZone({
+      percent: 43,
+      phase: "processing",
+      // Ruta relativa de ejemplo: solo se muestra el nombre del archivo.
+      fileName: "carpeta/sintetica/factura.pdf",
+    });
 
     const progress = screen.getByRole("progressbar");
     expect(progress).toHaveAttribute("aria-valuenow", "43");
 
     const statuses = screen.getAllByRole("status");
     expect(statuses).toHaveLength(1);
-    expect(statuses[0]).toHaveTextContent("Procesando OCR y extrayendo datos… 43 %");
+    expect(statuses[0]).toHaveTextContent(
+      "Procesando OCR y extrayendo datos… 43 %: factura.pdf",
+    );
+    expect(statuses[0]).not.toHaveTextContent("carpeta/sintetica");
 
     const meter = progress.closest(".upload-progress");
     expect(meter).not.toBeNull();
     expect(meter).toHaveClass("upload-progress-processing");
+  });
+
+  it("2b. processing sin nombre usa la variante processingNoName", () => {
+    renderZone({ percent: 57, phase: "processing", fileName: "" });
+
+    const statuses = screen.getAllByRole("status");
+    expect(statuses).toHaveLength(1);
+    expect(statuses[0].textContent).toBe(
+      "Procesando OCR y extrayendo datos… 57 %",
+    );
   });
 
   it("3. completed: «Completado: {nombre} (100 %)» con el nombre saneado", () => {
