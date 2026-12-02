@@ -1167,6 +1167,7 @@ def _validated_replace_targets(
     for pair in pairs:
         if (
             pair.document_id not in requested_ids
+            or pair.replace_document_id in requested_ids
             or pair.document_id == pair.replace_document_id
             or pair.document_id in seen_new
             or pair.replace_document_id in seen_old
@@ -1184,6 +1185,22 @@ def _validated_replace_targets(
             raise _invalid_replace_pair()
         if user.role != "admin" and existing.uploaded_by != user.id:
             raise HTTPException(status_code=403, detail={"code": "FORBIDDEN"})
+        new_receipt = new_document.receipt
+        existing_receipt = existing.receipt
+        if new_receipt is None or existing_receipt is None:
+            raise _invalid_replace_pair()
+        new_key = normalize_receipt_key(
+            new_receipt.receipt_type, new_receipt.series, new_receipt.correlative
+        )
+        existing_key = normalize_receipt_key(
+            existing_receipt.receipt_type,
+            existing_receipt.series,
+            existing_receipt.correlative,
+        )
+        # `A01`: el par solo es válido si ambos comprobantes comparten la tupla
+        # SUNAT normalizada (duplicado real). Se comprueba antes de mutar nada.
+        if new_key is None or existing_key is None or new_key != existing_key:
+            raise _invalid_replace_pair()
         seen_new.add(pair.document_id)
         seen_old.add(pair.replace_document_id)
         targets.append(existing)

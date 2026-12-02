@@ -3185,7 +3185,10 @@ def s58_duplicates(ctx: BatteryContext) -> dict[str, Any]:
 
         blocked = page.locator('[data-testid="import-save-blocked"]')
         blocked.wait_for(state="visible", timeout=30_000)
-        assert "duplicados sin resolver" in blocked.inner_text()
+        # `A06`: singular exacto para un único duplicado pendiente.
+        assert re.search(r"\b1 duplicado sin resolver\b", blocked.inner_text()), (
+            blocked.inner_text()
+        )
         save = page.get_by_role("button", name=_SAVE_BATCH_NAME)
         assert save.is_disabled(), "Guardar lote debe bloquearse con duplicados sin decisión"
 

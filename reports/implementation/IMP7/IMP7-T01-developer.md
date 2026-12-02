@@ -125,3 +125,9 @@ Sin `RIESGO ACEPTADO` con ID `G-10`; los residuales son informativos o de fase p
 - `IMP7-T01-dev-hygiene.txt` — `check-hygiene.py = 0`.
 
 Rutas absolutas normalizadas a `<PROJECT_ROOT>` / `<USER_HOME>`; sin secretos ni datos reales de comprobantes.
+
+---
+
+## 7. Addendum (2026-12-02) — rótulo de residuales
+
+Nota append-only para corregir la rotulación del residual `A07` (`IMP7-T03-A07`): el borrado físico *best-effort* del archivo reemplazado **no** es un riesgo aceptado. No existe `G-10`; queda **diferido a `P-05b`** el barrido/registro de huérfanos. Donde el reporte original dice «ACEPTADO POR DISEÑO», debe leerse «diferido a `P-05b` (sin `G-10`)». El diseño de no revertir una confirmación ya persistida se mantiene; lo diferido es la gestión del archivo huérfano. El detalle consolidado está en `reports/implementation/IMP7/IMP7-T03-developer.md` §9 («Residuales diferidos a P-05b»).

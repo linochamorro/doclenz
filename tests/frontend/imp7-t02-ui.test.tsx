@@ -528,7 +528,7 @@ describe("IMP7-T02 · CA-03 · duplicados y decisión explícita", () => {
     const save = screen.getByRole("button", { name: "Guardar lote" });
     expect(save).toBeDisabled();
     expect(screen.getByTestId("import-save-blocked")).toHaveTextContent(
-      "Quedan 1 duplicados sin resolver",
+      "Queda 1 duplicado sin resolver",
     );
 
     const keep = within(actions).getByRole("button", { name: "Cargar nuevamente" });
@@ -775,9 +775,13 @@ describe("IMP7-T02 · i18n, a11y y estilos", () => {
       "view.importReview.duplicates.replace",
       "view.importReview.duplicates.remove",
       "view.importReview.duplicates.replaceBlocked",
+      "view.importReview.duplicates.replaceBlockedBatchOnly",
+      "view.importReview.duplicates.replaceBlockedTaken",
       "view.importReview.duplicates.batchDetail",
       "view.importReview.duplicates.existingDetail",
-      "view.importReview.duplicates.saveBlocked",
+      "view.importReview.duplicates.saveBlockedOne",
+      "view.importReview.duplicates.saveBlockedOther",
+      "view.importReview.error.invalidReplacePair",
       "viewer.backToBatchReview",
       "viewer.backToBatchReviewArrow",
     ];

@@ -417,6 +417,8 @@ export const es = {
     "El archivo nuevo se cargó, pero no se pudo eliminar el anterior.",
   "view.importReview.error.delete": "No se pudo eliminar el documento. La fila se restauró.",
   "view.importReview.error.saveBatch": "No se pudo guardar el lote. Inténtalo de nuevo.",
+  "view.importReview.error.invalidReplacePair":
+    "El reemplazo no es válido: el comprobante anterior ya no coincide o lo usa otra fila. Revisa los duplicados y vuelve a intentarlo.",
   /* IMP7-T02 (CA-03): duplicados y decisión explícita por fila. */
   "view.importReview.duplicates.badge": "Posible duplicado",
   "view.importReview.duplicates.existingDetail":
@@ -429,7 +431,12 @@ export const es = {
   "view.importReview.duplicates.remove": "Eliminar del lote",
   "view.importReview.duplicates.replaceBlocked":
     "Sin permiso para reemplazar un comprobante de otro usuario.",
-  "view.importReview.duplicates.saveBlocked":
+  "view.importReview.duplicates.replaceBlockedBatchOnly":
+    "Reemplazar anterior solo aplica a comprobantes ya existentes en la biblioteca.",
+  "view.importReview.duplicates.replaceBlockedTaken":
+    "Otra fila ya reemplaza ese comprobante. Elige «Cargar nuevamente» aquí o cambia la decisión de la otra fila.",
+  "view.importReview.duplicates.saveBlockedOne": "Queda 1 duplicado sin resolver",
+  "view.importReview.duplicates.saveBlockedOther":
     "Quedan {count} duplicados sin resolver",
 
   /* --------------------------- /unreadable-review --------------------------- */
@@ -1048,6 +1055,8 @@ export const en: Record<TranslationKey, string> = {
     "The new file was uploaded, but the previous one could not be deleted.",
   "view.importReview.error.delete": "The document could not be deleted. The row was restored.",
   "view.importReview.error.saveBatch": "The batch could not be saved. Please try again.",
+  "view.importReview.error.invalidReplacePair":
+    "The replacement is not valid: the previous receipt no longer matches or another row already uses it. Review the duplicates and try again.",
   /* IMP7-T02 (CA-03): duplicates and explicit per-row decision. */
   "view.importReview.duplicates.badge": "Possible duplicate",
   "view.importReview.duplicates.existingDetail":
@@ -1060,7 +1069,12 @@ export const en: Record<TranslationKey, string> = {
   "view.importReview.duplicates.remove": "Remove from batch",
   "view.importReview.duplicates.replaceBlocked":
     "You do not have permission to replace another user's receipt.",
-  "view.importReview.duplicates.saveBlocked":
+  "view.importReview.duplicates.replaceBlockedBatchOnly":
+    "Replace existing only applies to receipts that already exist in the library.",
+  "view.importReview.duplicates.replaceBlockedTaken":
+    "Another row already replaces that receipt. Choose “Keep both” here or change the other row's decision.",
+  "view.importReview.duplicates.saveBlockedOne": "1 duplicate still needs a decision",
+  "view.importReview.duplicates.saveBlockedOther":
     "{count} duplicates still need a decision",
 
   /* --------------------------- /unreadable-review --------------------------- */

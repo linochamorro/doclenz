@@ -1,0 +1,17 @@
+IMP7-T03 · Loop 2 · suites completas — 2026-12-02
+=================================================
+
+$ uv run --project backend pytest --config-file backend/pyproject.toml \
+    tests/unit tests/integration tests/evals -q --basetemp tests/.tmp/loop2-canonical
+693 passed, 3 skipped, 5 warnings in 403.67s (0:06:43)
+0 failed
+
+$ uv run --project backend pytest --config-file backend/pyproject.toml \
+    tests/evals tests/integration tests/unit -q --basetemp tests/.tmp/loop2-reversed
+693 passed, 3 skipped, 5 warnings in 417.01s (0:06:57)
+0 failed
+
+$ pnpm --dir frontend test -- --run
+ Test Files  45 passed (45)
+      Tests  373 passed (373)
+0 failed

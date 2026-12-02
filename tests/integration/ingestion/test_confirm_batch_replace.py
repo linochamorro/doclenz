@@ -327,6 +327,95 @@ def test_invalid_replace_pairs_return_422_without_side_effects(f02_api) -> None:
     assert _receipt_count(f02_api, previous["id"]) == 1
 
 
+def test_cross_pair_with_different_receipt_tuple_returns_422_without_side_effects(
+    f02_api,
+) -> None:
+    """`A01`: el par debe ser un duplicado real (misma tupla normalizada)."""
+
+    previous = _upload(
+        f02_api, review_status="confirmed", name="previous.pdf", user="user-test"
+    )
+    previous_file = _stored_file(f02_api, previous["id"])
+    unrelated = _upload(
+        f02_api,
+        review_status="draft",
+        name="unrelated.pdf",
+        user="user-test",
+        series="F002",
+        correlative="00000077",
+    )
+
+    response = _replace(
+        f02_api,
+        new_id=unrelated["id"],
+        old_id=previous["id"],
+        user="user-test",
+    )
+
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["code"] == "INVALID_REPLACE_PAIR"
+    assert _status(f02_api, previous["id"]) == "confirmed"
+    assert _receipt_count(f02_api, previous["id"]) == 1
+    assert previous_file.exists()
+    assert _status(f02_api, unrelated["id"]) == "draft"
+    assert _receipt_count(f02_api, unrelated["id"]) == 1
+
+
+def test_replacement_after_target_tuple_changed_returns_422(f02_api) -> None:
+    """`A01` (TOCTOU): si la tupla del confirmado cambió, no se borra nada."""
+
+    previous = _upload(
+        f02_api, review_status="confirmed", name="previous.pdf", user="user-test"
+    )
+    replacement = _upload(
+        f02_api, review_status="draft", name="replacement.pdf", user="user-test"
+    )
+    with f02_api.sessions.begin() as session:
+        receipt = session.scalars(
+            select(Receipt).where(Receipt.document_id == previous["id"])
+        ).one()
+        receipt.series = "B999"
+
+    response = _replace(
+        f02_api,
+        new_id=replacement["id"],
+        old_id=previous["id"],
+        user="user-test",
+    )
+
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["code"] == "INVALID_REPLACE_PAIR"
+    assert _status(f02_api, previous["id"]) == "confirmed"
+    assert _receipt_count(f02_api, previous["id"]) == 1
+    assert _status(f02_api, replacement["id"]) == "draft"
+
+
+def test_replace_target_included_in_document_ids_returns_422(f02_api) -> None:
+    """`A11`: el confirmado a borrar no puede viajar también en `document_ids`."""
+
+    previous = _upload(
+        f02_api, review_status="confirmed", name="previous.pdf", user="user-test"
+    )
+    replacement = _upload(
+        f02_api, review_status="draft", name="replacement.pdf", user="user-test"
+    )
+
+    response = _confirm_batch(
+        f02_api,
+        [replacement["id"], previous["id"]],
+        replace_pairs=[
+            {"document_id": replacement["id"], "replace_document_id": previous["id"]}
+        ],
+        user="user-test",
+    )
+
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["code"] == "INVALID_REPLACE_PAIR"
+    assert _status(f02_api, previous["id"]) == "confirmed"
+    assert _receipt_count(f02_api, previous["id"]) == 1
+    assert _status(f02_api, replacement["id"]) == "draft"
+
+
 def test_replacement_ignores_unknown_and_foreign_existing_ids(f02_api) -> None:
     replacement = _upload(f02_api, review_status="draft", name="replacement.pdf")
 

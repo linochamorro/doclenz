@@ -69,8 +69,16 @@ interface DuplicateState {
 
 type DuplicateMap = Record<string, DuplicateState>;
 
+/** Motivo por el que «Reemplazar anterior» no está disponible en una fila. */
+type ReplaceBlockReason = "permission" | "taken" | "batchOnly";
+
 function hasDuplicates(item: DuplicateCheckItem): boolean {
   return (item.matches?.length ?? 0) > 0 || (item.batch_duplicate_ids?.length ?? 0) > 0;
+}
+
+/** Confirmado que la fila reemplazaría: el primer match con permiso. */
+function replaceTarget(duplicate: DuplicateState): string | null {
+  return duplicate.matches.find((match) => match.can_replace)?.document_id ?? null;
 }
 
 /**
@@ -236,18 +244,28 @@ function DuplicateResolution({
   documentId,
   duplicate,
   batchNames,
+  replaceReason,
   onDecision,
   onRemove,
 }: {
   documentId: string;
   duplicate: DuplicateState;
   batchNames: string[];
+  replaceReason: ReplaceBlockReason | null;
   onDecision: (decision: DuplicateDecision) => void;
   onRemove: () => void;
 }) {
   const { t } = useI18n();
-  const canReplace = duplicate.matches.some((match) => match.can_replace);
+  const canReplace = replaceReason === null;
   const reasonId = `duplicate-replace-reason-${documentId}`;
+  const reasonKey: TranslationKey | null =
+    replaceReason === "permission"
+      ? "view.importReview.duplicates.replaceBlocked"
+      : replaceReason === "taken"
+        ? "view.importReview.duplicates.replaceBlockedTaken"
+        : replaceReason === "batchOnly"
+          ? "view.importReview.duplicates.replaceBlockedBatchOnly"
+          : null;
   return (
     <div className="import-duplicate">
       <span className="badge badge-warnings" data-testid="import-duplicate-badge">
@@ -314,9 +332,9 @@ function DuplicateResolution({
         </button>
       </div>
 
-      {!canReplace ? (
+      {!canReplace && reasonKey ? (
         <p id={reasonId} className="import-duplicate-reason">
-          {t("view.importReview.duplicates.replaceBlocked")}
+          {t(reasonKey)}
         </p>
       ) : null}
     </div>
@@ -473,10 +491,23 @@ export function ImportReviewView() {
     if (nextDecision === "replace" && !current.matches.some((match) => match.can_replace)) {
       return;
     }
-    const next = {
-      ...duplicatesRef.current,
-      [documentId]: { ...current, decision: nextDecision },
-    };
+    const next = { ...duplicatesRef.current };
+    // `A02`: un `replace_document_id` solo puede reservarse desde una fila. Al
+    // elegir «Reemplazar anterior», cualquier otra fila que apuntaba al mismo
+    // confirmado pierde su decisión (y queda bloqueada con motivo propio).
+    const target = nextDecision === "replace" ? replaceTarget(current) : null;
+    if (target) {
+      for (const [otherId, other] of Object.entries(next)) {
+        if (
+          otherId !== documentId &&
+          other.decision === "replace" &&
+          replaceTarget(other) === target
+        ) {
+          next[otherId] = { ...other, decision: null };
+        }
+      }
+    }
+    next[documentId] = { ...current, decision: nextDecision };
     duplicatesRef.current = next;
     setDuplicates(next);
   }
@@ -742,6 +773,7 @@ export function ImportReviewView() {
   async function handleSaveBatch() {
     const documentIds: string[] = [];
     const replacePairs: ReplacePair[] = [];
+    const reservedTargets = new Set<string>();
     for (const row of rows) {
       if (!isDocumentRow(row) || !row.documentId) {
         continue;
@@ -749,11 +781,13 @@ export function ImportReviewView() {
       documentIds.push(row.documentId);
       const duplicate = duplicates[row.documentId];
       if (duplicate?.decision === "replace") {
-        const target = duplicate.matches.find((match) => match.can_replace);
-        if (target) {
+        const target = replaceTarget(duplicate);
+        // `A02`: nunca se envían dos pares contra el mismo confirmado.
+        if (target && !reservedTargets.has(target)) {
+          reservedTargets.add(target);
           replacePairs.push({
             document_id: row.documentId,
-            replace_document_id: target.document_id,
+            replace_document_id: target,
           });
         }
       }
@@ -775,9 +809,14 @@ export function ImportReviewView() {
       }
       void queryClient.invalidateQueries({ queryKey: keys.documents });
       navigate("/library");
-    } catch {
+    } catch (error) {
       // `M08`: el fallo se muestra junto al botón; la revisión no se pierde.
-      setSaveErrorKey("view.importReview.error.saveBatch");
+      // `A02`/`A11`: un par rechazado por el servidor explica cómo resolverlo.
+      setSaveErrorKey(
+        error instanceof ApiError && error.code === "INVALID_REPLACE_PAIR"
+          ? "view.importReview.error.invalidReplacePair"
+          : "view.importReview.error.saveBatch",
+      );
     }
   }
 
@@ -790,6 +829,18 @@ export function ImportReviewView() {
   const skippedCount = rows.filter((r) => r.kind === "skipped").length;
   const failedCount = rows.filter((r) => r.kind === "failed").length;
   const unresolvedDuplicates = unresolvedDuplicateCount(rows, duplicates);
+
+  // `A02`: confirmados ya reservados por una fila con decisión «replace».
+  const reservedReplaceTargets = new Map<string, string>();
+  for (const [documentId, duplicate] of Object.entries(duplicates)) {
+    if (duplicate.decision !== "replace") {
+      continue;
+    }
+    const target = replaceTarget(duplicate);
+    if (target) {
+      reservedReplaceTargets.set(target, documentId);
+    }
+  }
 
   function renderDuplicateResolution(row: ReviewRow) {
     const documentId = row.documentId;
@@ -804,11 +855,25 @@ export function ImportReviewView() {
       .filter((candidate) => candidate !== documentId)
       .map((candidate) => rows.find((current) => current.documentId === candidate)?.name)
       .filter((name): name is string => typeof name === "string" && name.length > 0);
+    const target = replaceTarget(duplicate);
+    // `A05`: distingue «sin permiso» de «duplicado solo intra-lote» y, con
+    // `A02`, de un objetivo ya reservado por otra fila del lote.
+    let replaceReason: ReplaceBlockReason | null = null;
+    if (!duplicate.matches.some((match) => match.can_replace)) {
+      replaceReason = duplicate.matches.length > 0 ? "permission" : "batchOnly";
+    } else if (
+      target &&
+      reservedReplaceTargets.has(target) &&
+      reservedReplaceTargets.get(target) !== documentId
+    ) {
+      replaceReason = "taken";
+    }
     return (
       <DuplicateResolution
         documentId={documentId}
         duplicate={duplicate}
         batchNames={batchNames}
+        replaceReason={replaceReason}
         onDecision={(decision) => setDuplicateDecision(documentId, decision)}
         onRemove={() => void handleDelete(row)}
       />
@@ -1021,7 +1086,12 @@ export function ImportReviewView() {
 
           {unresolvedDuplicates > 0 ? (
             <p className="import-save-blocked" data-testid="import-save-blocked" role="status">
-              {t("view.importReview.duplicates.saveBlocked", { count: unresolvedDuplicates })}
+              {t(
+                unresolvedDuplicates === 1
+                  ? "view.importReview.duplicates.saveBlockedOne"
+                  : "view.importReview.duplicates.saveBlockedOther",
+                { count: unresolvedDuplicates },
+              )}
             </p>
           ) : null}
 

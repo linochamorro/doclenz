@@ -1,6 +1,6 @@
 # IMP7-T03 — Developer: Gate E2E Human-Like `S56`..`S59` y adaptación de `S39`/`S42`
 
-- **Estado:** `DONE` (harness entregado + Loop 1: defecto de producto `CA-02` corregido; Gate 61/61)
+- **Estado:** `DONE` (harness entregado + Loop 1: defecto de producto `CA-02` corregido + Loop 2: hallazgos `A01`/`A02`/`A05`/`A06`/`A11` del Auditor; Gate 61/61)
 - **Rol:** `Developer` · **Fase:** `P-05-IMP7` · **Tarea:** `IMP7-T03` · **Riesgo:** 2
 - **Base Git:** `HEAD 8240d30` (`fix(IMP7-T02): keep batch drafts unconfirmed on save and paint completed progress`) · **Fecha:** `2026-12-02`
 - **Ámbito ejecutado:** solo `tests/e2e/battery.py` + reporte/evidencias. **No** se tocó `backend/`, `frontend/src/`, `docs/images/`, `STATE.md`, `docs/sdd/tasks.md`, `temporary/` ni `%TEMP%`.
@@ -186,3 +186,100 @@ Sin `RIESGO ACEPTADO` con ID `G-10`; no se relajó ninguna aserción de `tests/e
 - **Reporte:** `reports/implementation/IMP7/IMP7-T03-developer.md` (§8).
 - **Evidencias:** `IMP7-T03-loop1-{red,green,suite,static,e2e,hygiene}.txt` (rutas normalizadas a `<PROJECT_ROOT>`, sin secretos ni datos reales).
 - **Commit local:** `fix(IMP7-T03): flush completed batch progress before navigating` (sin push).
+
+---
+
+## 9. §Loop 2 — Hallazgos MEDIUM/LOW del Auditor independiente (`2026-12-02`)
+
+- **Estado:** `DONE` · **HEAD base:** `4faa4b8` · **Ámbito:** `backend/app/modules/ingestion/routes.py`, `frontend/src/features/library/ImportReviewView.tsx`, `frontend/src/shared/i18n/dictionaries.ts`, pruebas backend/frontend y el ajuste justificado de `tests/e2e/battery.py` (S58).
+- **Sin tocar:** `docs/images/` (restaurado a `HEAD`), `STATE.md`, `docs/sdd/tasks.md`, `temporary/`, `%TEMP%`, `IMP/`, `IMP2/`; 0 dependencias, 0 Docker, 0 `git push`, 0 datos reales. No se modificó el reporte del Auditor.
+
+### 9.1 `A01` (MEDIUM) — `replace_pairs` revalida que sea un duplicado real
+
+`_validated_replace_targets` calcula `normalize_receipt_key(...)` del borrador nuevo y del confirmado a borrar y exige **ambas no nulas e iguales**. La comprobación ocurre antes de cualquier mutación: si difieren se responde `422 INVALID_REPLACE_PAIR` y ni se confirma ni se borra nada. El orden conserva el `403 FORBIDDEN` de RBAC para un confirmado ajeno.
+
+Pruebas nuevas (`tests/integration/ingestion/test_confirm_batch_replace.py`):
+
+- par con tupla distinta → `422`, ambos documentos conservan estado y `Receipt`;
+- TOCTOU (la tupla del confirmado cambia entre la consulta y el guardado) → `422` sin efectos.
+
+### 9.2 `A11` (LOW) — target incluido en `document_ids`
+
+El mismo validador rechaza con `422 INVALID_REPLACE_PAIR` si `replace_document_id` figura también en `document_ids`, en vez de reportarlo en `ignored_ids` y borrarlo después. Prueba de integración nueva.
+
+### 9.3 `A02` (MEDIUM) — dos filas contra el mismo confirmado
+
+`ImportReviewView` deriva `reservedReplaceTargets` a partir de las decisiones `replace` vigentes. Al elegir «Reemplazar anterior» en una fila, cualquier otra fila que apunte al mismo `replace_document_id` queda deshabilitada con el motivo `taken`; si ya tenía decisión, se limpia. `DuplicateResolution` recibe `replaceReason: "permission" | "taken" | "batchOnly" | null`, y `handleSaveBatch` deduplica objetivos como defensa final: nunca se envían dos pares al mismo confirmado.
+
+Si el guardado devuelve `ApiError.code === "INVALID_REPLACE_PAIR"`, se muestra la clave nueva `view.importReview.error.invalidReplacePair` con instrucción accionable, no el mensaje genérico.
+
+### 9.4 `A05` (LOW) — motivo correcto para duplicados solo intra-lote
+
+«Reemplazar anterior» deshabilitado distingue tres causas: `permission` (hay confirmado sin `can_replace`, conserva «Sin permiso…»), `batchOnly` («Reemplazar anterior solo aplica a comprobantes ya existentes en la biblioteca») y `taken` (otra fila ya reserva ese confirmado). Claves ES/EN completas.
+
+### 9.5 `A06` (LOW) — pluralización ES
+
+`saveBlocked` se sustituye por `saveBlockedOne` («Queda 1 duplicado sin resolver») y `saveBlockedOther` («Quedan {count} duplicados sin resolver»); la vista elige según `count === 1`. EN mantiene singular/plural correctos.
+
+### 9.6 TDD RED → GREEN
+
+| Etapa | Evidencia | Resultado real |
+|---|---|---|
+| RED backend | `IMP7-T03-loop2-red.txt` | **3 failed / 7 passed**: par cruzado y target en `document_ids` devolvían `200` |
+| RED frontend | `IMP7-T03-loop2-red.txt` | **5 failed / 1 passed** en `imp7-t03-replace-guard.test.tsx` (sin motivos, sin reserva, sin singular, error genérico, claves ausentes) |
+| GREEN backend | `IMP7-T03-loop2-green.txt` | **10 passed / 0 failed** |
+| GREEN frontend | `IMP7-T03-loop2-green.txt` | **20 passed / 0 failed** (6 nuevas + 14 de `imp7-t02-ui`) |
+
+### 9.7 Suites, estáticos y contratos
+
+| Check | Evidencia | Resultado |
+|---|---|---|
+| Backend canónico (`unit/integration/evals`) | `IMP7-T03-loop2-suite.txt` | **693 passed / 3 skipped / 0 failed** |
+| Backend invertido (`evals/integration/unit`) | `IMP7-T03-loop2-suite.txt` | **693 passed / 3 skipped / 0 failed** |
+| Frontend completo | `IMP7-T03-loop2-suite.txt` | **373 passed / 45 archivos / 0 failed** |
+| `ruff` · `mypy --strict app` | `IMP7-T03-loop2-static.txt` | 0 · 0 (87 archivos) |
+| Contratos `--check` · guardia | `IMP7-T03-loop2-static.txt` | 0 drift · 4/4 |
+| `typecheck` · `lint` · `build` | `IMP7-T03-loop2-static.txt` | 0 · 0 · 0 |
+
+No cambió el contrato OpenAPI: `INVALID_REPLACE_PAIR` ya existía y los cambios son de validación, mensajes e i18n.
+
+### 9.8 Gate E2E completo
+
+`DOCLENZ_E2E_EVIDENCE_DIR=<PROJECT_ROOT>/reports/implementation/IMP7/evidence uv run --project backend pytest tests/e2e/test_e2e_battery.py -v --tb=short`
+
+| Métrica | Resultado |
+|---|---|
+| Nodos | **61** |
+| PASSED | **61** |
+| FAILED / ERROR | **0** |
+| `pageerror` | **0** |
+| HTTP 5xx | **0** (68 eventos de red, todos 4xx esperados) |
+| `S58` | **PASSED** con la guarda nueva |
+| Teardown | **0 listeners** en 8000/5173; workdir eliminado |
+
+**Ajuste justificado en `tests/e2e/battery.py` (`S58`):** con `A06` el aviso de un único duplicado pasa a singular; la aserción ahora exige exactamente `1 duplicado sin resolver` en vez de la subcadena plural. No se relajó ninguna aserción ni se ocultó comportamiento.
+
+### 9.9 Archivos del Loop 2
+
+- **Producto:** `backend/app/modules/ingestion/routes.py`, `frontend/src/features/library/ImportReviewView.tsx`, `frontend/src/shared/i18n/dictionaries.ts`.
+- **Pruebas:** `tests/integration/ingestion/test_confirm_batch_replace.py` (3 nuevas), `tests/frontend/imp7-t03-replace-guard.test.tsx` (nuevo, 6 casos), `tests/frontend/imp7-t02-ui.test.tsx` (singular + claves), `tests/e2e/battery.py` (aserción S58).
+- **Evidencias:** `IMP7-T03-loop2-{red,green,suite,static,e2e,hygiene}.txt`.
+- **Commit local:** `fix(IMP7-T03): validate replace targets as real duplicates and prevent conflicting replacements` (sin push).
+
+---
+
+## 10. Residuales diferidos a `P-05b` (sin `G-10`)
+
+Los siguientes hallazgos **no se corrigen en este loop** y quedan **diferidos a `P-05b`**; no se declaran aceptados ni cubiertos por `G-10`:
+
+| ID | Residual | Estado |
+|---|---|---|
+| `IMP7-T03-A03` | `GET`/`PATCH` de `/documents/{id}` no verifican propiedad del borrador (preexistente, fuera del diff de IMP7). Requiere decisión de producto: borradores privados (`403`) o compartidos documentados. | **Diferido a `P-05b`** |
+| `IMP7-T03-A04` | `check-duplicates` fail-open en el primer montaje: si la consulta falla, «Guardar lote» se habilita sin foto válida. Requiere estado de error explícito con reintento. | **Diferido a `P-05b`** |
+| `IMP7-T03-A07` | Borrado físico del reemplazado *best-effort* silencioso: un fallo deja un archivo huérfano sin registro. Se mantiene el diseño de no revertir la confirmación; falta barrido/registro. | **Diferido a `P-05b`** (rótulo corregido en `IMP7-T01-developer.md` §7) |
+| `IMP7-T03-A08` | Borrador huérfano si se pierde la respuesta de red tras persistir; falta reconciliación/barrido por antigüedad o idempotencia por hash. | **Diferido a `P-05b`** |
+| `IMP7-T03-A09` | Instrumentación del arnés E2E (`rAF`/`pushState`, `setInterval`): es medición, no ocultamiento; limpiar intervalo/restaurar wrappers si se reutiliza. | **Diferido (documentado)** |
+| `IMP7-T03-A10` | `trim()` SQL (solo espacios) vs `.strip()` Python: falso negativo exótico con tabuladores/saltos editados; normalizar al escribir o validar sin `trim` SQL. | **Diferido a `P-05b`** |
+| `IMP7-T03-A11` | Target incluido en `document_ids`: **corregido en este loop** (§9.2); sin residual funcional. | **Resuelto** |
+
+Sin `RIESGO ACEPTADO` con ID `G-10`; sin `git push`.
