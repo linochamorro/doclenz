@@ -1,0 +1,32 @@
+IMP7-T03 — Tester independiente — Gate E2E Human-Like (61 nodos)
+HEAD 9fbccaa · 2026-12-02
+
+Comando (desde la raíz):
+  DOCLENZ_E2E_EVIDENCE_DIR=<PROJECT_ROOT>/temporary/imp7-t03-tester/gate-evidence \
+    uv run --project backend pytest tests/e2e/test_e2e_battery.py -v --tb=short
+
+Resultado real:
+  collecting ... collected 61 items
+  tests/e2e/test_e2e_battery.py::test_e2e_scenario[S39] PASSED             [ 63%]
+  tests/e2e/test_e2e_battery.py::test_e2e_scenario[S42] PASSED             [ 68%]
+  tests/e2e/test_e2e_battery.py::test_e2e_scenario[S56] PASSED             [ 91%]
+  tests/e2e/test_e2e_battery.py::test_e2e_scenario[S57] PASSED             [ 93%]
+  tests/e2e/test_e2e_battery.py::test_e2e_scenario[S58] PASSED             [ 95%]
+  tests/e2e/test_e2e_battery.py::test_e2e_scenario[S59] PASSED             [ 96%]
+  tests/e2e/test_e2e_battery.py::test_e2e_screenshots PASSED               [100%]
+  ======================= 61 passed in 266.23s (0:04:26) ========================
+
+Consola / red (IMP5-T04-e2e-console.json de la corrida):
+- console_events: 67 (avisos nativos 'Failed to load resource')
+- page_errors: 0
+- network_events 4xx/5xx: 67
+  · HTTP 401: 59
+  · HTTP 404: 3
+  · HTTP 415: 2
+  · HTTP 422: 3
+- HTTP 5xx: 0
+  (59×401 de sondeo auth/me sin cookie, 3×404 de reemplazo/borrado,
+   2×415 y 3×422 de rechazos sintéticos; todos esperados y documentados)
+
+Teardown: port 8000: 0 listeners · port 5173: 0 listeners · workdir removed: yes · capturas reescritas: solo imp-05-viewer-receipt-items-{light,dark}.png
+Capturas: docs/images restaurado a HEAD tras la corrida (30/30 hashes del baseline).

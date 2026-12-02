@@ -1,0 +1,134 @@
+IMP7-T03 — Tester independiente — verificación en vivo (Playwright CLI real)
+HEAD 9fbccaa · 2026-12-02 · Uvicorn 8000 + Vite 5173 reales · SQLite aislada tests/.tmp
+0 page.route / 0 mocks / 0 overrides · Chromium Edge headless · fixtures 100% sintéticos
+
+Método CA-02: MutationObserver de solo lectura sobre [data-testid=import-progress] y su
+texto vivo, registrando value/max/aria-valuenow/aria-valuemin/aria-valuemax, texto y
+location.pathname en cada mutación real. Además, un único wrapper de solo lectura sobre
+history.pushState fotografía el DOM justo antes de delegar en la navegación SPA (sin
+alterar la navegación ni requestAnimationFrame y sin timers).
+La secuencialidad se mide contando POST reales y su concurrencia en vuelo (eventos
+request/response de Playwright).
+
+Corridas completas: 10 (3 finales con 52/52; las previas ajustaron
+esperas del arnés de verificación, sin defecto de producto).
+Resultado final: 52 PASSED / 0 FAILED
+
+checks:
+- PASS CA01-buttons: dos botones de origen visibles
+- PASS CA01-note: nota de permiso de carpeta visible
+- PASS CA01-files-input: input de archivos multiple + accept
+  evidencia: accept=.pdf,.png,.jpg,.jpeg,.webp
+- PASS CA01-folder-input: input de carpeta multiple + webkitdirectory
+  evidencia: webkitdirectory=''
+- PASS CA01-summary: origen y conteos soportados/ignorados
+  evidencia: Archivos seleccionados |  | Archivos soportados: 2 |  | Archivos ignorados: 1
+- PASS CA01-limits: límites 200 archivos · 50 MB · 512 MB
+  evidencia: Límites del lote |  | Hasta 200 archivos · 50 MB por archivo · 512 MB en total por lote
+- PASS CA01-no-folder-error: sin error «no es carpeta» al seleccionar archivos
+- PASS CA01-recursive-files: checkbox de subcarpetas ausente con archivos
+- PASS CA01-folder-selection: carpeta real: origen, conteo de 1 nivel y checkbox de subcarpetas
+  evidencia: Carpeta: nested-folder |  | Archivos soportados: 1 |  | Archivos ignorados: 1
+- PASS CA01-folder-recursive: checkbox de subcarpetas solo con carpeta y suma el nivel anidado
+  evidencia: Carpeta: nested-folder |  | Archivos soportados: 2 |  | Archivos ignorados: 0
+- PASS CA01-manual: ruta manual conservada y escribible
+  evidencia: <PROJECT_ROOT>\tests\.tmp\e2e-fe30659dc7f34d97840988680aa8953f\imports\nested-folder
+- PASS CA01-cancel: cancelar no sube nada
+  evidencia: batch_requests=0 total=0/0
+- PASS CA02-progress-zero: progreso arranca en 0 con max 3
+  evidencia: [{"value": "0", "max": "3", "now": "0", "min": "0", "vmax": "3", "text": "Procesando 1 de 3 (0 %): factura-sunat.pdf", "path": "/library"}, {"value": "1", "max": "3", "now": "1", "min": "0", "vmax": "3", "text": "Procesando 2 de 3 (33 %): boleta-sunat.png", "path": "/library"}]
+- PASS CA02-progress-monotonic: secuencia real monótona 0→3
+  evidencia: [0, 1, 2, 3]
+- PASS CA02-progress-painted-100: 100 % pintado antes de navegar (pathname /library)
+  evidencia: {"value": "3", "max": "3", "now": "3", "min": "0", "vmax": "3", "text": "Lote procesado al 100 % (3 archivos).", "path": "/library"}
+- PASS CA02-progress-before-push: DOM en el instante de pushState: value=max=3 y texto 100 %
+  evidencia: [{"value": "3", "max": "3", "now": "3", "text": "Lote procesado al 100 % (3 archivos).", "path": "/library", "target": "/import-review"}]
+- PASS CA02-progress-live-text: texto vivo Procesando X de N (P %) con nombre saneado
+  evidencia: Procesando 1 de 3 (0 %): factura-sunat.pdf | Procesando 2 de 3 (33 %): boleta-sunat.png | Procesando 3 de 3 (67 %): imagen-borrosa.png
+- PASS CA02-single-flight: 3 POST import-batch secuenciales, máx. 1 en vuelo
+  evidencia: requests=3 max_inflight=1
+- PASS CA02-summary: resumen agregado 3 = 2 importados + 0 omitidos + 1 fallido
+  evidencia: {"total": 3, "imported": 2, "skipped": 0, "failed": 1}
+- PASS CA02-summary-ui: UI cuadra importados + omitidos + fallidos = total
+  evidencia: Resumen del lote |  | Archivos encontrados: 3 |  | Importados: 2 |  | Con alertas: 0 |  | Omitidos: 0 |  | Fallidos: 1
+- PASS CA02-imported-drafts: 2 borradores reales en BD (draft)
+- PASS CA02-middle-failure: fallo en posición intermedia no aborta: 3 POST y 2 importados
+  evidencia: requests=3 imported=2 failed=1
+- PASS CA03-precondition: confirmado F009-00088888 preparado por API
+  evidencia: F009-00088888
+- PASS CA03-badge: badge Posible duplicado
+- PASS CA03-detail: detalle del comprobante existente (número/emisor/fecha/total)
+  evidencia: factura-reemplazo.pdf | Tipo: FacturaComprobante: F009-00088888Emisor: Inversiones Ñandú S.A.C.Fecha: 2026-05-14Moneda y total: 1180.00 | Cargado correctamente | Posible duplicado | Ya existe un comprobante confirmado: F009-00088888 · Inversiones Ñandú S.A.C. · 2026-05-14 · 1180.00 | Cargar nuevamente | Reemplazar anterior | Eliminar del lote | Ver completo | Volver a cargar | Eliminar
+- PASS CA03-three-actions: tres acciones explícitas habilitadas (admin)
+- PASS CA03-save-blocked: Guardar lote bloqueado con aviso singular exacto
+  evidencia: Queda 1 duplicado sin resolver
+- PASS CA03-replace-enabled: elegir Reemplazar anterior desbloquea Guardar lote
+- PASS CA03-payload: confirm-batch envía replace_pairs correctos
+  evidencia: {"document_ids": ["08b0dcac-2e3b-46b6-9841-70461ee00403"], "replace_pairs": [{"document_id": "08b0dcac-2e3b-46b6-9841-70461ee00403", "replace_document_id": "ebe464b7-66b4-439c-a197-0cba0c1a3eaf"}]}
+- PASS CA03-old-deleted: el confirmado anterior responde 404
+- PASS CA03-new-confirmed: el nuevo queda confirmed y visible
+  evidencia: confirmed
+- PASS CA03-keep-both: Cargar nuevamente conserva el anterior y confirma el nuevo
+  evidencia: previous=200 new=200
+- PASS CA03-intra-batch: duplicado intra-lote detectado con referencia mutua
+  evidencia: boleta-sunat.png / Tipo: BoletaComprobante: B002-00000077Emisor: Comercial La Esquina S.A.C.Fecha: 2026-05-15Moneda y total: 59.00 / Cargado correctamente / Posible duplicado /  / También aparece en este lote: boleta-sunat.png /  / Cargar nuevamente / Reemplazar anterior / Eliminar del lote /  / Reemplazar anterior solo aplica a comprobantes ya existentes en la biblioteca. /  / Ver completo / Volver a cargar / Eliminar | boleta-sunat.png / Tipo: BoletaComprobante: B002-00000077Emisor: Comercial La Esquina S.A.C.Fecha: 2026-05-15Moneda y total: 59.00 / Cargado correctamente / Posible duplicado /  / También aparece en este lote: boleta-sunat.png /  / Cargar nuevamente / Reemplazar anterior / Eliminar del lote /  / Reemplazar anterior solo aplica a comprobantes ya existentes en la biblioteca. /  / Ver completo / Volver a cargar / Eliminar
+- PASS CA03-batch-only-reason: motivo batchOnly (sin confirmado que reemplazar)
+  evidencia: Reemplazar anterior solo aplica a comprobantes ya existentes en la biblioteca. | Reemplazar anterior solo aplica a comprobantes ya existentes en la biblioteca.
+- PASS CA03-intra-confirmed: Cargar nuevamente en intra-lote confirma ambos
+  evidencia: ['confirmed', 'confirmed']
+- PASS CA03-remove-draft-only: Eliminar del lote borra solo el borrador y retira la fila
+  evidencia: draft=404 confirmed=200 rows=0
+- PASS CA03-rbac-ui: user: Reemplazar anterior deshabilitado con motivo de permiso
+  evidencia: Sin permiso para reemplazar un comprobante de otro usuario.
+- PASS CA03-rbac-api: API real user → 403 sin borrar ni confirmar nada
+  evidencia: status=403 code=FORBIDDEN old=200 draft=200
+- PASS A01-precondition: A=duplicado confirmado, B=confirmado distinto, C=borrador duplicado de A
+  evidencia: A=F009-00088888 B=B002-00000077
+- PASS A01-invalid-pair: par cruzado contra confirmado no duplicado → 422 INVALID_REPLACE_PAIR
+  evidencia: status=422 code=INVALID_REPLACE_PAIR
+- PASS A01-no-effects: ambos documentos intactos tras el 422
+  evidencia: B=confirmed C=draft
+- PASS A11-target-in-document-ids: replace_document_id también en document_ids → 422 sin efectos
+  evidencia: status=422 code=INVALID_REPLACE_PAIR
+- PASS A02-reserved-target: segunda fila queda deshabilitada con motivo «otra fila ya reemplaza»
+  evidencia: Otra fila ya reemplaza ese comprobante. Elige «Cargar nuevamente» aquí o cambia la decisión de la otra fila.
+- PASS A02-no-conflicting-payload: no se envió ningún confirm-batch con dos pares al mismo objetivo
+  evidencia: []
+- PASS CA04-url-back: Ver completo → /documents/:id?from=import-review y 2 botones de regreso al lote
+  evidencia: url=http://127.0.0.1:5173/documents/6ed8baf0-f6df-4cef-8498-570fe44a59fb?from=import-review buttons=2
+- PASS CA04-save-keeps-draft: Guardar desde visor vuelve al lote, mantiene draft y persiste el cambio
+  evidencia: status=draft row_reconciled=True
+- PASS CA04-delete-returns: Eliminar en visor vuelve al lote, borra la fila y conserva el resto
+  evidencia: deleted=404 a4_rows=0 remaining_rows=1 multi_status=200
+- PASS CA04-unsaved-dialog: diálogo Cambios sin guardar al volver con ediciones
+  evidencia: Cambios sin guardar |  | Si sales ahora perderás los cambios que no has guardado. ¿Quieres salir sin guardar? |  | Salir sin guardar | Seguir editando
+- PASS CA04-keep-editing: Seguir editando conserva el valor
+- PASS CA04-discard: Salir sin guardar vuelve al lote sin persistir
+  evidencia: issuer=Inversiones Ñandú S.A.C.
+- PASS CA04-normal-flow-target: flujo normal (sin from) sigue ofreciendo Volver a Biblioteca
+  evidencia: buttons=2
+- PASS CA04-normal-flow: flujo normal vuelve a /library
+
+Consola / red:
+- pageerror: 0
+- console.error de app: 0 (los 7 eventos son el aviso nativo
+  'Failed to load resource' del navegador para respuestas HTTP reales)
+- HTTP 5xx: 0
+- 4xx esperados documentados: 7
+  · HTTP 401: 5
+  · HTTP 404: 2
+    - HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+    - HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+    - HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+    - HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+    - HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+    - HTTP 404 http://127.0.0.1:5173/api/v1/documents/6ed8baf0-f6df-4cef-8498-570fe44a59fb
+    - HTTP 404 http://127.0.0.1:5173/api/v1/documents/6ed8baf0-f6df-4cef-8498-570fe44a59fb
+  (401 de sondeo auth/me antes del login en cada contexto; 404 del borrador eliminado
+   en CA-04, esperados por el DELETE verificado)
+
+POST /api/v1/documents/import-batch reales en la corrida: 14
+  (CA-02 3+3, CA-03 5, RBAC user 1, A02 2); por lote, máximo 1 en vuelo.
+
+Teardown: port 8000: 0 listeners · port 5173: 0 listeners · workdir removed: yes
+Duración: 69.09 s

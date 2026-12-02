@@ -1,0 +1,26 @@
+IMP7-T03 — Tester independiente — estáticos, contratos y auditorías
+HEAD 9fbccaa · 2026-12-02
+
+Backend (desde backend/):
+  uv run ruff check .
+  → All checks passed!
+  uv run mypy --strict app
+  → Success: no issues found in 87 source files
+
+Frontend:
+  pnpm --dir frontend typecheck → exit 0
+  pnpm --dir frontend lint → exit 0
+  pnpm --dir frontend build → exit 0 (tsc --noEmit + vite build, 2243 módulos)
+
+Contratos:
+  uv run --project backend python tools/scripts/export-contracts.py --check
+  → Contratos sincronizados y hashes válidos (0 drift)
+  uv run --project backend pytest --config-file backend/pyproject.toml \
+    tests/unit/test_contract_guard.py -q
+  → 4 passed (guardia 4/4)
+  operationId sobre docs/architecture/openapi-v1.json
+  → operations 35 · unique 35 · duplicates []
+
+Auditorías de dependencias:
+  uv audit (backend) → 0 vulnerabilidades / 74 paquetes · exit 0
+  pnpm --dir frontend audit --prod → No known vulnerabilities found · exit 0

@@ -196,3 +196,7 @@ Pruebas nuevas:
 - Pruebas: `tests/integration/ingestion/test_keep_draft_patch.py`, `tests/frontend/imp7-t02-loop1.test.tsx`.
 - Evidencias: `IMP7-T02-loop1-{red,green,suite,static,hygiene}.txt`.
 
+
+## Addendum (Architect, 2026-12-02) — rotulación de residuales
+
+La mención de §5 al borrador huérfano por fallo de red se re-clasifica como **diferida a `P-05b` (`A08`)**, no como «aceptable» ni como riesgo aceptado: no existe `G-10`. El consolidado `IMP7-T03-developer.md` §10 es la referencia vigente de diferidos del bloque.

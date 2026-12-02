@@ -1,0 +1,50 @@
+IMP7-T03 — Tester independiente — alcance de commits
+HEAD 9fbccaa · 2026-12-02 · sin push (sin remoto configurado)
+
+Commits del bloque (git log):
+  9fbccaa fix(IMP7-T03): validate replace targets as real duplicates and prevent conflicting replacements
+  4faa4b8 fix(IMP7-T03): flush completed batch progress before navigating
+  720db1d test(IMP7-T03): cover batch picker, progress, duplicates and batch return in e2e
+  8240d30 fix(IMP7-T02): keep batch drafts unconfirmed on save and paint completed progress
+  0f58fc6 feat(IMP7-T02): add batch origin picker, live progress, duplicates UI and batch return
+  5807afa feat(IMP7-T02): add sequential batch import and duplicate check API layer
+  f3598a6 feat(IMP7-T01): detect duplicate receipts and support safe batch replacement
+
+Rango literal `f3598a6..9fbccaa`: 6 commits (excluye f3598a6 por ser el límite inferior).
+Rango completo implementado `f3598a6^..9fbccaa`: 85 archivos.
+
+Distribución:
+  - backend/app/modules/ingestion: 3 (duplicates.py, routes.py, schemas.py)
+  - backend/app/modules/receipts: 1 (schemas.py)
+  - frontend/src/features: 6 (library/* y viewer/*)
+  - frontend/src/shared: 6 (api/client,endpoints,hooks,schema,v1-planned-types; i18n/dictionaries)
+  - frontend/src/styles.css: 1
+  - tests/unit: 1 · tests/integration: 4 · tests/frontend: 11 · tests/e2e: 1
+  - docs/architecture/openapi-v1.json · contracts-manifest.json: 2
+  - docs/architecture/04-api-and-component-contract.md: 1
+  - reports/implementation/IMP7: 49
+  - reports/audits/IMP7: 0 en commits (reporte del Auditor sin commitear, esperado al cierre)
+
+Comprobaciones de alcance:
+  - STATE.md: no tocado en ningún commit del rango.
+  - docs/sdd (incluido tasks.md): 0 archivos.
+  - docs/images: 0 archivos (y el árbol quedó restaurado a HEAD tras el Gate: 30/30 hashes).
+  - backend fuera de ingestion/receipts: 0.
+  - frontend/src/features ajeno a library/viewer: 0.
+  - Sin dependencias nuevas: `git diff f3598a6^..9fbccaa -- backend/pyproject.toml backend/uv.lock frontend/package.json pnpm-lock.yaml` vacío.
+
+Observaciones de alcance (2 archivos fuera de la lista literal del encargo):
+  1. `frontend/src/styles.css` (0f58fc6): estilos del nuevo diálogo, progreso, acciones de
+     duplicados y responsive 640 px. Directamente ligado a CA-01/CA-02/CA-03; sin cambios
+     laterales fuera de los selectores nuevos (sin gradientes).
+  2. `docs/architecture/04-api-and-component-contract.md` (0f58fc6): actualización del contrato
+     de API/componentes (8 líneas) coherente con OpenAPI/tipos. No es código de producto.
+  Ambos son justificables y no tocan rutas prohibidas (STATE.md, docs/sdd, docs/images).
+  `styles.css` está autorizado por el paquete §3 `IMP7-T02` («estilos Claro/Oscuro
+  responsivos»); el doc 04 es contrato de API/componentes.
+  Se registran para conocimiento del CTO; no afectan CA-01..CA-04 ni el DoD.
+
+Arnés E2E (independencia de aserciones):
+  - `git diff 4faa4b8..9fbccaa -- tests/e2e/battery.py` = 1 hunk en S58 que **refuerza** la
+    aserción (`r"\b1 duplicado sin resolver\b"` en vez de la subcadena plural). No se relajó
+    ninguna aserción, no hay page.route/force/nth() posicional.

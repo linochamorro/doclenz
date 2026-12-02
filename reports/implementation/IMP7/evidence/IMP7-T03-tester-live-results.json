@@ -1,0 +1,344 @@
+{
+  "head": "9fbccaa",
+  "checks": [
+    {
+      "id": "CA01-buttons",
+      "title": "dos botones de origen visibles",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "CA01-note",
+      "title": "nota de permiso de carpeta visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "CA01-files-input",
+      "title": "input de archivos multiple + accept",
+      "ok": true,
+      "detail": "accept=.pdf,.png,.jpg,.jpeg,.webp"
+    },
+    {
+      "id": "CA01-folder-input",
+      "title": "input de carpeta multiple + webkitdirectory",
+      "ok": true,
+      "detail": "webkitdirectory=''"
+    },
+    {
+      "id": "CA01-summary",
+      "title": "origen y conteos soportados/ignorados",
+      "ok": true,
+      "detail": "Archivos seleccionados |  | Archivos soportados: 2 |  | Archivos ignorados: 1"
+    },
+    {
+      "id": "CA01-limits",
+      "title": "límites 200 archivos · 50 MB · 512 MB",
+      "ok": true,
+      "detail": "Límites del lote |  | Hasta 200 archivos · 50 MB por archivo · 512 MB en total por lote"
+    },
+    {
+      "id": "CA01-no-folder-error",
+      "title": "sin error «no es carpeta» al seleccionar archivos",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "CA01-recursive-files",
+      "title": "checkbox de subcarpetas ausente con archivos",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "CA01-folder-selection",
+      "title": "carpeta real: origen, conteo de 1 nivel y checkbox de subcarpetas",
+      "ok": true,
+      "detail": "Carpeta: nested-folder |  | Archivos soportados: 1 |  | Archivos ignorados: 1"
+    },
+    {
+      "id": "CA01-folder-recursive",
+      "title": "checkbox de subcarpetas solo con carpeta y suma el nivel anidado",
+      "ok": true,
+      "detail": "Carpeta: nested-folder |  | Archivos soportados: 2 |  | Archivos ignorados: 0"
+    },
+    {
+      "id": "CA01-manual",
+      "title": "ruta manual conservada y escribible",
+      "ok": true,
+      "detail": "<PROJECT_ROOT>\\tests\\.tmp\\e2e-fe30659dc7f34d97840988680aa8953f\\imports\\nested-folder"
+    },
+    {
+      "id": "CA01-cancel",
+      "title": "cancelar no sube nada",
+      "ok": true,
+      "detail": "batch_requests=0 total=0/0"
+    },
+    {
+      "id": "CA02-progress-zero",
+      "title": "progreso arranca en 0 con max 3",
+      "ok": true,
+      "detail": "[{\"value\": \"0\", \"max\": \"3\", \"now\": \"0\", \"min\": \"0\", \"vmax\": \"3\", \"text\": \"Procesando 1 de 3 (0 %): factura-sunat.pdf\", \"path\": \"/library\"}, {\"value\": \"1\", \"max\": \"3\", \"now\": \"1\", \"min\": \"0\", \"vmax\": \"3\", \"text\": \"Procesando 2 de 3 (33 %): boleta-sunat.png\", \"path\": \"/library\"}]"
+    },
+    {
+      "id": "CA02-progress-monotonic",
+      "title": "secuencia real monótona 0→3",
+      "ok": true,
+      "detail": "[0, 1, 2, 3]"
+    },
+    {
+      "id": "CA02-progress-painted-100",
+      "title": "100 % pintado antes de navegar (pathname /library)",
+      "ok": true,
+      "detail": "{\"value\": \"3\", \"max\": \"3\", \"now\": \"3\", \"min\": \"0\", \"vmax\": \"3\", \"text\": \"Lote procesado al 100 % (3 archivos).\", \"path\": \"/library\"}"
+    },
+    {
+      "id": "CA02-progress-before-push",
+      "title": "DOM en el instante de pushState: value=max=3 y texto 100 %",
+      "ok": true,
+      "detail": "[{\"value\": \"3\", \"max\": \"3\", \"now\": \"3\", \"text\": \"Lote procesado al 100 % (3 archivos).\", \"path\": \"/library\", \"target\": \"/import-review\"}]"
+    },
+    {
+      "id": "CA02-progress-live-text",
+      "title": "texto vivo Procesando X de N (P %) con nombre saneado",
+      "ok": true,
+      "detail": "Procesando 1 de 3 (0 %): factura-sunat.pdf | Procesando 2 de 3 (33 %): boleta-sunat.png | Procesando 3 de 3 (67 %): imagen-borrosa.png"
+    },
+    {
+      "id": "CA02-single-flight",
+      "title": "3 POST import-batch secuenciales, máx. 1 en vuelo",
+      "ok": true,
+      "detail": "requests=3 max_inflight=1"
+    },
+    {
+      "id": "CA02-summary",
+      "title": "resumen agregado 3 = 2 importados + 0 omitidos + 1 fallido",
+      "ok": true,
+      "detail": "{\"total\": 3, \"imported\": 2, \"skipped\": 0, \"failed\": 1}"
+    },
+    {
+      "id": "CA02-summary-ui",
+      "title": "UI cuadra importados + omitidos + fallidos = total",
+      "ok": true,
+      "detail": "Resumen del lote |  | Archivos encontrados: 3 |  | Importados: 2 |  | Con alertas: 0 |  | Omitidos: 0 |  | Fallidos: 1"
+    },
+    {
+      "id": "CA02-imported-drafts",
+      "title": "2 borradores reales en BD (draft)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "CA02-middle-failure",
+      "title": "fallo en posición intermedia no aborta: 3 POST y 2 importados",
+      "ok": true,
+      "detail": "requests=3 imported=2 failed=1"
+    },
+    {
+      "id": "CA03-precondition",
+      "title": "confirmado F009-00088888 preparado por API",
+      "ok": true,
+      "detail": "F009-00088888"
+    },
+    {
+      "id": "CA03-badge",
+      "title": "badge Posible duplicado",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "CA03-detail",
+      "title": "detalle del comprobante existente (número/emisor/fecha/total)",
+      "ok": true,
+      "detail": "factura-reemplazo.pdf | Tipo: FacturaComprobante: F009-00088888Emisor: Inversiones Ñandú S.A.C.Fecha: 2026-05-14Moneda y total: 1180.00 | Cargado correctamente | Posible duplicado | Ya existe un comprobante confirmado: F009-00088888 · Inversiones Ñandú S.A.C. · 2026-05-14 · 1180.00 | Cargar nuevamente | Reemplazar anterior | Eliminar del lote | Ver completo | Volver a cargar | Eliminar"
+    },
+    {
+      "id": "CA03-three-actions",
+      "title": "tres acciones explícitas habilitadas (admin)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "CA03-save-blocked",
+      "title": "Guardar lote bloqueado con aviso singular exacto",
+      "ok": true,
+      "detail": "Queda 1 duplicado sin resolver"
+    },
+    {
+      "id": "CA03-replace-enabled",
+      "title": "elegir Reemplazar anterior desbloquea Guardar lote",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "CA03-payload",
+      "title": "confirm-batch envía replace_pairs correctos",
+      "ok": true,
+      "detail": "{\"document_ids\": [\"08b0dcac-2e3b-46b6-9841-70461ee00403\"], \"replace_pairs\": [{\"document_id\": \"08b0dcac-2e3b-46b6-9841-70461ee00403\", \"replace_document_id\": \"ebe464b7-66b4-439c-a197-0cba0c1a3eaf\"}]}"
+    },
+    {
+      "id": "CA03-old-deleted",
+      "title": "el confirmado anterior responde 404",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "CA03-new-confirmed",
+      "title": "el nuevo queda confirmed y visible",
+      "ok": true,
+      "detail": "confirmed"
+    },
+    {
+      "id": "CA03-keep-both",
+      "title": "Cargar nuevamente conserva el anterior y confirma el nuevo",
+      "ok": true,
+      "detail": "previous=200 new=200"
+    },
+    {
+      "id": "CA03-intra-batch",
+      "title": "duplicado intra-lote detectado con referencia mutua",
+      "ok": true,
+      "detail": "boleta-sunat.png / Tipo: BoletaComprobante: B002-00000077Emisor: Comercial La Esquina S.A.C.Fecha: 2026-05-15Moneda y total: 59.00 / Cargado correctamente / Posible duplicado /  / También aparece en este lote: boleta-sunat.png /  / Cargar nuevamente / Reemplazar anterior / Eliminar del lote /  / Reemplazar anterior solo aplica a comprobantes ya existentes en la biblioteca. /  / Ver completo / Volver a cargar / Eliminar | boleta-sunat.png / Tipo: BoletaComprobante: B002-00000077Emisor: Comercial La Esquina S.A.C.Fecha: 2026-05-15Moneda y total: 59.00 / Cargado correctamente / Posible duplicado /  / También aparece en este lote: boleta-sunat.png /  / Cargar nuevamente / Reemplazar anterior / Eliminar del lote /  / Reemplazar anterior solo aplica a comprobantes ya existentes en la biblioteca. /  / Ver completo / Volver a cargar / Eliminar"
+    },
+    {
+      "id": "CA03-batch-only-reason",
+      "title": "motivo batchOnly (sin confirmado que reemplazar)",
+      "ok": true,
+      "detail": "Reemplazar anterior solo aplica a comprobantes ya existentes en la biblioteca. | Reemplazar anterior solo aplica a comprobantes ya existentes en la biblioteca."
+    },
+    {
+      "id": "CA03-intra-confirmed",
+      "title": "Cargar nuevamente en intra-lote confirma ambos",
+      "ok": true,
+      "detail": "['confirmed', 'confirmed']"
+    },
+    {
+      "id": "CA03-remove-draft-only",
+      "title": "Eliminar del lote borra solo el borrador y retira la fila",
+      "ok": true,
+      "detail": "draft=404 confirmed=200 rows=0"
+    },
+    {
+      "id": "CA03-rbac-ui",
+      "title": "user: Reemplazar anterior deshabilitado con motivo de permiso",
+      "ok": true,
+      "detail": "Sin permiso para reemplazar un comprobante de otro usuario."
+    },
+    {
+      "id": "CA03-rbac-api",
+      "title": "API real user → 403 sin borrar ni confirmar nada",
+      "ok": true,
+      "detail": "status=403 code=FORBIDDEN old=200 draft=200"
+    },
+    {
+      "id": "A01-precondition",
+      "title": "A=duplicado confirmado, B=confirmado distinto, C=borrador duplicado de A",
+      "ok": true,
+      "detail": "A=F009-00088888 B=B002-00000077"
+    },
+    {
+      "id": "A01-invalid-pair",
+      "title": "par cruzado contra confirmado no duplicado → 422 INVALID_REPLACE_PAIR",
+      "ok": true,
+      "detail": "status=422 code=INVALID_REPLACE_PAIR"
+    },
+    {
+      "id": "A01-no-effects",
+      "title": "ambos documentos intactos tras el 422",
+      "ok": true,
+      "detail": "B=confirmed C=draft"
+    },
+    {
+      "id": "A11-target-in-document-ids",
+      "title": "replace_document_id también en document_ids → 422 sin efectos",
+      "ok": true,
+      "detail": "status=422 code=INVALID_REPLACE_PAIR"
+    },
+    {
+      "id": "A02-reserved-target",
+      "title": "segunda fila queda deshabilitada con motivo «otra fila ya reemplaza»",
+      "ok": true,
+      "detail": "Otra fila ya reemplaza ese comprobante. Elige «Cargar nuevamente» aquí o cambia la decisión de la otra fila."
+    },
+    {
+      "id": "A02-no-conflicting-payload",
+      "title": "no se envió ningún confirm-batch con dos pares al mismo objetivo",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "id": "CA04-url-back",
+      "title": "Ver completo → /documents/:id?from=import-review y 2 botones de regreso al lote",
+      "ok": true,
+      "detail": "url=http://127.0.0.1:5173/documents/6ed8baf0-f6df-4cef-8498-570fe44a59fb?from=import-review buttons=2"
+    },
+    {
+      "id": "CA04-save-keeps-draft",
+      "title": "Guardar desde visor vuelve al lote, mantiene draft y persiste el cambio",
+      "ok": true,
+      "detail": "status=draft row_reconciled=True"
+    },
+    {
+      "id": "CA04-delete-returns",
+      "title": "Eliminar en visor vuelve al lote, borra la fila y conserva el resto",
+      "ok": true,
+      "detail": "deleted=404 a4_rows=0 remaining_rows=1 multi_status=200"
+    },
+    {
+      "id": "CA04-unsaved-dialog",
+      "title": "diálogo Cambios sin guardar al volver con ediciones",
+      "ok": true,
+      "detail": "Cambios sin guardar |  | Si sales ahora perderás los cambios que no has guardado. ¿Quieres salir sin guardar? |  | Salir sin guardar | Seguir editando"
+    },
+    {
+      "id": "CA04-keep-editing",
+      "title": "Seguir editando conserva el valor",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "CA04-discard",
+      "title": "Salir sin guardar vuelve al lote sin persistir",
+      "ok": true,
+      "detail": "issuer=Inversiones Ñandú S.A.C."
+    },
+    {
+      "id": "CA04-normal-flow-target",
+      "title": "flujo normal (sin from) sigue ofreciendo Volver a Biblioteca",
+      "ok": true,
+      "detail": "buttons=2"
+    },
+    {
+      "id": "CA04-normal-flow",
+      "title": "flujo normal vuelve a /library",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "failed": [],
+  "console_errors": [
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "page_errors": [],
+  "network_4xx_5xx": [
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 404 http://127.0.0.1:5173/api/v1/documents/6ed8baf0-f6df-4cef-8498-570fe44a59fb",
+    "HTTP 404 http://127.0.0.1:5173/api/v1/documents/6ed8baf0-f6df-4cef-8498-570fe44a59fb"
+  ],
+  "batch_requests": 14,
+  "teardown": [
+    "port 8000: 0 listeners",
+    "port 5173: 0 listeners",
+    "workdir removed: yes"
+  ],
+  "duration_s": 69.09
+}

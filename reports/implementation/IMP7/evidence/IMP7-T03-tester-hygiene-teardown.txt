@@ -1,0 +1,18 @@
+IMP7-T03 — Tester independiente — higiene y teardown
+HEAD 9fbccaa · 2026-12-02
+
+check-hygiene.py (tras la verificación en vivo, Gate, capturas y este reporte):
+  check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+  Ejecutado también antes de escribir el reporte: 0 findings. P4 = 0 (sin rutas absolutas del
+  host en código/docs/reportes/evidencias).
+
+Teardown:
+  - puertos 8000/5173: 0 listeners (15 arranques/paradas reales: 10 de la
+    verificación en vivo, 3 de diagnóstico focal, 1 de capturas y 1 del Gate)
+  - 0 procesos propios activos
+  - workdirs tests/.tmp/e2e-* eliminados por runtime.stop_environment
+  - tests/.tmp/tester-canonical y tester-inverted eliminados tras las suites
+  - temporary/ intacto: solo se añadió temporary/imp7-t03-tester/ (scripts/evidencias)
+  - reports/implementation/IMP y IMP2: 105 archivos con hashes idénticos al baseline
+  - docs/images: 2 capturas reescritas por S30 y restauradas a HEAD (30/30 hashes)
+  - 0 git push; sin remoto configurado (G-12 intacto)
