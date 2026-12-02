@@ -157,6 +157,10 @@ describe("F04-T03 · CA-06 — búsqueda híbrida", () => {
     const user = userEvent.setup();
     renderSearch();
 
+    // IMP6-T03 (A01): la búsqueda se ejecuta tras un envío válido.
+    await user.type(screen.getByRole("textbox", { name: "Texto de búsqueda" }), "factura");
+    await user.click(screen.getByRole("button", { name: "Buscar" }));
+
     expect(screen.getByText("1–2 de 9")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Primera" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Anterior" })).toBeDisabled();
@@ -171,30 +175,43 @@ describe("F04-T03 · CA-06 — búsqueda híbrida", () => {
     expect(lastRequest().page).toBe(1);
   });
 
-  it("navega por cita al visor con page y chunk", () => {
+  it("navega por cita al visor con page y chunk", async () => {
+    const user = userEvent.setup();
     mocks.searchData = { items: [makeResult(1)], total: 1, page: 1, page_size: 20 };
     renderSearch();
+
+    await user.type(screen.getByRole("textbox", { name: "Texto de búsqueda" }), "factura");
+    await user.click(screen.getByRole("button", { name: "Buscar" }));
 
     const documentId = "doc-1";
     const link = screen.getByRole("link", { name: /Factura 1/ });
     expect(link).toHaveAttribute("href", `/documents/${documentId}?page=2&chunk=3`);
   });
 
-  it("muestra estados vacío, carga y error", () => {
+  it("muestra estados vacío, carga y error", async () => {
+    const user = userEvent.setup();
+    async function submit() {
+      await user.type(screen.getByRole("textbox", { name: "Texto de búsqueda" }), "factura");
+      await user.click(screen.getByRole("button", { name: "Buscar" }));
+    }
+
     mocks.searchPending = true;
     const loading = renderSearch();
+    await submit();
     expect(screen.getByRole("status")).toHaveTextContent("Cargando…");
     loading.unmount();
 
     mocks.searchPending = false;
     mocks.searchError = true;
     const failed = renderSearch();
+    await submit();
     expect(screen.getByRole("alert")).toHaveTextContent("No se pudo completar la operación");
     failed.unmount();
 
     mocks.searchError = false;
     mocks.searchData = { items: [], total: 0, page: 1, page_size: 20 };
     renderSearch();
+    await submit();
     expect(screen.getByText("Sin coincidencias")).toBeInTheDocument();
   });
 });

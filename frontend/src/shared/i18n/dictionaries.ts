@@ -474,6 +474,11 @@ export const es = {
   "search.results.title": "Resultados",
   "search.empty.title": "Sin coincidencias",
   "search.empty.description": "Prueba con otros términos o ajusta los filtros.",
+  /* IMP6-T03 (A01/A03): estado inicial sin consulta y contexto de coincidencia OCR. */
+  "search.initial.title": "Busca en tus comprobantes",
+  "search.initial.description":
+    "Escribe un texto o activa al menos un filtro para ver resultados.",
+  "search.matchContext": "Texto coincidente",
   /* IMP6-T02 (CA-05): exportación Excel compartida por Biblioteca y Búsqueda. */
   "export.action": "Exportar a Excel",
   "export.downloading": "Exportando…",
@@ -1063,6 +1068,10 @@ export const en: Record<TranslationKey, string> = {
   "search.results.title": "Results",
   "search.empty.title": "No matches",
   "search.empty.description": "Try other terms or adjust the filters.",
+  /* IMP6-T03 (A01/A03): initial state without a query and OCR match context. */
+  "search.initial.title": "Search your receipts",
+  "search.initial.description": "Enter text or enable at least one filter to see results.",
+  "search.matchContext": "Matched text",
   /* IMP6-T02 (CA-05): Excel export shared by Library and Search. */
   "export.action": "Export to Excel",
   "export.downloading": "Exporting…",

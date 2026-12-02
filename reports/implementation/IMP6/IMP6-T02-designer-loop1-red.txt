@@ -1,0 +1,484 @@
+$ vitest run --run ../tests/frontend/imp6-t02-ui.test.tsx -t 'A01|A02|A03'
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:9076) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ÔØ» ../tests/frontend/imp6-t02-ui.test.tsx (27 tests | 3 failed | 22 skipped) 432ms
+     ├ù 12b. A02: avisa si la selecci├│n est├í vac├¡a o se cancela el explorador 110ms
+     ├ù 14b. A03: la coincidencia solo-OCR muestra un extracto acotado y resaltado 35ms
+     ├ù 23. al montar no consulta y un submit vac├¡o avisa sin emitir petici├│n 24ms
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ» Failed Tests 3 ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+
+ FAIL  ../tests/frontend/imp6-t02-ui.test.tsx > IMP6-T02 ┬À CA-02 ┬À Selector nativo de carpeta > 12b. A02: avisa si la selecci├│n est├í vac├¡a o se cancela el explorador
+TestingLibraryElementError: Unable to find an element with the text: No se seleccion├│ ninguna carpeta.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="dialog-backdrop"
+    >
+      <div
+        aria-describedby="import-folder-description"
+        aria-labelledby="import-folder-title"
+        aria-modal="true"
+        class="dialog import-folder-dialog"
+        role="dialog"
+        tabindex="-1"
+      >
+        <h2
+          id="import-folder-title"
+        >
+          Importar carpeta
+        </h2>
+        <p
+          class="cell-secondary"
+          id="import-folder-description"
+        >
+          Importa documentos de una carpeta local del equipo.
+        </p>
+        <div
+          aria-label="L├¡mites del lote"
+          class="import-limits"
+          role="note"
+        >
+          <strong>
+            L├¡mites del lote
+          </strong>
+          <p>
+            Hasta 200 archivos ┬À 50 MB por archivo ┬À 512 MB en total por lote ┬À hasta 5 niveles de subcarpetas
+          </p>
+        </div>
+        <form>
+          <div
+            class="import-folder-picker"
+          >
+            <button
+              class="button-secondary"
+              type="button"
+            >
+              Seleccionar carpeta
+            </button>
+            <input
+              aria-hidden="true"
+              class="visually-hidden-file"
+              data-testid="import-folder-input"
+              directory=""
+              multiple=""
+              tabindex="-1"
+              type="file"
+              webkitdirectory=""
+            />
+          </div>
+          <div
+            class="field inline-check"
+          >
+            <input
+              id="import-folder-recursive"
+              type="checkbox"
+            />
+            <label
+              for="import-folder-recursive"
+            >
+              Incluir subcarpetas (recursivo)
+            </label>
+          </div>
+          <details
+            class="import-folder-manual"
+          >
+            <summary>
+              Escribir una ruta manualmente
+            </summary>
+            <p
+              class="field-hint"
+            >
+              Opci├│n secundaria para lotes que ya est├ín en una carpeta del equipo.
+            </p>
+            <div
+              class="field"
+            >
+              <label
+                for="import-folder-path"
+              >
+                Ruta de la carpeta
+              </label>
+              <input
+                aria-describedby="import-folder-path-hint"
+                id="import-folder-path"
+                type="text"
+                value=""
+              />
+              <span
+                class="field-hint"
+                id="import-folder-path-hint"
+              >
+                Introduce la ruta de la carpeta que quieres importar.
+              </span>
+            </div>
+          </details>
+          <div
+            class="form-actions"
+          >
+            <button
+              class="button-primary"
+              disabled=""
+              type="submit"
+            >
+              Importar
+            </button>
+            <button
+              class="button-secondary"
+              type="button"
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</body>
+ ÔØ» Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ÔØ» ../tests/frontend/imp6-t02-ui.test.tsx:542:19
+    540|     selectFolder([]);
+    541|
+    542|     expect(screen.getByText("No se seleccion├│ ninguna carpeta.")).toBeÔÇª
+       |                   ^
+    543|     expect(screen.getByRole("button", { name: "Importar" })).toBeDisabÔÇª
+    544|
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[1/3]ÔÄ»
+
+ FAIL  ../tests/frontend/imp6-t02-ui.test.tsx > IMP6-T02 ┬À CA-03 ┬À Ficha estructurada de resultados > 14b. A03: la coincidencia solo-OCR muestra un extracto acotado y resaltado
+AssertionError: expected null not to be null
+ ÔØ» ../tests/frontend/imp6-t02-ui.test.tsx:628:25
+    626|     const card = screen.getByRole("listitem");
+    627|     const context = card.querySelector(".result-match-context");
+    628|     expect(context).not.toBeNull();
+       |                         ^
+    629|     expect(context?.textContent ?? "").toContain("Texto coincidente");
+    630|     expect(context?.textContent ?? "").toContain("Pie de p├ígina SUNAT"ÔÇª
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[2/3]ÔÄ»
+
+ FAIL  ../tests/frontend/imp6-t02-ui.test.tsx > IMP6-T03 loop 1 ┬À A01 ┬À consulta vac├¡a sin filtros > 23. al montar no consulta y un submit vac├¡o avisa sin emitir petici├│n
+TestingLibraryElementError: Unable to find an element by: [data-testid="search-initial"]
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="view"
+    >
+      <header
+        class="view-header"
+      >
+        <h1>
+          B├║squeda
+        </h1>
+        <p
+          class="view-subtitle"
+        >
+          Recuperaci├│n h├¡brida con citas verificables.
+        </p>
+      </header>
+      <form
+        class="panel search-form"
+        novalidate=""
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="search-query"
+          >
+            Texto de b├║squeda
+          </label>
+          <input
+            id="search-query"
+            placeholder="Busca por RUC, raz├│n social, serie o productoÔÇª"
+            type="text"
+            value=""
+          />
+        </div>
+        <fieldset
+          class="filter-fieldset"
+        >
+          <legend>
+            Filtros
+          </legend>
+          <div
+            class="filter-row filter-row-3"
+          >
+            <div
+              class="field"
+            >
+              <label
+                for="search-receipt-type"
+              >
+                Tipo de comprobante
+              </label>
+              <select
+                id="search-receipt-type"
+              >
+                <option
+                  value=""
+                >
+                  Todos
+                </option>
+                <option
+                  value="boleta"
+                >
+                  Boleta
+                </option>
+                <option
+                  value="factura"
+                >
+                  Factura
+                </option>
+              </select>
+            </div>
+            <div
+              class="field"
+            >
+              <label
+                for="search-phrase"
+              >
+                Frase exacta
+              </label>
+              <input
+                id="search-phrase"
+                type="text"
+                value=""
+              />
+            </div>
+            <div
+              class="field"
+            >
+              <label
+                for="search-mode"
+              >
+                Modo
+              </label>
+              <select
+                id="search-mode"
+              >
+                <option
+                  value="hybrid"
+                >
+                  H├¡brido
+                </option>
+                <option
+                  value="lexical"
+                >
+                  L├®xico
+                </option>
+                <option
+                  value="semantic"
+                >
+                  Sem├íntico
+                </option>
+              </select>
+            </div>
+          </div>
+          <div
+            class="filter-row filter-row-2"
+          >
+            <div
+              class="field"
+            >
+              <label
+                for="search-date-from"
+              >
+                Fecha desde
+              </label>
+              <input
+                id="search-date-from"
+                type="date"
+                value=""
+              />
+            </div>
+            <div
+              class="field"
+            >
+              <label
+                for="search-date-to"
+              >
+                Fecha hasta
+              </label>
+              <input
+                id="search-date-to"
+                type="date"
+                value=""
+              />
+            </div>
+          </div>
+          <div
+            class="filter-row filter-row-2"
+          >
+            <div
+              class="field"
+            >
+              <label
+                for="search-amount-min"
+              >
+                Monto m├¡nimo
+              </label>
+              <input
+                id="search-amount-min"
+                inputmode="decimal"
+                min="0"
+                step="0.01"
+                type="number"
+                value=""
+              />
+            </div>
+            <div
+              class="field"
+            >
+              <label
+                for="search-amount-max"
+              >
+                Monto m├íximo
+              </label>
+              <input
+                id="search-amount-max"
+                inputmode="decimal"
+                min="0"
+                step="0.01"
+                type="number"
+                value=""
+              />
+            </div>
+          </div>
+        </fieldset>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Buscar
+          </button>
+        </div>
+      </form>
+      <section
+        aria-label="Resultados"
+        class="search-results"
+      >
+        <div
+          class="toolbar"
+        >
+          <h2>
+            Resultados
+          </h2>
+          <div
+            class="toolbar-actions"
+          >
+            <span
+              aria-live="polite"
+              class="counter"
+            >
+              0ÔÇô0 de 0
+            </span>
+            <button
+              aria-busy="false"
+              class="button-secondary"
+              disabled=""
+              type="button"
+            >
+              Exportar a Excel
+            </button>
+          </div>
+        </div>
+        <div
+          class="empty-state"
+          role="status"
+        >
+          <h2>
+            Sin coincidencias
+          </h2>
+          <p>
+            Prueba con otros t├®rminos o ajusta los filtros.
+          </p>
+        </div>
+      </section>
+      <section
+        aria-labelledby="query-panel-title"
+        class="query-panel panel"
+      >
+        <h2
+          id="query-panel-title"
+        >
+          Consulta
+        </h2>
+        <p
+          class="view-subtitle"
+        >
+          S├¡ntesis local determinista o asistente externo opcional.
+        </p>
+        <form
+          class="query-form"
+        >
+          <div
+            class="field"
+          >
+            <label
+              for="query-question"
+            >
+              Pregunta
+            </label>
+            <input
+              id="query-question"
+              type="text"
+              value=""
+            />
+          </div>
+          <div
+            class="form-actions"
+          >
+            <button
+              class="button-primary"
+              type="submit"
+            >
+              Preguntar
+            </button>
+          </div>
+        </form>
+        <p
+          class="cell-secondary"
+        >
+          Todav├¡a no hay respuesta.
+        </p>
+      </section>
+    </section>
+  </div>
+</body>
+ ÔØ» Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ÔØ» ../tests/frontend/imp6-t02-ui.test.tsx:757:19
+    755|     renderSearch();
+    756|
+    757|     expect(screen.getByTestId("search-initial")).toBeInTheDocument();
+       |                   ^
+    758|     expect(mocks.searchCalls).toHaveLength(0);
+    759|
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[3/3]ÔÄ»
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 2 passed | 22 skipped (27)
+   Start at  00:13:01
+   Duration  3.60s (transform 667ms, setup 463ms, import 1.27s, tests 432ms, environment 1.12s)
+
+[ELIFECYCLE] Test failed. See above for more details.
+

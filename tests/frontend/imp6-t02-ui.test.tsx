@@ -304,6 +304,24 @@ const legacyResult: SearchResult = {
   receipt: null,
 };
 
+/** `A03`: la coincidencia vive solo en el OCR, sin `matched_items`. */
+const ocrOnlyResult: SearchResult = {
+  document_id: "doc-3",
+  title: "Boleta B001-000123",
+  page: 1,
+  chunk_index: 1,
+  snippet:
+    "Pie de página SUNAT con el término sintético y ruido de OCR " +
+    "relleno ".repeat(80) +
+    "FIN-OCULTO",
+  score: 0.71,
+  citation: "[Boleta B001-000123, pág. 1, frag. 1]",
+  receipt: {
+    ...structuredResult.receipt!,
+    matched_items: [],
+  },
+};
+
 beforeEach(() => {
   window.localStorage.setItem("doclenz.locale", "es");
   mocks.role = "admin";
@@ -517,6 +535,24 @@ describe("IMP6-T02 · CA-02 · Selector nativo de carpeta", () => {
     expect(screen.getByRole("button", { name: "Importar" })).toBeDisabled();
   });
 
+  it("12b. A02: avisa si la selección está vacía o se cancela el explorador", () => {
+    renderDialog();
+    selectFolder([]);
+
+    expect(screen.getByText("No se seleccionó ninguna carpeta.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Importar" })).toBeDisabled();
+
+    selectFolder([makeFile("a.pdf", "Datos/a.pdf")]);
+    expect(screen.getByText("Archivos soportados: 1")).toBeInTheDocument();
+
+    const input = screen.getByTestId("import-folder-input");
+    fireEvent(input, new Event("cancel", { bubbles: true }));
+
+    expect(screen.getByText("No se seleccionó ninguna carpeta.")).toBeInTheDocument();
+    expect(screen.queryByText("Archivos soportados: 1")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Importar" })).toBeDisabled();
+  });
+
   it("12. mantiene la ruta manual como opción secundaria compatible", async () => {
     const user = userEvent.setup();
     const { onImport } = renderDialog();
@@ -576,6 +612,28 @@ describe("IMP6-T02 · CA-03 · Ficha estructurada de resultados", () => {
     const card = screen.getByRole("listitem");
     expect(within(card).getByText("recuperado").tagName.toLowerCase()).toBe("mark");
     expect(card).toHaveTextContent("Fragmento recuperado del comprobante sintético");
+  });
+
+  it("14b. A03: la coincidencia solo-OCR muestra un extracto acotado y resaltado", () => {
+    render(
+      <I18nProvider>
+        <ol>
+          <ResultCard result={ocrOnlyResult} terms={["sintético"]} />
+        </ol>
+      </I18nProvider>,
+    );
+
+    const card = screen.getByRole("listitem");
+    const context = card.querySelector(".result-match-context");
+    expect(context).not.toBeNull();
+    expect(context?.textContent ?? "").toContain("Texto coincidente");
+    expect(context?.textContent ?? "").toContain("Pie de página SUNAT");
+    expect(within(context as HTMLElement).getByText("sintético").tagName.toLowerCase()).toBe(
+      "mark",
+    );
+    // El extracto se acota: el ruido final del OCR no se vuelca.
+    expect(card).not.toHaveTextContent("FIN-OCULTO");
+    expect((context?.textContent ?? "").length).toBeLessThanOrEqual(260);
   });
 });
 
@@ -681,6 +739,69 @@ describe("IMP6-T02 · CA-04 · Filtros ordenados y rango de montos", () => {
   });
 });
 
+describe("IMP6-T03 loop 1 · A01 · consulta vacía sin filtros", () => {
+  function renderSearch() {
+    return render(
+      <QueryProvider>
+        <I18nProvider>
+          <SearchView />
+        </I18nProvider>
+      </QueryProvider>,
+    );
+  }
+
+  it("23. al montar no consulta y un submit vacío avisa sin emitir petición", async () => {
+    const user = userEvent.setup();
+    renderSearch();
+
+    expect(screen.getByTestId("search-initial")).toBeInTheDocument();
+    expect(mocks.searchCalls).toHaveLength(0);
+
+    await user.click(screen.getByRole("button", { name: "Buscar" }));
+
+    expect(
+      screen.getByText("Escribe un texto o activa al menos un filtro."),
+    ).toBeInTheDocument();
+    expect(mocks.searchCalls).toHaveLength(0);
+    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+  });
+
+  it("24. con un filtro de tipo y texto vacío sí consulta", async () => {
+    const user = userEvent.setup();
+    renderSearch();
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Tipo de comprobante" }),
+      "boleta",
+    );
+    await user.click(screen.getByRole("button", { name: "Buscar" }));
+
+    expect(mocks.searchCalls.length).toBeGreaterThan(0);
+    const last = mocks.searchCalls[mocks.searchCalls.length - 1];
+    expect(last.query).toBe("");
+    expect(last.profile_id).toBe("boleta");
+    expect(
+      screen.queryByText("Escribe un texto o activa al menos un filtro."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("25. con solo fecha o monto también consulta", async () => {
+    const user = userEvent.setup();
+    renderSearch();
+
+    fireEvent.change(screen.getByLabelText("Fecha desde"), {
+      target: { value: "2026-01-01" },
+    });
+    await user.click(screen.getByRole("button", { name: "Buscar" }));
+    expect(mocks.searchCalls.length).toBeGreaterThan(0);
+    expect(mocks.searchCalls[mocks.searchCalls.length - 1].date_from).toBe("2026-01-01");
+
+    fireEvent.change(screen.getByLabelText("Monto mínimo"), { target: { value: "25" } });
+    await user.click(screen.getByRole("button", { name: "Buscar" }));
+    expect(mocks.searchCalls[mocks.searchCalls.length - 1].amount_min).toBe("25");
+  });
+});
+
 describe("IMP6-T02 · CA-05 · Exportar a Excel", () => {
   it("19. /library exporta el libro y muestra el archivo descargado", async () => {
     const user = userEvent.setup();
@@ -767,6 +888,10 @@ describe("IMP6-T02 · i18n y accesibilidad", () => {
       "search.validation.dateRange",
       "search.validation.amountInvalid",
       "search.validation.amountRange",
+      "search.validation.required",
+      "search.initial.title",
+      "search.initial.description",
+      "search.matchContext",
       "export.action",
       "export.downloading",
       "export.success",

@@ -1,6 +1,10 @@
 /**
  * Búsqueda híbrida con filtros combinables, paginación completa, citas y
  * exportación Excel del subconjunto filtrado (`IMP6-T02 · CA-04/CA-05`).
+ *
+ * `IMP6-T03-A01`: la consulta solo se lanza tras un envío válido (texto o al
+ * menos un filtro). Al montar se muestra un estado inicial y no se consulta la
+ * biblioteca; `SearchResults` es el único componente que invoca `useSearch`.
  */
 
 import { useEffect, useMemo, useState } from "react";
@@ -17,6 +21,7 @@ import {
   SearchFilters,
   emptyFilters,
   hasActiveFilters,
+  hasSearchInput,
   type FilterValues,
 } from "./components/SearchFilters";
 import { termsFromQuery } from "./components/SafeHighlight";
@@ -54,6 +59,111 @@ function optional(value: string): string | null {
   return trimmed === "" ? null : trimmed;
 }
 
+interface SearchResultsProps {
+  /** Consulta ya validada (sin `page`/`page_size`, los gestiona el panel). */
+  baseRequest: SearchRequest;
+  terms: string[];
+}
+
+/**
+ * `A01`: componente que ejecuta `useSearch`. Solo se monta cuando hay una
+ * búsqueda válida, de modo que la carga inicial de `/search` no emite ninguna
+ * petición ni pinta la biblioteca completa.
+ */
+function SearchResults({ baseRequest, terms }: SearchResultsProps) {
+  const { t } = useI18n();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+
+  const request = useMemo<SearchRequest>(
+    () => ({ ...baseRequest, page, page_size: pageSize }),
+    [baseRequest, page, pageSize],
+  );
+  const searchQuery = useSearch(request);
+
+  // El backend comunica el tamaño de página efectivo; se adopta para paginar.
+  const reportedSize = searchQuery.data?.page_size;
+  useEffect(() => {
+    if (reportedSize !== undefined && reportedSize > 0 && reportedSize !== pageSize) {
+      setPageSize(reportedSize);
+    }
+  }, [reportedSize, pageSize]);
+
+  const items = searchQuery.data?.items ?? [];
+  const total = searchQuery.data?.total ?? 0;
+  const currentPage = searchQuery.data?.page ?? page;
+  const lastPage = Math.max(1, Math.ceil(total / pageSize));
+  const start = total === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+  const end = Math.min(currentPage * pageSize, total);
+
+  function goToPage(next: number) {
+    setPage(Math.min(Math.max(1, next), lastPage));
+  }
+
+  return (
+    <>
+      <p className="counter search-counter" aria-live="polite">
+        {t("search.pagination.summary", { start, end, total })}
+      </p>
+
+      {searchQuery.isPending ? (
+        <p className="state-loading" role="status">
+          {t("common.loading")}
+        </p>
+      ) : searchQuery.isError ? (
+        <div className="empty-state" role="alert">
+          <h2>{t("state.error.title")}</h2>
+          <p>{t("state.error.description")}</p>
+        </div>
+      ) : items.length === 0 ? (
+        <div className="empty-state" role="status">
+          <h2>{t("search.empty.title")}</h2>
+          <p>{t("search.empty.description")}</p>
+        </div>
+      ) : (
+        <ol className="result-list">
+          {items.map((result, index) => (
+            <ResultCard
+              key={`${result.document_id}-${result.page}-${index}`}
+              result={result}
+              terms={terms}
+            />
+          ))}
+        </ol>
+      )}
+
+      {!searchQuery.isPending && !searchQuery.isError && total > 0 ? (
+        <nav className="pagination" aria-label={t("search.pagination.label")}>
+          <button type="button" disabled={currentPage <= 1} onClick={() => goToPage(1)}>
+            {t("search.pagination.first")}
+          </button>
+          <button
+            type="button"
+            disabled={currentPage <= 1}
+            onClick={() => goToPage(currentPage - 1)}
+          >
+            {t("search.pagination.prev")}
+          </button>
+          <button
+            type="button"
+            disabled={currentPage >= lastPage}
+            onClick={() => goToPage(currentPage + 1)}
+          >
+            {t("search.pagination.next")}
+          </button>
+          <button
+            type="button"
+            disabled={currentPage >= lastPage}
+            onClick={() => goToPage(lastPage)}
+          >
+            {t("search.pagination.last")}
+          </button>
+        </nav>
+      ) : null}
+    </>
+  );
+}
+
 export function SearchView() {
   const { t } = useI18n();
   const exportReceipts = useExportReceiptsXlsx();
@@ -61,11 +171,11 @@ export function SearchView() {
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<FilterValues>(emptyFilters);
   const [submitted, setSubmitted] = useState<SubmittedSearch | null>(null);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [submitCount, setSubmitCount] = useState(0);
+  const [requiredError, setRequiredError] = useState(false);
   const [exportState, setExportState] = useState<ExportState>({ kind: "idle" });
 
-  const activeRequest = useMemo<SearchRequest>(() => {
+  const baseRequest = useMemo<SearchRequest>(() => {
     const parsed = parseQuery(submitted?.query ?? "");
     return {
       query: parsed.text,
@@ -79,12 +189,10 @@ export function SearchView() {
       amount_max: optional(submitted?.filters.amount_max ?? ""),
       phrase: optional(submitted?.filters.phrase ?? "") ?? optional(parsed.phrase),
       mode: submitted?.filters.mode ?? "hybrid",
-      page,
-      page_size: pageSize,
+      page: 1,
+      page_size: DEFAULT_PAGE_SIZE,
     };
-  }, [submitted, page, pageSize]);
-
-  const searchQuery = useSearch(activeRequest);
+  }, [submitted]);
 
   const filtersActive = submitted !== null && hasActiveFilters(submitted.filters);
 
@@ -106,30 +214,32 @@ export function SearchView() {
     };
   }, [submitted]);
 
-  // El backend comunica el tamaño de página efectivo; se adopta para paginar.
-  const reportedSize = searchQuery.data?.page_size;
-  useEffect(() => {
-    if (reportedSize !== undefined && reportedSize > 0 && reportedSize !== pageSize) {
-      setPageSize(reportedSize);
-    }
-  }, [reportedSize, pageSize]);
-
   const terms = useMemo(() => termsFromQuery(submitted?.query ?? ""), [submitted]);
-  const items = searchQuery.data?.items ?? [];
-  const total = searchQuery.data?.total ?? 0;
-  const currentPage = searchQuery.data?.page ?? page;
-  const lastPage = Math.max(1, Math.ceil(total / pageSize));
-  const start = total === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-  const end = Math.min(currentPage * pageSize, total);
 
   function handleSubmit() {
-    setPage(1);
+    // `A01`: sin texto, frase ni filtros no se consulta ni se pinta nada.
+    if (!hasSearchInput(query, filters)) {
+      setRequiredError(true);
+      return;
+    }
+    setRequiredError(false);
+    setSubmitCount((current) => current + 1);
     setSubmitted({ query, filters });
     setExportState({ kind: "idle" });
   }
 
-  function goToPage(next: number) {
-    setPage(Math.min(Math.max(1, next), lastPage));
+  function handleQueryChange(value: string) {
+    setQuery(value);
+    if (requiredError) {
+      setRequiredError(false);
+    }
+  }
+
+  function handleFiltersChange(patch: Partial<FilterValues>) {
+    setFilters((current) => ({ ...current, ...patch }));
+    if (requiredError) {
+      setRequiredError(false);
+    }
   }
 
   async function handleExport() {
@@ -152,18 +262,16 @@ export function SearchView() {
       <SearchFilters
         query={query}
         filters={filters}
-        onQueryChange={setQuery}
-        onFiltersChange={(patch) => setFilters((current) => ({ ...current, ...patch }))}
+        onQueryChange={handleQueryChange}
+        onFiltersChange={handleFiltersChange}
         onSubmit={handleSubmit}
+        formError={requiredError ? "search.validation.required" : null}
       />
 
       <section className="search-results" aria-label={t("search.results.title")}>
         <div className="toolbar">
           <h2>{t("search.results.title")}</h2>
           <div className="toolbar-actions">
-            <span className="counter" aria-live="polite">
-              {t("search.pagination.summary", { start, end, total })}
-            </span>
             <button
               type="button"
               className="button-secondary"
@@ -189,64 +297,18 @@ export function SearchView() {
           </p>
         ) : null}
 
-        {searchQuery.isPending ? (
-          <p className="state-loading" role="status">
-            {t("common.loading")}
-          </p>
-        ) : searchQuery.isError ? (
-          <div className="empty-state" role="alert">
-            <h2>{t("state.error.title")}</h2>
-            <p>{t("state.error.description")}</p>
-          </div>
-        ) : items.length === 0 ? (
-          <div className="empty-state" role="status">
-            <h2>{t("search.empty.title")}</h2>
-            <p>{t("search.empty.description")}</p>
+        {submitted === null ? (
+          <div className="empty-state" role="status" data-testid="search-initial">
+            <h2>{t("search.initial.title")}</h2>
+            <p>{t("search.initial.description")}</p>
           </div>
         ) : (
-          <ol className="result-list">
-            {items.map((result, index) => (
-              <ResultCard
-                key={`${result.document_id}-${result.page}-${index}`}
-                result={result}
-                terms={terms}
-              />
-            ))}
-          </ol>
+          <SearchResults
+            key={submitCount}
+            baseRequest={baseRequest}
+            terms={terms}
+          />
         )}
-
-        {!searchQuery.isPending && !searchQuery.isError && total > 0 ? (
-          <nav className="pagination" aria-label={t("search.pagination.label")}>
-            <button
-              type="button"
-              disabled={currentPage <= 1}
-              onClick={() => goToPage(1)}
-            >
-              {t("search.pagination.first")}
-            </button>
-            <button
-              type="button"
-              disabled={currentPage <= 1}
-              onClick={() => goToPage(currentPage - 1)}
-            >
-              {t("search.pagination.prev")}
-            </button>
-            <button
-              type="button"
-              disabled={currentPage >= lastPage}
-              onClick={() => goToPage(currentPage + 1)}
-            >
-              {t("search.pagination.next")}
-            </button>
-            <button
-              type="button"
-              disabled={currentPage >= lastPage}
-              onClick={() => goToPage(lastPage)}
-            >
-              {t("search.pagination.last")}
-            </button>
-          </nav>
-        ) : null}
       </section>
 
       <QueryPanel />

@@ -165,3 +165,65 @@ Vitest imprime la raíz del proyecto y volcados DOM con la ruta del visor. Las e
 - `reports/implementation/IMP6/IMP6-T02-designer-{red,green-focused,suite-frontend,typecheck,lint,build,hygiene}.txt`
 
 Sin cambios en `frontend/src/shared/api/**`, `backend/`, `tests/e2e/`, `docs/images/`, `STATE.md`, `docs/sdd/tasks.md`, `IMP/`, `IMP2/` ni `temporary/`. Sin dependencias nuevas.
+
+---
+
+## 8. Loop de corrección `IMP6-T03` — A01/A02/A03 (2026-12-02)
+
+- **Base:** `HEAD 7a1e45f` (backend A01 ya corregido: consulta vacía sin filtros devuelve 0).
+- **Alcance:** solo UI de `A01` (MEDIUM), `A02` y `A03` (LOW). `A04`–`A07` quedan diferidos para `P-05b` sin cambios.
+- **P4 = 0**, sin dependencias nuevas, sin tocar `frontend/src/shared/api/**`, `backend/`, `tests/e2e/`, `docs/images/`, `STATE.md`, `docs/sdd/tasks.md`, `IMP/`, `IMP2/` ni `temporary/`.
+
+### 8.1 `A01` — No consultar sin texto ni filtros
+
+- `SearchView.tsx` separa la ejecución en un componente hijo `SearchResults`, que es el único que invoca `useSearch`. Mientras no exista un envío válido no se monta y no hay petición: la carga inicial muestra el nuevo estado `search.initial.{title,description}` en lugar de la biblioteca.
+- `SearchFilters.tsx` expone `hasSearchInput(query, filters)` y recibe `formError`; «Buscar» vacío muestra `search.validation.required` (ES/EN), no envía y no pinta resultados.
+- Sigue permitido buscar solo con filtros (tipo, fechas, montos, frase) y solo con texto libre. El aviso se limpia al teclear o cambiar un filtro.
+- La exportación mantiene su condición actual (`hasActiveFilters`) porque `A04` está diferido.
+
+### 8.2 `A02` — Aviso de selección vacía alcanzable
+
+- `ImportFolderDialog.tsx` conserva siempre el resumen de selección (`summarizeFolderSelection(files, recursive)` incluso con 0 archivos), de modo que `library.importFolder.selection.empty` se renderiza y «Importar» queda deshabilitado.
+- Se escucha el evento nativo `cancel` del `<input type=file>`: cancelar el explorador limpia la selección y muestra el mismo aviso (el navegador no dispara `change` al cancelar).
+
+### 8.3 `A03` — Contexto de coincidencia solo-OCR
+
+- `ResultCard.tsx` muestra `search.matchContext` con `result.snippet` cuando hay `receipt` pero `matched_items` está vacío. El extracto se normaliza a una línea y se acota a 220 caracteres, con `SafeHighlight`; nunca se vuelca el bloque OCR completo.
+- Con `matched_items` presentes se mantiene la ficha limpia sin snippet (prueba 13 existente).
+
+### 8.4 TDD del loop
+
+| Etapa | Evidencia | Resultado |
+|---|---|---|
+| RED | `IMP6-T02-designer-loop1-red.txt` | **3 failed / 2 passed** (27 tests, filtro `A01|A02|A03`): A01 sin aviso ni bloqueo, A02 sin aviso de vacío, A03 sin extracto. |
+| GREEN focalizado | `IMP6-T02-designer-loop1-green-focused.txt` | **27/27 passed** (`imp6-t02-ui.test.tsx`) |
+| Suite frontend | `IMP6-T02-designer-loop1-suite-frontend.txt` | **40 archivos / 337 tests / 0 failed** |
+| Typecheck | `IMP6-T02-designer-loop1-typecheck.txt` | **0 errores** |
+| Lint | `IMP6-T02-designer-loop1-lint.txt` | **0 errores** |
+| Build | `IMP6-T02-designer-loop1-build.txt` | **OK** (`2243` módulos) |
+| Higiene | `IMP6-T02-designer-loop1-hygiene.txt` | **0 findings (P4 = 0)** |
+
+Pruebas nuevas: `23` (montaje sin consulta + submit vacío con aviso), `24` (filtro de tipo con texto vacío), `25` (solo fecha/monto), `12b` (selección vacía y cancelación del explorador), `14b` (extracto OCR acotado y resaltado).
+
+### 8.5 Ajustes en pruebas existentes
+
+- `t03-search.test.tsx`: paginación, cita y estados ahora envían una búsqueda válida antes de esperar resultados (cambio de producto de `A01`); no se relajó ninguna aserción.
+- `imp6-t02-ui.test.tsx`: prueba 22 amplía la paridad ES/EN con `search.initial.*` y `search.matchContext`.
+
+### 8.6 Archivos del loop
+
+- `frontend/src/features/search/SearchView.tsx`
+- `frontend/src/features/search/components/SearchFilters.tsx`
+- `frontend/src/features/search/components/ResultCard.tsx`
+- `frontend/src/features/library/components/ImportFolderDialog.tsx`
+- `frontend/src/shared/i18n/dictionaries.ts`
+- `frontend/src/styles.css`
+- `tests/frontend/imp6-t02-ui.test.tsx`
+- `tests/frontend/t03-search.test.tsx`
+- `reports/implementation/IMP6/IMP6-T02-designer.md` y `IMP6-T02-designer-loop1-*.txt`
+
+### 8.7 Riesgos y pendientes
+
+- El evento `cancel` de `<input type=file>` requiere navegadores recientes; si no existe, el aviso sigue siendo alcanzable con una selección de 0 archivos vía `change`.
+- `A04` (frase ignorada en export y búsqueda solo-texto sin export), `A05` (413 todo-o-nada), `A06` (profundidad/cupos duplicados) y `A07` (desplazamiento del extracto OCR) quedan documentados para `P-05b`.
+- La verificación E2E real de los tres puntos corresponde a `IMP6-T03` (Tester).

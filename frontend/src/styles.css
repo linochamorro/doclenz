@@ -595,6 +595,12 @@ mark {
   font-weight: 600;
 }
 
+/* IMP6-T03 (A01): el resumen de resultados vive en el panel diferido. */
+.search-counter {
+  display: inline-block;
+  margin: 0 0 12px;
+}
+
 .inline-form {
   margin-bottom: 20px;
 }
@@ -1173,6 +1179,20 @@ mark {
 
 .result-field-total dd {
   font-size: 17px;
+}
+
+/* IMP6-T03 (A03): contexto acotado de coincidencias solo-OCR. */
+.result-match-context {
+  margin: 0 0 12px;
+  padding-left: 10px;
+  border-left: 2px solid var(--color-border);
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+}
+
+.result-match-label {
+  color: var(--color-foreground);
+  font-weight: 600;
 }
 
 .result-items {

@@ -28,6 +28,16 @@ export interface ResultCardProps {
   terms: string[];
 }
 
+/** `A03`: extracto de contexto acotado (el backend ya entrega ~180 caracteres). */
+const CONTEXT_SNIPPET_LIMIT = 220;
+
+function contextSnippet(snippet: string): string {
+  const text = snippet.trim().replace(/\s+/g, " ");
+  return text.length > CONTEXT_SNIPPET_LIMIT
+    ? `${text.slice(0, CONTEXT_SNIPPET_LIMIT - 1).trimEnd()}…`
+    : text;
+}
+
 export function ResultCard({ result, terms }: ResultCardProps) {
   const { t } = useI18n();
   const extended = result as ResultWithMatchType;
@@ -63,6 +73,11 @@ export function ResultCard({ result, terms }: ResultCardProps) {
   const number = receipt.receipt_number || seriesCorrelative || result.title;
   const matchedItems = receipt.matched_items ?? [];
   const typeKey = `receipt.type.${receipt.receipt_type}` as TranslationKey;
+  // `A03`: coincidencia solo en OCR → una línea de contexto, no el bloque completo.
+  const matchContext =
+    matchedItems.length === 0 && result.snippet.trim() !== ""
+      ? contextSnippet(result.snippet)
+      : null;
 
   return (
     <li className="result-card panel">
@@ -101,6 +116,13 @@ export function ResultCard({ result, terms }: ResultCardProps) {
           <dd>{formatMoney(receipt.total_amount)}</dd>
         </div>
       </dl>
+
+      {matchContext ? (
+        <p className="result-match-context">
+          <span className="result-match-label">{t("search.matchContext")}: </span>
+          <SafeHighlight text={matchContext} terms={terms} />
+        </p>
+      ) : null}
 
       {matchedItems.length > 0 ? (
         <div className="result-items">

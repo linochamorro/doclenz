@@ -48,6 +48,14 @@ export function hasActiveFilters(filters: FilterValues): boolean {
   );
 }
 
+/**
+ * `IMP6-T03-A01`: una búsqueda necesita texto libre o al menos un filtro
+ * activo. Evita que «Buscar» vacío devuelva la biblioteca completa.
+ */
+export function hasSearchInput(query: string, filters: FilterValues): boolean {
+  return query.trim() !== "" || hasActiveFilters(filters);
+}
+
 export type FilterError = "dateRange" | "amountInvalid" | "amountRange";
 
 const FILTER_ERROR_KEYS: Record<FilterError, TranslationKey> = {
@@ -90,6 +98,11 @@ export interface SearchFiltersProps {
   onQueryChange: (value: string) => void;
   onFiltersChange: (patch: Partial<FilterValues>) => void;
   onSubmit: () => void;
+  /**
+   * `A01`: aviso cuando no hay texto ni filtros. Se muestra junto al botón
+   * para no romper la pantalla ni ejecutar la búsqueda.
+   */
+  formError?: TranslationKey | null;
 }
 
 const MODES: readonly { value: SearchMode; key: TranslationKey }[] = [
@@ -104,6 +117,7 @@ export function SearchFilters({
   onQueryChange,
   onFiltersChange,
   onSubmit,
+  formError = null,
 }: SearchFiltersProps) {
   const { t } = useI18n();
   const errors = validateFilters(filters);
@@ -258,6 +272,12 @@ export function SearchFilters({
           {t("common.search")}
         </button>
       </div>
+
+      {formError ? (
+        <p className="form-error" role="alert">
+          {t(formError)}
+        </p>
+      ) : null}
     </form>
   );
 }

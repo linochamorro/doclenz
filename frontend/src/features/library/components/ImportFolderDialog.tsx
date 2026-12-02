@@ -11,7 +11,7 @@
  * saneados y razones traducidas: nunca rutas del servidor ni `detail`/`str(exc)`.
  */
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { useFocusTrap } from "../../../shared/a11y/useFocusTrap";
 import type {
@@ -100,10 +100,29 @@ export function ImportFolderDialog({
   const manualReady = folderPath.trim() !== "";
   const canSubmit = !busy && (batchReady || manualReady);
 
+  /**
+   * `IMP6-T03-A02`: se conserva siempre el resumen (también con 0 archivos)
+   * para que «No se seleccionó ninguna carpeta» sea alcanzable.
+   */
   function applySelection(files: File[], nextRecursive: boolean) {
     setSelectedFiles(files);
-    setSelection(files.length > 0 ? summarizeFolderSelection(files, nextRecursive) : null);
+    setSelection(summarizeFolderSelection(files, nextRecursive));
   }
+
+  // Cancelar el explorador nativo no dispara `change`; el evento `cancel` de
+  // `<input type="file">` deja el aviso visible y deshabilita «Importar».
+  useEffect(() => {
+    const input = fileInputRef.current;
+    if (!input) {
+      return;
+    }
+    const handleCancel = () => {
+      setSelectedFiles([]);
+      setSelection(summarizeFolderSelection([], recursive));
+    };
+    input.addEventListener("cancel", handleCancel);
+    return () => input.removeEventListener("cancel", handleCancel);
+  }, [recursive]);
 
   function handleFilesChange(event: ChangeEvent<HTMLInputElement>) {
     applySelection(Array.from(event.target.files ?? []), recursive);
