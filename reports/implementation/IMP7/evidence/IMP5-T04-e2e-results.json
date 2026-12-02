@@ -1,0 +1,1110 @@
+{
+  "generated_at": "2026-12-02T14:12:20.152586+00:00",
+  "counts": {
+    "total": 60,
+    "passed": 59,
+    "failed": 1,
+    "screenshots": 16
+  },
+  "scenarios": [
+    {
+      "id": "S00",
+      "name": "Puente real UI (5173) → API (8000) con los comandos del README",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 1.578,
+      "details": {
+        "content_type": "application/json",
+        "body": "{\"status\":\"ok\",\"db_backend\":\"sqlite\",\"llm_enabled\":false}"
+      }
+    },
+    {
+      "id": "S01",
+      "name": "Sin sesión: / → /login sin sidebar, header Login, footer ES/EN",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.984,
+      "details": {
+        "url": "<UI>/login",
+        "sidebar": 0,
+        "header": "Login",
+        "footer": "Español / English"
+      }
+    },
+    {
+      "id": "S02",
+      "name": "Sin sesión: /settings redirige a /login sin sidebar",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.953,
+      "details": {
+        "url": "<UI>/login",
+        "sidebar": 0,
+        "login_form": true
+      }
+    },
+    {
+      "id": "S03",
+      "name": "Cambio de idioma desde el footer de /login persistente tras F5",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 1.422,
+      "details": {
+        "en_after_f5": true,
+        "es_restored": true
+      }
+    },
+    {
+      "id": "S04",
+      "name": "Login fallido: error claro en la UI y 401 real",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 1.281,
+      "details": {
+        "api_status": 401,
+        "ui_error": "Usuario o contraseña incorrectos."
+      }
+    },
+    {
+      "id": "S05",
+      "name": "Login admin: header con nombre, sidebar sin Perfiles e Inicio real",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 1.969,
+      "details": {
+        "header": "Administrator",
+        "nav": "['Inicio', 'Biblioteca', 'Búsqueda', 'Evals', 'Configuración', 'Equipo']",
+        "summary_total": 0
+      }
+    },
+    {
+      "id": "S06",
+      "name": "Menú de usuario: Configuración y Cerrar sesión vuelven a /login",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.969,
+      "details": {
+        "settings_reached": true,
+        "logout_url": "<UI>/login",
+        "header": "Login"
+      }
+    },
+    {
+      "id": "S07",
+      "name": "Invalidación 401 por cookie ausente limpia la sesión sin vista fantasma",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.344,
+      "details": {
+        "url": "<UI>/login",
+        "auth_me_status": 401,
+        "legacy_localstorage_token_grants_access": false,
+        "ghost_view": false
+      }
+    },
+    {
+      "id": "S08",
+      "name": "Factura PDF sintética peruana: clasificación, ítems y persistencia visible",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 5.531,
+      "details": {
+        "id": "b65deeb0-374b-4292-8758-6227a61f0f36",
+        "type": "factura",
+        "items": 2,
+        "visible_in_library": true,
+        "visible_in_home": true
+      }
+    },
+    {
+      "id": "S09",
+      "name": "Boleta PNG sintética peruana con OCR real, ítems y filtro de tipo",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 6.562,
+      "details": {
+        "id": "df4aa210-5bab-44bf-82c9-7a5c14b29147",
+        "type": "boleta",
+        "ocr": "RapidOCR ONNX CPU",
+        "items": 2,
+        "filter_boleta": true
+      }
+    },
+    {
+      "id": "S10",
+      "name": "Resumen de Inicio coherente con los comprobantes persistidos",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.032,
+      "details": {
+        "total_count": 2,
+        "boleta_count": 1,
+        "factura_count": 1
+      }
+    },
+    {
+      "id": "S11",
+      "name": "Subir .txt: 415 UNSUPPORTED_MEDIA_TYPE, aviso en UI y 0 filas",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.64,
+      "details": {
+        "status": 415,
+        "code": "UNSUPPORTED_MEDIA_TYPE",
+        "ui_error": "Solo se aceptan archivos PDF e imágenes.",
+        "rows_before": 2,
+        "rows_after": 2
+      }
+    },
+    {
+      "id": "S12",
+      "name": ".txt renombrado a .pdf: rechazo por magic bytes y 0 filas",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.078,
+      "details": {
+        "status": 415,
+        "code": "UNSUPPORTED_MEDIA_TYPE",
+        "rows": 2
+      }
+    },
+    {
+      "id": "S13",
+      "name": "Carta PDF: 422 NOT_A_RECEIPT, mensaje claro y 0 filas",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.641,
+      "details": {
+        "status": 422,
+        "code": "NOT_A_RECEIPT",
+        "ui_error": "El archivo no corresponde a una boleta ni a una factura. DocLenz solo recibe comprobantes de pago o compra."
+      }
+    },
+    {
+      "id": "S14",
+      "name": "Imagen borrosa: 422 UNREADABLE_RECEIPT con sugerencia y 0 filas",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.766,
+      "details": {
+        "status": 422,
+        "code": "UNREADABLE_RECEIPT",
+        "suggestion": "No se pudo leer la información del comprobante. Sube una imagen o PDF con mayor calidad."
+      }
+    },
+    {
+      "id": "S15",
+      "name": "Archivo > 50 MB rechazado por tamaño real",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 1.609,
+      "details": {
+        "bytes": 50000100,
+        "status": 413,
+        "code": "FILE_TOO_LARGE"
+      }
+    },
+    {
+      "id": "S16",
+      "name": "Lote mixto: imported/failed traducido desde la UI real",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 8.656,
+      "details": {
+        "imported": 2,
+        "skipped": 1,
+        "failed": 2,
+        "reasons": "['NOT_A_RECEIPT', 'UNREADABLE_RECEIPT']",
+        "ui_counts": "Resumen del lote\n\nArchivos encontrados: 5\n\nImportados: 2\n\nCon alertas: 0\n\nOmitidos: 1\n\nFallidos: 2"
+      }
+    },
+    {
+      "id": "S17",
+      "name": "Lote: ruta inexistente → 422 FOLDER_NOT_FOUND",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.063,
+      "details": {
+        "status": 422,
+        "code": "FOLDER_NOT_FOUND"
+      }
+    },
+    {
+      "id": "S18",
+      "name": "Lote recursivo y carpeta vacía",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 3.062,
+      "details": {
+        "flat": 1,
+        "recursive": 2,
+        "empty": 0
+      }
+    },
+    {
+      "id": "S19",
+      "name": "Visor: edición de cabecera e ítems y persistencia tras F5",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 4.094,
+      "details": {
+        "id": "b65deeb0-374b-4292-8758-6227a61f0f36",
+        "issuer": "Inversiones Ñandú S.A.C. — editada E2E",
+        "item": "Servicio corregido E2E",
+        "persisted_after_f5": true
+      }
+    },
+    {
+      "id": "S20",
+      "name": "Descarga real autenticada: bytes idénticos y 401 sin credencial",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.063,
+      "details": {
+        "bytes": 3525,
+        "attachment": true,
+        "anonymous": 401
+      }
+    },
+    {
+      "id": "S21",
+      "name": "Búsqueda por tipo de comprobante: Boleta vs Factura",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 4.796,
+      "details": {
+        "boleta_hits": 3,
+        "factura_hits": 0,
+        "ui_filter": "boleta"
+      }
+    },
+    {
+      "id": "S22",
+      "name": "Búsqueda por RUC, razón social, rango de fechas e ítem + cita al visor",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.891,
+      "details": {
+        "ruc": 7,
+        "issuer": 4,
+        "item": 4,
+        "range": 4,
+        "citation_to_viewer": true
+      }
+    },
+    {
+      "id": "S23",
+      "name": "Consulta local determinista y LLM sin consentimiento bloqueado",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.063,
+      "details": {
+        "mode_used": "local_extractive",
+        "citations": 7,
+        "blocked_code": "LLM_DISABLED"
+      }
+    },
+    {
+      "id": "S24",
+      "name": "RBAC user: sube, importa y edita; solo borra los propios",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 7.703,
+      "details": {
+        "upload": 201,
+        "imported": 2,
+        "edit": 200,
+        "foreign_delete": 403,
+        "own_delete": 204
+      }
+    },
+    {
+      "id": "S25",
+      "name": "RBAC user: Evals solo lectura, sin Sistema ni Equipo",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.64,
+      "details": {
+        "nav": "['Inicio', 'Biblioteca', 'Búsqueda', 'Evals', 'Configuración']",
+        "system_tab": 0,
+        "readonly_notice": true,
+        "evals_run_forbidden": 403
+      }
+    },
+    {
+      "id": "S26",
+      "name": "Evals ejecutado en vivo por admin (API y UI)",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 9.344,
+      "details": {
+        "admin_run_id": "cc079c35-3f7f-488a-814f-ffdc5b515fc9",
+        "status": "completed",
+        "ui_metrics": 6
+      }
+    },
+    {
+      "id": "S27",
+      "name": "Tema e idioma desde el footer persistentes tras F5 (autenticado)",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 8.406,
+      "details": {
+        "en_dark_after_f5": true,
+        "es_light_after_f5": true
+      }
+    },
+    {
+      "id": "S28",
+      "name": "Escritorio 1440×900 y móvil 390×844 sin errores inesperados",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 10.453,
+      "details": {
+        "desktop": "1440x900",
+        "mobile": "390x844",
+        "console_errors": 0,
+        "network_events": 2
+      }
+    },
+    {
+      "id": "S29",
+      "name": "Fix F05-T04-B01: bootstrap real desde cwd=backend con URL relativa",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 8.782,
+      "details": {
+        "cwd": "<PROJECT_ROOT>/backend",
+        "literal_url": "sqlite:///data/doclenz.db",
+        "checks": 12,
+        "returncode": 0
+      }
+    },
+    {
+      "id": "S31",
+      "name": "IMP2: Boleta ticket térmico PNG sintética → visor limpio con todos los campos e ítems",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 8.515,
+      "details": {
+        "id": "b9bfb4d5-872c-44c3-95c8-3deee6ce610d",
+        "number": "B049-00000123",
+        "fields": "{'issuer_name': 'Comercial La Esquina S.A.C.', 'issuer_ruc': '20123456786', 'issuer_address': 'Av. Los Alamos 123 de Surco, Lima', 'customer_doc_type': 'DNI', 'customer_doc_number': '87654321', 'customer_name': 'Ana García', 'subtotal': '11.44', 'tax_igv': '2.06', 'total_amount': '13.50'}",
+        "items": 2,
+        "warnings": 0,
+        "legacy_card": 0,
+        "image_natural_width": 1100,
+        "draft_image_natural_width": 1100
+      }
+    },
+    {
+      "id": "S32",
+      "name": "IMP2: Boleta PDF estilo OSE/efact sintética → campos, 2 RUCs e ítems",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 4.625,
+      "details": {
+        "id": "c516ebe7-c68a-42f7-9cad-b855f54821e3",
+        "number": "E001-00000042",
+        "fields": "{'issuer_name': 'Servicios Andinos S.A.C.', 'issuer_ruc': '20123456786', 'issuer_address': 'Av. Industrial 456, Lima', 'customer_doc_type': 'RUC', 'customer_doc_number': '20987654326', 'customer_name': 'Constructora Lima S.A.C.', 'customer_address': 'Jr. Las Flores 78, Miraflores', 'subtotal': '175.00', 'tax_igv': '31.50', 'total_amount': '206.50'}",
+        "items": 2,
+        "warnings": 0,
+        "legacy_card": 0,
+        "image_natural_width": 1190,
+        "draft_image_natural_width": 1190
+      }
+    },
+    {
+      "id": "S33",
+      "name": "IMP2: Boleta PDF retail sintética BH37-12345 → campos e ítems con código inicial",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 4.953,
+      "details": {
+        "id": "f5dc5a05-6d0d-4221-ba45-a689ed20673c",
+        "number": "BH37-12345",
+        "fields": "{'issuer_name': 'Comercial Moderna S.A.C.', 'issuer_ruc': '20123456786', 'issuer_address': 'Av. Principal 789, San Isidro', 'customer_doc_type': 'RUC', 'customer_doc_number': '20987654326', 'customer_name': 'Constructora Lima S.A.C.', 'subtotal': '39.00', 'tax_igv': '7.02', 'total_amount': '46.02'}",
+        "items": 2,
+        "warnings": 0,
+        "legacy_card": 0,
+        "image_natural_width": 1190,
+        "draft_image_natural_width": 1190
+      }
+    },
+    {
+      "id": "S34",
+      "name": "IMP2: Factura PDF A4 SUNAT SOL sintética E001-1472 → 2 RUCs, crédito e ítems",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 4.938,
+      "details": {
+        "id": "9680f002-ea73-478d-b937-8381bb3611b2",
+        "number": "E001-1472",
+        "fields": "{'issuer_name': 'Inversiones Ñandú S.A.C.', 'issuer_ruc': '20123456786', 'issuer_address': 'Av. Los Álamos 123, Ñuñoa', 'customer_doc_type': 'RUC', 'customer_doc_number': '20987654326', 'customer_name': 'Juan Pérez', 'customer_address': 'Jr. Miraflores 45, Lima', 'due_date': '2026-09-14', 'payment_method': 'Crédito', 'subtotal': '1100.00', 'tax_igv': '198.00', 'total_amount': '1298.00'}",
+        "items": 2,
+        "warnings": 0,
+        "legacy_card": 0,
+        "image_natural_width": 1190,
+        "draft_image_natural_width": 1190,
+        "two_rucs": true,
+        "credit_terms": true
+      }
+    },
+    {
+      "id": "S35",
+      "name": "IMP2: constancia de pasarela sintética → rechazo 422 NOT_A_RECEIPT en UI, 0 filas y 0 archivos",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.75,
+      "details": {
+        "status": 422,
+        "code": "NOT_A_RECEIPT",
+        "ui_error": "El archivo no corresponde a una boleta ni a una factura. DocLenz solo recibe comprobantes de pago o compra.",
+        "rows_before": 13,
+        "rows_after": 13,
+        "files_before": 15,
+        "files_after": 15
+      }
+    },
+    {
+      "id": "S36",
+      "name": "IMP2: «Re-extraer datos» tras edición manual restaura valores y persiste tras F5",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 4.484,
+      "details": {
+        "id": "9680f002-ea73-478d-b937-8381bb3611b2",
+        "edited": "Emisor editado a mano E2E",
+        "restored": "Inversiones Ñandú S.A.C.",
+        "flag_after_edit": true,
+        "flag_after_reextract": false,
+        "persisted_after_f5": true
+      }
+    },
+    {
+      "id": "S37",
+      "name": "IMP3: IGV(18.00) entre paréntesis sin % → IGV 42.07 en el visor y sin falso TOTAL_MISMATCH",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 3.86,
+      "details": {
+        "id": "a02fe4db-522f-42db-a5a8-aed55fb6468a",
+        "number": "B003-00000100",
+        "igv": "42.07",
+        "warnings": 0,
+        "total_mismatch": false
+      }
+    },
+    {
+      "id": "S38",
+      "name": "IMP3: DropZone aviso «solo se cargará el primero» y límites de lote en ImportFolderDialog",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.828,
+      "details": {
+        "multi_file_notice": "Se detectaron 2 archivos. Solo se cargará el primero (uno.pdf).",
+        "limits": "{'max_files': 200, 'max_file_mb': 50, 'max_batch_mb': 512, 'max_depth': 5}"
+      }
+    },
+    {
+      "id": "S39",
+      "name": "IMP3: /import-review: Ver completo, Volver a cargar, Eliminar y Guardar lote",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 8.344,
+      "details": {
+        "review_url": "/import-review",
+        "found": 6,
+        "imported": 3,
+        "skipped": 1,
+        "failed": 2,
+        "replacement": "{'old_deleted': 404, 'new_draft': 'draft', 'post_before_delete': True, 'sequence': [('POST', 201), ('DELETE', 204)]}",
+        "batch_confirmed": true,
+        "viewed_document_id": "3f8ec7b4-b7fc-4c5b-9fcd-eaa9fd7f33be"
+      }
+    },
+    {
+      "id": "S40",
+      "name": "Subida individual: barra de progreso → borrador directo (sin Descargar original, oculto en Biblioteca) → Guardar → lectura con imagen real",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 7.14,
+      "details": {
+        "id": "0a6601d0-6c2d-42f4-bb6a-a446c0d900ee",
+        "number": "B002-00000077",
+        "draft_visible_in_library": false,
+        "confirmed_visible_in_library": true,
+        "read_mode_image": true,
+        "read_image_natural_width": 1500,
+        "delete_redirects_to_library": true,
+        "total_after": 17
+      }
+    },
+    {
+      "id": "S41",
+      "name": "Imagen ilegible (UNREADABLE_RECEIPT): vista de alerta con imagen local + Volver a cargar + 0 filas en BD",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 3.203,
+      "details": {
+        "review_url": "/unreadable-review",
+        "alert_visible": true,
+        "local_image_shown": true,
+        "reload_button": true,
+        "rows_before": 17,
+        "rows_after": 17
+      }
+    },
+    {
+      "id": "S42",
+      "name": "Carga por lote: Importar carpeta sin selector de perfil + progreso → /import-review ordenado con miniaturas → Guardar lote",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 9.078,
+      "details": {
+        "review_url": "/import-review",
+        "imported": 2,
+        "failed": 2,
+        "skipped": 1,
+        "has_thumbnails": true,
+        "draft_ids_hidden_before_save": 2,
+        "batch_confirmed": true,
+        "visible_in_library": true,
+        "draft_image_natural_width": 1500,
+        "total_after": 19
+      }
+    },
+    {
+      "id": "S43",
+      "name": "A01: el visor auto-carga la imagen en borrador y confirmado, sin pulsar «Imagen»",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 3.688,
+      "details": {
+        "draft": "{'id': 'f24795db-8388-4137-b379-6f993f1501e6', 'naturalWidth': 1190, 'preview_requests': 1}",
+        "confirmed": "{'id': '697a0947-23cc-4a2a-b1da-fd5ab563dd0c', 'naturalWidth': 1190, 'preview_requests': 1}",
+        "clicks_on_image_tab": 0
+      }
+    },
+    {
+      "id": "S44",
+      "name": "A02: PDF multipágina — «Página 2» pide ?page=2 y devuelve una imagen distinta",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.875,
+      "details": {
+        "id": "697a0947-23cc-4a2a-b1da-fd5ab563dd0c",
+        "page_count": 2,
+        "page_1": "{'status': 200, 'bytes': 72506, 'sha': '938efd18c4313bedebf99f04de2d99526b975770b3ca05ea922570355d3c033d'}",
+        "page_2": "{'status': 200, 'bytes': 26262, 'sha': '862150a3c6fa135ab02ad6d7167fcd2ffe119e3fa94c40e9fe8e30410a3c95bf'}",
+        "distinct_images": true,
+        "image_page_1": 1190,
+        "image_page_2": 1190,
+        "requested_page": 2
+      }
+    },
+    {
+      "id": "S45",
+      "name": "A05: cita con ?page&chunk abre la página 2 y enfoca el fragmento exacto",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 3.094,
+      "details": {
+        "document_id": "697a0947-23cc-4a2a-b1da-fd5ab563dd0c",
+        "page": 2,
+        "chunk_index": 0,
+        "query": "page=2&chunk=0",
+        "highlight_contains_token": true,
+        "text_tab_active": true
+      }
+    },
+    {
+      "id": "S46",
+      "name": "A06: búsqueda semántica/híbrida real (embeddings de ingesta) que la léxica no encuentra",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.906,
+      "details": {
+        "query": "asesoría empresarial",
+        "target_id": "9680f002-ea73-478d-b937-8381bb3611b2",
+        "target_title": "Factura E001-1472 — Inversiones Ñandú S.A.C.",
+        "semantic_total": 21,
+        "lexical_total": 0,
+        "hybrid_total": 21,
+        "ui_results": 20,
+        "ui_contains_target": false,
+        "probes": "[{'query': 'asesoría empresarial', 'semantic_total': 21, 'lexical_total': 0, 'target_semantic': True, 'target_lexical': False}]"
+      }
+    },
+    {
+      "id": "S47",
+      "name": "A07: cuota real > 0 MB tras subir y `user` accede sin 403",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 4.937,
+      "details": {
+        "admin_api": "{'used_bytes': 645794, 'quota_bytes': 2147483648, 'used_mb': 0.6, 'quota_mb': 2048, 'usage_ratio': 0.00030072126537561417, 'alert_threshold': 0.85, 'blocked': False}",
+        "user_api": "{'used_bytes': 645794, 'quota_bytes': 2147483648, 'used_mb': 0.6, 'quota_mb': 2048, 'usage_ratio': 0.00030072126537561417, 'alert_threshold': 0.85, 'blocked': False}",
+        "admin_ui": "{'text': '1 MB de 2048 MB usados (0 %).', 'used_mb_ui': 1, 'used_mb_api': 0.6, 'settings_calls': ['http://127.0.0.1:5173/api/v1/settings/quota', 'http://127.0.0.1:5173/api/v1/settings/quota'], 'forbidden': 0}",
+        "user_ui": "{'text': '1 MB de 2048 MB usados (0 %).', 'used_mb_ui': 1, 'used_mb_api': 0.6, 'settings_calls': ['http://127.0.0.1:5173/api/v1/settings/quota', 'http://127.0.0.1:5173/api/v1/settings/quota'], 'forbidden': 0}"
+      }
+    },
+    {
+      "id": "S48",
+      "name": "D07/D09: sesión por cookie HttpOnly única, sin access_token en localStorage",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.516,
+      "details": {
+        "cookie": "{'name': 'doclenz_session', 'httpOnly': True, 'path': '/api/v1', 'sameSite': 'Lax'}",
+        "local_storage_keys": "['doclenz.theme']",
+        "authorization_headers": 0,
+        "auth_me_without_bearer": 200,
+        "session_survives_reload": true
+      }
+    },
+    {
+      "id": "S49",
+      "name": "M01: «Imagen» y «Texto OCR» son paneles separados con un solo selector",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.813,
+      "details": {
+        "image_panel": 1,
+        "text_panel": 1,
+        "single_page_selector": true,
+        "preview_requests_in_text_mode": 0,
+        "image_natural_width": 1190
+      }
+    },
+    {
+      "id": "S50",
+      "name": "M02: «Cancelar» revierte la edición y no toca la API",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 3.062,
+      "details": {
+        "id": "697a0947-23cc-4a2a-b1da-fd5ab563dd0c",
+        "original": "Inversiones Ñandú S.A.C.",
+        "reverted_on_cancel": true,
+        "persisted_after_f5": true,
+        "api_changed": false
+      }
+    },
+    {
+      "id": "S51",
+      "name": "M03: respaldo real con SHA-256 verificado y sin «undefined»",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.625,
+      "details": {
+        "status": 200,
+        "message": "Respaldo 596c67c0d1b24b1094d6b0a816407e24 creado. Integridad verificada: Sí.\n\nSHA-256: dfe8926ee1c6b3cb…",
+        "contains_undefined": false,
+        "integrity_verified": true
+      }
+    },
+    {
+      "id": "S52",
+      "name": "M04: Equipo separa cuentas activas e inactivas y reactiva hasta el límite",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.797,
+      "details": {
+        "created": "['e2e-equipo-uno', 'e2e-equipo-dos']",
+        "counter_before": "3 de 4 activos\nInactivas: 1",
+        "active_rows": 3,
+        "inactive_rows": 1,
+        "reactivated": true,
+        "active_after": 4,
+        "add_disabled_at_limit": true
+      }
+    },
+    {
+      "id": "S53",
+      "name": "M05: móvil 390×844 sin overflow horizontal en todas las vistas",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 7.687,
+      "details": {
+        "viewport": "{'width': 390, 'height': 844}",
+        "measurements": "{'login': {'viewport': [390, 844], 'rootScroll': 390, 'rootClient': 390, 'bodyScroll': 390, 'bodyClient': 390, 'scrollX': 0, 'overflow': 0}, 'home': {'viewport': [390, 844], 'rootScroll': 390, 'rootClient': 390, 'bodyScroll': 390, 'bodyClient': 390, 'scrollX': 0, 'overflow': 0}, 'library': {'viewport': [390, 844], 'rootScroll': 390, 'rootClient': 390, 'bodyScroll': 390, 'bodyClient': 390, 'scrollX': 0, 'overflow': 0}, 'search': {'viewport': [390, 844], 'rootScroll': 390, 'rootClient': 390, 'bodyScroll': 390, 'bodyClient': 390, 'scrollX': 0, 'overflow': 0}, 'evals': {'viewport': [390, 844], 'rootScroll': 390, 'rootClient': 390, 'bodyScroll': 390, 'bodyClient': 390, 'scrollX': 0, 'overflow': 0}, 'settings': {'viewport': [390, 844], 'rootScroll': 390, 'rootClient': 390, 'bodyScroll': 390, 'bodyClient': 390, 'scrollX': 0, 'overflow': 0}, 'team': {'viewport': [390, 844], 'rootScroll': 390, 'rootClient': 390, 'bodyScroll': 390, 'bodyClient': 390, 'scrollX': 0, 'overflow': 0}, 'viewer': {'viewport': [390, 844], 'rootScroll': 390, 'rootClient': 390, 'bodyScroll': 390, 'bodyClient': 390, 'scrollX': 0, 'overflow': 0}}"
+      }
+    },
+    {
+      "id": "S54",
+      "name": "D06: favicon servido con 0 respuestas 404",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 1.063,
+      "details": {
+        "link": "/favicon.svg",
+        "status": 200,
+        "content_type": "image/svg+xml",
+        "favicon_404": 0
+      }
+    },
+    {
+      "id": "S55",
+      "name": "Salud global: 0 console.error de app, 0 pageerror y 0 respuestas HTTP 5xx",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.016,
+      "details": {
+        "console_errors": 0,
+        "console_resource_errors": 59,
+        "page_errors": 0,
+        "http_5xx": 0,
+        "network_events": 59
+      }
+    },
+    {
+      "id": "S56",
+      "name": "IMP7 CA-01: «Seleccionar archivos» (múltiple) + «Seleccionar carpeta» (webkitdirectory), resumen y límites",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 2.843,
+      "details": {
+        "origins": "['files', 'folder']",
+        "files_input": "{'multiple': True, 'accept': '.pdf,.png,.jpg,.jpeg,.webp'}",
+        "folder_input": "{'webkitdirectory': True}",
+        "selection": "{'supported': 2, 'ignored': 1}",
+        "limits": "{'files': 200, 'per_file_mb': 50, 'batch_mb': 512}",
+        "manual_path_available": true,
+        "imported_nothing": true
+      }
+    },
+    {
+      "id": "S57",
+      "name": "IMP7 CA-02: progreso real 0→100 % por archivo, 3 POST secuenciales y fallo intermedio sin abortar",
+      "outcome": "FAILED",
+      "reason": "AssertionError: ([{'value': 0, 'max': 3, 'ariaNow': 0, 'text': 'Procesando 1 de 3 (0 %): factura-sunat.pdf'}, {'value': 1, 'max': 3, 'ariaNow': 1, 'text': 'Procesando 2 de 3 (33 %): boleta-sunat.png'}, {'value': 2, 'max': 3, 'ariaNow': 2, 'text': 'Procesando 3 de 3 (67 %): imagen-borrosa.png'}], {'value': '2', 'max': '3', 'text': 'Procesando 3 de 3 (67 %): imagen-borrosa.png'})",
+      "seconds": 5.625,
+      "details": {
+        "traceback": "Traceback (most recent call last):\n  File \"<PROJECT_ROOT>\\tests\\e2e\\run_battery.py\", line 122, in main\n    details = function(ctx)\n              ^^^^^^^^^^^^^\n  File \"<PROJECT_ROOT>\\tests\\e2e\\battery.py\", line 3087, in s57_sequential_progress\n    assert values[-1] == 3, (samples, at_navigation)\n           ^^^^^^^^^^^^^^^\nAssertionError: ([{'value': 0, 'max': 3, 'ariaNow': 0, 'text': 'Procesando 1 de 3 (0 %): factura-sunat.pdf'}, {'value': 1, 'max': 3, 'ariaNow': 1, 'text': 'Procesando 2 de 3 (33 %): boleta-sunat.png'}, {'value': 2, 'max': 3, 'ariaNow': 2, 'text': 'Procesando 3 de 3 (67 %): imagen-borrosa.png'}], {'value': '2', 'max': '3', 'text': 'Procesando 3 de 3 (67 %): imagen-borrosa.png'})\n"
+      }
+    },
+    {
+      "id": "S58",
+      "name": "IMP7 CA-03: duplicados confirmados e intra-lote con decisión explícita, RBAC y reemplazo seguro",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 10.047,
+      "details": {
+        "confirmed_replaced": "{'old_status': 404, 'new_status': 'confirmed', 'visible_in_library': True}",
+        "intra_batch": "{'rows': 2, 'confirmed': 2}",
+        "rbac": "{'replace_disabled': True, 'remove_only_draft': True, 'existing_still_200': True}",
+        "total_after": 23
+      }
+    },
+    {
+      "id": "S59",
+      "name": "IMP7 CA-04: «Ver completo» regresa a /import-review, Guardar mantiene draft y Eliminar deja el resto intacto",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 7.422,
+      "details": {
+        "viewer_url": "from=import-review",
+        "back_buttons": 2,
+        "saved_issuer": "Emisor Reconciliado S.A.C.",
+        "kept_draft": true,
+        "reconciled_row": true,
+        "deleted_from_viewer": true,
+        "remaining_batch_intact": true,
+        "unsaved_dialog": true,
+        "keep_editing": true,
+        "draft_issuer_after_leave": "Comercial La Esquina S.A.C.",
+        "cleanup": "{'total_restored': True}"
+      }
+    },
+    {
+      "id": "S30",
+      "name": "CA-07: 2 capturas del Visor renovadas (1440x900) + 14 preexistentes verificadas",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 4.562,
+      "details": {
+        "captures": 16,
+        "expected": 16
+      }
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "imp-05-viewer-receipt-items-light.png",
+      "bytes": 97405,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "mode": "captured",
+      "image_natural_width": 1190
+    },
+    {
+      "file": "imp-05-viewer-receipt-items-dark.png",
+      "bytes": 97653,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "mode": "captured",
+      "image_natural_width": 1190
+    },
+    {
+      "file": "imp-01-login-light.png",
+      "bytes": 20314,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "mode": "verified_existing"
+    },
+    {
+      "file": "imp-01-login-dark.png",
+      "bytes": 20795,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "mode": "verified_existing"
+    },
+    {
+      "file": "imp-02-home-summary-light.png",
+      "bytes": 71936,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "mode": "verified_existing"
+    },
+    {
+      "file": "imp-02-home-summary-dark.png",
+      "bytes": 72344,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "mode": "verified_existing"
+    },
+    {
+      "file": "imp-03-library-receipts-light.png",
+      "bytes": 84308,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "mode": "verified_existing"
+    },
+    {
+      "file": "imp-03-library-receipts-dark.png",
+      "bytes": 84820,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "mode": "verified_existing"
+    },
+    {
+      "file": "imp-04-import-folder-light.png",
+      "bytes": 26891,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "mode": "verified_existing"
+    },
+    {
+      "file": "imp-04-import-folder-dark.png",
+      "bytes": 27211,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "mode": "verified_existing"
+    },
+    {
+      "file": "imp-06-search-citations-light.png",
+      "bytes": 54333,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "mode": "verified_existing"
+    },
+    {
+      "file": "imp-06-search-citations-dark.png",
+      "bytes": 54827,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "mode": "verified_existing"
+    },
+    {
+      "file": "imp-07-evals-light.png",
+      "bytes": 73973,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "mode": "verified_existing"
+    },
+    {
+      "file": "imp-07-evals-dark.png",
+      "bytes": 74171,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "mode": "verified_existing"
+    },
+    {
+      "file": "imp-08-settings-team-light.png",
+      "bytes": 36756,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "mode": "verified_existing"
+    },
+    {
+      "file": "imp-08-settings-team-dark.png",
+      "bytes": 37399,
+      "width": 1440,
+      "height": 900,
+      "readable": true,
+      "mode": "verified_existing"
+    }
+  ],
+  "console_events": [
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 415 (Unsupported Media Type)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 415 (Unsupported Media Type)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ],
+  "page_errors": [],
+  "network_events": [
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/login",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 415 http://127.0.0.1:5173/api/v1/documents",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 422 http://127.0.0.1:5173/api/v1/documents",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 422 http://127.0.0.1:5173/api/v1/documents",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 415 http://127.0.0.1:5173/api/v1/documents",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 404 http://127.0.0.1:5173/api/v1/documents/0a6601d0-6c2d-42f4-bb6a-a446c0d900ee",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 422 http://127.0.0.1:5173/api/v1/documents",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 404 http://127.0.0.1:5173/api/v1/documents/8a4dd0ee-640d-4ba8-9aba-8ac21bcde72d",
+    "HTTP 404 http://127.0.0.1:5173/api/v1/documents/8a4dd0ee-640d-4ba8-9aba-8ac21bcde72d",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me"
+  ],
+  "teardown": [
+    "backend.log (colo normalizado): /summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54264 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54274 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54271 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54275 - \"GET /api/v1/profiles HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54277 - \"POST /api/v1/documents/import-folder HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54280 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54282 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54284 - \"GET /api/v1/documents/7a716418-707b-4ece-9dd3-43437f49c230 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54287 - \"GET /api/v1/documents/2364801d-4d30-484d-ab66-0a398c833b07 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54288 - \"GET /api/v1/documents/3f8ec7b4-b7fc-4c5b-9fcd-eaa9fd7f33be HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54290 - \"GET /api/v1/documents/7a716418-707b-4ece-9dd3-43437f49c230/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54294 - \"GET /api/v1/documents/2364801d-4d30-484d-ab66-0a398c833b07/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54295 - \"GET /api/v1/documents/3f8ec7b4-b7fc-4c5b-9fcd-eaa9fd7f33be/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54296 - \"POST /api/v1/documents/check-duplicates HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54298 - \"POST /api/v1/documents HTTP/1.1\" 201 Created | INFO:     127.0.0.1:54300 - \"DELETE /api/v1/documents/2364801d-4d30-484d-ab66-0a398c833b07 HTTP/1.1\" 204 No Content | INFO:     127.0.0.1:54302 - \"GET /api/v1/documents/234e8b44-9502-45b9-b674-9859ee95c643/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54304 - \"POST /api/v1/documents/check-duplicates HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54305 - \"GET /api/v1/documents/2364801d-4d30-484d-ab66-0a398c833b07 HTTP/1.1\" 404 Not Found | INFO:     127.0.0.1:54306 - \"GET /api/v1/documents/234e8b44-9502-45b9-b674-9859ee95c643 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54310 - \"GET /api/v1/documents/3f8ec7b4-b7fc-4c5b-9fcd-eaa9fd7f33be HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54318 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54319 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54320 - \"GET /api/v1/documents/7a716418-707b-4ece-9dd3-43437f49c230 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54322 - \"GET /api/v1/documents/234e8b44-9502-45b9-b674-9859ee95c643 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54323 - \"GET /api/v1/documents/3f8ec7b4-b7fc-4c5b-9fcd-eaa9fd7f33be HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54325 - \"GET /api/v1/documents/7a716418-707b-4ece-9dd3-43437f49c230/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54330 - \"GET /api/v1/documents/3f8ec7b4-b7fc-4c5b-9fcd-eaa9fd7f33be/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54328 - \"GET /api/v1/documents/234e8b44-9502-45b9-b674-9859ee95c643/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54331 - \"POST /api/v1/documents/check-duplicates HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54333 - \"POST /api/v1/documents/confirm-batch HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54345 - \"GET /api/v1/profiles HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54341 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54344 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54346 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54347 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54348 - \"GET /api/v1/documents HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54356 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54357 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54358 - \"POST /api/v1/auth/login HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54360 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54362 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54369 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54378 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54379 - \"GET /api/v1/profiles HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54376 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54382 - \"POST /api/v1/documents HTTP/1.1\" 201 Created | INFO:     127.0.0.1:54384 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54386 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54390 - \"GET /api/v1/documents/0a6601d0-6c2d-42f4-bb6a-a446c0d900ee HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54392 - \"GET /api/v1/documents/0a6601d0-6c2d-42f4-bb6a-a446c0d900ee/preview?page=1 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54398 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54408 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54406 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54409 - \"GET /api/v1/profiles HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54414 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54415 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54418 - \"GET /api/v1/documents/0a6601d0-6c2d-42f4-bb6a-a446c0d900ee HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54420 - \"GET /api/v1/documents/0a6601d0-6c2d-42f4-bb6a-a446c0d900ee/preview?page=1 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54422 - \"PATCH /api/v1/documents/0a6601d0-6c2d-42f4-bb6a-a446c0d900ee/receipt HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54423 - \"GET /api/v1/documents/0a6601d0-6c2d-42f4-bb6a-a446c0d900ee HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54429 - \"GET /api/v1/documents/0a6601d0-6c2d-42f4-bb6a-a446c0d900ee HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54438 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54448 - \"GET /api/v1/profiles HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54447 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54444 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54449 - \"GET /api/v1/documents HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54456 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54458 - \"GET /api/v1/documents/0a6601d0-6c2d-42f4-bb6a-a446c0d900ee HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54460 - \"GET /api/v1/documents/0a6601d0-6c2d-42f4-bb6a-a446c0d900ee/preview?page=1 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54462 - \"DELETE /api/v1/documents/0a6601d0-6c2d-42f4-bb6a-a446c0d900ee HTTP/1.1\" 204 No Content | INFO:     127.0.0.1:54464 - \"GET /api/v1/documents/0a6601d0-6c2d-42f4-bb6a-a446c0d900ee HTTP/1.1\" 404 Not Found | INFO:     127.0.0.1:54465 - \"GET /api/v1/documents HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54478 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54479 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54480 - \"GET /api/v1/documents HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54489 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54490 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54493 - \"POST /api/v1/auth/login HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54494 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54496 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54501 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54502 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54512 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54510 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54513 - \"GET /api/v1/profiles HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54514 - \"GET /health HTTP/1.1\" 404 Not Found | INFO:     127.0.0.1:54516 - \"POST /api/v1/documents HTTP/1.1\" 422 Unprocessable Entity | INFO:     127.0.0.1:54518 - \"GET /api/v1/documents HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54519 - \"GET /api/v1/documents HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54520 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54521 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54522 - \"GET /api/v1/documents HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54528 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54529 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54531 - \"POST /api/v1/auth/login HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54532 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54536 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54542 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54550 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54553 - \"GET /api/v1/profiles HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54552 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54555 - \"POST /api/v1/documents/import-folder HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54557 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54559 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54561 - \"GET /api/v1/documents/f289dd4b-9df8-4db5-b14b-7bdf3ede5717 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54563 - \"GET /api/v1/documents/cd2b3794-cef3-42b1-a0ca-dbdbc06e0175 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54565 - \"GET /api/v1/documents/f289dd4b-9df8-4db5-b14b-7bdf3ede5717/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54568 - \"GET /api/v1/documents/cd2b3794-cef3-42b1-a0ca-dbdbc06e0175/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54570 - \"GET /api/v1/documents HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54569 - \"POST /api/v1/documents/check-duplicates HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54577 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54586 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54583 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54587 - \"GET /api/v1/profiles HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54594 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54596 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54602 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54603 - \"GET /api/v1/documents/f289dd4b-9df8-4db5-b14b-7bdf3ede5717 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54605 - \"GET /api/v1/documents/cd2b3794-cef3-42b1-a0ca-dbdbc06e0175 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54607 - \"GET /api/v1/documents/f289dd4b-9df8-4db5-b14b-7bdf3ede5717/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54610 - \"POST /api/v1/documents/check-duplicates HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54611 - \"GET /api/v1/documents/cd2b3794-cef3-42b1-a0ca-dbdbc06e0175/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54615 - \"GET /api/v1/documents/f289dd4b-9df8-4db5-b14b-7bdf3ede5717 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54617 - \"GET /api/v1/documents/f289dd4b-9df8-4db5-b14b-7bdf3ede5717/preview?page=1 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54622 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54623 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54624 - \"GET /api/v1/documents/f289dd4b-9df8-4db5-b14b-7bdf3ede5717 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54626 - \"GET /api/v1/documents/cd2b3794-cef3-42b1-a0ca-dbdbc06e0175 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54628 - \"GET /api/v1/documents/f289dd4b-9df8-4db5-b14b-7bdf3ede5717/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54631 - \"GET /api/v1/documents/cd2b3794-cef3-42b1-a0ca-dbdbc06e0175/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54632 - \"POST /api/v1/documents/check-duplicates HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54634 - \"POST /api/v1/documents/confirm-batch HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54645 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54646 - \"GET /api/v1/profiles HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54642 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54647 - \"GET /api/v1/documents HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54648 - \"GET /api/v1/documents HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54649 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54650 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54651 - \"POST /api/v1/documents HTTP/1.1\" 201 Created | INFO:     127.0.0.1:54652 - \"POST /api/v1/documents HTTP/1.1\" 201 Created | INFO:     127.0.0.1:54660 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54661 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54662 - \"POST /api/v1/auth/login HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54664 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54666 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54673 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54675 - \"GET /api/v1/documents/f24795db-8388-4137-b379-6f993f1501e6 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54677 - \"GET /api/v1/documents/f24795db-8388-4137-b379-6f993f1501e6/preview?page=1 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54683 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54686 - \"GET /api/v1/documents/697a0947-23cc-4a2a-b1da-fd5ab563dd0c HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54688 - \"GET /api/v1/documents/697a0947-23cc-4a2a-b1da-fd5ab563dd0c/preview?page=1 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54689 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54690 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54691 - \"GET /api/v1/documents/697a0947-23cc-4a2a-b1da-fd5ab563dd0c HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54698 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54699 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54701 - \"POST /api/v1/auth/login HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54702 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54705 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54712 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54714 - \"GET /api/v1/documents/697a0947-23cc-4a2a-b1da-fd5ab563dd0c HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54716 - \"GET /api/v1/documents/697a0947-23cc-4a2a-b1da-fd5ab563dd0c/preview?page=1 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54718 - \"GET /api/v1/documents/697a0947-23cc-4a2a-b1da-fd5ab563dd0c/preview?page=1 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54720 - \"GET /api/v1/documents/697a0947-23cc-4a2a-b1da-fd5ab563dd0c/preview?page=2 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54722 - \"GET /api/v1/documents/697a0947-23cc-4a2a-b1da-fd5ab563dd0c/preview?page=2 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54723 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54724 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54725 - \"POST /api/v1/search HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54731 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54732 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54734 - \"POST /api/v1/auth/login HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54735 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54739 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54746 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54748 - \"POST /api/v1/search HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54754 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54755 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54757 - \"GET /api/v1/documents/697a0947-23cc-4a2a-b1da-fd5ab563dd0c HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54758 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54759 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54760 - \"GET /api/v1/documents/9680f002-ea73-478d-b937-8381bb3611b2 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54761 - \"POST /api/v1/search HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54762 - \"POST /api/v1/search HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54763 - \"POST /api/v1/search HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54770 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54771 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54773 - \"POST /api/v1/auth/login HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54774 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54777 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54784 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54786 - \"POST /api/v1/search HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54791 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54792 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54793 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54794 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54801 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54802 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54803 - \"POST /api/v1/auth/login HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54805 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54808 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54814 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54824 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54825 - \"GET /api/v1/profiles HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54822 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54832 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54833 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54834 - \"POST /api/v1/auth/login HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54836 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54837 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54839 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54846 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54856 - \"GET /api/v1/profiles HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54853 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54855 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54857 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54858 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54867 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54868 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54870 - \"POST /api/v1/auth/login HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54872 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54874 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54876 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54882 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54885 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54886 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54888 - \"GET /health HTTP/1.1\" 404 Not Found | INFO:     127.0.0.1:54893 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54894 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54896 - \"POST /api/v1/auth/login HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54897 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54901 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54906 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54907 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54910 - \"GET /api/v1/documents/697a0947-23cc-4a2a-b1da-fd5ab563dd0c HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54912 - \"GET /api/v1/documents/697a0947-23cc-4a2a-b1da-fd5ab563dd0c/preview?page=1 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54914 - \"GET /api/v1/documents/697a0947-23cc-4a2a-b1da-fd5ab563dd0c/preview?page=2 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54915 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54916 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54917 - \"GET /api/v1/documents/697a0947-23cc-4a2a-b1da-fd5ab563dd0c HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54924 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54925 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54927 - \"POST /api/v1/auth/login HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54928 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54931 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54938 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54940 - \"GET /api/v1/documents/697a0947-23cc-4a2a-b1da-fd5ab563dd0c HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54942 - \"GET /api/v1/documents/697a0947-23cc-4a2a-b1da-fd5ab563dd0c/preview?page=1 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54948 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54951 - \"GET /api/v1/documents/697a0947-23cc-4a2a-b1da-fd5ab563dd0c HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54953 - \"GET /api/v1/documents/697a0947-23cc-4a2a-b1da-fd5ab563dd0c/preview?page=1 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54954 - \"GET /api/v1/documents/697a0947-23cc-4a2a-b1da-fd5ab563dd0c HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54955 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54956 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54963 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54964 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54966 - \"POST /api/v1/auth/login HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54967 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54970 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54976 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54983 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54981 - \"GET /api/v1/settings/system HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54985 - \"POST /api/v1/settings/backup HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54986 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54987 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54988 - \"POST /api/v1/users HTTP/1.1\" 201 Created | INFO:     127.0.0.1:54989 - \"POST /api/v1/users HTTP/1.1\" 201 Created | INFO:     127.0.0.1:54990 - \"PATCH /api/v1/users/0ba6e538-96cc-443e-9ba7-aa6d6df2bc59 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:54996 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54997 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:54999 - \"POST /api/v1/auth/login HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55000 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55004 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55011 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55013 - \"GET /api/v1/users HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55015 - \"PATCH /api/v1/users/0ba6e538-96cc-443e-9ba7-aa6d6df2bc59 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55017 - \"GET /api/v1/users HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55019 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55020 - \"GET /api/v1/users HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55021 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55022 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55029 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:55030 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:55033 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:55034 - \"POST /api/v1/auth/login HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55040 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55042 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55044 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55051 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55053 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55059 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55060 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55070 - \"GET /api/v1/profiles HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55068 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55069 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55076 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55081 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55084 - \"GET /api/v1/evals/runs HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55086 - \"GET /api/v1/evals/runs/55ee65f8-a1f6-4301-b457-ef8357741181 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55092 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55098 - \"GET /api/v1/settings/system HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55099 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55106 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55108 - \"GET /api/v1/users HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55113 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55114 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55117 - \"GET /api/v1/documents/697a0947-23cc-4a2a-b1da-fd5ab563dd0c HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55119 - \"GET /api/v1/documents/697a0947-23cc-4a2a-b1da-fd5ab563dd0c/preview?page=1 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55120 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55121 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55127 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:55128 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:55134 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55135 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55136 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55137 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55138 - \"GET /api/v1/documents HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55145 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:55146 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:55150 - \"POST /api/v1/auth/login HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55153 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55156 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55162 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55169 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55172 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55173 - \"GET /api/v1/profiles HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55174 - \"GET /api/v1/documents HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55175 - \"GET /api/v1/documents HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55176 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55177 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55178 - \"GET /api/v1/documents HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55186 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:55187 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:55192 - \"POST /api/v1/auth/login HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55193 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55195 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55201 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55210 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55211 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55212 - \"GET /api/v1/profiles HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55214 - \"POST /api/v1/documents/import-batch HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55216 - \"POST /api/v1/documents/import-batch HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55218 - \"POST /api/v1/documents/import-batch HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55221 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55223 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55225 - \"GET /api/v1/documents/a001caef-d689-454f-96aa-51fe7dbc8bd5 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55227 - \"GET /api/v1/documents/22b188a3-bf45-4014-9e9d-897321c3b1c2 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55230 - \"GET /api/v1/documents/a001caef-d689-454f-96aa-51fe7dbc8bd5/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55234 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55235 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55236 - \"GET /api/v1/documents HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55237 - \"POST /api/v1/documents HTTP/1.1\" 201 Created | INFO:     127.0.0.1:55245 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:55246 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:55251 - \"POST /api/v1/auth/login HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55252 - \"GET /health HTTP/1.1\" 404 Not Found | INFO:     127.0.0.1:55253 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55256 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55262 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55271 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55273 - \"GET /api/v1/profiles HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55272 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55275 - \"POST /api/v1/documents/import-batch HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55277 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55279 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55281 - \"GET /api/v1/documents/1f7fed89-b49b-45dd-95e9-69b518527954 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55283 - \"GET /api/v1/documents/1f7fed89-b49b-45dd-95e9-69b518527954/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55285 - \"POST /api/v1/documents/check-duplicates HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55287 - \"POST /api/v1/documents/confirm-batch HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55299 - \"GET /api/v1/profiles HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55300 - \"GET /api/v1/documents/2396970d-1ef7-4050-b8ad-732d08dbaeb0 HTTP/1.1\" 404 Not Found | INFO:     127.0.0.1:55298 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55297 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55301 - \"GET /api/v1/documents/1f7fed89-b49b-45dd-95e9-69b518527954 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55302 - \"GET /api/v1/documents HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55309 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55319 - \"GET /api/v1/profiles HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55318 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55315 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55321 - \"POST /api/v1/documents/import-batch HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55323 - \"POST /api/v1/documents/import-batch HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55325 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55327 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55329 - \"GET /api/v1/documents/b3f7cf88-b62b-44da-a2e8-606499d63def HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55331 - \"GET /api/v1/documents/29aaf8f1-cdf6-4cf6-ab5d-263a3aab4756 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55333 - \"GET /api/v1/documents/b3f7cf88-b62b-44da-a2e8-606499d63def/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55336 - \"GET /api/v1/documents/29aaf8f1-cdf6-4cf6-ab5d-263a3aab4756/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55337 - \"POST /api/v1/documents/check-duplicates HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55339 - \"POST /api/v1/documents/confirm-batch HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55349 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55351 - \"GET /api/v1/profiles HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55350 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55352 - \"GET /api/v1/documents/b3f7cf88-b62b-44da-a2e8-606499d63def HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55353 - \"GET /api/v1/documents/29aaf8f1-cdf6-4cf6-ab5d-263a3aab4756 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55354 - \"GET /api/v1/documents HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55355 - \"GET /api/v1/documents/1f7fed89-b49b-45dd-95e9-69b518527954 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55363 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:55364 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:55369 - \"POST /api/v1/auth/login HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55370 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55372 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55378 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55388 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55385 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55389 - \"GET /api/v1/profiles HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55391 - \"POST /api/v1/documents/import-batch HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55393 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55395 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55397 - \"GET /api/v1/documents/9021bc69-4e2f-461a-8966-6bafd8357513 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55399 - \"GET /api/v1/documents/9021bc69-4e2f-461a-8966-6bafd8357513/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55401 - \"POST /api/v1/documents/check-duplicates HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55403 - \"DELETE /api/v1/documents/9021bc69-4e2f-461a-8966-6bafd8357513 HTTP/1.1\" 204 No Content | INFO:     127.0.0.1:55404 - \"GET /api/v1/documents/9021bc69-4e2f-461a-8966-6bafd8357513 HTTP/1.1\" 404 Not Found | INFO:     127.0.0.1:55405 - \"GET /api/v1/documents/1f7fed89-b49b-45dd-95e9-69b518527954 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55406 - \"GET /api/v1/documents HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55407 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55408 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55409 - \"GET /api/v1/documents HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55416 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:55417 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:55421 - \"POST /api/v1/auth/login HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55423 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55426 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55432 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55433 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55439 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55442 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55443 - \"GET /api/v1/profiles HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55445 - \"POST /api/v1/documents/import-batch HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55447 - \"POST /api/v1/documents/import-batch HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55449 - \"GET /api/v1/documents?page=1&page_size=10 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55451 - \"GET /api/v1/settings/quota HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55453 - \"GET /api/v1/documents/8a4dd0ee-640d-4ba8-9aba-8ac21bcde72d HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55455 - \"GET /api/v1/documents/72df6d19-eb1c-48b3-93eb-f54df0245e84 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55457 - \"GET /api/v1/documents/8a4dd0ee-640d-4ba8-9aba-8ac21bcde72d/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55461 - \"POST /api/v1/documents/check-duplicates HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55460 - \"GET /api/v1/documents/72df6d19-eb1c-48b3-93eb-f54df0245e84/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55465 - \"GET /api/v1/documents/8a4dd0ee-640d-4ba8-9aba-8ac21bcde72d HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55467 - \"GET /api/v1/documents/8a4dd0ee-640d-4ba8-9aba-8ac21bcde72d/preview?page=1 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55469 - \"PATCH /api/v1/documents/8a4dd0ee-640d-4ba8-9aba-8ac21bcde72d/receipt HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55475 - \"GET /api/v1/documents/8a4dd0ee-640d-4ba8-9aba-8ac21bcde72d HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55477 - \"GET /api/v1/documents/8a4dd0ee-640d-4ba8-9aba-8ac21bcde72d HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55480 - \"GET /api/v1/documents/8a4dd0ee-640d-4ba8-9aba-8ac21bcde72d HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55479 - \"GET /api/v1/documents/72df6d19-eb1c-48b3-93eb-f54df0245e84 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55481 - \"GET /api/v1/documents/8a4dd0ee-640d-4ba8-9aba-8ac21bcde72d HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55485 - \"GET /api/v1/documents/72df6d19-eb1c-48b3-93eb-f54df0245e84/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55487 - \"POST /api/v1/documents/check-duplicates HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55483 - \"GET /api/v1/documents/8a4dd0ee-640d-4ba8-9aba-8ac21bcde72d/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55494 - \"GET /api/v1/documents/8a4dd0ee-640d-4ba8-9aba-8ac21bcde72d HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55497 - \"GET /api/v1/documents/8a4dd0ee-640d-4ba8-9aba-8ac21bcde72d/preview?page=1 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55499 - \"DELETE /api/v1/documents/8a4dd0ee-640d-4ba8-9aba-8ac21bcde72d HTTP/1.1\" 204 No Content | INFO:     127.0.0.1:55501 - \"GET /api/v1/documents/8a4dd0ee-640d-4ba8-9aba-8ac21bcde72d HTTP/1.1\" 404 Not Found | INFO:     127.0.0.1:55503 - \"GET /api/v1/documents/8a4dd0ee-640d-4ba8-9aba-8ac21bcde72d HTTP/1.1\" 404 Not Found | INFO:     127.0.0.1:55505 - \"GET /api/v1/documents/72df6d19-eb1c-48b3-93eb-f54df0245e84 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55507 - \"GET /api/v1/documents/72df6d19-eb1c-48b3-93eb-f54df0245e84/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55509 - \"POST /api/v1/documents/check-duplicates HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55510 - \"GET /api/v1/documents/8a4dd0ee-640d-4ba8-9aba-8ac21bcde72d HTTP/1.1\" 404 Not Found | INFO:     127.0.0.1:55511 - \"GET /api/v1/documents/72df6d19-eb1c-48b3-93eb-f54df0245e84 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55512 - \"GET /api/v1/documents/72df6d19-eb1c-48b3-93eb-f54df0245e84 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55516 - \"GET /api/v1/documents/72df6d19-eb1c-48b3-93eb-f54df0245e84 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55518 - \"GET /api/v1/documents/72df6d19-eb1c-48b3-93eb-f54df0245e84/preview?page=1 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55520 - \"GET /api/v1/documents/72df6d19-eb1c-48b3-93eb-f54df0245e84 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55522 - \"GET /api/v1/documents/72df6d19-eb1c-48b3-93eb-f54df0245e84/preview?thumbnail=true HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55524 - \"POST /api/v1/documents/check-duplicates HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55525 - \"GET /api/v1/documents/72df6d19-eb1c-48b3-93eb-f54df0245e84 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55526 - \"GET /api/v1/documents/72df6d19-eb1c-48b3-93eb-f54df0245e84 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55527 - \"DELETE /api/v1/documents/72df6d19-eb1c-48b3-93eb-f54df0245e84 HTTP/1.1\" 204 No Content | INFO:     127.0.0.1:55528 - \"GET /api/v1/documents/72df6d19-eb1c-48b3-93eb-f54df0245e84 HTTP/1.1\" 404 Not Found | INFO:     127.0.0.1:55529 - \"GET /api/v1/documents HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55530 - \"GET /api/v1/documents HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55531 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55532 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55539 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:55540 - \"GET /api/v1/auth/me HTTP/1.1\" 401 Unauthorized | INFO:     127.0.0.1:55541 - \"POST /api/v1/auth/login HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55546 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55549 - \"GET /api/v1/receipts/summary HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55555 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55558 - \"GET /api/v1/documents/9680f002-ea73-478d-b937-8381bb3611b2 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55560 - \"GET /api/v1/documents/9680f002-ea73-478d-b937-8381bb3611b2/preview?page=1 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55567 - \"GET /api/v1/auth/me HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55569 - \"GET /api/v1/documents/9680f002-ea73-478d-b937-8381bb3611b2 HTTP/1.1\" 200 OK | INFO:     127.0.0.1:55571 - \"GET /api/v1/documents/9680f002-ea73-478d-b937-8381bb3611b2/preview?page=1 HTTP/1.1\" 200 OK | ",
+    "port 8000: 0 listeners",
+    "port 5173: 0 listeners",
+    "workdir removed: yes",
+    "capturas reescritas: solo imp-05-viewer-receipt-items-{light,dark}.png"
+  ]
+}

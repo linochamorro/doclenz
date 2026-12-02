@@ -305,6 +305,197 @@ def _prepare_import_folders(env: E2EEnvironment) -> None:
 
 
 # ---------------------------------------------------------------------------
+# IMP7-T03 (CA-01..CA-04): helpers del lote secuencial, duplicados y regreso
+# ---------------------------------------------------------------------------
+
+_SAVE_BATCH_NAME = re.compile(r"^(Guardar lote|Save batch)$")
+_DUPLICATE_BADGE = '[data-testid="import-duplicate-badge"]'
+_DUPLICATE_KEEP = re.compile(r"^(Cargar nuevamente|Keep both)$")
+_DUPLICATE_REPLACE = re.compile(r"^(Reemplazar anterior|Replace existing)$")
+_DUPLICATE_REMOVE = re.compile(r"^(Eliminar del lote|Remove from batch)$")
+_VIEW_FULL_NAME = re.compile(r"^Ver completo")
+_RELOAD_NAME = re.compile(r"^Volver a cargar")
+_ROW_DELETE_NAME = re.compile(r"^Eliminar ")
+_BACK_TO_BATCH_NAME = re.compile(r"Volver a Revisión de lote")
+
+
+def _select_import_files(page: Any, paths: list[str]) -> None:
+    """Asigna archivos reales al input múltiple del modal (sin `force`)."""
+
+    page.locator('[data-testid="import-files-input"]').set_input_files(paths)
+
+
+def _submit_import_dialog(page: Any) -> None:
+    page.locator(".import-folder-dialog button[type=submit]").click()
+
+
+def _wait_import_review(page: Any, timeout: int = 180_000) -> None:
+    page.wait_for_url(UI_BASE + "/import-review", timeout=timeout)
+    page.wait_for_selector(".import-review-summary", timeout=20_000)
+
+
+def _review_row(page: Any, name: str) -> Any:
+    """Fila de `/import-review` identificada por el nombre saneado del archivo."""
+
+    return page.locator(".import-review-list .import-review-row").filter(
+        has=page.locator("span.cell-monospace", has_text=name)
+    )
+
+
+def _duplicate_rows(page: Any) -> Any:
+    return page.locator(".import-review-list .import-review-row").filter(
+        has=page.locator(_DUPLICATE_BADGE)
+    )
+
+
+def _batch_summary(page: Any) -> dict[str, Any]:
+    return json.loads(page.evaluate("() => sessionStorage.getItem('doclenz.importReviewBatch')"))
+
+
+def _wait_duplicate_rows(page: Any, expected: int, timeout_s: float = 90.0) -> list[Any]:
+    """Espera a que la consulta real `check-duplicates` pinte las filas duplicadas."""
+
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        if _duplicate_rows(page).count() == expected:
+            return _duplicate_rows(page).all()
+        page.wait_for_timeout(150)
+    raise AssertionError(
+        f"se esperaban {expected} filas duplicadas, hay {_duplicate_rows(page).count()}"
+    )
+
+
+def _wait_row_text(page: Any, name: str, expected: str, timeout_s: float = 60.0) -> str:
+    """Espera a que una fila refleje el dato reconciliado tras volver del visor."""
+
+    deadline = time.monotonic() + timeout_s
+    text = ""
+    while time.monotonic() < deadline:
+        rows = _review_row(page, name)
+        if rows.count() == 1:
+            text = rows.inner_text()
+            if expected in text:
+                return text
+        page.wait_for_timeout(200)
+    raise AssertionError(f"la fila {name!r} no reconcilió {expected!r}: {text!r}")
+
+
+def _click_pending_keep_both(page: Any) -> bool:
+    """Pulsa «Cargar nuevamente» en la primera fila duplicada sin decisión."""
+
+    for row in _duplicate_rows(page).all():
+        button = row.get_by_role("button", name=_DUPLICATE_KEEP)
+        if button.count() != 1:
+            continue
+        if (button.get_attribute("aria-pressed") or "false") == "true":
+            continue
+        button.click()
+        return True
+    return False
+
+
+def _resolve_duplicates_keep_both(page: Any, timeout_s: float = 120.0) -> int:
+    """Resuelve con «Cargar nuevamente» todos los duplicados del lote vigente.
+
+    Las decisiones no sobreviven a una navegación, así que este helper se llama
+    justo antes de «Guardar lote». Espera a que la consulta real de duplicados
+    termine (badge visible + `Guardar lote` habilitado sin aviso de bloqueo).
+    """
+
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline and _duplicate_rows(page).count() == 0:
+        page.wait_for_timeout(150)
+    assert _duplicate_rows(page).count() >= 1, "no apareció ninguna fila duplicada"
+    resolved = 0
+    blocked = page.locator('[data-testid="import-save-blocked"]')
+    save_button = page.get_by_role("button", name=_SAVE_BATCH_NAME)
+    while time.monotonic() < deadline:
+        if _click_pending_keep_both(page):
+            resolved += 1
+            page.wait_for_timeout(150)
+            continue
+        if blocked.count() == 0 and save_button.count() == 1 and save_button.is_enabled():
+            return resolved
+        page.wait_for_timeout(200)
+    raise AssertionError("no se pudieron resolver los duplicados del lote")
+
+
+def _delete_documents(ctx: BatteryContext, document_ids: list[str]) -> None:
+    """Limpieza real de borradores para no alterar los conteos de la suite."""
+
+    for document_id in document_ids:
+        expect(ctx.admin.request("DELETE", f"/api/v1/documents/{document_id}"), 204)
+        expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 404)
+
+
+def _install_progress_observer(page: Any) -> None:
+    """Registra muestras reales de `<progress>` y del texto vivo del modal."""
+
+    page.evaluate(
+        """() => {
+            window.__doclenzProgressSamples = [];
+            window.__doclenzProgressLast = null;
+            const record = () => {
+                const bar = document.querySelector('[data-testid="import-progress"]');
+                const text = document.querySelector('[data-testid="import-progress-text"]');
+                if (!bar) return;
+                const sample = {
+                    value: Number(bar.getAttribute('value')),
+                    max: Number(bar.getAttribute('max')),
+                    ariaNow: Number(bar.getAttribute('aria-valuenow')),
+                    text: text ? text.textContent.trim() : '',
+                };
+                const last = window.__doclenzProgressLast;
+                if (last && last.value === sample.value && last.max === sample.max &&
+                    last.ariaNow === sample.ariaNow && last.text === sample.text) {
+                    return;
+                }
+                window.__doclenzProgressLast = sample;
+                window.__doclenzProgressSamples.push(sample);
+            };
+            const observer = new MutationObserver(record);
+            observer.observe(document.documentElement, {
+                subtree: true,
+                childList: true,
+                attributes: true,
+                characterData: true,
+            });
+            window.__doclenzProgressObserver = observer;
+            // El último tick y la navegación SPA ocurren muy seguido: además de
+            // observar mutaciones se muestrea el DOM y se toma una foto en cada
+            // frame y justo antes de `pushState` (medición, sin tocar la app).
+            window.__doclenzProgressTimer = setInterval(record, 10);
+            const raf = window.requestAnimationFrame.bind(window);
+            window.requestAnimationFrame = function (callback) {
+                return raf((timestamp) => {
+                    record();
+                    callback(timestamp);
+                });
+            };
+            const pushState = window.history.pushState.bind(window.history);
+            window.history.pushState = function (...args) {
+                const bar = document.querySelector('[data-testid="import-progress"]');
+                const text = document.querySelector('[data-testid="import-progress-text"]');
+                window.__doclenzAtNavigation = bar
+                    ? {
+                        value: bar.getAttribute('value'),
+                        max: bar.getAttribute('max'),
+                        text: text ? text.textContent.trim() : '',
+                    }
+                    : null;
+                record();
+                return pushState(...args);
+            };
+            record();
+        }"""
+    )
+
+
+def _progress_samples(page: Any) -> list[dict[str, Any]]:
+    return list(page.evaluate("() => window.__doclenzProgressSamples || []"))
+
+
+# ---------------------------------------------------------------------------
 # IMP2-T03 (CA-06/CA-07): helpers de subida real por navegador y visor limpio
 # ---------------------------------------------------------------------------
 
@@ -1659,15 +1850,17 @@ def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
         factura = row("factura-valida.pdf")
         assert "factura" in factura.locator(".import-review-status").inner_text().lower() or \
             page.locator(".import-review-row-ok").count() >= 1, factura.inner_text()
-        assert factura.locator("button:has-text('Ver completo')").count() == 1
-        assert factura.locator("button:has-text('Volver a cargar')").count() == 1
-        assert factura.locator("button:has-text('Eliminar')").count() == 1
+        factura_actions = factura.locator(".import-review-actions")
+        assert factura_actions.get_by_role("button", name=_VIEW_FULL_NAME).count() == 1
+        assert factura_actions.get_by_role("button", name=_RELOAD_NAME).count() == 1
+        assert factura_actions.get_by_role("button", name=_ROW_DELETE_NAME).count() == 1
 
         # Alerta: Ver completo, Volver a cargar, Eliminar.
         alerta = row("boleta-con-alerta.pdf")
-        assert alerta.locator("button:has-text('Ver completo')").count() == 1
-        assert alerta.locator("button:has-text('Volver a cargar')").count() == 1
-        assert alerta.locator("button:has-text('Eliminar')").count() == 1
+        alerta_actions = alerta.locator(".import-review-actions")
+        assert alerta_actions.get_by_role("button", name=_VIEW_FULL_NAME).count() == 1
+        assert alerta_actions.get_by_role("button", name=_RELOAD_NAME).count() == 1
+        assert alerta_actions.get_by_role("button", name=_ROW_DELETE_NAME).count() == 1
 
         # Fallidos: estado y motivo traducido.
         carta = row("carta-no-comprobante.pdf")
@@ -1778,6 +1971,11 @@ def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
             viewed_document_id = page.url.rsplit("/", 1)[-1].split("?", 1)[0]
             page.goto(UI_BASE + "/import-review", wait_until="domcontentloaded")
             page.wait_for_selector(".import-review-summary", timeout=20_000)
+
+        # `IMP7-T03` (CA-03): al volver del visor las decisiones no sobreviven;
+        # la boleta B002-00000077 ya existe en la BD confirmada, así que se
+        # elige «Cargar nuevamente» antes de guardar el lote.
+        _resolve_duplicates_keep_both(page)
 
         # Guardar lote: confirma todos los borradores del lote en Biblioteca.
         page.locator("button:has-text('Guardar lote')").click()
@@ -2008,12 +2206,13 @@ def s42_batch_import_confirm_all(ctx: BatteryContext) -> dict[str, Any]:
 
         # Acciones por fila: Ver completo, Volver a cargar, Eliminar.
         first_row = rows[0]
-        assert first_row.locator("button:has-text('Ver completo')").count() >= 1
-        assert first_row.locator("button:has-text('Volver a cargar')").count() >= 1
-        assert first_row.locator("button:has-text('Eliminar')").count() >= 1
+        first_actions = first_row.locator(".import-review-actions")
+        assert first_actions.get_by_role("button", name=_VIEW_FULL_NAME).count() == 1
+        assert first_actions.get_by_role("button", name=_RELOAD_NAME).count() == 1
+        assert first_actions.get_by_role("button", name=_ROW_DELETE_NAME).count() == 1
 
         # Ver completo en el primer documento cargado.
-        first_row.locator("button:has-text('Ver completo')").first.click()
+        first_row.get_by_role("button", name=_VIEW_FULL_NAME).first.click()
         page.wait_for_url("**/documents/*", timeout=20_000)
         page.wait_for_selector(".receipt-editor .items-table tbody tr", timeout=30_000)
         assert "/documents/" in page.url, page.url
@@ -2021,6 +2220,10 @@ def s42_batch_import_confirm_all(ctx: BatteryContext) -> dict[str, Any]:
         draft_image = _wait_for_viewer_image(page)
         page.goto(UI_BASE + "/import-review", wait_until="domcontentloaded")
         page.wait_for_selector(".import-review-summary", timeout=20_000)
+
+        # `IMP7-T03` (CA-03): factura F001-00012345 y boleta B002-00000077 ya
+        # están confirmadas; la decisión explícita desbloquea «Guardar lote».
+        _resolve_duplicates_keep_both(page)
 
         # Guardar lote: confirma todos los borradores del lote en Biblioteca.
         page.locator("button:has-text('Guardar lote')").click()
@@ -2720,6 +2923,500 @@ def s55_health(ctx: BatteryContext) -> dict[str, Any]:
         "http_5xx": len(server_errors),
         "network_events": len(ctx.recorder.network_events),
     }
+
+
+# ---------------------------------------------------------------------------
+# IMP7-T03 (CA-01..CA-04): modal Opción A, progreso real, duplicados y regreso
+# ---------------------------------------------------------------------------
+
+
+@scenario(
+    "S56",
+    "IMP7 CA-01: «Seleccionar archivos» (múltiple) + «Seleccionar carpeta» (webkitdirectory), resumen y límites",
+)
+def s56_import_picker_option_a(ctx: BatteryContext) -> dict[str, Any]:
+    """El modal ofrece ambos orígenes; la selección de archivos no exige carpeta."""
+
+    before = _total(ctx)
+    context, page = _ui_context(ctx)
+    import_requests: list[str] = []
+    page.on(
+        "request",
+        lambda request: import_requests.append(request.url)
+        if re.search(r"/api/v1/documents/(import-batch|import-folder)$", request.url)
+        else None,
+    )
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector(".drop-zone input[type=file]", state="attached", timeout=20_000)
+        _open_import_folder_dialog(page)
+
+        dialog = page.locator(".import-folder-dialog")
+        files_button = dialog.get_by_role("button", name="Seleccionar archivos", exact=True)
+        folder_button = dialog.get_by_role("button", name="Seleccionar carpeta", exact=True)
+        assert files_button.count() == 1 and files_button.is_visible()
+        assert folder_button.count() == 1 and folder_button.is_visible()
+
+        files_input = dialog.locator('[data-testid="import-files-input"]')
+        folder_input = dialog.locator('[data-testid="import-folder-input"]')
+        assert files_input.evaluate("(el) => el.multiple === true")
+        assert files_input.evaluate("(el) => el.type === 'file'")
+        assert files_input.get_attribute("accept") == ".pdf,.png,.jpg,.jpeg,.webp"
+        assert folder_input.evaluate("(el) => el.multiple === true")
+        assert folder_input.evaluate("(el) => el.hasAttribute('webkitdirectory')")
+
+        note = dialog.locator(".import-origin-note").inner_text()
+        assert "confirmación local" in note, note
+
+        _select_import_files(
+            page,
+            [
+                str(ctx.fixture("factura_pdf")),
+                str(ctx.fixture("boleta_png")),
+                str(ctx.fixture("text_txt")),
+            ],
+        )
+        selection = dialog.get_by_role("group", name="Archivos seleccionados", exact=True)
+        selection.wait_for(state="visible", timeout=15_000)
+        selection_text = selection.inner_text()
+        assert "Archivos seleccionados" in selection_text, selection_text
+        assert "Archivos soportados: 2" in selection_text, selection_text
+        assert "Archivos ignorados: 1" in selection_text, selection_text
+        # Origen archivos: sin checkbox de subcarpetas ni error de «no es carpeta».
+        assert dialog.locator("#import-folder-recursive").count() == 0
+        assert dialog.locator(".form-error[role=alert]").count() == 0
+        assert "no corresponde a una carpeta válida" not in dialog.inner_text()
+
+        limits = dialog.locator(".import-limits").inner_text()
+        assert "200 archivos" in limits, limits
+        assert "50 MB" in limits, limits
+        assert "512 MB" in limits, limits
+
+        manual = dialog.locator("details.import-folder-manual")
+        if not manual.evaluate("(node) => node.open"):
+            manual.locator("summary").click()
+        path_input = page.locator("#import-folder-path")
+        path_input.wait_for(state="visible", timeout=10_000)
+        assert path_input.get_attribute("type") == "text"
+        assert path_input.input_value() == ""
+
+        _cancel_import_folder_dialog(page)
+        dialog.wait_for(state="detached", timeout=10_000)
+        assert _total(ctx) == before, (_total(ctx), before)
+        assert import_requests == [], import_requests
+
+        return {
+            "origins": ["files", "folder"],
+            "files_input": {
+                "multiple": True,
+                "accept": ".pdf,.png,.jpg,.jpeg,.webp",
+            },
+            "folder_input": {"webkitdirectory": True},
+            "selection": {"supported": 2, "ignored": 1},
+            "limits": {"files": 200, "per_file_mb": 50, "batch_mb": 512},
+            "manual_path_available": True,
+            "imported_nothing": _total(ctx) == before,
+        }
+    finally:
+        context.close()
+
+
+@scenario(
+    "S57",
+    "IMP7 CA-02: progreso real 0→100 % por archivo, 3 POST secuenciales y fallo intermedio sin abortar",
+)
+def s57_sequential_progress(ctx: BatteryContext) -> dict[str, Any]:
+    """Mide `<progress>` real y la secuencialidad de `import-batch` con 2 válidos + 1 ilegible."""
+
+    before = _total(ctx)
+    context, page = _ui_context(ctx)
+    events: dict[str, Any] = {"in_flight": 0, "max_in_flight": 0, "requests": 0, "statuses": []}
+
+    def is_batch_request(request: Any) -> bool:
+        return request.method == "POST" and request.url.rstrip("/").endswith(
+            "/api/v1/documents/import-batch"
+        )
+
+    def on_request(request: Any) -> None:
+        if not is_batch_request(request):
+            return
+        events["in_flight"] += 1
+        events["max_in_flight"] = max(events["max_in_flight"], events["in_flight"])
+        events["requests"] += 1
+
+    def on_response(response: Any) -> None:
+        if not is_batch_request(response.request):
+            return
+        events["in_flight"] -= 1
+        events["statuses"].append(response.status)
+
+    page.on("request", on_request)
+    page.on("response", on_response)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector(".drop-zone input[type=file]", state="attached", timeout=20_000)
+        _open_import_folder_dialog(page)
+
+        _select_import_files(
+            page,
+            [
+                str(ctx.fixture("factura_pdf")),
+                str(ctx.fixture("boleta_png")),
+                str(ctx.fixture("borrosa_png")),
+            ],
+        )
+        dialog = page.locator(".import-folder-dialog")
+        selection_text = dialog.get_by_role(
+            "group", name="Archivos seleccionados", exact=True
+        ).inner_text()
+        assert "Archivos soportados: 3" in selection_text, selection_text
+
+        _install_progress_observer(page)
+        _submit_import_dialog(page)
+        _wait_import_review(page)
+
+        samples = _progress_samples(page)
+        at_navigation = page.evaluate("() => window.__doclenzAtNavigation || null")
+        assert samples, "el observer no capturó ninguna muestra de progreso"
+        values = [sample["value"] for sample in samples]
+        assert {sample["max"] for sample in samples} == {3}, samples
+        assert values[0] == 0, samples
+        assert all(previous <= current for previous, current in zip(values, values[1:])), samples
+        assert values[-1] == 3, (samples, at_navigation)
+        assert samples[-1]["ariaNow"] == 3, (samples[-1], at_navigation)
+        assert "100 %" in samples[-1]["text"], (samples[-1], at_navigation)
+
+        live_texts = [
+            sample["text"]
+            for sample in samples
+            if re.match(r"^Procesando \d+ de 3 \(\d+ %\): .+", sample["text"])
+        ]
+        assert live_texts, samples
+        for text in live_texts:
+            name = text.rsplit(": ", 1)[-1]
+            assert "/" not in name and "\\" not in name, text
+            assert name.endswith((".pdf", ".png")), text
+
+        summary = page.locator(".import-review-summary").inner_text()
+        assert "Archivos encontrados: 3" in summary, summary
+        assert "Importados: 2" in summary, summary
+        assert "Fallidos: 1" in summary, summary
+        assert "Omitidos: 0" in summary, summary
+
+        batch = _batch_summary(page)
+        assert batch["total_found"] == 3, batch
+        assert batch["imported"] == 2, batch
+        assert [item["reason"] for item in batch["failed"]] == ["UNREADABLE_RECEIPT"], batch
+        borrosa = _review_row(page, "imagen-borrosa.png")
+        assert borrosa.count() == 1
+        assert "Fallido" in borrosa.inner_text()
+        assert "mayor calidad" in borrosa.inner_text()
+
+        assert events["requests"] == 3, events
+        assert events["max_in_flight"] == 1, events
+        assert events["in_flight"] == 0, events
+        assert events["statuses"] == [200, 200, 200], events
+
+        imported_ids = list(batch["imported_documents"])
+        assert len(imported_ids) == 2, batch
+        _delete_documents(ctx, imported_ids)
+        assert _total(ctx) == before
+
+        return {
+            "progress": {
+                "samples": len(samples),
+                "values": values,
+                "max": 3,
+                "final_percent": 100,
+                "live_texts": live_texts,
+            },
+            "requests": {
+                "count": events["requests"],
+                "max_in_flight": events["max_in_flight"],
+                "statuses": events["statuses"],
+            },
+            "summary": {"found": 3, "imported": 2, "failed": 1, "failed_reason": "UNREADABLE_RECEIPT"},
+            "cleanup": {"deleted": len(imported_ids), "total_restored": _total(ctx) == before},
+        }
+    finally:
+        context.close()
+
+
+@scenario(
+    "S58",
+    "IMP7 CA-03: duplicados confirmados e intra-lote con decisión explícita, RBAC y reemplazo seguro",
+)
+def s58_duplicates(ctx: BatteryContext) -> dict[str, Any]:
+    """Reemplazo de un confirmado, «Cargar nuevamente» intra-lote y RBAC de `user`."""
+
+    before = _total(ctx)
+    prepared = expect(_upload(ctx.admin, ctx.fixture("factura_reemplazo_pdf")), 201).json()
+    prepared_id = prepared["id"]
+    assert prepared["review_status"] == "confirmed", prepared["review_status"]
+    assert prepared["receipt"]["receipt_number"] == "F009-00088888", prepared["receipt"]
+
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        _open_import_folder_dialog(page)
+        _select_import_files(page, [str(ctx.fixture("factura_reemplazo_pdf"))])
+        _submit_import_dialog(page)
+        _wait_import_review(page)
+
+        rows = _wait_duplicate_rows(page, 1)
+        row = rows[0]
+        assert row.locator(_DUPLICATE_BADGE).inner_text() == "Posible duplicado"
+        detail = row.inner_text()
+        assert "F009-00088888" in detail, detail
+        assert "Inversiones Ñandú S.A.C." in detail, detail
+        assert "2026-05-14" in detail, detail
+        assert "1180.00" in detail, detail
+
+        actions = row.locator('[data-testid="import-duplicate-actions"]')
+        keep = actions.get_by_role("button", name=_DUPLICATE_KEEP)
+        replace = actions.get_by_role("button", name=_DUPLICATE_REPLACE)
+        remove = actions.get_by_role("button", name=_DUPLICATE_REMOVE)
+        assert actions.get_by_role("button").count() == 3
+        assert keep.count() == 1 and replace.count() == 1 and remove.count() == 1
+        assert keep.is_enabled() and replace.is_enabled() and remove.is_enabled()
+
+        blocked = page.locator('[data-testid="import-save-blocked"]')
+        blocked.wait_for(state="visible", timeout=30_000)
+        assert "duplicados sin resolver" in blocked.inner_text()
+        save = page.get_by_role("button", name=_SAVE_BATCH_NAME)
+        assert save.is_disabled(), "Guardar lote debe bloquearse con duplicados sin decisión"
+
+        replacement_id = _batch_summary(page)["imported_documents"][0]
+        replace.click()
+        assert replace.get_attribute("aria-pressed") == "true"
+        blocked.wait_for(state="detached", timeout=20_000)
+        assert save.is_enabled()
+        save.click()
+        page.wait_for_url(UI_BASE + "/library", timeout=30_000)
+        page.wait_for_selector("table.receipt-table tbody tr", timeout=20_000)
+
+        expect(ctx.admin.request("GET", f"/api/v1/documents/{prepared_id}"), 404)
+        replaced = expect(
+            ctx.admin.request("GET", f"/api/v1/documents/{replacement_id}"), 200
+        ).json()
+        assert replaced["review_status"] == "confirmed", replaced["review_status"]
+        assert replaced["receipt"]["receipt_number"] == "F009-00088888"
+        deadline = time.monotonic() + 30
+        visible_link = page.locator(
+            f"table.receipt-table a[href='/documents/{replacement_id}']"
+        )
+        while time.monotonic() < deadline and visible_link.count() != 1:
+            page.wait_for_timeout(200)
+        assert visible_link.count() == 1, "el comprobante confirmado debe verse en Biblioteca"
+
+        # Intra-lote: la misma tupla dos veces en una sola selección.
+        before_intra = _total(ctx)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        _open_import_folder_dialog(page)
+        _select_import_files(
+            page,
+            [str(ctx.fixture("factura_reemplazo_pdf")), str(ctx.fixture("factura_reemplazo_pdf"))],
+        )
+        _submit_import_dialog(page)
+        _wait_import_review(page)
+        intra_rows = _wait_duplicate_rows(page, 2)
+        for intra_row in intra_rows:
+            assert intra_row.locator(_DUPLICATE_BADGE).inner_text() == "Posible duplicado"
+            assert "También aparece en este lote" in intra_row.inner_text(), intra_row.inner_text()
+        intra_ids = list(_batch_summary(page)["imported_documents"])
+        assert len(intra_ids) == 2, intra_ids
+
+        _resolve_duplicates_keep_both(page)
+        page.get_by_role("button", name=_SAVE_BATCH_NAME).click()
+        page.wait_for_url(UI_BASE + "/library", timeout=30_000)
+        page.wait_for_selector("table.receipt-table tbody tr", timeout=20_000)
+        for intra_id in intra_ids:
+            detail_intra = expect(
+                ctx.admin.request("GET", f"/api/v1/documents/{intra_id}"), 200
+            ).json()
+            assert detail_intra["review_status"] == "confirmed", detail_intra["review_status"]
+        assert _total(ctx) == before_intra + 2, (_total(ctx), before_intra)
+        expect(ctx.admin.request("GET", f"/api/v1/documents/{replacement_id}"), 200)
+
+        # RBAC UI: el confirmado existente es de admin → «Reemplazar anterior» bloqueado.
+        user_context, user_page = _ui_context(ctx)
+        try:
+            _login(user_page, USER_USERNAME, USER_PASSWORD)
+            user_page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+            _open_import_folder_dialog(user_page)
+            _select_import_files(user_page, [str(ctx.fixture("factura_reemplazo_pdf"))])
+            _submit_import_dialog(user_page)
+            _wait_import_review(user_page)
+
+            user_rows = _wait_duplicate_rows(user_page, 1)
+            user_row = user_rows[0]
+            user_actions = user_row.locator('[data-testid="import-duplicate-actions"]')
+            user_replace = user_actions.get_by_role("button", name=_DUPLICATE_REPLACE)
+            assert user_replace.count() == 1
+            assert user_replace.is_disabled(), "user no debe poder reemplazar un comprobante ajeno"
+            assert "Sin permiso para reemplazar" in user_row.inner_text(), user_row.inner_text()
+            assert user_actions.get_by_role("button", name=_DUPLICATE_KEEP).is_enabled()
+            user_remove = user_actions.get_by_role("button", name=_DUPLICATE_REMOVE)
+            assert user_remove.is_enabled()
+
+            user_draft_id = _batch_summary(user_page)["imported_documents"][0]
+            user_remove.click()
+            deadline = time.monotonic() + 30
+            while (
+                time.monotonic() < deadline
+                and _review_row(user_page, "factura-reemplazo.pdf").count() > 0
+            ):
+                user_page.wait_for_timeout(200)
+            assert _review_row(user_page, "factura-reemplazo.pdf").count() == 0
+            expect(ctx.admin.request("GET", f"/api/v1/documents/{user_draft_id}"), 404)
+            expect(ctx.admin.request("GET", f"/api/v1/documents/{replacement_id}"), 200)
+            empty_notice = user_page.get_by_text(
+                "Importa una carpeta para revisar el resultado del lote aquí."
+            )
+            assert empty_notice.count() >= 1
+        finally:
+            user_context.close()
+
+        return {
+            "confirmed_replaced": {
+                "old_status": 404,
+                "new_status": replaced["review_status"],
+                "visible_in_library": True,
+            },
+            "intra_batch": {"rows": len(intra_rows), "confirmed": len(intra_ids)},
+            "rbac": {
+                "replace_disabled": True,
+                "remove_only_draft": True,
+                "existing_still_200": True,
+            },
+            "total_after": _total(ctx),
+        }
+    finally:
+        context.close()
+
+
+@scenario(
+    "S59",
+    "IMP7 CA-04: «Ver completo» regresa a /import-review, Guardar mantiene draft y Eliminar deja el resto intacto",
+)
+def s59_batch_return(ctx: BatteryContext) -> dict[str, Any]:
+    """Regreso al lote con datos reconciliados, borrado desde el visor y diálogo sin guardar."""
+
+    before = _total(ctx)
+    a4_name = ctx.fixture("a4_pdf").name
+    boleta_name = ctx.fixture("boleta_png").name
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        _open_import_folder_dialog(page)
+        _select_import_files(page, [str(ctx.fixture("a4_pdf")), str(ctx.fixture("boleta_png"))])
+        _submit_import_dialog(page)
+        _wait_import_review(page)
+
+        batch = _batch_summary(page)
+        ids_by_name = {item["name"]: item["document_id"] for item in batch["imported_items"]}
+        a4_id = ids_by_name[a4_name]
+        boleta_id = ids_by_name[boleta_name]
+
+        a4_row = _review_row(page, a4_name)
+        assert a4_row.count() == 1
+        a4_row.get_by_role("button", name=_VIEW_FULL_NAME).click()
+        page.wait_for_url(
+            re.compile(r"/documents/[^/]+\?from=import-review$"), timeout=30_000
+        )
+        page.wait_for_selector("#receipt-issuer_name", timeout=30_000)
+        assert f"/documents/{a4_id}" in page.url, page.url
+        back_buttons = page.get_by_role("button", name=_BACK_TO_BATCH_NAME)
+        assert back_buttons.count() == 2, back_buttons.count()
+
+        new_issuer = "Emisor Reconciliado S.A.C."
+        page.fill("#receipt-issuer_name", new_issuer)
+        page.get_by_role("button", name="Guardar", exact=True).click()
+        page.wait_for_url(UI_BASE + "/import-review", timeout=30_000)
+        page.wait_for_selector(".import-review-summary", timeout=20_000)
+        _wait_for_review_status(ctx, a4_id, "draft")
+        _wait_for_receipt_field(ctx, a4_id, "issuer_name", new_issuer)
+        reconciled_text = _wait_row_text(page, a4_name, new_issuer)
+
+        # «Eliminar» en el visor retira solo ese borrador del lote.
+        a4_row = _review_row(page, a4_name)
+        a4_row.get_by_role("button", name=_VIEW_FULL_NAME).click()
+        page.wait_for_url(
+            re.compile(r"/documents/[^/]+\?from=import-review$"), timeout=30_000
+        )
+        page.wait_for_selector("#receipt-issuer_name", timeout=30_000)
+        page.get_by_role("button", name="Eliminar", exact=True).click()
+        confirm = page.get_by_role("alertdialog")
+        confirm.wait_for(state="visible", timeout=20_000)
+        assert "Eliminar" in confirm.inner_text()
+        confirm.get_by_role("button", name="Eliminar", exact=True).click()
+        page.wait_for_url(UI_BASE + "/import-review", timeout=30_000)
+        page.wait_for_selector(".import-review-summary", timeout=20_000)
+
+        deadline = time.monotonic() + 45
+        while time.monotonic() < deadline and _review_row(page, a4_name).count() > 0:
+            page.wait_for_timeout(200)
+        assert _review_row(page, a4_name).count() == 0
+        expect(ctx.admin.request("GET", f"/api/v1/documents/{a4_id}"), 404)
+        assert _review_row(page, boleta_name).count() == 1, "el resto del lote debe seguir intacto"
+        expect(ctx.admin.request("GET", f"/api/v1/documents/{boleta_id}"), 200)
+
+        # Cambios sin guardar: «Seguir editando» conserva y «Salir sin guardar» vuelve.
+        original_issuer = expect(
+            ctx.admin.request("GET", f"/api/v1/documents/{boleta_id}"), 200
+        ).json()["receipt"]["issuer_name"]
+        boleta_row = _review_row(page, boleta_name)
+        boleta_row.get_by_role("button", name=_VIEW_FULL_NAME).click()
+        page.wait_for_url(
+            re.compile(r"/documents/[^/]+\?from=import-review$"), timeout=30_000
+        )
+        page.wait_for_selector("#receipt-issuer_name", timeout=30_000)
+        unsaved_issuer = "Emisor Sin Guardar S.A.C."
+        page.fill("#receipt-issuer_name", unsaved_issuer)
+        page.locator(".document-header").get_by_role(
+            "button", name=_BACK_TO_BATCH_NAME
+        ).click()
+        leave = page.get_by_role("alertdialog")
+        leave.wait_for(state="visible", timeout=20_000)
+        assert "Cambios sin guardar" in leave.inner_text()
+        leave.get_by_role("button", name="Seguir editando", exact=True).click()
+        leave.wait_for(state="detached", timeout=10_000)
+        assert page.locator("#receipt-issuer_name").input_value() == unsaved_issuer
+
+        page.locator(".document-header").get_by_role(
+            "button", name=_BACK_TO_BATCH_NAME
+        ).click()
+        leave = page.get_by_role("alertdialog")
+        leave.wait_for(state="visible", timeout=20_000)
+        leave.get_by_role("button", name="Salir sin guardar", exact=True).click()
+        page.wait_for_url(UI_BASE + "/import-review", timeout=30_000)
+        page.wait_for_selector(".import-review-summary", timeout=20_000)
+        _wait_for_review_status(ctx, boleta_id, "draft")
+        kept = expect(ctx.admin.request("GET", f"/api/v1/documents/{boleta_id}"), 200).json()
+        assert kept["receipt"]["issuer_name"] == original_issuer, kept["receipt"]["issuer_name"]
+
+        _delete_documents(ctx, [boleta_id])
+        assert _total(ctx) == before
+
+        return {
+            "viewer_url": "from=import-review",
+            "back_buttons": 2,
+            "saved_issuer": new_issuer,
+            "kept_draft": True,
+            "reconciled_row": new_issuer in reconciled_text,
+            "deleted_from_viewer": True,
+            "remaining_batch_intact": True,
+            "unsaved_dialog": True,
+            "keep_editing": True,
+            "draft_issuer_after_leave": kept["receipt"]["issuer_name"],
+            "cleanup": {"total_restored": _total(ctx) == before},
+        }
+    finally:
+        context.close()
 
 
 # ---------------------------------------------------------------------------
