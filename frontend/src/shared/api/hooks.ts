@@ -18,7 +18,14 @@ import {
   adaptProfileList,
   type RawDocumentDetail,
 } from "./adapters";
-import { request, requestWithProgress, type ProgressHandler } from "./client";
+import {
+  ApiError,
+  request,
+  requestBlob,
+  requestWithProgress,
+  saveBlobAs,
+  type ProgressHandler,
+} from "./client";
 import { endpoints, type DocumentListParams } from "./endpoints";
 import type {
   BackupRequest,
@@ -31,6 +38,8 @@ import type {
   EvalsRun,
   EvalsRunCreate,
   EvalsRunList,
+  ExportReceiptsParams,
+  ImportBatchSummary,
   ImportFolderRequest,
   ImportFolderSummary,
   LoginRequest,
@@ -338,6 +347,117 @@ export function useImportFolder(): UseMutationResult<
     mutationFn: (payload) => request<ImportFolderSummary>("POST", endpoints.importFolder(), payload),
     onSuccess: () => {
       invalidateReceiptViews(queryClient);
+    },
+  });
+}
+
+/* ----------------------- IMP6-T01 (`CA-02`): lote por archivos ------------------ */
+
+/** Niveles de subcarpetas admitidos por el backend (`MAX_IMPORT_DEPTH = 5`). */
+const MAX_BATCH_DEPTH = 5;
+
+/** Profundidad de carpeta de un archivo del selector nativo (raíz = 0). */
+function folderDepth(file: File): number | null {
+  const relative = file.webkitRelativePath;
+  if (!relative) {
+    // Sin `webkitdirectory` no hay jerarquía que filtrar: se envía tal cual.
+    return null;
+  }
+  return Math.max(0, relative.split("/").length - 2);
+}
+
+/**
+ * `CA-02`: aplica el checkbox «Incluir subcarpetas» antes de construir el
+ * `FormData`. El backend de `import-batch` solo acepta `files`/`file`/`as_draft`
+ * (rechaza campos multipart desconocidos), de modo que la recursividad se
+ * resuelve en cliente: sin recursivo viaja solo el primer nivel; con recursivo,
+ * hasta 5 niveles (el backend reporta `DEPTH_EXCEEDED` más allá de 5 en
+ * `import-folder`, así que el límite se replica aquí).
+ */
+export function selectBatchFiles(files: Iterable<File>, recursive = false): File[] {
+  const selected: File[] = [];
+  for (const file of files) {
+    const depth = folderDepth(file);
+    if (depth === null || depth === 0 || (recursive && depth <= MAX_BATCH_DEPTH)) {
+      selected.push(file);
+    }
+  }
+  return selected;
+}
+
+/** Variables de `useImportBatch`: archivos ya elegidos por el diálogo. */
+export interface ImportBatchVariables {
+  files: File[];
+  /** «Incluir subcarpetas (recursivo)»: filtra en cliente hasta 5 niveles. */
+  recursive?: boolean;
+  onProgress?: ProgressHandler;
+}
+
+/**
+ * IMP6-T01 (`CA-02`): sube la carpeta elegida con el selector nativo como
+ * `multipart/form-data` (`files` múltiples + `as_draft=true`) reutilizando el
+ * pipeline de borradores de `import-folder`. La sesión viaja en la cookie
+ * `HttpOnly` (`D07`/`D09`) y el progreso real se expone con
+ * `requestWithProgress`.
+ */
+export function useImportBatch(): UseMutationResult<
+  ImportBatchSummary,
+  ApiError,
+  ImportBatchVariables
+> {
+  const queryClient = useQueryClient();
+  return useMutation<ImportBatchSummary, ApiError, ImportBatchVariables>({
+    mutationFn: ({ files, recursive = false, onProgress }) => {
+      const form = new FormData();
+      for (const file of selectBatchFiles(files, recursive)) {
+        form.append("files", file);
+      }
+      form.append("as_draft", "true");
+      return requestWithProgress<ImportBatchSummary>(
+        "POST",
+        endpoints.importBatch(),
+        form,
+        onProgress ?? (() => {}),
+      );
+    },
+    onSuccess: () => {
+      invalidateReceiptViews(queryClient);
+    },
+  });
+}
+
+/* ----------------------- IMP6-T01 (`CA-05`): exportación Excel ----------------- */
+
+/** Libro descargado: se devuelve para feedback/telemetría de la UI. */
+export interface ExportReceiptsResult {
+  blob: Blob;
+  filename: string;
+}
+
+/** `doclenz-comprobantes-YYYY-MM-DD.xlsx` con la fecha local (como el backend). */
+function defaultExportFilename(today = new Date()): string {
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `doclenz-comprobantes-${today.getFullYear()}-${month}-${day}.xlsx`;
+}
+
+/**
+ * IMP6-T01 (`CA-05`): descarga el `.xlsx` con los filtros activos usando la
+ * cookie de sesión (`requestBlob`) y respeta el `filename` del backend; si no
+ * llega, usa `doclenz-comprobantes-YYYY-MM-DD.xlsx`. `isPending` cubre todo el
+ * ciclo de descarga y el error se expone como `ApiError` sin romper la vista.
+ */
+export function useExportReceiptsXlsx(): UseMutationResult<
+  ExportReceiptsResult,
+  ApiError,
+  ExportReceiptsParams | undefined
+> {
+  return useMutation<ExportReceiptsResult, ApiError, ExportReceiptsParams | undefined>({
+    mutationFn: async (params) => {
+      const { blob, filename } = await requestBlob(endpoints.exportReceiptsXlsx(params));
+      const resolved = filename ?? defaultExportFilename();
+      saveBlobAs(blob, resolved);
+      return { blob, filename: resolved };
     },
   });
 }

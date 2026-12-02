@@ -4,6 +4,8 @@
  * Contrato: docs/sdd/packages/P-04-frontend-ui.md §2 (F01 + F02 + F03).
  */
 
+import type { ExportReceiptsParams } from "./v1-planned-types";
+
 export interface DocumentListParams {
   profile_id?: string | null;
   page?: number;
@@ -13,6 +15,21 @@ export interface DocumentListParams {
 /** Compone una ruta relativa a partir de segmentos codificados. */
 function route(...parts: string[]): string {
   return `/${parts.map((part) => encodeURIComponent(part)).join("/")}`;
+}
+
+/** Añade un parámetro solo cuando tiene contenido real (no `null`/vacío). */
+function setIfActive(
+  search: URLSearchParams,
+  key: string,
+  value: string | number | null | undefined,
+): void {
+  if (value === null || value === undefined) {
+    return;
+  }
+  const text = String(value).trim();
+  if (text.length > 0) {
+    search.set(key, text);
+  }
 }
 
 export const endpoints = {
@@ -63,11 +80,35 @@ export const endpoints = {
   /** IMP4-T02: confirma borradores en lote. */
   confirmBatch: () => route("documents", "confirm-batch"),
   importFolder: () => route("documents", "import-folder"),
+  /**
+   * IMP6-T01 (`CA-02`): lote multipart subido con el selector nativo de
+   * carpetas. Acepta `files` múltiples y `as_draft=true`.
+   */
+  importBatch: () => route("documents", "import-batch"),
 
   profiles: () => route("profiles"),
   profile: (id: string) => route("profiles", id),
 
   receiptsSummary: () => route("receipts", "summary"),
+  /**
+   * IMP6-T01 (`CA-05`): libro `.xlsx` de comprobantes confirmados. Solo los
+   * filtros activos viajan en la query (`receipt_type` excluye `"all"`).
+   */
+  exportReceiptsXlsx: (params?: ExportReceiptsParams) => {
+    const search = new URLSearchParams();
+    const receiptType = params?.receipt_type;
+    if (receiptType === "boleta" || receiptType === "factura") {
+      search.set("receipt_type", receiptType);
+    }
+    setIfActive(search, "date_from", params?.date_from);
+    setIfActive(search, "date_to", params?.date_to);
+    setIfActive(search, "amount_min", params?.amount_min);
+    setIfActive(search, "amount_max", params?.amount_max);
+    setIfActive(search, "q", params?.q);
+    const query = search.toString();
+    const path = route("receipts", "export.xlsx");
+    return query ? `${path}?${query}` : path;
+  },
 
   systemSettings: () => route("settings", "system"),
   /** IMP5-T02 / `A07`: cuota real disponible para `admin` y `user`. */

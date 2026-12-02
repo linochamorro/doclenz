@@ -196,7 +196,18 @@ export interface SearchRequest {
   page_size: number;
   /** IMP-T03: se traduce a `profile_id`; nunca se envía como campo literal. */
   receipt_type?: ReceiptTypeFilter;
+  /** IMP6-T01 (`CA-04`): rango de montos sobre `receipts.total_amount`. */
+  amount_min?: MoneyValue | null;
+  amount_max?: MoneyValue | null;
 }
+
+/**
+ * IMP6-T01 (`CA-03`): bloque estructurado del comprobante confirmado/editado
+ * que acompaña a cada resultado. Se reexporta el DTO regenerado en lugar de
+ * duplicar campos a mano.
+ */
+export type SearchReceipt = Frozen["SearchReceipt"];
+export type SearchReceiptItem = Frozen["SearchReceiptItem"];
 
 export interface SearchResult {
   document_id: string;
@@ -207,6 +218,11 @@ export interface SearchResult {
   snippet: string;
   score: number;
   citation: string;
+  /**
+   * `CA-03`: ficha limpia del comprobante (cabecera + `matched_items`). Es
+   * opcional porque un resultado puede no tener `Receipt` asociado.
+   */
+  receipt?: SearchReceipt | null;
 }
 
 export interface SearchResponse {
@@ -320,6 +336,17 @@ export interface ImportFolderSummary {
   imported_items: ImportFolderSuccessItem[];
 }
 
+/**
+ * IMP6-T01 (`CA-02`): respuesta de `POST /api/v1/documents/import-batch`.
+ * Comparte el resumen del lote local y añade la identidad del lote y los
+ * documentos importados, necesarios para abrir `/import-review` con el flujo
+ * existente.
+ */
+export interface ImportBatchSummary extends ImportFolderSummary {
+  batch_id: string;
+  document_ids?: string[];
+}
+
 /* --------------- IMP-T02: GET /api/v1/receipts/summary ---------------------- */
 
 /** Los importes llegan como decimales serializados (cadena) desde el backend. */
@@ -349,4 +376,20 @@ export interface ReceiptSummary {
   totals_by_currency: CurrencyTotal[];
   recent: RecentReceipt[];
   generated_at?: string | null;
+}
+
+/* ------------- IMP6-T01 (`CA-05`): exportación Excel de comprobantes ------------- */
+
+/**
+ * Filtros opcionales de `GET /api/v1/receipts/export.xlsx`. Todos son
+ * independientes y vacíos se omiten de la query; `receipt_type: "all"`
+ * equivale a no filtrar.
+ */
+export interface ExportReceiptsParams {
+  receipt_type?: ReceiptTypeFilter | null;
+  date_from?: string | null;
+  date_to?: string | null;
+  amount_min?: MoneyValue | null;
+  amount_max?: MoneyValue | null;
+  q?: string | null;
 }

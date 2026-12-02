@@ -1,0 +1,267 @@
+$ vitest run --run tests/frontend/imp6-t02-api.test.tsx
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:18640) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ÔØ» ../tests/frontend/imp6-t02-api.test.tsx (14 tests | 13 failed) 137ms
+     ├ù 1. expone POST api/v1/documents/import-batch como ruta relativa 7ms
+     ├ù 2. exportReceiptsXlsx sin filtros no a├▒ade query 3ms
+     ├ù 3. exportReceiptsXlsx omite filtros vac├¡os y el comod├¡n 'all' 1ms
+     ├ù 4. exportReceiptsXlsx serializa solo los filtros activos 1ms
+     ├ù 5. sube varios archivos como FormData con as_draft=true y cookie de sesi├│n 19ms
+     ├ù 6. con recursive apagado descarta archivos de subcarpetas 3ms
+     ├ù 7. con recursive encendido incluye hasta 5 niveles y descarta el sexto 3ms
+     ├ù 8. reenv├¡a el progreso de subida y procesamiento 5ms
+     ├ù 9. expone errores tipados ApiError con el status del backend 4ms
+     ├ù 10. descarga el .xlsx con fetch autenticado y el nombre del backend 3ms
+     ├ù 11. sin respuesta de nombre usa doclenz-comprobantes-YYYY-MM-DD.xlsx 4ms
+     ├ù 12. mantiene isPending durante la descarga 2ms
+     ├ù 13. un 422 no dispara descarga y expone ApiError 2ms
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ» Failed Tests 13 ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+
+ FAIL  ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö endpoints de lote y exportaci├│n > 1. expone POST api/v1/documents/import-batch como ruta relativa
+TypeError: endpoints.importBatch is not a function
+ ÔØ» ../tests/frontend/imp6-t02-api.test.tsx:163:22
+    161| describe("IMP6-T02 ÔÇö endpoints de lote y exportaci├│n", () => {
+    162|   it("1. expone POST api/v1/documents/import-batch como ruta relativa", () =ÔÇª
+    163|     expect(endpoints.importBatch()).toBe("api/v1/documents/import-batch");
+       |                      ^
+    164|   });
+    165|
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[1/13]ÔÄ»
+
+ FAIL  ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö endpoints de lote y exportaci├│n > 2. exportReceiptsXlsx sin filtros no a├▒ade query
+TypeError: endpoints.exportReceiptsXlsx is not a function
+ ÔØ» ../tests/frontend/imp6-t02-api.test.tsx:167:22
+    165|
+    166|   it("2. exportReceiptsXlsx sin filtros no a├▒ade query", () => {
+    167|     expect(endpoints.exportReceiptsXlsx()).toBe("api/v1/receipts/export.xlsxÔÇª
+       |                      ^
+    168|   });
+    169|
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[2/13]ÔÄ»
+
+ FAIL  ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö endpoints de lote y exportaci├│n > 3. exportReceiptsXlsx omite filtros vac├¡os y el comod├¡n 'all'
+TypeError: endpoints.exportReceiptsXlsx is not a function
+ ÔØ» ../tests/frontend/imp6-t02-api.test.tsx:171:27
+    169|
+    170|   it("3. exportReceiptsXlsx omite filtros vac├¡os y el comod├¡n 'all'", ÔÇª
+    171|     const url = endpoints.exportReceiptsXlsx({
+       |                           ^
+    172|       receipt_type: "all",
+    173|       date_from: "",
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[3/13]ÔÄ»
+
+ FAIL  ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö endpoints de lote y exportaci├│n > 4. exportReceiptsXlsx serializa solo los filtros activos
+TypeError: endpoints.exportReceiptsXlsx is not a function
+ ÔØ» ../tests/frontend/imp6-t02-api.test.tsx:183:27
+    181|
+    182|   it("4. exportReceiptsXlsx serializa solo los filtros activos", () =>ÔÇª
+    183|     const url = endpoints.exportReceiptsXlsx({
+       |                           ^
+    184|       receipt_type: "factura",
+    185|       date_from: "2026-01-01",
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[4/13]ÔÄ»
+
+ FAIL  ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö useImportBatch > 5. sube varios archivos como FormData con as_draft=true y cookie de sesi├│n
+TypeError: useImportBatch is not a function
+ ÔØ» wrapper ../tests/frontend/imp6-t02-api.test.tsx:208:41
+    206|   it("5. sube varios archivos como FormData con as_draft=true y cookieÔÇª
+    207|     xhrPlan = { body: batchSummary };
+    208|     const { result } = renderHook(() => useImportBatch(), { wrapper: QÔÇª
+       |                                         ^
+    209|
+    210|     let returned: ImportBatchSummary | undefined;
+ ÔØ» TestComponent node_modules/.pnpm/@testing-library+react@16.3_caf0c89dcd807677af52e2a43e70eff8/node_modules/@testing-library/react/dist/pure.js:339:27
+ ÔØ» Object.react_stack_bottom_frame node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:28571:20
+ ÔØ» renderWithHooks node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:8030:22
+ ÔØ» updateFunctionComponent node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:10569:19
+ ÔØ» beginWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:12205:18
+ ÔØ» runWithFiberInDEV node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ÔØ» performUnitOfWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19176:22
+ ÔØ» workLoopSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19004:41
+ ÔØ» renderRootSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:18985:11
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[5/13]ÔÄ»
+
+ FAIL  ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö useImportBatch > 6. con recursive apagado descarta archivos de subcarpetas
+TypeError: useImportBatch is not a function
+ ÔØ» wrapper ../tests/frontend/imp6-t02-api.test.tsx:234:41
+    232|   it("6. con recursive apagado descarta archivos de subcarpetas", asynÔÇª
+    233|     xhrPlan = { body: batchSummary };
+    234|     const { result } = renderHook(() => useImportBatch(), { wrapper: QÔÇª
+       |                                         ^
+    235|
+    236|     await act(async () => {
+ ÔØ» TestComponent node_modules/.pnpm/@testing-library+react@16.3_caf0c89dcd807677af52e2a43e70eff8/node_modules/@testing-library/react/dist/pure.js:339:27
+ ÔØ» Object.react_stack_bottom_frame node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:28571:20
+ ÔØ» renderWithHooks node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:8030:22
+ ÔØ» updateFunctionComponent node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:10569:19
+ ÔØ» beginWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:12205:18
+ ÔØ» runWithFiberInDEV node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ÔØ» performUnitOfWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19176:22
+ ÔØ» workLoopSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19004:41
+ ÔØ» renderRootSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:18985:11
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[6/13]ÔÄ»
+
+ FAIL  ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö useImportBatch > 7. con recursive encendido incluye hasta 5 niveles y descarta el sexto
+TypeError: useImportBatch is not a function
+ ÔØ» wrapper ../tests/frontend/imp6-t02-api.test.tsx:255:41
+    253|   it("7. con recursive encendido incluye hasta 5 niveles y descarta elÔÇª
+    254|     xhrPlan = { body: batchSummary };
+    255|     const { result } = renderHook(() => useImportBatch(), { wrapper: QÔÇª
+       |                                         ^
+    256|
+    257|     await act(async () => {
+ ÔØ» TestComponent node_modules/.pnpm/@testing-library+react@16.3_caf0c89dcd807677af52e2a43e70eff8/node_modules/@testing-library/react/dist/pure.js:339:27
+ ÔØ» Object.react_stack_bottom_frame node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:28571:20
+ ÔØ» renderWithHooks node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:8030:22
+ ÔØ» updateFunctionComponent node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:10569:19
+ ÔØ» beginWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:12205:18
+ ÔØ» runWithFiberInDEV node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ÔØ» performUnitOfWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19176:22
+ ÔØ» workLoopSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19004:41
+ ÔØ» renderRootSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:18985:11
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[7/13]ÔÄ»
+
+ FAIL  ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö useImportBatch > 8. reenv├¡a el progreso de subida y procesamiento
+TypeError: useImportBatch is not a function
+ ÔØ» wrapper ../tests/frontend/imp6-t02-api.test.tsx:279:41
+    277|     xhrPlan = { body: batchSummary, progress: [{ loaded: 1, total: 2 }ÔÇª
+    278|     const onProgress = vi.fn();
+    279|     const { result } = renderHook(() => useImportBatch(), { wrapper: QÔÇª
+       |                                         ^
+    280|
+    281|     await act(async () => {
+ ÔØ» TestComponent node_modules/.pnpm/@testing-library+react@16.3_caf0c89dcd807677af52e2a43e70eff8/node_modules/@testing-library/react/dist/pure.js:339:27
+ ÔØ» Object.react_stack_bottom_frame node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:28571:20
+ ÔØ» renderWithHooks node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:8030:22
+ ÔØ» updateFunctionComponent node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:10569:19
+ ÔØ» beginWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:12205:18
+ ÔØ» runWithFiberInDEV node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ÔØ» performUnitOfWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19176:22
+ ÔØ» workLoopSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19004:41
+ ÔØ» renderRootSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:18985:11
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[8/13]ÔÄ»
+
+ FAIL  ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö useImportBatch > 9. expone errores tipados ApiError con el status del backend
+TypeError: useImportBatch is not a function
+ ÔØ» wrapper ../tests/frontend/imp6-t02-api.test.tsx:294:41
+    292|   it("9. expone errores tipados ApiError con el status del backend", aÔÇª
+    293|     xhrPlan = { status: 422, body: { detail: { code: "NO_FILES" } } };
+    294|     const { result } = renderHook(() => useImportBatch(), { wrapper: QÔÇª
+       |                                         ^
+    295|
+    296|     await act(async () => {
+ ÔØ» TestComponent node_modules/.pnpm/@testing-library+react@16.3_caf0c89dcd807677af52e2a43e70eff8/node_modules/@testing-library/react/dist/pure.js:339:27
+ ÔØ» Object.react_stack_bottom_frame node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:28571:20
+ ÔØ» renderWithHooks node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:8030:22
+ ÔØ» updateFunctionComponent node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:10569:19
+ ÔØ» beginWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:12205:18
+ ÔØ» runWithFiberInDEV node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ÔØ» performUnitOfWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19176:22
+ ÔØ» workLoopSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19004:41
+ ÔØ» renderRootSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:18985:11
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[9/13]ÔÄ»
+
+ FAIL  ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö useExportReceiptsXlsx > 10. descarga el .xlsx con fetch autenticado y el nombre del backend
+TypeError: useExportReceiptsXlsx is not a function
+ ÔØ» wrapper ../tests/frontend/imp6-t02-api.test.tsx:314:41
+    312|       ),
+    313|     );
+    314|     const { result } = renderHook(() => useExportReceiptsXlsx(), { wraÔÇª
+       |                                         ^
+    315|
+    316|     let returned: { filename: string } | undefined;
+ ÔØ» TestComponent node_modules/.pnpm/@testing-library+react@16.3_caf0c89dcd807677af52e2a43e70eff8/node_modules/@testing-library/react/dist/pure.js:339:27
+ ÔØ» Object.react_stack_bottom_frame node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:28571:20
+ ÔØ» renderWithHooks node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:8030:22
+ ÔØ» updateFunctionComponent node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:10569:19
+ ÔØ» beginWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:12205:18
+ ÔØ» runWithFiberInDEV node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ÔØ» performUnitOfWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19176:22
+ ÔØ» workLoopSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19004:41
+ ÔØ» renderRootSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:18985:11
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[10/13]ÔÄ»
+
+ FAIL  ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö useExportReceiptsXlsx > 11. sin respuesta de nombre usa doclenz-comprobantes-YYYY-MM-DD.xlsx
+TypeError: useExportReceiptsXlsx is not a function
+ ÔØ» wrapper ../tests/frontend/imp6-t02-api.test.tsx:349:41
+    347|       now.getMonth() + 1,
+    348|     ).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}.xlsxÔÇª
+    349|     const { result } = renderHook(() => useExportReceiptsXlsx(), { wraÔÇª
+       |                                         ^
+    350|
+    351|     let returned: { filename: string } | undefined;
+ ÔØ» TestComponent node_modules/.pnpm/@testing-library+react@16.3_caf0c89dcd807677af52e2a43e70eff8/node_modules/@testing-library/react/dist/pure.js:339:27
+ ÔØ» Object.react_stack_bottom_frame node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:28571:20
+ ÔØ» renderWithHooks node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:8030:22
+ ÔØ» updateFunctionComponent node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:10569:19
+ ÔØ» beginWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:12205:18
+ ÔØ» runWithFiberInDEV node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ÔØ» performUnitOfWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19176:22
+ ÔØ» workLoopSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19004:41
+ ÔØ» renderRootSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:18985:11
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[11/13]ÔÄ»
+
+ FAIL  ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö useExportReceiptsXlsx > 12. mantiene isPending durante la descarga
+TypeError: useExportReceiptsXlsx is not a function
+ ÔØ» wrapper ../tests/frontend/imp6-t02-api.test.tsx:367:41
+    365|     });
+    366|     vi.stubGlobal("fetch", vi.fn().mockReturnValue(pending));
+    367|     const { result } = renderHook(() => useExportReceiptsXlsx(), { wraÔÇª
+       |                                         ^
+    368|
+    369|     let request: Promise<unknown> | undefined;
+ ÔØ» TestComponent node_modules/.pnpm/@testing-library+react@16.3_caf0c89dcd807677af52e2a43e70eff8/node_modules/@testing-library/react/dist/pure.js:339:27
+ ÔØ» Object.react_stack_bottom_frame node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:28571:20
+ ÔØ» renderWithHooks node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:8030:22
+ ÔØ» updateFunctionComponent node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:10569:19
+ ÔØ» beginWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:12205:18
+ ÔØ» runWithFiberInDEV node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ÔØ» performUnitOfWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19176:22
+ ÔØ» workLoopSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19004:41
+ ÔØ» renderRootSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:18985:11
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[12/13]ÔÄ»
+
+ FAIL  ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö useExportReceiptsXlsx > 13. un 422 no dispara descarga y expone ApiError
+TypeError: useExportReceiptsXlsx is not a function
+ ÔØ» wrapper ../tests/frontend/imp6-t02-api.test.tsx:384:41
+    382|   it("13. un 422 no dispara descarga y expone ApiError", async () => {
+    383|     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(blobResponse(nullÔÇª
+    384|     const { result } = renderHook(() => useExportReceiptsXlsx(), { wraÔÇª
+       |                                         ^
+    385|
+    386|     await act(async () => {
+ ÔØ» TestComponent node_modules/.pnpm/@testing-library+react@16.3_caf0c89dcd807677af52e2a43e70eff8/node_modules/@testing-library/react/dist/pure.js:339:27
+ ÔØ» Object.react_stack_bottom_frame node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:28571:20
+ ÔØ» renderWithHooks node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:8030:22
+ ÔØ» updateFunctionComponent node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:10569:19
+ ÔØ» beginWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:12205:18
+ ÔØ» runWithFiberInDEV node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ÔØ» performUnitOfWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19176:22
+ ÔØ» workLoopSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19004:41
+ ÔØ» renderRootSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:18985:11
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[13/13]ÔÄ»
+
+
+ Test Files  1 failed (1)
+      Tests  13 failed | 1 passed (14)
+   Start at  23:11:39
+   Duration  41.59s (transform 412ms, setup 11.01s, import 1.95s, tests 137ms, environment 26.73s)
+
+[ELIFECYCLE] Test failed. See above for more details.
