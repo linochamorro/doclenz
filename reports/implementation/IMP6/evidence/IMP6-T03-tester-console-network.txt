@@ -1,0 +1,22 @@
+IMP6-T03 — Consola y red (verificación en vivo)
+
+pageerror: 0
+console.error de aplicación: 0 (los 5 eventos son avisos del navegador por respuestas HTTP 4xx/5xx esperadas)
+HTTP por estado: {"401": 4, "500": 1}
+HTTP 5xx en flujo normal: 0
+HTTP 5xx inducidos: 1 (CA05-08: backend detenido a propósito para verificar el error de la UI)
+401 esperados: 4 (sesión expirada tras borrar cookies; sondeo de sesión del arranque)
+
+Eventos de consola:
+- error: Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:5173/login
+- error: Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:5173/login
+- error: Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:5173/library
+- error: Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:5173/login
+- error: Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://127.0.0.1:5173/library
+
+Eventos HTTP >= 400:
+- 401 http://127.0.0.1:5173/api/v1/auth/me
+- 401 http://127.0.0.1:5173/api/v1/auth/me
+- 401 http://127.0.0.1:5173/api/v1/receipts/export.xlsx
+- 401 http://127.0.0.1:5173/api/v1/auth/me
+- 500 http://127.0.0.1:5173/api/v1/receipts/export.xlsx

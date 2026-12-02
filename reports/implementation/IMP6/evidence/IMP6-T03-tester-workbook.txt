@@ -1,0 +1,45 @@
+Archivo: reports/implementation/IMP6/evidence/IMP6-T03-tester-export-library.xlsx (7335 bytes)
+Hoja 'Comprobantes': 3 filas de datos, 21 columnas, freeze_panes=A2, autofilter=A1:U4
+  Cabeceras: Tipo | Serie | Correlativo | N.º Comprobante | Fecha de emisión | Hora | Vencimiento | RUC Emisor | Empresa Emisora | Dirección Emisor | Tipo Doc. Cliente | N.º Doc. Cliente | Cliente | Moneda | Forma de pago | Subtotal | IGV | Descuentos | Otros cargos | Total | Editado manualmente
+  Boleta | B003 | 00000100 | B003-00000100 | 2026-05-16 00:00:00 | 12:45 | None | 20123456786
+  Boleta | B002 | 00000077 | B002-00000077 | 2026-05-15 00:00:00 | 11:20 | None | 20123456786
+  Factura | F001 | 00012345 | F001-00012345 | 2026-05-14 00:00:00 | 10:35 | 2026-05-25 00:00:00 | 20481234567
+  Celdas con fórmula: 0
+Hoja 'Ítems': 6 filas de datos, 11 columnas, freeze_panes=A2, autofilter=A1:K7
+  Cabeceras: Tipo | N.º Comprobante | Fecha de emisión | RUC Emisor | Empresa Emisora | N.º Ítem | Cantidad | Unidad | Descripción | Precio unitario | Importe
+  Boleta | B003-00000100 | 2026-05-16 00:00:00 | 20123456786 | Comercial La Esquina S.A.C. | 1 | 1 | UNI
+  Boleta | B003-00000100 | 2026-05-16 00:00:00 | 20123456786 | Comercial La Esquina S.A.C. | 2 | 2 | UNI
+  Boleta | B002-00000077 | 2026-05-15 00:00:00 | 20123456786 | Comercial La Esquina S.A.C. | 1 | 1 | UNI
+  Boleta | B002-00000077 | 2026-05-15 00:00:00 | 20123456786 | Comercial La Esquina S.A.C. | 2 | 2 | UNI
+  Factura | F001-00012345 | 2026-05-14 00:00:00 | 20481234567 | Comercial Aurora Andina S.A.C. | 1 | 1 | UNI
+  Celdas con fórmula: 0
+
+Archivo: reports/implementation/IMP6/evidence/IMP6-T03-tester-export-search-boleta.xlsx (7009 bytes)
+Hoja 'Comprobantes': 2 filas de datos, 21 columnas, freeze_panes=A2, autofilter=A1:U3
+  Cabeceras: Tipo | Serie | Correlativo | N.º Comprobante | Fecha de emisión | Hora | Vencimiento | RUC Emisor | Empresa Emisora | Dirección Emisor | Tipo Doc. Cliente | N.º Doc. Cliente | Cliente | Moneda | Forma de pago | Subtotal | IGV | Descuentos | Otros cargos | Total | Editado manualmente
+  Boleta | B003 | 00000100 | B003-00000100 | 2026-05-16 00:00:00 | 12:45 | None | 20123456786
+  Boleta | B002 | 00000077 | B002-00000077 | 2026-05-15 00:00:00 | 11:20 | None | 20123456786
+  Celdas con fórmula: 0
+Hoja 'Ítems': 4 filas de datos, 11 columnas, freeze_panes=A2, autofilter=A1:K5
+  Cabeceras: Tipo | N.º Comprobante | Fecha de emisión | RUC Emisor | Empresa Emisora | N.º Ítem | Cantidad | Unidad | Descripción | Precio unitario | Importe
+  Boleta | B003-00000100 | 2026-05-16 00:00:00 | 20123456786 | Comercial La Esquina S.A.C. | 1 | 1 | UNI
+  Boleta | B003-00000100 | 2026-05-16 00:00:00 | 20123456786 | Comercial La Esquina S.A.C. | 2 | 2 | UNI
+  Boleta | B002-00000077 | 2026-05-15 00:00:00 | 20123456786 | Comercial La Esquina S.A.C. | 1 | 1 | UNI
+  Boleta | B002-00000077 | 2026-05-15 00:00:00 | 20123456786 | Comercial La Esquina S.A.C. | 2 | 2 | UNI
+  Celdas con fórmula: 0
+
+Archivo: reports/implementation/IMP6/evidence/IMP6-T03-tester-export-formula-injection.xlsx (7327 bytes)
+Hoja 'Comprobantes': 3 filas de datos, 21 columnas, freeze_panes=A2, autofilter=A1:U4
+  Cabeceras: Tipo | Serie | Correlativo | N.º Comprobante | Fecha de emisión | Hora | Vencimiento | RUC Emisor | Empresa Emisora | Dirección Emisor | Tipo Doc. Cliente | N.º Doc. Cliente | Cliente | Moneda | Forma de pago | Subtotal | IGV | Descuentos | Otros cargos | Total | Editado manualmente
+  Boleta | B003 | 00000100 | B003-00000100 | 2026-05-16 00:00:00 | 12:45 | None | 20123456786
+  Boleta | B002 | 00000077 | B002-00000077 | 2026-05-15 00:00:00 | 11:20 | None | 20123456786
+  Factura | F001 | 00012345 | F001-00012345 | 2026-05-14 00:00:00 | 10:35 | 2026-05-25 00:00:00 | 20481234567
+  Celdas con fórmula: 0
+Hoja 'Ítems': 6 filas de datos, 11 columnas, freeze_panes=A2, autofilter=A1:K7
+  Cabeceras: Tipo | N.º Comprobante | Fecha de emisión | RUC Emisor | Empresa Emisora | N.º Ítem | Cantidad | Unidad | Descripción | Precio unitario | Importe
+  Boleta | B003-00000100 | 2026-05-16 00:00:00 | 20123456786 | Comercial La Esquina S.A.C. | 1 | 1 | UNI
+  Boleta | B003-00000100 | 2026-05-16 00:00:00 | 20123456786 | Comercial La Esquina S.A.C. | 2 | 2 | UNI
+  Boleta | B002-00000077 | 2026-05-15 00:00:00 | 20123456786 | Comercial La Esquina S.A.C. | 1 | 1 | UNI
+  Boleta | B002-00000077 | 2026-05-15 00:00:00 | 20123456786 | Comercial La Esquina S.A.C. | 2 | 2 | UNI
+  Factura | F001-00012345 | 2026-05-14 00:00:00 | 20481234567 | '=SUM(1,1) | 1 | 1 | UNI
+  Celdas con fórmula: 0

@@ -1,0 +1,26 @@
+IMP6-T03 — Alcance del loop (bc2d5e6..9bf4c6a)
+
+git show --stat HEAD:
+9bf4c6a fix(IMP6-T03): disambiguate import folder selectors in e2e battery
+ .../implementation/IMP6/IMP6-T03-developer-fix.md  | 55 ++++++++++++++++++
+ .../IMP6/evidence/IMP6-T03-dev-e2e-fix-hygiene.txt |  1 +
+ .../IMP6/evidence/IMP6-T03-dev-e2e-fix.txt         | 66 ++++++++++++++++++++++
+ tests/e2e/battery.py                               | 58 ++++++++++++++-----
+ 4 files changed, 165 insertions(+), 15 deletions(-)
+
+Archivos cambiados en el commit:
+reports/implementation/IMP6/IMP6-T03-developer-fix.md
+reports/implementation/IMP6/evidence/IMP6-T03-dev-e2e-fix-hygiene.txt
+reports/implementation/IMP6/evidence/IMP6-T03-dev-e2e-fix.txt
+tests/e2e/battery.py
+
+Sin cambios de producto ni documentación de gobernanza en el commit:
+- backend/: sin archivos
+- frontend/src/: sin archivos
+- docs/images/: sin archivos
+- docs/sdd/: sin archivos
+- STATE.md: sin cambios en el commit (modificación previa del Architect en el árbol de trabajo)
+
+docs/images/ tras la re-verificación: restaurado a HEAD (0 diferencias sobre 30 hashes)
+IMP/ e IMP2/: 105 hashes comparados, 0 modificados
+git remote -v: (vacío) · 0 git push

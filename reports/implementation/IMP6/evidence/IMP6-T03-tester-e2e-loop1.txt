@@ -1,0 +1,92 @@
+IMP6-T03 — Re-verificación independiente del Gate E2E tras el loop del arnés
+
+HEAD: 9bf4c6a (fix(IMP6-T03): disambiguate import folder selectors in e2e battery)
+Base del loop: bc2d5e6
+Fecha: 2026-12-02 01:44
+Comando: uv run --project backend pytest tests/e2e/test_e2e_battery.py -v --tb=short
+
+Resultado: 57 passed / 0 failed en 218,86 s (56 escenarios + test_e2e_screenshots).
+continue-on-failure real, Uvicorn + Vite reales, SQLite aislada, 0 page.route/mocks.
+
+Escenarios que fallaban por el selector ambiguo:
+- S16 [PASSED] Lote mixto: imported/failed traducido desde la UI real
+  {"imported": 2, "skipped": 1, "failed": 2, "reasons": "['NOT_A_RECEIPT', 'UNREADABLE_RECEIPT']", "ui_counts": "Resumen del lote\n\nArchivos encontrados: 5\n\nImportados: 2\n\nCon alertas: 0\n\nOmitidos: 1\n\nFallidos: 2"}
+- S38 [PASSED] IMP3: DropZone aviso «solo se cargará el primero» y límites de lote en ImportFolderDialog
+  {"multi_file_notice": "Se detectaron 2 archivos. Solo se cargará el primero (uno.pdf).", "limits": "{'max_files': 200, 'max_file_mb': 50, 'max_batch_mb': 512, 'max_depth': 5}"}
+- S39 [PASSED] IMP3: /import-review: Ver completo, Volver a cargar, Eliminar y Guardar lote
+  {"review_url": "/import-review", "found": 6, "imported": 3, "skipped": 1, "failed": 2, "replacement": "{'old_deleted': 404, 'new_draft': 'draft', 'post_before_delete': True, 'sequence': [('POST', 201), ('DELETE', 204)]}", "batch_confirmed": true, "viewed_document_id": "5f91ecd5-0c7c-4558-892f-a8afef6d4683"}
+- S42 [PASSED] Carga por lote: Importar carpeta sin selector de perfil + progreso → /import-review ordenado con miniaturas → Guardar lote
+  {"review_url": "/import-review", "imported": 2, "failed": 2, "skipped": 1, "has_thumbnails": true, "draft_ids_hidden_before_save": 2, "batch_confirmed": true, "visible_in_library": true, "draft_image_natural_width": 1500, "total_after": 19}
+
+Consola/red del Gate:
+- console_events: 60 · page_errors: 0
+- HTTP 5xx: 0
+- HTTP >= 400: {"401": 54, "415": 2, "422": 3, "404": 1} (todos esperados: 401 anónimos, 422 de validación, 415 de tipo, 404 de recurso)
+
+Salida completa normalizada:
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- <PROJECT_ROOT>\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: <PROJECT_ROOT>
+plugins: anyio-4.16.0
+collecting ... collected 57 items
+
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S00] PASSED             [  1%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S01] PASSED             [  3%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S02] PASSED             [  5%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S03] PASSED             [  7%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S04] PASSED             [  8%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S05] PASSED             [ 10%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S06] PASSED             [ 12%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S07] PASSED             [ 14%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S08] PASSED             [ 15%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S09] PASSED             [ 17%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S10] PASSED             [ 19%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S11] PASSED             [ 21%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S12] PASSED             [ 22%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S13] PASSED             [ 24%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S14] PASSED             [ 26%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S15] PASSED             [ 28%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S16] PASSED             [ 29%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S17] PASSED             [ 31%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S18] PASSED             [ 33%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S19] PASSED             [ 35%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S20] PASSED             [ 36%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S21] PASSED             [ 38%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S22] PASSED             [ 40%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S23] PASSED             [ 42%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S24] PASSED             [ 43%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S25] PASSED             [ 45%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S26] PASSED             [ 47%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S27] PASSED             [ 49%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S28] PASSED             [ 50%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S29] PASSED             [ 52%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S31] PASSED             [ 54%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S32] PASSED             [ 56%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S33] PASSED             [ 57%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S34] PASSED             [ 59%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S35] PASSED             [ 61%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S36] PASSED             [ 63%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S37] PASSED             [ 64%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S38] PASSED             [ 66%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S39] PASSED             [ 68%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S40] PASSED             [ 70%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S41] PASSED             [ 71%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S42] PASSED             [ 73%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S43] PASSED             [ 75%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S44] PASSED             [ 77%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S45] PASSED             [ 78%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S46] PASSED             [ 80%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S47] PASSED             [ 82%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S48] PASSED             [ 84%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S49] PASSED             [ 85%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S50] PASSED             [ 87%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S51] PASSED             [ 89%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S52] PASSED             [ 91%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S53] PASSED             [ 92%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S54] PASSED             [ 94%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S55] PASSED             [ 96%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S30] PASSED             [ 98%]
+tests/e2e/test_e2e_battery.py::test_e2e_screenshots PASSED               [100%]
+
+======================= 57 passed in 218.86s (0:03:38) ========================
