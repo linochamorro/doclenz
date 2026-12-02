@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -103,13 +104,95 @@ def _ui_context(ctx: BatteryContext, viewport: dict[str, int] | None = None):
         if response.status >= 400:
             ctx.recorder.network(f"HTTP {response.status} {response.url}")
 
+    def on_pageerror(error: Any) -> None:
+        ctx.recorder.pageerror(str(error))
+
     page.on("console", on_console)
     page.on("response", on_response)
+    page.on("pageerror", on_pageerror)
     return context, page
+
+
+def _wait_for_viewer_image(page: Any, timeout: int = 45_000) -> dict[str, Any]:
+    """Verifica la auto-carga real (A01) sin clics artificiales.
+
+    Espera a que la imagen del visor exista, haya decodificado y tenga
+    `naturalWidth > 0`. La pestaña «Imagen» debe estar seleccionada por
+    defecto: el escenario no pulsa ningún botón para revelarla.
+    """
+
+    page.wait_for_selector("#viewer-panel-image img", state="visible", timeout=timeout)
+    page.wait_for_function(
+        """() => {
+            const img = document.querySelector('#viewer-panel-image img');
+            return !!img && img.complete === true && img.naturalWidth > 0;
+        }""",
+        timeout=timeout,
+    )
+    image = page.evaluate(
+        """() => {
+            const img = document.querySelector('#viewer-panel-image img');
+            return {
+                naturalWidth: img.naturalWidth,
+                naturalHeight: img.naturalHeight,
+                src: img.src.slice(0, 5),
+                tab: document.querySelector('#viewer-tab-image')?.getAttribute('aria-selected'),
+            };
+        }"""
+    )
+    assert image["tab"] == "true", image
+    assert image["naturalWidth"] > 0, image
+    return image
+
+
+def _preview_digest(page: Any, document_id: str, page_number: int) -> dict[str, Any]:
+    """Descarga real de `/preview?page=N` desde el navegador y calcula su SHA-256."""
+
+    return page.evaluate(
+        """async ({ id, page }) => {
+            const response = await fetch(
+                `/api/v1/documents/${id}/preview?page=${page}`,
+                { credentials: 'include' },
+            );
+            const buffer = await response.arrayBuffer();
+            const hash = await crypto.subtle.digest('SHA-256', buffer);
+            const sha = Array.from(new Uint8Array(hash))
+                .map((byte) => byte.toString(16).padStart(2, '0'))
+                .join('');
+            return { status: response.status, bytes: buffer.byteLength, sha };
+        }""",
+        {"id": document_id, "page": page_number},
+    )
+
+
+def _measure_overflow(page: Any) -> dict[str, Any]:
+    """Comprueba `scrollWidth <= clientWidth` en documento y body (`M05`)."""
+
+    return page.evaluate(
+        """() => {
+            const root = document.documentElement;
+            const body = document.body;
+            return {
+                viewport: [window.innerWidth, window.innerHeight],
+                rootScroll: root.scrollWidth,
+                rootClient: root.clientWidth,
+                bodyScroll: body.scrollWidth,
+                bodyClient: body.clientWidth,
+                scrollX: window.scrollX,
+                overflow: Math.max(
+                    root.scrollWidth - root.clientWidth,
+                    body.scrollWidth - body.clientWidth,
+                ),
+            };
+        }"""
+    )
 
 
 def _login(page: Any, username: str, password: str) -> None:
     page.goto(UI_BASE + "/login", wait_until="domcontentloaded")
+    # Espera a que React haya montado el árbol (footer del shell) antes de
+    # escribir: evita enviar el formulario antes de que existan los handlers.
+    page.wait_for_selector("footer.footer", timeout=20_000)
     page.fill("#login-username", username)
     page.fill("#login-password", password)
     page.locator(".login-form button[type=submit]").click()
@@ -137,11 +220,15 @@ def _upload(
     path: Path,
     *,
     filename: str | None = None,
+    review_status: str | None = None,
 ) -> ApiResponse:
+    form = {"profile_id": "auto", "title": (filename or path.name)}
+    if review_status is not None:
+        form["review_status"] = review_status
     return client.request(
         "POST",
         "/api/v1/documents",
-        form={"profile_id": "auto", "title": (filename or path.name)},
+        form=form,
         files=[("file", filename or path.name, path.read_bytes(), "application/octet-stream")],
     )
 
@@ -343,10 +430,8 @@ def _verify_synthetic_layout(
         assert page.locator("button:has-text('Añadir ítem')").count() >= 1, "falta botón Añadir ítem"
         assert page.locator("button:has-text('Eliminar')").count() >= 1, "falta botón Eliminar"
         assert page.locator("button:has-text('Guardar')").count() >= 1, "falta botón Guardar"
-        # Imagen real del comprobante a la izquierda (pestaña Imagen se activa bajo demanda).
-        page.locator("button:has-text('Imagen')").first.click()
-        page.wait_for_selector(".image-container img", timeout=30_000)
-        assert page.locator(".image-container img").count() >= 1, "falta imagen real en columna izquierda"
+        # `A01`: la imagen real se auto-carga en la primera pintura del borrador.
+        image = _wait_for_viewer_image(page)
 
         # El borrador está oculto en Biblioteca (no aparece en la tabla).
         page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
@@ -373,10 +458,8 @@ def _verify_synthetic_layout(
         # ===== MODO LECTURA (confirmed) =====
         page.reload(wait_until="domcontentloaded")
         page.wait_for_selector(".viewer-grid", timeout=30_000)
-        # Imagen real a la izquierda (pestaña Imagen se activa bajo demanda).
-        page.locator("button:has-text('Imagen')").first.click()
-        page.wait_for_selector(".image-container img", timeout=30_000)
-        assert page.locator(".image-container img").count() >= 1, "falta imagen real en modo lectura"
+        # `A01`: en modo lectura la imagen también se auto-carga, sin clic.
+        confirmed_image = _wait_for_viewer_image(page)
         # Botón "Descargar original" ahora sí está presente.
         assert page.locator("button:has-text('Descargar original')").count() >= 1
         # Botones "Editar" y "Eliminar" al final.
@@ -405,6 +488,8 @@ def _verify_synthetic_layout(
             "items": item_count,
             "warnings": 0,
             "legacy_card": 0,
+            "image_natural_width": confirmed_image["naturalWidth"],
+            "draft_image_natural_width": image["naturalWidth"],
         }
     finally:
         context.close()
@@ -500,6 +585,7 @@ def s04_wrong_password(ctx: BatteryContext) -> dict[str, Any]:
     context, page = _ui_context(ctx)
     try:
         page.goto(UI_BASE + "/login", wait_until="domcontentloaded")
+        page.wait_for_selector("footer.footer", timeout=20_000)
         page.fill("#login-username", ADMIN_USERNAME)
         page.fill("#login-password", "contraseña-incorrecta-de-prueba")
         page.locator(".login-form button[type=submit]").click()
@@ -555,8 +641,15 @@ def s06_user_menu_logout(ctx: BatteryContext) -> dict[str, Any]:
         context.close()
 
 
-@scenario("S07", "Invalidación 401 limpia la sesión sin vista fantasma")
+@scenario("S07", "Invalidación 401 por cookie ausente limpia la sesión sin vista fantasma")
 def s07_unauthorized(ctx: BatteryContext) -> dict[str, Any]:
+    """`D07/D09`: la sesión vive en la cookie HttpOnly, no en localStorage.
+
+    Se invalida la cookie real (borrado del jar) y un token legado en
+    `localStorage` no debe conceder acceso: `auth/me` responde 401 y la app
+    vuelve a `/login` sin dejar vista protegida en pantalla.
+    """
+
     context, page = _ui_context(ctx)
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
@@ -565,13 +658,26 @@ def s07_unauthorized(ctx: BatteryContext) -> dict[str, Any]:
                 access_token: 'token-invalido', token_type: 'bearer'
             }))"""
         )
+        # Invalida la sesión real: el navegador deja de enviar la cookie.
+        context.clear_cookies()
         page.goto(UI_BASE + "/", wait_until="domcontentloaded")
         page.wait_for_url("**/login", timeout=20_000)
         assert page.locator("#app-sidebar").count() == 0, "no debe quedar vista protegida"
         assert page.locator(".user-menu-trigger").count() == 0
         assert page.locator(".user-login-link").count() == 1
-        stored = page.evaluate("() => localStorage.getItem('doclenz.session')")
-        return {"url": "<UI>/login", "token_cleared": stored is None}
+        me = page.evaluate(
+            """async () => {
+                const response = await fetch('/api/v1/auth/me', { credentials: 'include' });
+                return response.status;
+            }"""
+        )
+        assert me == 401, me
+        return {
+            "url": "<UI>/login",
+            "auth_me_status": me,
+            "legacy_localstorage_token_grants_access": False,
+            "ghost_view": False,
+        }
     finally:
         context.close()
 
@@ -790,7 +896,8 @@ def s16_mixed_folder(ctx: BatteryContext) -> dict[str, Any]:
         page.wait_for_selector(".import-review-summary", timeout=10_000)
         summary_text = page.locator(".import-review-summary").inner_text()
         assert "Importados: 2" in summary_text, summary_text
-        assert "Fallidos: 3" in summary_text, summary_text
+        assert "Fallidos: 2" in summary_text, summary_text
+        assert "Omitidos: 1" in summary_text, summary_text
         # Filas fallidas de la tabla: nombre + motivo traducido.
         page.wait_for_selector(".import-review-list .import-review-row", timeout=30_000)
         rows = page.locator(".import-review-list .import-review-row").all()
@@ -1131,7 +1238,11 @@ def s28_responsive(ctx: BatteryContext) -> dict[str, Any]:
             page.wait_for_timeout(350)
         finally:
             context.close()
-    console_delta = ctx.recorder.console_events[before[0] :]
+    console_delta = [
+        event
+        for event in ctx.recorder.console_events[before[0] :]
+        if "Failed to load resource" not in event
+    ]
     network_delta = ctx.recorder.network_events[before[1] :]
     unexpected_network = [item for item in network_delta if " 4" not in item and " 5" not in item]
     assert not console_delta, console_delta[:5]
@@ -1150,6 +1261,7 @@ def s29_bootstrap(ctx: BatteryContext) -> dict[str, Any]:
     python = PROJECT_ROOT / "backend" / ".venv" / "Scripts" / "python.exe"
     env = os.environ.copy()
     env["DOCLENZ_E2E_ADMIN_PASSWORD"] = ADMIN_PASSWORD
+    env["DOCLENZ_E2E_EVIDENCE_DIR"] = str(ctx.recorder.evidence_dir)
     completed = subprocess.run(
         [str(python), str(probe)],
         cwd=str(PROJECT_ROOT / "backend"),
@@ -1158,7 +1270,7 @@ def s29_bootstrap(ctx: BatteryContext) -> dict[str, Any]:
         text=True,
         timeout=300,
     )
-    evidence = PROJECT_ROOT / "reports" / "implementation" / "IMP" / "evidence" / "IMP-T04-bootstrap.json"
+    evidence = ctx.recorder.evidence_dir / "IMP5-T04-dev-bootstrap.json"
     assert evidence.exists(), "el probe no produjo evidencia"
     payload = json.loads(evidence.read_text(encoding="utf-8"))
     assert payload["ok"], payload["issues"]
@@ -1338,9 +1450,17 @@ def s36_reextract_after_edit(ctx: BatteryContext) -> dict[str, Any]:
         page.locator("button:has-text('Editar')").click()
         page.wait_for_selector("input#receipt-issuer_name", timeout=20_000)
         page.locator(".receipt-reextract button").click()
-        # Efecto real: el valor extraído vuelve al formulario tras refetch.
+        # Efecto real: el valor extraído vuelve al formulario tras refetch. El
+        # refetch puede remontar el editor en modo lectura (span) o edición
+        # (input): ambos representan el mismo valor restaurado.
         page.wait_for_function(
-            "(wanted) => document.querySelector('input#receipt-issuer_name')?.value === wanted",
+            """(wanted) => {
+                const node = document.querySelector('#receipt-issuer_name');
+                if (!node) return false;
+                return node.tagName === 'INPUT'
+                    ? node.value === wanted
+                    : node.textContent.trim() === wanted;
+            }""",
             arg=original,
             timeout=60_000,
         )
@@ -1495,7 +1615,8 @@ def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
         summary = page.locator(".import-review-summary").inner_text()
         assert "Archivos encontrados: 6" in summary, summary
         assert "Importados: 3" in summary, summary
-        assert "Fallidos: 3" in summary, summary
+        assert "Fallidos: 2" in summary, summary
+        assert "Omitidos: 1" in summary, summary
 
         def row(nombre: str):
             locator = page.locator(".import-review-list .import-review-row").filter(
@@ -1534,8 +1655,89 @@ def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
         # Miniaturas visibles en las filas cargadas.
         assert page.locator(".import-review-thumb").count() >= 1, "falta al menos una miniatura"
 
+        # `A04`: «Volver a cargar» en una fila `ok` sube el reemplazo como
+        # borrador y SOLO después elimina el documento anterior (POST → DELETE).
+        batch_before = json.loads(
+            page.evaluate("() => sessionStorage.getItem('doclenz.importReviewBatch')")
+        )
+        old_id = next(
+            item["document_id"]
+            for item in batch_before["imported_items"]
+            if item["name"] == "factura-valida.pdf"
+        )
+        timeline: list[tuple[str, int]] = []
+
+        def on_write_response(response: Any) -> None:
+            request = response.request
+            if request.method not in {"POST", "DELETE"}:
+                return
+            url = response.url
+            if "/import-folder" in url or "/confirm-batch" in url:
+                return
+            if request.method == "POST" and url.rstrip("/").endswith("/api/v1/documents"):
+                timeline.append(("POST", response.status))
+            elif request.method == "DELETE" and "/api/v1/documents/" in url:
+                timeline.append(("DELETE", response.status))
+
+        page.on("response", on_write_response)
+        with page.expect_file_chooser() as chooser_info:
+            row("factura-valida.pdf").locator("button:has-text('Volver a cargar')").click()
+        chooser_info.value.set_files(str(ctx.fixture("factura_reemplazo_pdf")))
+        page.locator(".import-review-list .cell-monospace").filter(
+            has_text="factura-reemplazo.pdf"
+        ).first.wait_for(state="visible", timeout=120_000)
+        assert row("factura-reemplazo.pdf").count() == 1
+        old_rows = page.locator(".import-review-list .import-review-row").filter(
+            has=page.locator("span.cell-monospace", has_text="factura-valida.pdf")
+        )
+        assert old_rows.count() == 0, "la fila anterior debe desaparecer"
+
+        # La fila se sustituye en cuanto responde el POST; el DELETE del anterior
+        # ocurre después. Se espera su respuesta real antes de ordenar la traza.
+        deadline = time.monotonic() + 120
+        while (
+            not any(method == "DELETE" for method, _status in timeline)
+            and time.monotonic() < deadline
+        ):
+            page.wait_for_timeout(200)
+        assert any(method == "DELETE" for method, _status in timeline), timeline
+        post_index = next(
+            index
+            for index, (method, status) in enumerate(timeline)
+            if method == "POST" and status == 201
+        )
+        delete_index = next(
+            index
+            for index, (method, status) in enumerate(timeline)
+            if method == "DELETE" and status == 204
+        )
+        assert post_index < delete_index, timeline
+        deadline = time.monotonic() + 60
+        old_status = 0
+        while time.monotonic() < deadline:
+            old_status = ctx.admin.request(
+                "GET", f"/api/v1/documents/{old_id}"
+            ).status
+            if old_status == 404:
+                break
+            page.wait_for_timeout(300)
+        assert old_status == 404, old_status
+        batch_after = json.loads(
+            page.evaluate("() => sessionStorage.getItem('doclenz.importReviewBatch')")
+        )
+        replacement_id = next(
+            item["document_id"]
+            for item in batch_after["imported_items"]
+            if item["name"] == "factura-reemplazo.pdf"
+        )
+        replacement = expect(
+            ctx.admin.request("GET", f"/api/v1/documents/{replacement_id}"), 200
+        ).json()
+        assert replacement["review_status"] == "draft", replacement["review_status"]
+        assert replacement["receipt"]["receipt_number"] == "F009-00088888", replacement["receipt"]
+
         # Ver completo en el documento de alerta → abre el visor en modo borrador.
-        edit_href = ""
+        viewed_document_id = ""
         alerta_row = row("boleta-con-alerta.pdf")
         view_link = alerta_row.locator("button:has-text('Ver completo')")
         if view_link.count() >= 1:
@@ -1543,7 +1745,7 @@ def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
             page.wait_for_url("**/documents/*", timeout=20_000)
             page.wait_for_selector(".receipt-editor .items-table tbody tr", timeout=30_000)
             assert "/documents/" in page.url, page.url
-            edit_href = page.url
+            viewed_document_id = page.url.rsplit("/", 1)[-1].split("?", 1)[0]
             page.goto(UI_BASE + "/import-review", wait_until="domcontentloaded")
             page.wait_for_selector(".import-review-summary", timeout=20_000)
 
@@ -1552,16 +1754,25 @@ def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
         page.wait_for_url(UI_BASE + "/library", timeout=30_000)
         page.wait_for_selector("table.receipt-table tbody tr", timeout=20_000)
         # Los documentos confirmados ahora aparecen en Biblioteca.
-        assert page.locator("table.receipt-table").get_by_text("F001-00012345").count() >= 1
+        assert page.locator("table.receipt-table").get_by_text("F009-00088888").count() >= 1
         assert page.locator("table.receipt-table").get_by_text("B002-00000077").count() >= 1
+        assert (
+            page.locator(f"table.receipt-table a[href='/documents/{replacement_id}']").count() == 1
+        ), "el reemplazo confirmado debe aparecer en Biblioteca"
 
-        document_id = edit_href.rsplit("/", 1)[-1] if edit_href else ""
+        document_id = viewed_document_id
         return {
             "review_url": "/import-review",
             "found": 6,
             "imported": 3,
             "skipped": 1,
             "failed": 2,
+            "replacement": {
+                "old_deleted": 404,
+                "new_draft": "draft",
+                "post_before_delete": post_index < delete_index,
+                "sequence": timeline,
+            },
             "batch_confirmed": True,
             "viewed_document_id": document_id,
         }
@@ -1624,12 +1835,10 @@ def s40_individual_upload_draft_to_confirmed(ctx: BatteryContext) -> dict[str, A
         ), "el comprobante confirmado debe aparecer en Biblioteca"
         assert _total(ctx) == before + 1
 
-        # 5. Reabrir: modo lectura con imagen real a la izquierda, Descargar original, Editar, Eliminar.
+        # 5. Reabrir: modo lectura con imagen auto-cargada (A01), Descargar original, Editar, Eliminar.
         page.goto(UI_BASE + f"/documents/{document_id}", wait_until="domcontentloaded")
         page.wait_for_selector(".viewer-grid", timeout=30_000)
-        page.locator("button:has-text('Imagen')").first.click()
-        page.wait_for_selector(".image-container img", timeout=30_000)
-        assert page.locator(".image-container img").count() >= 1, "falta imagen real a la izquierda"
+        read_image = _wait_for_viewer_image(page)
         assert page.locator("button:has-text('Descargar original')").count() >= 1
         assert page.locator("button:has-text('Editar')").count() >= 1
         assert page.locator("button:has-text('Eliminar')").count() >= 1
@@ -1650,6 +1859,7 @@ def s40_individual_upload_draft_to_confirmed(ctx: BatteryContext) -> dict[str, A
             "draft_visible_in_library": False,
             "confirmed_visible_in_library": True,
             "read_mode_image": True,
+            "read_image_natural_width": read_image["naturalWidth"],
             "delete_redirects_to_library": True,
             "total_after": _total(ctx),
         }
@@ -1732,7 +1942,34 @@ def s42_batch_import_confirm_all(ctx: BatteryContext) -> dict[str, Any]:
         # Resumen del lote.
         summary = page.locator(".import-review-summary").inner_text()
         assert "Importados: 2" in summary, summary
-        assert "Fallidos: 3" in summary, summary
+        assert "Fallidos: 2" in summary, summary
+        assert "Omitidos: 1" in summary, summary
+
+        # `A03`: el lote nace como borrador; Inicio y Biblioteca siguen ocultos
+        # hasta pulsar «Guardar lote» (los contadores no cambian).
+        batch = json.loads(
+            page.evaluate("() => sessionStorage.getItem('doclenz.importReviewBatch')")
+        )
+        draft_ids = list(batch["imported_documents"])
+        assert len(draft_ids) == 2, batch
+        assert _total(ctx) == before, _total(ctx)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector("table.receipt-table", timeout=20_000)
+        for document_id in draft_ids:
+            assert (
+                page.locator(f"table.receipt-table a[href='/documents/{document_id}']").count()
+                == 0
+            ), "el borrador no debe aparecer en Biblioteca"
+        page.goto(UI_BASE + "/", wait_until="domcontentloaded")
+        page.wait_for_selector(".home-cards .summary-card", timeout=20_000)
+        home_total = int(page.locator(".home-cards .summary-value").first.inner_text().strip())
+        assert home_total == before, (home_total, before)
+        for document_id in draft_ids:
+            assert (
+                page.locator(f".home-recent a[href='/documents/{document_id}']").count() == 0
+            ), "el borrador no debe aparecer en Inicio"
+        page.goto(UI_BASE + "/import-review", wait_until="domcontentloaded")
+        page.wait_for_selector(".import-review-summary", timeout=20_000)
 
         # Listado ordenado con miniaturas: primero los cargados bien.
         page.wait_for_selector(".import-review-list", timeout=20_000)
@@ -1752,8 +1989,8 @@ def s42_batch_import_confirm_all(ctx: BatteryContext) -> dict[str, Any]:
         page.wait_for_url("**/documents/*", timeout=20_000)
         page.wait_for_selector(".receipt-editor .items-table tbody tr", timeout=30_000)
         assert "/documents/" in page.url, page.url
-        page.locator("button:has-text('Imagen')").first.click()
-        page.wait_for_selector(".image-container img", timeout=30_000)
+        # `A01`: la imagen se auto-carga también al abrir un borrador del lote.
+        draft_image = _wait_for_viewer_image(page)
         page.goto(UI_BASE + "/import-review", wait_until="domcontentloaded")
         page.wait_for_selector(".import-review-summary", timeout=20_000)
 
@@ -1762,22 +1999,30 @@ def s42_batch_import_confirm_all(ctx: BatteryContext) -> dict[str, Any]:
         page.wait_for_url(UI_BASE + "/library", timeout=30_000)
         page.wait_for_selector("table.receipt-table tbody tr", timeout=20_000)
 
-        # Los comprobantes confirmados aparecen en Biblioteca.
+        # Los comprobantes confirmados aparecen en Biblioteca (por id real).
+        for document_id in draft_ids:
+            assert (
+                page.locator(f"table.receipt-table a[href='/documents/{document_id}']").count()
+                == 1
+            ), "el comprobante confirmado debe aparecer en Biblioteca"
         assert (
             page.locator("table.receipt-table").get_by_text("F001-00012345").count() >= 1
         ), "factura confirmada debe aparecer en Biblioteca"
         assert (
             page.locator("table.receipt-table").get_by_text("B002-00000077").count() >= 1
         ), "boleta confirmada debe aparecer en Biblioteca"
-        assert _total(ctx) >= before + 2
+        assert _total(ctx) == before + 2
 
         return {
             "review_url": "/import-review",
             "imported": 2,
             "failed": 2,
+            "skipped": 1,
             "has_thumbnails": True,
+            "draft_ids_hidden_before_save": len(draft_ids),
             "batch_confirmed": True,
             "visible_in_library": True,
+            "draft_image_natural_width": draft_image["naturalWidth"],
             "total_after": _total(ctx),
         }
     finally:
@@ -1785,15 +2030,681 @@ def s42_batch_import_confirm_all(ctx: BatteryContext) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# Capturas (CA-07)
+# IMP5-T04 (CA-08): fixes críticos con efecto real, sin clics artificiales
+# ---------------------------------------------------------------------------
+
+
+@scenario(
+    "S43",
+    "A01: el visor auto-carga la imagen en borrador y confirmado, sin pulsar «Imagen»",
+)
+def s43_a01_auto_image(ctx: BatteryContext) -> dict[str, Any]:
+    """Sube un PDF multipágina (confirmado) y un borrador; verifica auto-carga."""
+
+    confirmed = expect(_upload(ctx.admin, ctx.fixture("multipage_pdf")), 201).json()
+    multipage_id = confirmed["id"]
+    assert confirmed["page_count"] == 2, confirmed["page_count"]
+    ctx.shared["multipage_id"] = multipage_id
+    ctx.shared["multipage_title"] = confirmed["title"]
+
+    draft = expect(
+        _upload(
+            ctx.admin,
+            ctx.fixture("a4_pdf"),
+            filename="borrador-autocarga.pdf",
+            review_status="draft",
+        ),
+        201,
+    ).json()
+    draft_id = draft["id"]
+    assert draft["review_status"] == "draft", draft["review_status"]
+
+    context, page = _ui_context(ctx)
+    preview_requests: list[str] = []
+    page.on(
+        "request",
+        lambda request: preview_requests.append(request.url)
+        if "/preview" in request.url
+        else None,
+    )
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+
+        page.goto(UI_BASE + f"/documents/{draft_id}", wait_until="domcontentloaded")
+        page.wait_for_selector(".viewer-grid", timeout=30_000)
+        assert page.locator(".status-banner").count() >= 1, "falta banner de borrador"
+        assert page.locator(".viewer-grid > .receipt-editor").count() == 1
+        assert page.locator(".viewer-grid > .viewer-fields").count() == 0
+        draft_requests = len(preview_requests)
+        draft_image = _wait_for_viewer_image(page)
+        assert draft_requests >= 1, "el borrador debe pedir la vista previa sin interacción"
+        assert page.locator("button:has-text('Imagen')").count() >= 1
+        assert page.locator("button:has-text('Guardar')").count() >= 1
+
+        preview_requests.clear()
+        page.goto(UI_BASE + f"/documents/{multipage_id}", wait_until="domcontentloaded")
+        page.wait_for_selector(".viewer-grid", timeout=30_000)
+        confirmed_image = _wait_for_viewer_image(page)
+        assert preview_requests, "el visor confirmado debe pedir la vista previa sin clic"
+        assert any("page=1" in url for url in preview_requests), preview_requests
+
+        return {
+            "draft": {
+                "id": draft_id,
+                "naturalWidth": draft_image["naturalWidth"],
+                "preview_requests": draft_requests,
+            },
+            "confirmed": {
+                "id": multipage_id,
+                "naturalWidth": confirmed_image["naturalWidth"],
+                "preview_requests": len(preview_requests),
+            },
+            "clicks_on_image_tab": 0,
+        }
+    finally:
+        context.close()
+
+
+@scenario(
+    "S44",
+    "A02: PDF multipágina — «Página 2» pide ?page=2 y devuelve una imagen distinta",
+)
+def s44_a02_multipage(ctx: BatteryContext) -> dict[str, Any]:
+    document_id = str(ctx.shared["multipage_id"])
+    detail = expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200).json()
+    assert detail["page_count"] == 2, detail["page_count"]
+    assert [page["page_number"] for page in detail["pages"]] == [1, 2], detail["pages"]
+
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + f"/documents/{document_id}", wait_until="domcontentloaded")
+        page.wait_for_selector(".viewer-grid", timeout=30_000)
+        first = _wait_for_viewer_image(page)
+
+        page_one = _preview_digest(page, document_id, 1)
+        page_two = _preview_digest(page, document_id, 2)
+        assert page_one["status"] == 200 and page_two["status"] == 200, (page_one, page_two)
+        assert page_one["bytes"] > 0 and page_two["bytes"] > 0, (page_one, page_two)
+        assert page_one["sha"] != page_two["sha"], (page_one, page_two)
+
+        with page.expect_response(
+            lambda response: "/preview" in response.url and "page=2" in response.url,
+            timeout=45_000,
+        ) as response_info:
+            page.locator(".page-selector button").filter(has_text="Página 2").click()
+        assert response_info.value.status == 200, response_info.value.status
+        second = _wait_for_viewer_image(page)
+        current = page.locator(".page-selector button[aria-current=page]").inner_text()
+        assert "2" in current, current
+
+        return {
+            "id": document_id,
+            "page_count": detail["page_count"],
+            "page_1": page_one,
+            "page_2": page_two,
+            "distinct_images": page_one["sha"] != page_two["sha"],
+            "image_page_1": first["naturalWidth"],
+            "image_page_2": second["naturalWidth"],
+            "requested_page": 2,
+        }
+    finally:
+        context.close()
+
+
+@scenario(
+    "S45",
+    "A05: cita con ?page&chunk abre la página 2 y enfoca el fragmento exacto",
+)
+def s45_a05_citation(ctx: BatteryContext) -> dict[str, Any]:
+    document_id = str(ctx.shared["multipage_id"])
+    token = "ZZMP2026PAGINA2"
+
+    hit = _search(ctx, {"query": token, "mode": "hybrid", "page_size": 200})
+    matches = [item for item in hit["items"] if item["document_id"] == document_id]
+    assert matches, hit
+    citation = matches[0]
+    assert citation["page"] == 2, citation
+    assert isinstance(citation["chunk_index"], int), citation
+    assert token in citation["snippet"], citation
+
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
+        page.fill("#search-query", token)
+        page.locator(".search-form button[type=submit]").click()
+        link = page.locator(".citation-link").filter(has_text="pág. 2").first
+        link.wait_for(state="visible", timeout=30_000)
+        href = link.get_attribute("href") or ""
+        assert "page=2" in href and f"chunk={citation['chunk_index']}" in href, href
+        link.click()
+        page.wait_for_url(re.compile(r"/documents/[^?]+\?page=2&chunk=\d+"), timeout=30_000)
+        page.wait_for_selector("#viewer-panel-text", timeout=30_000)
+        assert page.locator("#viewer-tab-text").get_attribute("aria-selected") == "true"
+        assert page.locator("#viewer-tab-image").get_attribute("aria-selected") == "false"
+        assert page.locator(".image-container").count() == 0
+        highlight = page.locator(".chunk.chunk-highlight")
+        highlight.wait_for(state="visible", timeout=30_000)
+        assert token in highlight.inner_text(), highlight.inner_text()
+        assert "2" in page.locator(".page-selector button[aria-current=page]").inner_text()
+
+        return {
+            "document_id": document_id,
+            "page": citation["page"],
+            "chunk_index": citation["chunk_index"],
+            "query": f"page=2&chunk={citation['chunk_index']}",
+            "highlight_contains_token": True,
+            "text_tab_active": True,
+        }
+    finally:
+        context.close()
+
+
+@scenario(
+    "S46",
+    "A06: búsqueda semántica/híbrida real (embeddings de ingesta) que la léxica no encuentra",
+)
+def s46_a06_semantic_search(ctx: BatteryContext) -> dict[str, Any]:
+    target_id = str(ctx.shared.get("a4_id") or ctx.shared["multipage_id"])
+    detail = expect(ctx.admin.request("GET", f"/api/v1/documents/{target_id}"), 200).json()
+    title = detail["title"]
+
+    chosen: tuple[str, dict[str, Any], dict[str, Any]] | None = None
+    probes: list[dict[str, Any]] = []
+    for candidate in (
+        "asesoría empresarial",
+        "programas informáticos",
+        "servicios profesionales",
+        "logística de almacén",
+    ):
+        lexical = _search(ctx, {"query": candidate, "mode": "lexical", "page_size": 200})
+        semantic = _search(ctx, {"query": candidate, "mode": "semantic", "page_size": 200})
+        semantic_ids = [item["document_id"] for item in semantic["items"]]
+        lexical_ids = [item["document_id"] for item in lexical["items"]]
+        probes.append(
+            {
+                "query": candidate,
+                "semantic_total": semantic["total"],
+                "lexical_total": lexical["total"],
+                "target_semantic": target_id in semantic_ids,
+                "target_lexical": target_id in lexical_ids,
+            }
+        )
+        if target_id in semantic_ids and target_id not in lexical_ids:
+            chosen = (candidate, semantic, lexical)
+            break
+    assert chosen is not None, probes
+    query, semantic, lexical = chosen
+
+    hybrid = _search(ctx, {"query": query, "mode": "hybrid", "page_size": 200})
+    assert target_id in [item["document_id"] for item in hybrid["items"]], hybrid
+
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
+        page.select_option("#search-mode", "semantic")
+        page.fill("#search-query", query)
+        page.locator(".search-form button[type=submit]").click()
+        page.wait_for_selector(".result-list .result-card", timeout=60_000)
+        results = page.locator(".result-title").all_inner_texts()
+        assert results, results
+        assert page.locator(".view .empty-state").count() == 0
+        return {
+            "query": query,
+            "target_id": target_id,
+            "target_title": title,
+            "semantic_total": semantic["total"],
+            "lexical_total": lexical["total"],
+            "hybrid_total": hybrid["total"],
+            "ui_results": len(results),
+            "ui_contains_target": title in results,
+            "probes": probes,
+        }
+    finally:
+        context.close()
+
+
+@scenario(
+    "S47",
+    "A07: cuota real > 0 MB tras subir y `user` accede sin 403",
+)
+def s47_a07_quota(ctx: BatteryContext) -> dict[str, Any]:
+    admin_quota = expect(ctx.admin.request("GET", "/api/v1/settings/quota"), 200).json()
+    user_quota = expect(ctx.user.request("GET", "/api/v1/settings/quota"), 200).json()
+    for quota in (admin_quota, user_quota):
+        assert quota["used_bytes"] > 0, quota
+        assert quota["used_mb"] > 0, quota
+        assert quota["quota_mb"] == 2048, quota
+        assert quota["quota_bytes"] == 2048 * 1024 * 1024, quota
+
+    def quota_text(viewport_user: str, password: str) -> dict[str, Any]:
+        context, page = _ui_context(ctx)
+        requests: list[str] = []
+        page.on(
+            "request",
+            lambda request: requests.append(request.url)
+            if "/api/v1/settings/" in request.url
+            else None,
+        )
+        try:
+            _login(page, viewport_user, password)
+            before = len(ctx.recorder.network_events)
+            page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+            page.locator(".quota-detail").wait_for(state="visible", timeout=30_000)
+            text = page.locator(".quota-detail").inner_text().strip()
+            match = re.search(r"(\d+) MB de (\d+) MB", text)
+            assert match is not None, text
+            used, quota = int(match.group(1)), int(match.group(2))
+            assert quota == 2048, text
+            expected = round(admin_quota["used_mb"])
+            assert abs(used - expected) <= 1, (used, expected, text)
+            if expected > 0:
+                assert used > 0, text
+            delta = ctx.recorder.network_events[before:]
+            forbidden = [event for event in delta if "HTTP 403" in event]
+            assert not forbidden, forbidden
+            return {
+                "text": text,
+                "used_mb_ui": used,
+                "used_mb_api": admin_quota["used_mb"],
+                "settings_calls": requests,
+                "forbidden": len(forbidden),
+            }
+        finally:
+            context.close()
+
+    admin_ui = quota_text(ADMIN_USERNAME, ADMIN_PASSWORD)
+    user_ui = quota_text(USER_USERNAME, USER_PASSWORD)
+    assert not any("settings/system" in url for url in user_ui["settings_calls"]), user_ui
+    return {
+        "admin_api": admin_quota,
+        "user_api": user_quota,
+        "admin_ui": admin_ui,
+        "user_ui": user_ui,
+    }
+
+
+@scenario(
+    "S48",
+    "D07/D09: sesión por cookie HttpOnly única, sin access_token en localStorage",
+)
+def s48_d07_cookie_session(ctx: BatteryContext) -> dict[str, Any]:
+    context, page = _ui_context(ctx)
+    authorization_headers: list[str] = []
+    page.on(
+        "request",
+        lambda request: authorization_headers.append(request.url)
+        if "/api/v1/" in request.url and request.headers.get("authorization")
+        else None,
+    )
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        cookies = context.cookies(UI_BASE + "/api/v1")
+        session = next(
+            (cookie for cookie in cookies if cookie["name"] == "doclenz_session"), None
+        )
+        assert session is not None, cookies
+        assert session["httpOnly"] is True, session
+        assert session["path"] == "/api/v1", session
+        assert session["sameSite"].lower() == "lax", session
+
+        visible_cookie = page.evaluate("() => document.cookie")
+        assert "doclenz_session" not in visible_cookie, visible_cookie
+
+        storage = page.evaluate(
+            "() => Object.fromEntries(Object.entries(window.localStorage))"
+        )
+        serialized = json.dumps(storage, ensure_ascii=False)
+        assert "access_token" not in serialized, storage
+        assert "doclenz.session" not in storage, storage
+        assert re.search(r"eyJ[\w-]{4,}\.[\w-]{4,}\.", serialized) is None, storage
+
+        me = page.evaluate(
+            """async () => {
+                const response = await fetch('/api/v1/auth/me', { credentials: 'include' });
+                return { status: response.status, body: await response.text() };
+            }"""
+        )
+        assert me["status"] == 200, me
+        assert ADMIN_USERNAME in me["body"], me
+        assert authorization_headers == [], authorization_headers
+
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_selector(".app-shell .topbar", timeout=30_000)
+        assert "/login" not in page.url, page.url
+
+        return {
+            "cookie": {
+                "name": session["name"],
+                "httpOnly": session["httpOnly"],
+                "path": session["path"],
+                "sameSite": session["sameSite"],
+            },
+            "local_storage_keys": sorted(storage),
+            "authorization_headers": len(authorization_headers),
+            "auth_me_without_bearer": me["status"],
+            "session_survives_reload": True,
+        }
+    finally:
+        context.close()
+
+
+@scenario("S49", "M01: «Imagen» y «Texto OCR» son paneles separados con un solo selector")
+def s49_m01_tabs(ctx: BatteryContext) -> dict[str, Any]:
+    document_id = str(ctx.shared["multipage_id"])
+    context, page = _ui_context(ctx)
+    preview_requests: list[str] = []
+    page.on(
+        "request",
+        lambda request: preview_requests.append(request.url)
+        if "/preview" in request.url
+        else None,
+    )
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + f"/documents/{document_id}", wait_until="domcontentloaded")
+        page.wait_for_selector(".viewer-grid", timeout=30_000)
+        _wait_for_viewer_image(page)
+        assert page.locator("#viewer-panel-image").count() == 1
+        assert page.locator(".chunk-list").count() == 0
+        assert page.locator(".page-selector").count() == 1
+        assert page.locator(".page-selector button").count() == 2
+
+        before_text = len(preview_requests)
+        page.locator("#viewer-tab-text").click()
+        page.wait_for_selector("#viewer-panel-text .chunk-list li", timeout=30_000)
+        assert page.locator("#viewer-panel-image").count() == 0
+        assert page.locator("#viewer-panel-text .image-container").count() == 0
+        assert page.locator(".chunk-list li").count() >= 1
+        assert page.locator(".page-selector").count() == 1, "un único selector de página"
+        assert "FACTURA" in page.locator(".chunk-list").inner_text().upper()
+
+        page.locator(".page-selector button").filter(has_text="Página 2").click()
+        page.wait_for_selector(".page-selector button[aria-current=page]", timeout=20_000)
+        page.wait_for_function(
+            """() => {
+                const list = document.querySelector('.chunk-list');
+                return !!list && list.textContent.includes('ZZMP2026PAGINA2');
+            }""",
+            timeout=30_000,
+        )
+        text_mode_previews = len(preview_requests) - before_text
+        assert text_mode_previews == 0, preview_requests
+
+        page.locator("#viewer-tab-image").click()
+        image = _wait_for_viewer_image(page)
+        assert page.locator(".chunk-list").count() == 0
+        assert page.locator(".page-selector").count() == 1
+
+        return {
+            "image_panel": 1,
+            "text_panel": 1,
+            "single_page_selector": True,
+            "preview_requests_in_text_mode": text_mode_previews,
+            "image_natural_width": image["naturalWidth"],
+        }
+    finally:
+        context.close()
+
+
+@scenario("S50", "M02: «Cancelar» revierte la edición y no toca la API")
+def s50_m02_cancel(ctx: BatteryContext) -> dict[str, Any]:
+    document_id = str(ctx.shared["multipage_id"])
+    detail = expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200).json()
+    original = detail["receipt"]["issuer_name"]
+    assert original, detail["receipt"]
+
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        _open_viewer(page, document_id)
+        assert page.locator("#receipt-issuer_name").inner_text() == original
+        page.locator("button:has-text('Editar')").click()
+        page.wait_for_selector("input#receipt-issuer_name", timeout=20_000)
+        page.fill("#receipt-issuer_name", "Emisor NO guardado E2E")
+        page.locator(".receipt-editor button:has-text('Cancelar')").click()
+        page.wait_for_function(
+            """() => document.querySelector('#receipt-issuer_name')?.tagName === 'SPAN'""",
+            timeout=20_000,
+        )
+        assert page.locator("input#receipt-issuer_name").count() == 0
+        assert page.locator("#receipt-issuer_name").inner_text() == original
+        assert page.locator(".receipt-editor").get_by_text("Emisor NO guardado E2E").count() == 0
+
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_selector(".receipt-editor #receipt-issuer_name", timeout=30_000)
+        assert page.locator("#receipt-issuer_name").inner_text() == original
+        after = expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200).json()
+        assert after["receipt"]["issuer_name"] == original, after["receipt"]["issuer_name"]
+
+        return {
+            "id": document_id,
+            "original": original,
+            "reverted_on_cancel": True,
+            "persisted_after_f5": True,
+            "api_changed": False,
+        }
+    finally:
+        context.close()
+
+
+@scenario("S51", "M03: respaldo real con SHA-256 verificado y sin «undefined»")
+def s51_m03_backup(ctx: BatteryContext) -> dict[str, Any]:
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/settings", wait_until="domcontentloaded")
+        page.locator("#settings-tab-system").click()
+        page.locator("#settings-panel-system").wait_for(state="visible", timeout=20_000)
+        with page.expect_response(
+            lambda response: "/api/v1/settings/backup" in response.url
+            and response.request.method == "POST",
+            timeout=120_000,
+        ) as response_info:
+            page.locator("button:has-text('Crear respaldo')").click()
+            page.wait_for_selector(".dialog[role=dialog]", timeout=20_000)
+            page.locator(".dialog-backdrop .dialog button.button-primary").click()
+        assert response_info.value.status in {200, 201}, response_info.value.status
+        page.wait_for_selector(".form-success[role=status]", timeout=120_000)
+        text = page.locator(".form-success[role=status]").inner_text().strip()
+        assert "undefined" not in text.lower(), text
+        assert "SHA-256:" in text, text
+        assert "Integridad verificada: Sí" in text, text
+        assert re.search(r"Respaldo \S{8,} creado", text), text
+        return {
+            "status": response_info.value.status,
+            "message": text,
+            "contains_undefined": False,
+            "integrity_verified": True,
+        }
+    finally:
+        context.close()
+
+
+@scenario("S52", "M04: Equipo separa cuentas activas e inactivas y reactiva hasta el límite")
+def s52_m04_team(ctx: BatteryContext) -> dict[str, Any]:
+    first = expect(
+        ctx.admin.request(
+            "POST",
+            "/api/v1/users",
+            json_body={
+                "username": "e2e-equipo-uno",
+                "display_name": "Equipo E2E Uno",
+                "password": "E2eEquipo#2026Synthetic!",
+            },
+        ),
+        201,
+    ).json()
+    second = expect(
+        ctx.admin.request(
+            "POST",
+            "/api/v1/users",
+            json_body={
+                "username": "e2e-equipo-dos",
+                "display_name": "Equipo E2E Dos",
+                "password": "E2eEquipo#2026Synthetic!",
+            },
+        ),
+        201,
+    ).json()
+    expect(
+        ctx.admin.request(
+            "PATCH", f"/api/v1/users/{second['id']}", json_body={"is_active": False}
+        ),
+        200,
+    )
+
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/team", wait_until="domcontentloaded")
+        page.wait_for_selector(".toolbar .counter", timeout=30_000)
+        counter = page.locator(".toolbar .counter").inner_text()
+        assert "3 de 4 activos" in counter, counter
+        assert "Inactivas: 1" in counter, counter
+        active_rows = page.locator("table.data-table tbody tr").count()
+        assert active_rows == 3, active_rows
+        inactive = page.locator(".team-inactive-list li")
+        assert inactive.count() == 1, inactive.count()
+        assert "e2e-equipo-dos" in inactive.first.inner_text()
+        reactivate = inactive.first.locator("input[type=checkbox]")
+        assert reactivate.count() == 1
+        assert reactivate.get_attribute("aria-label") and "Equipo E2E Dos" in reactivate.get_attribute("aria-label")
+
+        reactivate.click()
+        page.wait_for_function(
+            """() => document.querySelector('.toolbar .counter')?.textContent
+                .includes('4 de 4 activos')""",
+            timeout=30_000,
+        )
+        assert page.locator(".team-inactive-list li").count() == 0
+        add_button = page.locator(".toolbar button.button-primary")
+        assert add_button.is_disabled()
+        assert "límite" in (add_button.get_attribute("title") or ""), add_button.get_attribute("title")
+
+        users = expect(ctx.admin.request("GET", "/api/v1/users"), 200).json()
+        assert sum(1 for user in users if user["is_active"]) == 4, users
+        return {
+            "created": [first["username"], second["username"]],
+            "counter_before": counter,
+            "active_rows": active_rows,
+            "inactive_rows": 1,
+            "reactivated": True,
+            "active_after": 4,
+            "add_disabled_at_limit": True,
+        }
+    finally:
+        context.close()
+
+
+@scenario("S53", "M05: móvil 390×844 sin overflow horizontal en todas las vistas")
+def s53_m05_mobile(ctx: BatteryContext) -> dict[str, Any]:
+    document_id = str(ctx.shared["multipage_id"])
+    context, page = _ui_context(ctx, VIEWPORT_MOBILE)
+    measurements: dict[str, Any] = {}
+    try:
+        page.goto(UI_BASE + "/login", wait_until="domcontentloaded")
+        page.wait_for_selector("footer.footer", timeout=30_000)
+        login_measure = _measure_overflow(page)
+        assert login_measure["overflow"] <= 0, login_measure
+        measurements["login"] = login_measure
+
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        routes = {
+            "home": "/",
+            "library": "/library",
+            "search": "/search",
+            "evals": "/evals",
+            "settings": "/settings",
+            "team": "/team",
+            "viewer": f"/documents/{document_id}",
+        }
+        for label, route in routes.items():
+            page.goto(UI_BASE + route, wait_until="domcontentloaded")
+            page.wait_for_selector("main#main-content .view", timeout=30_000)
+            page.wait_for_timeout(450)
+            measure = _measure_overflow(page)
+            assert measure["viewport"] == [390, 844], measure
+            assert measure["overflow"] <= 0, (label, measure)
+            assert measure["scrollX"] == 0, (label, measure)
+            measurements[label] = measure
+
+        return {"viewport": {"width": 390, "height": 844}, "measurements": measurements}
+    finally:
+        context.close()
+
+
+@scenario("S54", "D06: favicon servido con 0 respuestas 404")
+def s54_d06_favicon(ctx: BatteryContext) -> dict[str, Any]:
+    context, page = _ui_context(ctx)
+    before = len(ctx.recorder.network_events)
+    try:
+        page.goto(UI_BASE + "/login", wait_until="domcontentloaded")
+        page.wait_for_selector("footer.footer", timeout=30_000)
+        href = page.evaluate(
+            "() => document.querySelector('link[rel=\"icon\"]')?.getAttribute('href') || ''"
+        )
+        assert "favicon.svg" in href, href
+        response = page.request.get(UI_BASE + "/favicon.svg")
+        assert response.status == 200, response.status
+        assert "svg" in (response.headers.get("content-type") or ""), response.headers
+        assert len(response.body()) > 0
+        delta = ctx.recorder.network_events[before:]
+        favicon_404 = [
+            event for event in delta if "favicon" in event.lower() and "HTTP 404" in event
+        ]
+        assert not favicon_404, favicon_404
+        return {
+            "link": href,
+            "status": response.status,
+            "content_type": response.headers.get("content-type"),
+            "favicon_404": 0,
+        }
+    finally:
+        context.close()
+
+
+@scenario(
+    "S55",
+    "Salud global: 0 console.error de app, 0 pageerror y 0 respuestas HTTP 5xx",
+)
+def s55_health(ctx: BatteryContext) -> dict[str, Any]:
+    # Los fallos de red esperados (401/403/415/422) generan un console.error del
+    # navegador; no son errores de la app. Se excluyen solo esos y se exige 0
+    # console.error propios, 0 pageerror y 0 HTTP 5xx.
+    console_errors = [
+        event
+        for event in ctx.recorder.console_events
+        if "Failed to load resource" not in event
+    ]
+    server_errors = [
+        event for event in ctx.recorder.network_events if re.search(r"HTTP 5\d\d", event)
+    ]
+    assert not console_errors, console_errors[:5]
+    assert not ctx.recorder.page_errors, ctx.recorder.page_errors[:5]
+    assert not server_errors, server_errors[:5]
+    return {
+        "console_errors": len(console_errors),
+        "console_resource_errors": len(ctx.recorder.console_events) - len(console_errors),
+        "page_errors": len(ctx.recorder.page_errors),
+        "http_5xx": len(server_errors),
+        "network_events": len(ctx.recorder.network_events),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Capturas (CA-09)
 # ---------------------------------------------------------------------------
 
 
 def capture_screens(ctx: BatteryContext) -> list[dict[str, Any]]:
-    """CA-07: renueva SOLO las 2 capturas del Visor y verifica las otras 14.
+    """CA-09: renueva SOLO las 2 capturas del Visor y verifica las otras 14.
 
-    Alcance de escritura de imágenes exclusivo de IMP2-T03: las catorce capturas
-    restantes se comprueban por existencia y legibilidad, pero no se reescriben.
+    Las capturas muestran el visor limpio con la imagen auto-cargada (sin clic
+    artificial). Las catorce restantes se comprueban por existencia y
+    legibilidad, pero no se reescriben.
     """
 
     results: list[dict[str, Any]] = []
@@ -1806,6 +2717,8 @@ def capture_screens(ctx: BatteryContext) -> list[dict[str, Any]]:
         _language(page, "Español")
         for theme in ("light", "dark"):
             _open_viewer(page, document_id)
+            # `A01`: espera la imagen auto-cargada antes de la captura.
+            image = _wait_for_viewer_image(page)
             # Documento confirmado: entrar en modo edición para capturar el
             # visor completo con campos, ítems y botón de reextracción.
             if page.locator("button:has-text('Editar')").count() >= 1:
@@ -1815,10 +2728,16 @@ def capture_screens(ctx: BatteryContext) -> list[dict[str, Any]]:
             _assert_clean_viewer(page)
             assert page.locator("#receipt-issuer_ruc").input_value() == "20123456786"
             assert page.locator(".receipt-editor .items-table tbody tr").count() == 2
+            assert image["naturalWidth"] > 0, image
+            assert page.locator("#viewer-panel-image img").count() == 1
+            # El clic en «Editar» desplaza la página hasta sus acciones: la
+            # captura debe mostrar la cabecera y la imagen completa.
+            page.evaluate("() => window.scrollTo(0, 0)")
             page.wait_for_timeout(450)
             name = f"imp-05-viewer-receipt-items-{theme}.png"
             entry = capture(page, ctx.images_dir / name)
             entry["mode"] = "captured"
+            entry["image_natural_width"] = image["naturalWidth"]
             assert entry["width"] == 1440 and entry["height"] == 900, entry
             ctx.recorder.capture(entry)
             results.append(entry)

@@ -5,7 +5,9 @@ Uso: python tests/e2e/run_battery.py
 
 from __future__ import annotations
 
+import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -49,7 +51,19 @@ except ImportError:  # direct execution
 
 from playwright.sync_api import sync_playwright
 
-EVIDENCE = PROJECT_ROOT / "reports" / "implementation" / "IMP2" / "evidence"
+# `OBS-IMP4-02`: las evidencias NUNCA se escriben en `IMP/` ni `IMP2/`.
+# Por defecto van al bloque vigente; se puede cambiar con `--evidence-dir` o
+# con la variable `DOCLENZ_E2E_EVIDENCE_DIR`.
+DEFAULT_EVIDENCE = PROJECT_ROOT / "reports" / "implementation" / "IMP5" / "evidence"
+E2E_STEM = "IMP5-T04-e2e"
+
+
+def resolve_evidence_dir(cli_value: str | None = None) -> Path:
+    raw = cli_value or os.environ.get("DOCLENZ_E2E_EVIDENCE_DIR")
+    return Path(raw).resolve() if raw else DEFAULT_EVIDENCE
+
+
+EVIDENCE = resolve_evidence_dir()
 IMAGES = PROJECT_ROOT / "docs" / "images"
 
 
@@ -66,12 +80,13 @@ def _ensure_sessions(ctx: BatteryContext, api_base: str) -> None:
     ctx.anon = ApiClient(api_base)
 
 
-def main() -> int:
-    EVIDENCE.mkdir(parents=True, exist_ok=True)
+def main(evidence_dir: Path | None = None) -> int:
+    evidence = (evidence_dir or EVIDENCE).resolve()
+    evidence.mkdir(parents=True, exist_ok=True)
     IMAGES.mkdir(parents=True, exist_ok=True)
     # IMP2-T03: alcance de escritura de imágenes restringido a las dos capturas
     # del Visor. No se retiran ni se reescriben otras imágenes de docs/images.
-    recorder = Recorder(EVIDENCE)
+    recorder = Recorder(evidence, stem=E2E_STEM)
     environment = None
     try:
         environment = start_environment()
@@ -161,10 +176,11 @@ def main() -> int:
         counts = recorder.counts()
         written = recorder.write()
         payload = json.loads(written["json"].read_text(encoding="utf-8"))
-        (EVIDENCE / "IMP2-T03-e2e-console.json").write_text(
+        (evidence / f"{E2E_STEM}-console.json").write_text(
             json.dumps(
                 {
                     "console_events": payload["console_events"],
+                    "page_errors": payload["page_errors"],
                     "network_events": payload["network_events"],
                     "teardown": payload["teardown"],
                 },
@@ -174,12 +190,13 @@ def main() -> int:
             encoding="utf-8",
         )
         if counts["failed"] == 0:
-            (EVIDENCE / "IMP2-T03-green.txt").write_text(
-                "IMP2-T03 — GREEN: batería E2E Human-Like final en navegador real\n"
+            (evidence / "IMP5-T04-green.txt").write_text(
+                "IMP5-T04 - GREEN: bateria E2E Human-Like real en navegador real\n"
                 f"Escenarios: {counts['total']} PASSED / {counts['failed']} FAILED\n"
-                "Previos: 31 (S00-S30) · Nuevos: 6 (S31-S36) · Total: 37\n"
+                "Sin clics artificiales en la pestaña Imagen (auto-carga verificada).\n"
                 "Capturas del Visor renovadas: 2 / 2 (1440x900, Claro/Oscuro)\n"
-                "Sin page.route, mocks, overrides ni credenciales demo.\n",
+                "Sin page.route, mocks, overrides ni credenciales demo.\n"
+                f"Evidencias en: {evidence.relative_to(PROJECT_ROOT).as_posix()}\n",
                 encoding="utf-8",
             )
         print(json.dumps({"counts": counts, "evidence": {k: v.name for k, v in written.items()}}, ensure_ascii=False))
@@ -198,4 +215,15 @@ def _result(identifier, name, outcome, reason, seconds, details):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    parser = argparse.ArgumentParser(description="Gate E2E Human-Like real (DocLenz)")
+    parser.add_argument(
+        "--evidence-dir",
+        default=None,
+        help=(
+            "Directorio de evidencias. Por defecto "
+            "reports/implementation/IMP5/evidence; tambien admite "
+            "DOCLENZ_E2E_EVIDENCE_DIR."
+        ),
+    )
+    arguments = parser.parse_args()
+    raise SystemExit(main(resolve_evidence_dir(arguments.evidence_dir)))

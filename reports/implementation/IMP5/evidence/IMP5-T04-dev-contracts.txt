@@ -1,0 +1,9 @@
+IMP5-T04 dev - Contratos congelados y guardia
+
+[1] uv run --project backend python tools/scripts/export-contracts.py --check
+Contratos sincronizados y hashes vßlidos
+
+[2] uv run --project backend pytest tests/unit/test_contract_guard.py -q
+....                                                                     [100%]
+4 passed in 0.05s
+

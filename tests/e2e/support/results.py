@@ -48,12 +48,14 @@ class ScenarioResult:
 
 
 class Recorder:
-    def __init__(self, evidence_dir: Path) -> None:
+    def __init__(self, evidence_dir: Path, stem: str = "IMP5-T04-e2e") -> None:
         self.evidence_dir = evidence_dir
         self.evidence_dir.mkdir(parents=True, exist_ok=True)
+        self.stem = stem
         self.results: list[ScenarioResult] = []
         self.screenshots: list[dict[str, Any]] = []
         self.console_events: list[str] = []
+        self.page_errors: list[str] = []
         self.network_events: list[str] = []
         self.teardown: list[str] = []
         self.started = datetime.now(timezone.utc)
@@ -67,6 +69,10 @@ class Recorder:
 
     def console(self, message: str) -> None:
         self.console_events.append(normalize(message))
+
+    def pageerror(self, message: str) -> None:
+        """Errores de ejecución no capturados por la app (`window.onerror`)."""
+        self.page_errors.append(normalize(message))
 
     def network(self, message: str) -> None:
         self.network_events.append(normalize(message))
@@ -89,18 +95,19 @@ class Recorder:
             "scenarios": [asdict(item) for item in self.results],
             "screenshots": self.screenshots,
             "console_events": self.console_events,
+            "page_errors": self.page_errors,
             "network_events": self.network_events,
             "teardown": self.teardown,
         }
-        json_path = self.evidence_dir / "IMP2-T03-e2e-results.json"
+        json_path = self.evidence_dir / f"{self.stem}-results.json"
         json_path.write_text(
             json.dumps(payload, ensure_ascii=False, indent=2, default=str), encoding="utf-8"
         )
         captured = sum(1 for item in self.screenshots if item.get("mode") == "captured")
         lines = [
-            "IMP2-T03 — Gate E2E Human-Like final: resultados por escenario",
+            "IMP5-T04 - Gate E2E Human-Like real: resultados por escenario",
             f"Escenarios: {counts['total']} · PASSED: {counts['passed']} · FAILED: {counts['failed']}",
-            f"Capturas del Visor renovadas (CA-07): {captured} / 2",
+            f"Capturas del Visor renovadas (CA-09): {captured} / 2",
             f"Capturas verificadas en total (2 renovadas + 14 preexistentes): {counts['screenshots']} / 16",
             "",
         ]
@@ -110,12 +117,14 @@ class Recorder:
                 line += "\n    motivo: " + item.reason.replace("\n", "\n    ")
             lines.append(line)
         lines += ["", "Teardown:", *(f"  - {item}" for item in self.teardown)]
-        txt_path = self.evidence_dir / "IMP2-T03-e2e-results.txt"
+        txt_path = self.evidence_dir / f"{self.stem}-results.txt"
         txt_path.write_text(normalize("\n".join(lines)) + "\n", encoding="utf-8")
 
-        console_path = self.evidence_dir / "IMP2-T03-e2e-console.txt"
+        console_path = self.evidence_dir / f"{self.stem}-console.txt"
         console_lines = ["=== Consola del navegador (normalizada) ==="]
         console_lines += self.console_events or ["(sin eventos)"]
+        console_lines += ["", "=== Errores de pagina (pageerror) ==="]
+        console_lines += self.page_errors or ["(sin eventos)"]
         console_lines += ["", "=== Red inesperada (normalizada) ==="]
         console_lines += self.network_events or ["(sin eventos)"]
         console_path.write_text("\n".join(console_lines) + "\n", encoding="utf-8")

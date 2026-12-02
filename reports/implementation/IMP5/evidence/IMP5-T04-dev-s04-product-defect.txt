@@ -1,0 +1,28 @@
+IMP5-T04 - Reproduccion del defecto de producto en S04
+
+Pasos: GET <UI>/login -> esperar footer (React montado) -> rellenar
+credenciales sinteticas incorrectas -> clic en Entrar -> esperar 4 s.
+
+Antes del submit: {'username': 'admin', 'password_length': 31, 'form_error': 0}
+Despues del submit: {'url': '<UI>/login', 'username': '', 'password_length': 0, 'form_error': 0, 'loading_paragraph': 0, 'login_form': 1}
+
+Respuestas API observadas:
+  - 401 GET <UI>/api/v1/auth/me
+  - 401 POST <UI>/api/v1/auth/login
+  - 401 GET <UI>/api/v1/auth/me
+
+Causa raiz: frontend/src/App.tsx `LoginRoute` devuelve el parrafo de
+carga cuando `isLoading` es true. `AuthProvider.login()` pone
+`isLoading = true` durante la peticion, por lo que el formulario se
+desmonta; al fallar el 401, `LoginView` se remonta con estado vacio y
+el mensaje `auth.error.invalidCredentials` de la instancia anterior se
+pierde. La prueba unitaria tests/frontend/t02-auth.test.tsx renderiza
+`LoginView` directo y no cubre `LoginRoute`.
+
+Efecto observable: URL sigue en <UI>/login, ambos campos vacios, 0
+elementos p.form-error, 0 parrafos de carga (formulario visible sin
+mensaje).
+
+Propuesta de correccion (NO aplicada; requiere orden del Architect):
+no marcar `isLoading` durante `login()` (o no usar ese flag para el
+gate de /login).

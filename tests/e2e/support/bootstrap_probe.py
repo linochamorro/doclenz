@@ -33,7 +33,12 @@ from app.adapters.db.models import User  # noqa: E402
 from app.adapters.db.sqlite_url import alembic_url, normalize_sqlite_url  # noqa: E402
 from app.modules.auth.bootstrap import BootstrapAlreadyConfigured, bootstrap_admin  # noqa: E402
 
-EVIDENCE = PROJECT_ROOT / "reports" / "implementation" / "IMP" / "evidence"
+EVIDENCE = Path(
+    os.environ.get(
+        "DOCLENZ_E2E_EVIDENCE_DIR",
+        str(PROJECT_ROOT / "reports" / "implementation" / "IMP5" / "evidence"),
+    )
+)
 LITERAL_URL = "sqlite:///data/doclenz.db"
 records: list[dict[str, object]] = []
 issues: list[str] = []
@@ -183,11 +188,11 @@ payload = {
     "issues": issues,
     "ok": not issues,
 }
-(EVIDENCE / "IMP-T04-bootstrap.json").write_text(
+(EVIDENCE / "IMP5-T04-dev-bootstrap.json").write_text(
     json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
 )
 lines = [
-    "IMP-T04 — Verificación en vivo del fix F05-T04-B01",
+    "IMP5-T04 — Verificación en vivo del fix F05-T04-B01",
     "cwd: <PROJECT_ROOT>/backend",
     "URL literal: " + LITERAL_URL,
     payload["limitation"],
@@ -195,5 +200,5 @@ lines = [
 ]
 lines += [f"[{'OK' if item['ok'] else 'FAIL'}] {item['check']} — {item['detail']}" for item in records]
 lines += ["", "Resultado: " + ("OK" if not issues else "FAIL: " + "; ".join(issues))]
-(EVIDENCE / "IMP-T04-bootstrap.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+(EVIDENCE / "IMP5-T04-dev-bootstrap.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 raise SystemExit(0 if not issues else 1)

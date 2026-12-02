@@ -1,0 +1,38 @@
+IMP5-T04 dev - Cierre del advisory AUD-IMP5-T04-01
+
+[1] cd frontend; pnpm install --frozen-lockfile
+Ô£ô Lockfile passes supply-chain policies (verified 17m ago)
+Lockfile is up to date, resolution step is skipped
+Done in 82ms using pnpm v12.15.0
+
+[2] cd frontend; pnpm why cross-spawn
+cross-spawn@7.1.2
+ÔööÔöÇÔö¼ eslint@10.15.0
+  Ôö£ÔöÇÔö¼ @eslint-community/eslint-utils@4.10.1
+  Ôöé Ôö£ÔöÇÔö¼ @typescript-eslint/utils@8.73.0
+  Ôöé Ôöé Ôö£ÔöÇÔö¼ @typescript-eslint/eslint-plugin@8.73.0
+  Ôöé Ôöé Ôöé ÔööÔöÇÔö¼ typescript-eslint@8.73.0
+  Ôöé Ôöé Ôöé   ÔööÔöÇÔöÇ doclenz-frontend@0.1.0 (devDependencies)
+  Ôöé Ôöé Ôö£ÔöÇÔö¼ @typescript-eslint/type-utils@8.73.0
+  Ôöé Ôöé Ôöé ÔööÔöÇÔöÇ @typescript-eslint/eslint-plugin@8.73.0 [deduped]
+  Ôöé Ôöé ÔööÔöÇÔöÇ typescript-eslint@8.73.0 [deduped]
+  Ôöé ÔööÔöÇÔöÇ eslint@10.15.0 [circular]
+  Ôö£ÔöÇÔö¼ @eslint/js@10.0.1
+  Ôöé ÔööÔöÇÔöÇ doclenz-frontend@0.1.0 (devDependencies)
+  Ôö£ÔöÇÔöÇ @typescript-eslint/eslint-plugin@8.73.0 [deduped]
+  Ôö£ÔöÇÔö¼ @typescript-eslint/parser@8.73.0
+  Ôöé Ôö£ÔöÇÔöÇ @typescript-eslint/eslint-plugin@8.73.0 [deduped]
+  Ôöé ÔööÔöÇÔöÇ typescript-eslint@8.73.0 [deduped]
+  Ôö£ÔöÇÔöÇ @typescript-eslint/type-utils@8.73.0 [deduped]
+  Ôö£ÔöÇÔöÇ @typescript-eslint/utils@8.73.0 [deduped]
+  Ôö£ÔöÇÔöÇ doclenz-frontend@0.1.0 (devDependencies)
+  ÔööÔöÇÔöÇ typescript-eslint@8.73.0 [deduped]
+
+Found 1 version of cross-spawn
+
+[3] cd frontend; pnpm exec eslint --version
+v10.15.0
+
+[4] cd frontend; pnpm audit --prod
+No known vulnerabilities found
+

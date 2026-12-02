@@ -166,6 +166,18 @@ TOTAL: S/ 999.00
 1 UNI Producto de prueba 100.00 100.00
 """
 
+# IMP5-T04 (`A02`/`A05`): factura sintética de DOS páginas. La segunda página
+# lleva un token único que permite verificar que `?page=2` devuelve otra imagen
+# y que la cita de búsqueda abre página y fragmento exactos.
+FACTURA_MULTIPAGINA = FACTURA.replace(
+    "SERIE: F001  CORRELATIVO: 00012345", "SERIE: F001  CORRELATIVO: 00077777"
+)
+ANEXO_MULTIPAGINA = """\
+ANEXO DE LA FACTURA F001-00077777
+ZZMP2026PAGINA2
+Detalle adicional de la operacion registrada en la segunda pagina del comprobante.
+"""
+
 
 def _font(size: int):
     from PIL import ImageFont
@@ -208,6 +220,23 @@ def _digital_pdf(text: str) -> bytes:
         # `helv` conserva tildes y eñe en la capa de texto extraíble.
         page.insert_text((40, y), line, fontname="helv", fontsize=11)
         y += 22
+    payload = document.tobytes()
+    document.close()
+    return payload
+
+
+def _multipage_pdf(pages: list[str]) -> bytes:
+    """PDF digital sintético con una página por bloque de texto."""
+
+    import pymupdf
+
+    document = pymupdf.open()
+    for text in pages:
+        page = document.new_page(width=595, height=842)
+        y = 40
+        for line in text.splitlines():
+            page.insert_text((40, y), line, fontname="helv", fontsize=11)
+            y += 22
     payload = document.tobytes()
     document.close()
     return payload
@@ -312,6 +341,24 @@ def _make_fixtures(fixtures: Path) -> dict[str, str]:
     igv = fixtures / "boleta-igv-18.pdf"
     igv.write_bytes(_digital_pdf(IGV_BOLETA))
     manifest["igv_pdf"] = igv.name
+
+    # IMP5-T04 (`A04`): factura sintética de reemplazo para «Volver a cargar».
+    reemplazo = fixtures / "factura-reemplazo.pdf"
+    reemplazo.write_bytes(
+        _digital_pdf(
+            FACTURA.replace(
+                "SERIE: F001  CORRELATIVO: 00012345",
+                "SERIE: F009  CORRELATIVO: 00088888",
+            )
+        )
+    )
+    manifest["factura_reemplazo_pdf"] = reemplazo.name
+
+    # IMP5-T04 (`A02`/`A05`): factura de dos páginas con token único en la
+    # segunda página para verificar `?page=2` y las citas `?page&chunk`.
+    multipagina = fixtures / "factura-multipagina.pdf"
+    multipagina.write_bytes(_multipage_pdf([FACTURA_MULTIPAGINA, ANEXO_MULTIPAGINA]))
+    manifest["multipage_pdf"] = multipagina.name
 
     # IMP3-T03 (CA-06): carpeta sintética mixta para /import-review:
     # 2 correctos + 1 con alerta de validación + 1 ilegible + 1 omitido.

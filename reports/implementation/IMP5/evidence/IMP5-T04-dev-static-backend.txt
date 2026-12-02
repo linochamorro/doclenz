@@ -1,0 +1,8 @@
+IMP5-T04 dev - Calidad estatica backend
+
+[1] cd backend; uv run ruff check .
+All checks passed!
+
+[2] cd backend; uv run mypy --strict app
+Success: no issues found in 84 source files
+

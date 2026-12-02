@@ -19,9 +19,9 @@ sys.path.insert(0, str(_HERE))
 sys.path.insert(0, str(_HERE / "support"))
 
 from battery import SCENARIOS  # noqa: E402
-from run_battery import EVIDENCE, main as run_battery  # noqa: E402
+from run_battery import E2E_STEM, EVIDENCE, main as run_battery  # noqa: E402
 
-RESULT_FILE = EVIDENCE / "IMP2-T03-e2e-results.json"
+RESULT_FILE = EVIDENCE / f"{E2E_STEM}-results.json"
 
 
 @pytest.fixture(scope="session")
