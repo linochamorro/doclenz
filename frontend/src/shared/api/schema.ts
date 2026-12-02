@@ -288,6 +288,7 @@ export interface components {
       "issuer_name"?: string | null;
       "issuer_ruc"?: string | null;
       "items"?: Array<components["schemas"]["ReceiptItemInput"]>;
+      "keep_draft"?: boolean;
       "other_charges"?: number | string | null;
       "payment_method"?: string | null;
       "receipt_type": "boleta" | "factura";

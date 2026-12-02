@@ -1907,6 +1907,11 @@
             "title": "Items",
             "type": "array"
           },
+          "keep_draft": {
+            "default": false,
+            "title": "Keep Draft",
+            "type": "boolean"
+          },
           "other_charges": {
             "anyOf": [
               {

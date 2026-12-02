@@ -586,6 +586,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
             onDelete={handleDelete}
             onBackToLibrary={handleBackToLibrary}
             backToLibraryKey={fromImportReview ? backTextKey : undefined}
+            keepDraftOnSave={fromImportReview}
             onSaved={() => {
               void queryClient.invalidateQueries({ queryKey: keys.document(id) });
               setEditMode(false);

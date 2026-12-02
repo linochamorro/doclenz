@@ -1,0 +1,25 @@
+IMP7-T02 · Loop 1 — RED real (antes de implementar)
+Fecha: 2026-12-02 · HEAD base: 0f58fc6 · <PROJECT_ROOT> = raíz del repositorio
+
+## Backend (keep_draft ausente en ReceiptPatchRequest)
+$ uv run --project backend pytest tests/integration/ingestion/test_keep_draft_patch.py -q --basetemp tests/.tmp/loop1-red
+F.F
+FAILED tests/integration/ingestion/test_keep_draft_patch.py::test_keep_draft_true_keeps_draft_after_patch
+  AssertionError: {"detail":[{"type":"extra_forbidden","loc":["body","keep_draft"],
+  "msg":"Extra inputs are not permitted","input":true}]} -> 422 == 200
+FAILED tests/integration/ingestion/test_keep_draft_patch.py::test_keep_draft_true_does_not_unconfirm_confirmed_document
+  AssertionError: 422 extra_forbidden (keep_draft) == 200
+2 failed, 1 passed, 1 warning
+
+## Frontend (keep_draft no viaja y el 100 % no se pinta antes de navegar)
+$ pnpm --dir frontend test -- --run ../tests/frontend/imp7-t02-loop1.test.tsx
+× 1. desde /import-review el PATCH incluye keep_draft y vuelve al lote
+  AssertionError: expected undefined to be true (payload.keep_draft)
+× 2. el flujo normal de Biblioteca no envía keep_draft
+  (afirmación de navegación corregida en el test; fallo inicial de la prueba)
+× 3. el último progreso se renderiza y la navegación espera un frame
+  TestingLibraryElementError: Unable to find [data-testid="import-progress"]
+  (la ruta ya era /import-review: el 100 % no llegó a pintarse)
+Test Files 1 failed (1) / Tests 3 failed (3)
+
+Datos 100 % sintéticos. Sin rutas absolutas, secretos ni datos reales.

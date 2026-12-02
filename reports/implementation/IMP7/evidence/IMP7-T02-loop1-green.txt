@@ -1,0 +1,26 @@
+IMP7-T02 · Loop 1 — GREEN focalizado (después de implementar)
+Fecha: 2026-12-02 · <PROJECT_ROOT> = raíz del repositorio
+
+## Backend
+$ uv run --project backend pytest tests/integration/ingestion/test_keep_draft_patch.py -q --basetemp tests/.tmp/loop1-green
+... [100%]
+3 passed, 1 warning in 4.02s
+
+Cubre:
+- PATCH de borrador con keep_draft=true -> 200 y review_status="draft" al releer.
+- PATCH sin el campo -> review_status="confirmed" (compatibilidad).
+- Documento ya confirmado con keep_draft=true -> sigue "confirmed".
+
+## Frontend
+$ pnpm --dir frontend test -- --run ../tests/frontend/imp7-t02-loop1.test.tsx
+Test Files 1 passed (1)
+Tests 3 passed (3)
+
+Cubre:
+- ?from=import-review envía keep_draft:true y navega a /import-review.
+- Flujo normal de Biblioteca no envía keep_draft.
+- El 100 % (progress value=2/2 + texto «Lote procesado al 100 %») se renderiza
+  antes de sessionStorage/navegación; la navegación ocurre tras un
+  requestAnimationFrame.
+
+Datos 100 % sintéticos. Sin rutas absolutas, secretos ni datos reales.

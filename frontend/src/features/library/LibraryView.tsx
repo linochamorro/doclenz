@@ -7,7 +7,7 @@
  * `UNSUPPORTED_MEDIA_TYPE`.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { ApiError, ProgressEvent, storeUnreadableFile } from "../../shared/api/client";
@@ -20,7 +20,7 @@ import {
   useQuota,
   useUploadDocument,
 } from "../../shared/api/hooks";
-import type { ImportFolderRequest } from "../../shared/api/v1-planned-types";
+import type { BatchProgress, ImportFolderRequest } from "../../shared/api/v1-planned-types";
 import { canDeleteDocument, canImportFolder } from "../../shared/domain/rbac";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
@@ -68,6 +68,11 @@ export function LibraryView() {
     percent: number;
     phase: "uploading" | "processing";
   } | null>(null);
+  // `CA-02`: último progreso emitido por el hook secuencial; permite fijar el
+  // 100 % antes de navegar a `/import-review`.
+  const lastBatchProgressRef = useRef<BatchProgress | null>(null);
+  /** Lectura indirecta: evita que TS estreche el ref a `null` tras reiniciarlo. */
+  const readLastBatchProgress = (): BatchProgress | null => lastBatchProgressRef.current;
 
   const documentsQuery = useDocuments({
     page,
@@ -175,13 +180,33 @@ export function LibraryView() {
    * de cada `multipart/form-data` y emite progreso real archivo por archivo.
    */
   async function handleImportBatch(payload: { files: File[]; recursive: boolean }) {
+    lastBatchProgressRef.current = null;
     setImportState({ kind: "loading" });
     try {
       const summary = await importBatch.mutateAsync({
         files: payload.files,
         recursive: payload.recursive,
-        onProgress: (progress) => setImportState({ kind: "loading", progress }),
+        onProgress: (progress) => {
+          lastBatchProgressRef.current = progress;
+          setImportState({ kind: "loading", progress });
+        },
       });
+      const last = readLastBatchProgress();
+      if (last) {
+        // `CA-02`: el último tick y la navegación ocurren en el mismo instante;
+        // se fija el 100 % y se espera un frame real de pintura antes de salir.
+        setImportState({
+          kind: "loading",
+          progress: { ...last, processed: last.total, currentName: "" },
+        });
+        await new Promise<void>((resolve) => {
+          if (typeof requestAnimationFrame === "function") {
+            requestAnimationFrame(() => resolve());
+          } else {
+            resolve();
+          }
+        });
+      }
       sessionStorage.setItem(IMPORT_REVIEW_STORAGE_KEY, JSON.stringify(summary));
       setImportState({ kind: "success", summary });
       navigate("/import-review");

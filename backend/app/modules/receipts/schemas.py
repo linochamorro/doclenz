@@ -93,6 +93,10 @@ class ReceiptPatchRequest(BaseModel):
     other_charges: Money = None
     total_amount: Money = None
     items: list[ReceiptItemInput] = Field(default_factory=list)
+    # IMP7-T02 (`CA-04`): solo para borradores del lote. Si es `True`, el PATCH
+    # no cambia `review_status`; el documento sigue en `draft` hasta «Guardar
+    # lote». Sin el campo se conserva la confirmación histórica.
+    keep_draft: bool = False
 
 
 class RecentReceipt(BaseModel):

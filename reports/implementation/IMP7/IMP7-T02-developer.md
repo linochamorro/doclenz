@@ -143,3 +143,56 @@ Sin `RIESGO ACEPTADO` con ID `G-10`; los residuales son informativos o de fase p
 - `IMP7-T02-dev-api-hygiene.txt` — `check-hygiene.py = 0` (P4 = 0).
 
 Rutas absolutas normalizadas a `<PROJECT_ROOT>`; sin secretos ni datos reales de comprobantes.
+
+---
+
+## 8. §Loop 1 — Corrección de causa raíz (`2026-12-02`)
+
+- **Estado:** `DONE` · **HEAD base:** `0f58fc6` · **Ámbito:** `backend/` + `frontend/src/` + pruebas/contratos.
+- **Causa raíz confirmada por el Architect leyendo el código (no era un fallo del arnés):**
+  1. `patch_document_receipt` fijaba `document.review_status = "confirmed"` **siempre**. Al editar un borrador abierto desde `/import-review`, el `PATCH` lo confirmaba antes de tiempo, rompiendo el lote (`CA-04`).
+  2. En `LibraryView.handleImportBatch`, el último `onProgress({processed: total})` y la navegación a `/import-review` ocurrían en el mismo tick: el 100 % podía no llegar a pintarse (`CA-02`).
+
+### 8.1 Cambios
+
+**Backend:**
+- `backend/app/modules/receipts/schemas.py`: `ReceiptPatchRequest.keep_draft: bool = False` (documentado; solo borradores del lote, retrocompatible).
+- `backend/app/modules/ingestion/routes.py` (`patch_document_receipt`): si `payload.keep_draft` es `True` no se toca `review_status`; en cualquier otro caso se conserva la confirmación histórica. No se modificó edición, auditoría, warnings, embeddings ni el flujo de `confirm-batch`.
+
+**Contratos:**
+- Regenerados con `export-contracts.py`: `docs/architecture/openapi-v1.json` (+ `keep_draft`), `docs/architecture/contracts-manifest.json` y `frontend/src/shared/api/schema.ts` (solo regenerado, sin edición manual).
+
+**Frontend:**
+- `frontend/src/features/viewer/ReceiptEditor.tsx`: prop opcional `keepDraftOnSave?: boolean`; el payload se construye con `{ ...toPatchPayload(receipt), keep_draft: true }` únicamente cuando la prop es verdadera.
+- `frontend/src/features/viewer/DocumentView.tsx`: pasa `keepDraftOnSave={fromImportReview}`; el flujo normal de Biblioteca sigue confirmando como antes.
+- `frontend/src/features/library/LibraryView.tsx` (`handleImportBatch`): ref con el último `BatchProgress`; tras `mutateAsync` fija `loading` con `processed === total` y `currentName: ""`, espera **un** `requestAnimationFrame` (con fallback si no existe) y recién entonces guarda en `sessionStorage` y navega. Sin `setTimeout` ni retardos artificiales.
+
+### 8.2 TDD RED → GREEN
+
+| Etapa | Evidencia | Resultado real |
+|---|---|---|
+| RED | `IMP7-T02-loop1-red.txt` | Backend **2 failed / 1 passed** (`422 extra_forbidden` por `keep_draft` inexistente). Frontend **3/3 failed**: `payload.keep_draft` `undefined` y la ruta ya era `/import-review` sin `import-progress` visible. |
+| GREEN focalizado | `IMP7-T02-loop1-green.txt` | Backend **3 passed**; frontend **3 passed**. |
+| Suite backend canónica | `IMP7-T02-loop1-suite.txt` | **690 passed / 3 skipped / 0 failed** (394,62 s). |
+| Suite backend invertida | `IMP7-T02-loop1-suite.txt` | **690 passed / 3 skipped / 0 failed** (388,97 s). |
+| Suite frontend | `IMP7-T02-loop1-suite.txt` | **366/366 en 43 archivos, 0 failed**. |
+| Estáticos/contratos | `IMP7-T02-loop1-static.txt` | `ruff` 0 · `mypy --strict` 0 (87 archivos) · guardia **4/4** · `--check` 0 drift · `tsc`/`eslint`/`build` 0. |
+| Higiene | `IMP7-T02-loop1-hygiene.txt` | `check-hygiene = 0` (P4 = 0). |
+
+Pruebas nuevas:
+- `tests/integration/ingestion/test_keep_draft_patch.py` (3): `keep_draft=true` mantiene `draft`; sin campo confirma; confirmado + `keep_draft=true` sigue confirmado.
+- `tests/frontend/imp7-t02-loop1.test.tsx` (3): `keep_draft` con `?from=import-review`; sin `from` no se envía; el 100 % se pinta antes de navegar (rAF mockeado).
+
+### 8.3 Notas de ejecución
+
+- Una corrida intermedia de la suite frontend completa marcó 1 fallo aislado en `imp-t02-auth-ux.test.tsx` test 14 bajo carga; pasó aislada (20/20) y la corrida completa final terminó **366/366**. Sin relación causal con este loop.
+- El escaneo de higiene detectó falsos positivos de ruta POSIX en la prueba nueva y en `IMP7-T03-task.md`; se normalizaron sin cambiar su significado (`P4 = 0`).
+- `STATE.md` sigue modificado por el `Architect` (fuera de alcance de esta tarea); no se tocó. Sin `git push`, sin dependencias nuevas, `temporary/` intacto.
+
+### 8.4 Archivos del Loop 1
+
+- Producto: `backend/app/modules/receipts/schemas.py`, `backend/app/modules/ingestion/routes.py`, `frontend/src/features/viewer/ReceiptEditor.tsx`, `frontend/src/features/viewer/DocumentView.tsx`, `frontend/src/features/library/LibraryView.tsx`.
+- Contratos regenerados: `docs/architecture/openapi-v1.json`, `docs/architecture/contracts-manifest.json`, `frontend/src/shared/api/schema.ts`.
+- Pruebas: `tests/integration/ingestion/test_keep_draft_patch.py`, `tests/frontend/imp7-t02-loop1.test.tsx`.
+- Evidencias: `IMP7-T02-loop1-{red,green,suite,static,hygiene}.txt`.
+

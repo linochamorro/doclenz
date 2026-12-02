@@ -811,7 +811,10 @@ def patch_document_receipt(
     )
     document = session.get(Document, document_id)
     assert document is not None
-    document.review_status = "confirmed"
+    # `IMP7-T02` (`CA-04`): editar un borrador desde `/import-review` conserva
+    # `draft`; la confirmación ocurre recién en «Guardar lote» (`confirm-batch`).
+    if not payload.keep_draft:
+        document.review_status = "confirmed"
     session.commit()
     session.expire_all()
     document = session.get(Document, document_id)

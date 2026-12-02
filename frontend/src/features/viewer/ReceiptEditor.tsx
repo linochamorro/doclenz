@@ -45,6 +45,12 @@ export interface ReceiptEditorProps {
    * lote». Si se informa, el borrador editable también muestra ese botón.
    */
   backToLibraryKey?: TranslationKey;
+  /**
+   * `IMP7-T02` (`CA-04`): si es `true`, el PATCH del comprobante añade
+   * `keep_draft: true` para que el backend conserve el documento en `draft`;
+   * el lote se confirma recién con «Guardar lote». Por defecto no se envía.
+   */
+  keepDraftOnSave?: boolean;
 }
 
 type TextFieldKey =
@@ -252,6 +258,7 @@ export function ReceiptEditor({
   onSaved,
   onBackToLibrary,
   backToLibraryKey,
+  keepDraftOnSave = false,
 }: ReceiptEditorProps) {
   const { t } = useI18n();
   const editable = mode === "edit";
@@ -415,7 +422,9 @@ export function ReceiptEditor({
       onSave();
       return;
     }
-    const payload = toPatchPayload(receipt);
+    const payload = keepDraftOnSave
+      ? { ...toPatchPayload(receipt), keep_draft: true }
+      : toPatchPayload(receipt);
     try {
       type Vars = Parameters<typeof update.mutateAsync>[0];
       await update.mutateAsync(payload as unknown as Vars);
