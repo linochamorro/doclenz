@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from conftest import F03ApiContext
 
 PATCH_PAYLOAD: dict[str, Any] = {
@@ -134,6 +135,54 @@ def test_empty_query_with_active_amount_filter_returns_matches(f03_api: F03ApiCo
     items = _search(f03_api, "", mode="lexical", amount_min="50", amount_max="60")
 
     assert {item["document_id"] for item in items} == {"doc-a"}
+
+
+# IMP6-T03-A01: `review_status` es ámbito de la ruta, no un filtro de usuario.
+# Una consulta vacía sin filtros reales no debe listar la biblioteca.
+@pytest.mark.parametrize("mode", ["lexical", "hybrid", "semantic"])
+def test_empty_query_without_filters_returns_no_results(
+    f03_api: F03ApiContext, mode: str
+) -> None:
+    response = f03_api.client.post(
+        "/api/v1/search", headers=f03_api.auth(), json=_body("", mode=mode)
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["items"] == []
+    assert payload["total"] == 0
+
+
+def test_whitespace_query_without_filters_returns_no_results(
+    f03_api: F03ApiContext,
+) -> None:
+    response = f03_api.client.post(
+        "/api/v1/search", headers=f03_api.auth(), json=_body("   ", mode="hybrid")
+    )
+
+    assert response.status_code == 200
+    assert response.json()["items"] == []
+    assert response.json()["total"] == 0
+
+
+def test_empty_query_with_only_date_range_returns_filtered_results(
+    f03_api: F03ApiContext,
+) -> None:
+    items = _search(
+        f03_api,
+        "",
+        mode="lexical",
+        date_from="2026-02-01",
+        date_to="2026-03-31",
+    )
+
+    assert {item["document_id"] for item in items} == {"doc-b", "doc-d"}
+
+
+def test_phrase_without_query_still_searches_text(f03_api: F03ApiContext) -> None:
+    items = _search(f03_api, "", mode="lexical", phrase="Suiza Labs")
+
+    assert {item["document_id"] for item in items} == {"doc-a", "doc-c", "doc-e"}
 
 
 def test_negative_amount_is_rejected_with_clear_code(f03_api: F03ApiContext) -> None:

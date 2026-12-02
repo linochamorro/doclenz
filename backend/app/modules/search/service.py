@@ -232,6 +232,17 @@ def summary_recall_candidates(session: Session, match: str) -> list[RetrievalCan
 
 
 def _filters_active(filters: SearchFilters) -> bool:
+    """Indica si hay filtros reales de usuario que justifiquen listar resultados.
+
+    `review_status` es el ámbito de acceso que fija la ruta (`confirmed`), no un
+    filtro elegido por el usuario: contarlo hacía que una consulta vacía sin
+    filtros devolviera toda la biblioteca (`IMP6-T03-A01`). `phrase` tampoco
+    cuenta como filtro: es texto de búsqueda y viaja por FTS/embeddings (el
+    camino léxico solo llega a ``_filter_only_candidates`` cuando
+    ``fts_match_expression`` no produce expresión, es decir, sin consulta ni
+    frase). Sin texto y sin estos filtros la búsqueda devuelve 0 resultados.
+    """
+
     return any(
         value is not None
         for value in (
@@ -241,7 +252,6 @@ def _filters_active(filters: SearchFilters) -> bool:
             filters.date_to,
             filters.amount_min,
             filters.amount_max,
-            filters.review_status,
         )
     )
 
