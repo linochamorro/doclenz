@@ -13,7 +13,6 @@ import pymupdf
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response, StreamingResponse
 from PIL import Image
-from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
@@ -45,6 +44,11 @@ from app.core.dependencies import (
     require_cookie_write_origin,
 )
 from app.domain.receipts import RECEIPT_MESSAGES, ReceiptRejection
+from app.modules.ingestion.duplicates import (
+    ReceiptKey,
+    batch_duplicate_ids,
+    normalize_receipt_key,
+)
 from app.modules.ingestion.folder_import import (
     FolderImportInputError,
     ImportLimitExceeded,
@@ -65,15 +69,22 @@ from app.modules.ingestion.path_policy import (
 )
 from app.modules.ingestion.receipt_pipeline import extract_and_classify
 from app.modules.ingestion.schemas import (
+    ConfirmBatchRequest,
+    ConfirmBatchResponse,
     DocumentChunkResponse,
     DocumentDetailResponse,
     DocumentFieldResponse,
     DocumentListResponse,
     DocumentPageResponse,
     DocumentSummaryResponse,
+    DuplicateCheckItem,
+    DuplicateCheckRequest,
+    DuplicateCheckResponse,
+    DuplicateMatch,
     FolderImportRequest,
     FolderImportResponse,
     ImportBatchResponse,
+    ReplacePair,
 )
 from app.modules.ingestion.validation import (
     MAX_DOCUMENT_BYTES,
@@ -1008,14 +1019,191 @@ def _preview_pdf(
     return Response(content=body, media_type="image/png", headers=headers)
 
 
-class ConfirmBatchRequest(BaseModel):
-    document_ids: list[str] = Field(min_length=1, max_length=200)
+def _invalid_replace_pair() -> HTTPException:
+    return HTTPException(status_code=422, detail={"code": "INVALID_REPLACE_PAIR"})
 
 
-class ConfirmBatchResponse(BaseModel):
-    confirmed: int
-    document_ids: list[str]
-    ignored_ids: list[str]
+def _confirmed_receipt_matches(
+    session: Session, keys: set[ReceiptKey]
+) -> dict[ReceiptKey, list[Receipt]]:
+    """Confirmados agrupados por tupla normalizada, en orden estable."""
+
+    if not keys:
+        return {}
+    statement = (
+        select(Receipt)
+        .join(Document, Document.id == Receipt.document_id)
+        .where(
+            Document.review_status == "confirmed",
+            func.lower(func.trim(Receipt.receipt_type)).in_({key[0] for key in keys}),
+            func.upper(func.trim(Receipt.series)).in_({key[1] for key in keys}),
+            func.trim(Receipt.correlative).in_({key[2] for key in keys}),
+        )
+        .order_by(Document.created_at.desc(), Document.id)
+    )
+    grouped: dict[ReceiptKey, list[Receipt]] = {key: [] for key in keys}
+    for receipt in session.scalars(statement).all():
+        key = normalize_receipt_key(
+            receipt.receipt_type, receipt.series, receipt.correlative
+        )
+        if key in grouped:
+            grouped[key].append(receipt)
+    return grouped
+
+
+@ingestion_router.post("/check-duplicates", response_model=DuplicateCheckResponse)
+def check_duplicates(
+    payload: DuplicateCheckRequest,
+    request: Request,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+) -> DuplicateCheckResponse:
+    """Detecta duplicados confirmados e intra-lote para los borradores propios.
+
+    Ignora ids inexistentes, ya confirmados, sin ``Receipt`` o ajenos, y solo
+    devuelve identidad del comprobante y la tupla SUNAT (nunca OCR ni rutas).
+    """
+
+    require_cookie_write_origin(request, app_settings)
+    unique_ids = list(dict.fromkeys(payload.document_ids))
+    rows = session.scalars(
+        select(Document)
+        .join(Receipt, Receipt.document_id == Document.id)
+        .where(
+            Document.id.in_(unique_ids),
+            Document.review_status == "draft",
+        )
+    ).all()
+    accessible = [
+        row for row in rows if user.role == "admin" or row.uploaded_by == user.id
+    ]
+    order = {document_id: index for index, document_id in enumerate(unique_ids)}
+    accessible.sort(key=lambda row: order[row.id])
+
+    keys: dict[str, ReceiptKey | None] = {}
+    for row in accessible:
+        receipt = row.receipt
+        if receipt is None:  # pragma: no cover -- el JOIN garantiza Receipt
+            continue
+        keys[row.id] = normalize_receipt_key(
+            receipt.receipt_type, receipt.series, receipt.correlative
+        )
+    duplicates = batch_duplicate_ids((row.id, keys[row.id]) for row in accessible)
+    matches_by_key = _confirmed_receipt_matches(
+        session, {key for key in keys.values() if key is not None}
+    )
+
+    items: list[DuplicateCheckItem] = []
+    for row in accessible:
+        receipt = row.receipt
+        if receipt is None:  # pragma: no cover -- el JOIN garantiza Receipt
+            continue
+        key = keys.get(row.id)
+        raw_type = receipt.receipt_type.strip().lower()
+        series_value = receipt.series.strip().upper() if receipt.series is not None else None
+        correlative_value = (
+            receipt.correlative.strip() if receipt.correlative is not None else None
+        )
+        matches: list[DuplicateMatch] = []
+        if key is not None:
+            for existing in matches_by_key.get(key, []):
+                if existing.document_id == row.id:
+                    continue
+                matches.append(
+                    DuplicateMatch(
+                        document_id=existing.document_id,
+                        receipt_number=existing.receipt_number,
+                        issuer_name=existing.issuer_name,
+                        issue_date=existing.issue_date,
+                        total_amount=existing.total_amount,
+                        can_replace=(
+                            user.role == "admin"
+                            or existing.document.uploaded_by == user.id
+                        ),
+                    )
+                )
+        items.append(
+            DuplicateCheckItem(
+                document_id=row.id,
+                receipt_type=(
+                    cast(Literal["boleta", "factura"], raw_type)
+                    if raw_type in {"boleta", "factura"}
+                    else None
+                ),
+                series=series_value or None,
+                correlative=correlative_value or None,
+                matches=matches,
+                batch_duplicate_ids=duplicates.get(row.id, []),
+            )
+        )
+    return DuplicateCheckResponse(items=items)
+
+
+def _validated_replace_targets(
+    session: Session,
+    user: User,
+    by_id: dict[str, Document],
+    requested_ids: set[str],
+    pairs: Sequence[ReplacePair],
+) -> list[Document]:
+    """Valida todos los pares antes de mutar y devuelve los documentos a borrar."""
+
+    if not pairs:
+        return []
+    old_ids = [pair.replace_document_id for pair in pairs]
+    old_rows = session.scalars(
+        select(Document)
+        .join(Receipt, Receipt.document_id == Document.id)
+        .where(Document.id.in_(old_ids))
+    ).all()
+    old_by_id = {row.id: row for row in old_rows}
+    seen_new: set[str] = set()
+    seen_old: set[str] = set()
+    targets: list[Document] = []
+    for pair in pairs:
+        if (
+            pair.document_id not in requested_ids
+            or pair.document_id == pair.replace_document_id
+            or pair.document_id in seen_new
+            or pair.replace_document_id in seen_old
+        ):
+            raise _invalid_replace_pair()
+        new_document = by_id.get(pair.document_id)
+        if (
+            new_document is None
+            or new_document.review_status != "draft"
+            or (user.role != "admin" and new_document.uploaded_by != user.id)
+        ):
+            raise _invalid_replace_pair()
+        existing = old_by_id.get(pair.replace_document_id)
+        if existing is None or existing.review_status != "confirmed":
+            raise _invalid_replace_pair()
+        if user.role != "admin" and existing.uploaded_by != user.id:
+            raise HTTPException(status_code=403, detail={"code": "FORBIDDEN"})
+        seen_new.add(pair.document_id)
+        seen_old.add(pair.replace_document_id)
+        targets.append(existing)
+    return targets
+
+
+def _delete_replaced_files(
+    session: Session,
+    app_settings: Settings,
+    object_keys: Sequence[str],
+) -> None:
+    """Borra archivos tras el commit; nunca revierte una confirmación válida."""
+
+    try:
+        row = _load_system_settings(session, app_settings)
+        storage = _storage_adapter(row)
+    except (HTTPException, StoragePathError, ValueError):
+        return
+    for object_key in object_keys:
+        try:
+            storage.delete(object_key)
+        except (FileNotFoundError, OSError, StoragePathError):
+            continue
 
 
 @ingestion_router.post("/confirm-batch", response_model=ConfirmBatchResponse)
@@ -1030,7 +1218,10 @@ def confirm_batch(
 
     Ignora ids inexistentes, ya confirmados, sin comprobante o ajenos, y
     devuelve `{confirmed, document_ids, ignored_ids}` deduplicando la entrada.
+    ``replace_pairs`` valida RBAC y estado de forma atómica antes de borrar el
+    comprobante anterior y confirmar el nuevo en un único commit.
     """
+
     require_cookie_write_origin(request, app_settings)
     unique_ids = list(dict.fromkeys(payload.document_ids))
     rows = session.scalars(
@@ -1039,6 +1230,10 @@ def confirm_batch(
         .where(Document.id.in_(unique_ids))
     ).all()
     by_id = {row.id: row for row in rows}
+
+    replace_targets = _validated_replace_targets(
+        session, user, by_id, set(unique_ids), payload.replace_pairs
+    )
 
     confirmed_ids: list[str] = []
     ignored_ids: list[str] = []
@@ -1053,6 +1248,9 @@ def confirm_batch(
             continue
         document.review_status = "confirmed"
         confirmed_ids.append(document_id)
+    replaced_files = [target.storage_rel_path for target in replace_targets]
+    for target in replace_targets:
+        session.delete(target)
     try:
         session.commit()
     except Exception as error:
@@ -1060,8 +1258,11 @@ def confirm_batch(
         raise HTTPException(
             status_code=500, detail={"code": "CONFIRM_BATCH_FAILED"}
         ) from error
+    if replaced_files:
+        _delete_replaced_files(session, app_settings, replaced_files)
     return ConfirmBatchResponse(
         confirmed=len(confirmed_ids),
         document_ids=confirmed_ids,
         ignored_ids=ignored_ids,
     )
+

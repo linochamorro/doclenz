@@ -26,6 +26,7 @@ export interface components {
     };
     "ConfirmBatchRequest":     {
       "document_ids": Array<string>;
+      "replace_pairs"?: Array<components["schemas"]["ReplacePair"]>;
     };
     "ConfirmBatchResponse":     {
       "confirmed": number;
@@ -99,6 +100,28 @@ export interface components {
       "status": string;
       "title": string;
       "uploaded_by": string;
+    };
+    "DuplicateCheckItem":     {
+      "batch_duplicate_ids"?: Array<string>;
+      "correlative"?: string | null;
+      "document_id": string;
+      "matches"?: Array<components["schemas"]["DuplicateMatch"]>;
+      "receipt_type"?: "boleta" | "factura" | null;
+      "series"?: string | null;
+    };
+    "DuplicateCheckRequest":     {
+      "document_ids": Array<string>;
+    };
+    "DuplicateCheckResponse":     {
+      "items"?: Array<components["schemas"]["DuplicateCheckItem"]>;
+    };
+    "DuplicateMatch":     {
+      "can_replace": boolean;
+      "document_id": string;
+      "issue_date"?: string | null;
+      "issuer_name"?: string | null;
+      "receipt_number"?: string | null;
+      "total_amount"?: string | null;
     };
     "EvalsMetrics":     {
       "citation_accuracy": number;
@@ -320,6 +343,10 @@ export interface components {
       "receipt_number"?: string | null;
       "receipt_type": "boleta" | "factura";
       "total_amount"?: string | null;
+    };
+    "ReplacePair":     {
+      "document_id": string;
+      "replace_document_id": string;
     };
     "SearchReceipt":     {
       "correlative"?: string | null;

@@ -113,6 +113,14 @@
             "minItems": 1,
             "title": "Document Ids",
             "type": "array"
+          },
+          "replace_pairs": {
+            "items": {
+              "$ref": "#/components/schemas/ReplacePair"
+            },
+            "maxItems": 200,
+            "title": "Replace Pairs",
+            "type": "array"
           }
         },
         "required": [
@@ -573,6 +581,167 @@
           "uploaded_by"
         ],
         "title": "DocumentSummaryResponse",
+        "type": "object"
+      },
+      "DuplicateCheckItem": {
+        "description": "Resultado por borrador solicitado (orden de entrada, sin datos OCR).",
+        "properties": {
+          "batch_duplicate_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Batch Duplicate Ids",
+            "type": "array"
+          },
+          "correlative": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlative"
+          },
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/DuplicateMatch"
+            },
+            "title": "Matches",
+            "type": "array"
+          },
+          "receipt_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "boleta",
+                  "factura"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Type"
+          },
+          "series": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series"
+          }
+        },
+        "required": [
+          "document_id"
+        ],
+        "title": "DuplicateCheckItem",
+        "type": "object"
+      },
+      "DuplicateCheckRequest": {
+        "description": "Ids de borradores a comprobar; el servidor deduplica preservando orden.",
+        "properties": {
+          "document_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Document Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "document_ids"
+        ],
+        "title": "DuplicateCheckRequest",
+        "type": "object"
+      },
+      "DuplicateCheckResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DuplicateCheckItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "title": "DuplicateCheckResponse",
+        "type": "object"
+      },
+      "DuplicateMatch": {
+        "description": "Comprobante confirmado que comparte la tupla tipo/serie/correlativo.",
+        "properties": {
+          "can_replace": {
+            "title": "Can Replace",
+            "type": "boolean"
+          },
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          },
+          "issue_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Date"
+          },
+          "issuer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer Name"
+          },
+          "receipt_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Number"
+          },
+          "total_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Amount"
+          }
+        },
+        "required": [
+          "document_id",
+          "can_replace"
+        ],
+        "title": "DuplicateMatch",
         "type": "object"
       },
       "EvalsMetrics": {
@@ -2253,6 +2422,29 @@
         "title": "RecentReceipt",
         "type": "object"
       },
+      "ReplacePair": {
+        "description": "Par explícito: confirmar ``document_id`` y borrar ``replace_document_id``.",
+        "properties": {
+          "document_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Document Id",
+            "type": "string"
+          },
+          "replace_document_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Replace Document Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "document_id",
+          "replace_document_id"
+        ],
+        "title": "ReplacePair",
+        "type": "object"
+      },
       "SearchReceipt": {
         "description": "Cabecera estructurada confirmada/editada de un comprobante.",
         "properties": {
@@ -3459,9 +3651,89 @@
         ]
       }
     },
+    "/api/v1/documents/check-duplicates": {
+      "post": {
+        "description": "Detecta duplicados confirmados e intra-lote para los borradores propios.\n\nIgnora ids inexistentes, ya confirmados, sin ``Receipt`` o ajenos, y solo\ndevuelve identidad del comprobante y la tupla SUNAT (nunca OCR ni rutas).",
+        "operationId": "check_duplicates_api_v1_documents_check_duplicates_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DuplicateCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateCheckResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Origen no permitido o permisos insuficientes para la operación."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Check Duplicates",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
     "/api/v1/documents/confirm-batch": {
       "post": {
-        "description": "Confirma borradores propios (o cualquiera si admin) con `Receipt`.\n\nIgnora ids inexistentes, ya confirmados, sin comprobante o ajenos, y\ndevuelve `{confirmed, document_ids, ignored_ids}` deduplicando la entrada.",
+        "description": "Confirma borradores propios (o cualquiera si admin) con `Receipt`.\n\nIgnora ids inexistentes, ya confirmados, sin comprobante o ajenos, y\ndevuelve `{confirmed, document_ids, ignored_ids}` deduplicando la entrada.\n``replace_pairs`` valida RBAC y estado de forma atómica antes de borrar el\ncomprobante anterior y confirmar el nuevo en un único commit.",
         "operationId": "confirm_batch_api_v1_documents_confirm_batch_post",
         "requestBody": {
           "content": {

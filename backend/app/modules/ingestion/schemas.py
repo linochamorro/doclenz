@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from decimal import Decimal
 from enum import StrEnum
 from typing import Any, Literal
 
@@ -146,3 +147,54 @@ class ImportBatchResponse(FolderImportResponse):
 
     batch_id: str
     document_ids: list[str] = Field(default_factory=list)
+
+
+class DuplicateCheckRequest(BaseModel):
+    """Ids de borradores a comprobar; el servidor deduplica preservando orden."""
+
+    document_ids: list[str] = Field(min_length=1, max_length=200)
+
+
+class DuplicateMatch(BaseModel):
+    """Comprobante confirmado que comparte la tupla tipo/serie/correlativo."""
+
+    document_id: str
+    receipt_number: str | None = None
+    issuer_name: str | None = None
+    issue_date: date | None = None
+    total_amount: Decimal | None = None
+    can_replace: bool
+
+
+class DuplicateCheckItem(BaseModel):
+    """Resultado por borrador solicitado (orden de entrada, sin datos OCR)."""
+
+    document_id: str
+    receipt_type: ReceiptType | None = None
+    series: str | None = None
+    correlative: str | None = None
+    matches: list[DuplicateMatch] = Field(default_factory=list)
+    batch_duplicate_ids: list[str] = Field(default_factory=list)
+
+
+class DuplicateCheckResponse(BaseModel):
+    items: list[DuplicateCheckItem] = Field(default_factory=list)
+
+
+class ReplacePair(BaseModel):
+    """Par explícito: confirmar ``document_id`` y borrar ``replace_document_id``."""
+
+    document_id: str = Field(min_length=1, max_length=64)
+    replace_document_id: str = Field(min_length=1, max_length=64)
+
+
+class ConfirmBatchRequest(BaseModel):
+    document_ids: list[str] = Field(min_length=1, max_length=200)
+    replace_pairs: list[ReplacePair] = Field(default_factory=list, max_length=200)
+
+
+class ConfirmBatchResponse(BaseModel):
+    confirmed: int
+    document_ids: list[str]
+    ignored_ids: list[str]
+

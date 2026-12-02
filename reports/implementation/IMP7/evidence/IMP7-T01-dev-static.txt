@@ -1,0 +1,13 @@
+IMP7-T01 - Verificacion estatica y dependencias
+
+Ruff:
+All checks passed!
+
+Mypy strict:
+Success: no issues found in 87 source files
+
+Auditoria de dependencias:
+warning: `uv audit` is experimental and may change without warning. Pass `--preview-features audit-command` to disable this warning.
+Resolved 75 packages in 2ms
+Found no known vulnerabilities and no adverse project statuses in 74 packages
+

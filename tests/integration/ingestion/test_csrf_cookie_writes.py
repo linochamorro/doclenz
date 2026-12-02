@@ -58,6 +58,7 @@ WRITE_CALLS = [
         200,
     ),
     ("post", "/api/v1/documents/confirm-batch", {"json": {"document_ids": []}}, 422),
+    ("post", "/api/v1/documents/check-duplicates", {"json": {"document_ids": []}}, 422),
     ("delete", "/api/v1/documents/missing-document", {}, 404),
     (
         "patch",
