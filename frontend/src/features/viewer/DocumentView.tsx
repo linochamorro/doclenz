@@ -121,6 +121,15 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   /** `A05`: la cita enlaza `?page` (1-based) y `?chunk` (índice 0-based del backend). */
   const requestedPage = parsePositiveInt(searchParams.get("page"));
   const requestedChunk = parseNonNegativeInt(searchParams.get("chunk"));
+  /** `CA-04`: «Ver completo» desde `/import-review` conserva el lote vivo. */
+  const fromImportReview = searchParams.get("from") === "import-review";
+  const backTarget = fromImportReview ? "/import-review" : "/library";
+  const backArrowKey: TranslationKey = fromImportReview
+    ? "viewer.backToBatchReviewArrow"
+    : "viewer.backToLibraryArrow";
+  const backTextKey: TranslationKey = fromImportReview
+    ? "viewer.backToBatchReview"
+    : "viewer.backToLibrary";
 
   const [selectedPage, setSelectedPage] = useState(requestedPage ?? 1);
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
@@ -340,7 +349,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
       setLeaveOpen(true);
       return;
     }
-    void navigate("/library");
+    void navigate(backTarget);
   }
 
   async function handleDownload() {
@@ -387,7 +396,9 @@ export function DocumentView({ documentId }: DocumentViewProps) {
     try {
       await deleteDocument.mutateAsync(id);
       setConfirmOpen(false);
-      void navigate("/library");
+      // `CA-04`: al borrar un borrador abierto desde el lote se vuelve al
+      // lote; la revisión reconcilia el 404 del documento eliminado.
+      void navigate(backTarget);
     } catch (error) {
       // FIX-02 (`D05`): el rechazo del backend nunca se propaga como promesa
       // sin manejar; el diálogo se cierra y se explica la causa.
@@ -420,7 +431,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
             type="button"
             onClick={handleBackToLibrary}
           >
-            {t("viewer.backToLibraryArrow")}
+            {t(backArrowKey)}
           </button>
           {!isDraft && (
             <>
@@ -574,9 +585,15 @@ export function DocumentView({ documentId }: DocumentViewProps) {
             onCancel={() => setEditMode(false)}
             onDelete={handleDelete}
             onBackToLibrary={handleBackToLibrary}
+            backToLibraryKey={fromImportReview ? backTextKey : undefined}
             onSaved={() => {
               void queryClient.invalidateQueries({ queryKey: keys.document(id) });
               setEditMode(false);
+              // `CA-04`: guardar el borrador solo hace PATCH del comprobante
+              // (`review_status` sigue `draft`) y vuelve al lote.
+              if (fromImportReview) {
+                void navigate("/import-review");
+              }
             }}
           />
         ) : (
@@ -700,7 +717,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
                 type="button"
                 onClick={() => {
                   setLeaveOpen(false);
-                  void navigate("/library");
+                  void navigate(backTarget);
                 }}
               >
                 {t("viewer.unsaved.confirm")}

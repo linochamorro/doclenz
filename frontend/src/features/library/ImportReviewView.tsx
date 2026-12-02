@@ -19,6 +19,7 @@ import { useNavigate } from "react-router-dom";
 import { endpoints } from "../../shared/api/endpoints";
 import { ApiError, request, requestBlob } from "../../shared/api/client";
 import {
+  useCheckDuplicates,
   useConfirmBatch,
   useDeleteDocument,
   useUploadDocument,
@@ -27,7 +28,10 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import type {
   DocumentDetailResponse,
+  DuplicateCheckItem,
+  DuplicateMatch,
   ImportFolderSummary,
+  ReplacePair,
 } from "../../shared/api/v1-planned-types";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
@@ -52,6 +56,51 @@ interface ReviewRow {
   accepted: boolean;
   thumbnailUrl: string | null;
   thumbnailError: boolean;
+}
+
+/** `CA-03`: decisión explícita del usuario para una fila duplicada. */
+type DuplicateDecision = "keep" | "replace";
+
+interface DuplicateState {
+  matches: DuplicateMatch[];
+  batchDuplicateIds: string[];
+  decision: DuplicateDecision | null;
+}
+
+type DuplicateMap = Record<string, DuplicateState>;
+
+function hasDuplicates(item: DuplicateCheckItem): boolean {
+  return (item.matches?.length ?? 0) > 0 || (item.batch_duplicate_ids?.length ?? 0) > 0;
+}
+
+/**
+ * Reconcilia la foto nueva de `check-duplicates` con las decisiones vigentes:
+ * una fila que ya no es duplicada deja de bloquear y una decisión «replace»
+ * caduca si el match perdió `can_replace`.
+ */
+function reconcileDuplicates(previous: DuplicateMap, items: DuplicateCheckItem[]): DuplicateMap {
+  const next: DuplicateMap = {};
+  for (const item of items) {
+    if (!hasDuplicates(item)) {
+      continue;
+    }
+    const matches = item.matches ?? [];
+    const previousDecision = previous[item.document_id]?.decision ?? null;
+    const decision =
+      previousDecision === "replace" && !matches.some((match) => match.can_replace)
+        ? null
+        : previousDecision;
+    next[item.document_id] = {
+      matches,
+      batchDuplicateIds: item.batch_duplicate_ids ?? [],
+      decision,
+    };
+  }
+  return next;
+}
+
+function isDocumentRow(row: ReviewRow): boolean {
+  return (row.kind === "ok" || row.kind === "warnings") && row.documentId != null;
 }
 
 function loadBatch(): ImportFolderSummary | null {
@@ -178,6 +227,102 @@ function buildReloadedRow(file: File, detail: DocumentDetailResponse): ReviewRow
   };
 }
 
+/**
+ * `CA-03`: alerta y tres acciones de una fila duplicada. La decisión es
+ * exclusiva (`aria-pressed`) y «Reemplazar anterior» se deshabilita con motivo
+ * cuando ningún match confirmado permite reemplazo.
+ */
+function DuplicateResolution({
+  documentId,
+  duplicate,
+  batchNames,
+  onDecision,
+  onRemove,
+}: {
+  documentId: string;
+  duplicate: DuplicateState;
+  batchNames: string[];
+  onDecision: (decision: DuplicateDecision) => void;
+  onRemove: () => void;
+}) {
+  const { t } = useI18n();
+  const canReplace = duplicate.matches.some((match) => match.can_replace);
+  const reasonId = `duplicate-replace-reason-${documentId}`;
+  return (
+    <div className="import-duplicate">
+      <span className="badge badge-warnings" data-testid="import-duplicate-badge">
+        {t("view.importReview.duplicates.badge")}
+      </span>
+
+      {duplicate.matches.length > 0 ? (
+        <ul className="import-duplicate-detail">
+          {duplicate.matches.map((match) => (
+            <li key={match.document_id}>
+              {t("view.importReview.duplicates.existingDetail", {
+                number: match.receipt_number ?? "—",
+                issuer: match.issuer_name ?? "—",
+                date: match.issue_date ?? "—",
+                total: formatMoney(match.total_amount),
+              })}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {batchNames.length > 0 ? (
+        <p className="import-duplicate-detail">
+          {t("view.importReview.duplicates.batchDetail", { names: batchNames.join(", ") })}
+        </p>
+      ) : null}
+
+      <div
+        className="import-duplicate-actions"
+        data-testid="import-duplicate-actions"
+        role="group"
+        aria-label={t("view.importReview.duplicates.actions")}
+      >
+        <button
+          type="button"
+          className={duplicate.decision === "keep" ? "button-primary" : "button-secondary"}
+          aria-pressed={duplicate.decision === "keep"}
+          onClick={() => onDecision("keep")}
+        >
+          {duplicate.decision === "keep" ? (
+            <span className="duplicate-decision-mark" aria-hidden="true">
+              ✓
+            </span>
+          ) : null}
+          {t("view.importReview.duplicates.keep")}
+        </button>
+        <button
+          type="button"
+          className={duplicate.decision === "replace" ? "button-primary" : "button-secondary"}
+          aria-pressed={duplicate.decision === "replace"}
+          disabled={!canReplace}
+          aria-describedby={!canReplace ? reasonId : undefined}
+          onClick={() => onDecision("replace")}
+        >
+          {duplicate.decision === "replace" ? (
+            <span className="duplicate-decision-mark" aria-hidden="true">
+              ✓
+            </span>
+          ) : null}
+          {t("view.importReview.duplicates.replace")}
+        </button>
+        <button type="button" className="button-danger" onClick={onRemove}>
+          {t("view.importReview.duplicates.remove")}
+        </button>
+      </div>
+
+      {!canReplace ? (
+        <p id={reasonId} className="import-duplicate-reason">
+          {t("view.importReview.duplicates.replaceBlocked")}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 /** FIX-04: refresca los datos de una fila con el documento vigente en la BD. */
 function mergeDetail(row: ReviewRow, detail: DocumentDetailResponse): ReviewRow {
   const receipt = detail.receipt ?? null;
@@ -203,9 +348,12 @@ export function ImportReviewView() {
   const [reloadErrorKey, setReloadErrorKey] = useState<TranslationKey | null>(null);
   const [deleteErrorKey, setDeleteErrorKey] = useState<TranslationKey | null>(null);
   const [saveErrorKey, setSaveErrorKey] = useState<TranslationKey | null>(null);
+  const [duplicates, setDuplicates] = useState<DuplicateMap>({});
+  const [duplicatesChecking, setDuplicatesChecking] = useState(false);
   const confirmBatch = useConfirmBatch();
   const deleteDocument = useDeleteDocument();
   const upload = useUploadDocument();
+  const checkDuplicates = useCheckDuplicates();
   const queryClient = useQueryClient();
   const thumbnailCache = useRef<Map<string, string>>(new Map());
   const hydratedRef = useRef(false);
@@ -214,6 +362,12 @@ export function ImportReviewView() {
   const rowsRef = useRef<ReviewRow[]>([]);
   // Resumen vigente para restaurar contadores si falla un borrado.
   const summaryRef = useRef<ImportFolderSummary | null>(null);
+  // `CA-03`: espejo sincrónico de duplicados y secuencia de la última consulta
+  // (evita que una respuesta vieja pise una decisión reciente).
+  const duplicatesRef = useRef<DuplicateMap>({});
+  const duplicateCheckSeq = useRef(0);
+  const checkDuplicatesRef = useRef(checkDuplicates.mutateAsync);
+  checkDuplicatesRef.current = checkDuplicates.mutateAsync;
   const mountedRef = useRef(true);
 
   function fetchThumbnail(
@@ -268,6 +422,63 @@ export function ImportReviewView() {
     const nextSummary = toSummary(next);
     setSummary(nextSummary);
     saveBatch(nextSummary);
+  }
+
+  /**
+   * `CA-03`: consulta duplicados por `document_id` y reconcilia la foto. Si la
+   * consulta falla se conserva la última foto conocida (nunca se inventan
+   * duplicados) y el usuario puede reintentar recargando la revisión.
+   */
+  const requestDuplicateCheck = useCallback(async (documentIds: string[]): Promise<void> => {
+    const sequence = duplicateCheckSeq.current + 1;
+    duplicateCheckSeq.current = sequence;
+    if (documentIds.length === 0) {
+      duplicatesRef.current = {};
+      setDuplicates({});
+      setDuplicatesChecking(false);
+      return;
+    }
+    setDuplicatesChecking(true);
+    try {
+      const response = await checkDuplicatesRef.current({ document_ids: documentIds });
+      if (!mountedRef.current || duplicateCheckSeq.current !== sequence) {
+        return;
+      }
+      const next = reconcileDuplicates(duplicatesRef.current, response.items ?? []);
+      duplicatesRef.current = next;
+      setDuplicates(next);
+    } catch {
+      // Se conserva la foto anterior; el usuario puede reintentar al recargar.
+    } finally {
+      if (mountedRef.current && duplicateCheckSeq.current === sequence) {
+        setDuplicatesChecking(false);
+      }
+    }
+  }, []);
+
+  const requestDuplicateCheckForRows = useCallback(
+    (currentRows: ReviewRow[]): Promise<void> =>
+      requestDuplicateCheck(
+        currentRows.filter(isDocumentRow).map((row) => row.documentId as string),
+      ),
+    [requestDuplicateCheck],
+  );
+
+  function setDuplicateDecision(documentId: string, decision: DuplicateDecision): void {
+    const current = duplicatesRef.current[documentId];
+    if (!current) {
+      return;
+    }
+    const nextDecision = current.decision === decision ? null : decision;
+    if (nextDecision === "replace" && !current.matches.some((match) => match.can_replace)) {
+      return;
+    }
+    const next = {
+      ...duplicatesRef.current,
+      [documentId]: { ...current, decision: nextDecision },
+    };
+    duplicatesRef.current = next;
+    setDuplicates(next);
   }
 
   function replaceRow(row: ReviewRow, replacement: ReviewRow, index: number): void {
@@ -416,15 +627,26 @@ export function ImportReviewView() {
           });
         }
       }
+
+      // `CA-03`/`CA-04`: al montar (incluida la vuelta desde el visor) se
+      // re-evalúan los duplicados con los `document_id` vigentes. La consulta
+      // llega después de reconciliar los datos editados del borrador.
+      void requestDuplicateCheck(
+        initialRows
+          .filter(isDocumentRow)
+          .map((row) => row.documentId as string)
+          .filter((documentId) => !removals.has(documentId)),
+      );
     });
-  }, [buildRowsCb]);
+  }, [buildRowsCb, requestDuplicateCheck]);
 
   function goToLibrary() {
     navigate("/library");
   }
 
   function handleViewComplete(documentId: string) {
-    navigate(`/documents/${encodeURIComponent(documentId)}`);
+    // `CA-04`: el visor conserva el lote en `sessionStorage` y sabe volver.
+    navigate(`/documents/${encodeURIComponent(documentId)}?from=import-review`);
   }
 
   function handleReload(row: ReviewRow, index: number) {
@@ -474,6 +696,9 @@ export function ImportReviewView() {
             () => markThumbnailError(newDocumentId),
           );
         }
+
+        // `CA-03`: el archivo recargado puede coincidir con otro comprobante.
+        void requestDuplicateCheckForRows(rowsRef.current);
       } catch (error) {
         // Se conserva la fila original y se muestra el motivo real.
         setReloadErrorKey(uploadErrorKey(error));
@@ -499,6 +724,13 @@ export function ImportReviewView() {
       await deleteDocument.mutateAsync(documentId);
       releaseThumbnail(documentId);
       saveBatch(toSummary(next));
+      // `CA-03`: «Eliminar del lote» no toca el comprobante existente; solo se
+      // re-evalúan los duplicados de las filas restantes.
+      const nextDuplicates = { ...duplicatesRef.current };
+      delete nextDuplicates[documentId];
+      duplicatesRef.current = nextDuplicates;
+      setDuplicates(nextDuplicates);
+      void requestDuplicateCheckForRows(next);
     } catch {
       rowsRef.current = snapshotRows;
       setRows(snapshotRows);
@@ -509,14 +741,33 @@ export function ImportReviewView() {
 
   async function handleSaveBatch() {
     const documentIds: string[] = [];
+    const replacePairs: ReplacePair[] = [];
     for (const row of rows) {
-      if ((row.kind === "ok" || row.kind === "warnings") && row.documentId) {
-        documentIds.push(row.documentId);
+      if (!isDocumentRow(row) || !row.documentId) {
+        continue;
       }
+      documentIds.push(row.documentId);
+      const duplicate = duplicates[row.documentId];
+      if (duplicate?.decision === "replace") {
+        const target = duplicate.matches.find((match) => match.can_replace);
+        if (target) {
+          replacePairs.push({
+            document_id: row.documentId,
+            replace_document_id: target.document_id,
+          });
+        }
+      }
+    }
+    // `CA-03`: un duplicado sin decisión bloquea el lote completo.
+    if (unresolvedDuplicateCount(rows, duplicates) > 0) {
+      return;
     }
     setSaveErrorKey(null);
     try {
-      await confirmBatch.mutateAsync({ document_ids: documentIds });
+      await confirmBatch.mutateAsync({
+        document_ids: documentIds,
+        ...(replacePairs.length > 0 ? { replace_pairs: replacePairs } : {}),
+      });
       // Invalidar las consultas individuales de cada documento confirmado
       // para que el visor y la biblioteca reflejen review_status = "confirmed".
       for (const documentId of documentIds) {
@@ -538,6 +789,31 @@ export function ImportReviewView() {
   // `B01`: omitidos y fallidos son contadores distintos.
   const skippedCount = rows.filter((r) => r.kind === "skipped").length;
   const failedCount = rows.filter((r) => r.kind === "failed").length;
+  const unresolvedDuplicates = unresolvedDuplicateCount(rows, duplicates);
+
+  function renderDuplicateResolution(row: ReviewRow) {
+    const documentId = row.documentId;
+    if (!documentId) {
+      return null;
+    }
+    const duplicate = duplicates[documentId];
+    if (!duplicate) {
+      return null;
+    }
+    const batchNames = duplicate.batchDuplicateIds
+      .filter((candidate) => candidate !== documentId)
+      .map((candidate) => rows.find((current) => current.documentId === candidate)?.name)
+      .filter((name): name is string => typeof name === "string" && name.length > 0);
+    return (
+      <DuplicateResolution
+        documentId={documentId}
+        duplicate={duplicate}
+        batchNames={batchNames}
+        onDecision={(decision) => setDuplicateDecision(documentId, decision)}
+        onRemove={() => void handleDelete(row)}
+      />
+    );
+  }
 
   return (
     <section className="view import-review">
@@ -684,6 +960,7 @@ export function ImportReviewView() {
                         </span>
                       )}
                     </div>
+                    {renderDuplicateResolution(row)}
                   </div>
 
                   <div className="import-review-actions">
@@ -742,6 +1019,12 @@ export function ImportReviewView() {
             </p>
           ) : null}
 
+          {unresolvedDuplicates > 0 ? (
+            <p className="import-save-blocked" data-testid="import-save-blocked" role="status">
+              {t("view.importReview.duplicates.saveBlocked", { count: unresolvedDuplicates })}
+            </p>
+          ) : null}
+
           <nav className="import-review-actions">
             <button
               type="button"
@@ -749,10 +1032,12 @@ export function ImportReviewView() {
               disabled={
                 rows.length === 0 ||
                 confirmBatch.isPending ||
+                duplicatesChecking ||
+                unresolvedDuplicates > 0 ||
                 documentIdsCount(rows) === 0
               }
               onClick={handleSaveBatch}
-              aria-busy={confirmBatch.isPending}
+              aria-busy={confirmBatch.isPending || duplicatesChecking}
             >
               {confirmBatch.isPending
                 ? t("view.importReview.button.saving")
@@ -772,4 +1057,15 @@ function documentIdsCount(rows: ReviewRow[]): number {
   return rows.filter(
     (row) => (row.kind === "ok" || row.kind === "warnings") && row.documentId != null,
   ).length;
+}
+
+/** Duplicados vigentes (de filas presentes) que aún no tienen decisión. */
+function unresolvedDuplicateCount(rows: ReviewRow[], duplicates: DuplicateMap): number {
+  return rows.filter((row) => {
+    if (!isDocumentRow(row) || !row.documentId) {
+      return false;
+    }
+    const duplicate = duplicates[row.documentId];
+    return duplicate != null && duplicate.decision === null;
+  }).length;
 }

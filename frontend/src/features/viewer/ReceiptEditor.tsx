@@ -39,6 +39,12 @@ export interface ReceiptEditorProps {
   onSaved?: () => void;
   /** `CA-01`: regreso explícito a la Biblioteca junto a Editar/Eliminar. */
   onBackToLibrary?: () => void;
+  /**
+   * `IMP7-T02` (`CA-04`): clave i18n del botón inferior de regreso. Por defecto
+   * conserva «Volver a Biblioteca»; desde el lote usa «Volver a Revisión de
+   * lote». Si se informa, el borrador editable también muestra ese botón.
+   */
+  backToLibraryKey?: TranslationKey;
 }
 
 type TextFieldKey =
@@ -245,6 +251,7 @@ export function ReceiptEditor({
   onDelete,
   onSaved,
   onBackToLibrary,
+  backToLibraryKey,
 }: ReceiptEditorProps) {
   const { t } = useI18n();
   const editable = mode === "edit";
@@ -663,6 +670,11 @@ export function ReceiptEditor({
               >
                 {updateBusy ? t("viewer.receipt.saving") : t("common.save")}
               </button>
+              {onBackToLibrary && backToLibraryKey ? (
+                <button type="button" className="button-secondary" onClick={onBackToLibrary}>
+                  {t(backToLibraryKey)}
+                </button>
+              ) : null}
             </>
           ) : null}
           {!editable ? (
@@ -687,7 +699,7 @@ export function ReceiptEditor({
                   className="button-secondary"
                   onClick={onBackToLibrary}
                 >
-                  {t("viewer.backToLibrary")}
+                  {t(backToLibraryKey ?? "viewer.backToLibrary")}
                 </button>
               ) : null}
             </>

@@ -14,7 +14,7 @@ import { ApiError, ProgressEvent, storeUnreadableFile } from "../../shared/api/c
 import {
   useDocuments,
   useExportReceiptsXlsx,
-  useImportBatch,
+  useImportBatchSequential,
   useImportFolder,
   useProfiles,
   useQuota,
@@ -82,7 +82,7 @@ export function LibraryView() {
   const profilesQuery = useProfiles();
   const upload = useUploadDocument();
   const importFolder = useImportFolder();
-  const importBatch = useImportBatch();
+  const importBatch = useImportBatchSequential();
   const exportReceipts = useExportReceiptsXlsx();
   const importAllowed = canImportFolder(user);
 
@@ -170,9 +170,9 @@ export function LibraryView() {
   }
 
   /**
-   * `CA-02`: importa la carpeta elegida con el selector nativo. El hook
-   * `useImportBatch` aplica `selectBatchFiles` (1 nivel o hasta 5) antes de
-   * construir el `multipart/form-data`.
+   * `CA-02`: importa la selección (archivos sueltos o carpeta) **de uno en
+   * uno** con `useImportBatchSequential`, que aplica `selectBatchFiles` antes
+   * de cada `multipart/form-data` y emite progreso real archivo por archivo.
    */
   async function handleImportBatch(payload: { files: File[]; recursive: boolean }) {
     setImportState({ kind: "loading" });
@@ -180,6 +180,7 @@ export function LibraryView() {
       const summary = await importBatch.mutateAsync({
         files: payload.files,
         recursive: payload.recursive,
+        onProgress: (progress) => setImportState({ kind: "loading", progress }),
       });
       sessionStorage.setItem(IMPORT_REVIEW_STORAGE_KEY, JSON.stringify(summary));
       setImportState({ kind: "success", summary });

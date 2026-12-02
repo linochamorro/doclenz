@@ -56,6 +56,9 @@ const REQUEST_ERROR_KEYS: Record<string, TranslationKey> = {
   QUOTA_EXCEEDED: "library.importFolder.error.quotaExceeded",
   DISK_RESERVE_PROTECTED: "library.importFolder.error.diskReserve",
   STORAGE_UNAVAILABLE: "library.importFolder.error.storageUnavailable",
+  // IMP7-T02 (`CA-01`/`CA-02`): límites del lote secuencial.
+  TOO_MANY_FILES: "library.importFolder.error.tooManyFiles",
+  BATCH_TOO_LARGE: "library.importFolder.error.batchTooLarge",
 };
 
 const UNKNOWN_REASON_KEY: TranslationKey = "library.importFolder.reason.UNKNOWN";
@@ -132,8 +135,12 @@ export function batchFileDepth(file: File): number | null {
   return Math.max(0, relative.split("/").length - 2);
 }
 
-/** Resumen previo a importar: carpeta, conteos y error accionable. */
+/** Origen de la selección del modal (`CA-01`): archivos sueltos o carpeta. */
+export type BatchSelectionSource = "files" | "folder";
+
+/** Resumen previo a importar: origen, conteos y error accionable. */
 export interface FolderSelectionSummary {
+  source: BatchSelectionSource;
   folderName: string | null;
   isFolder: boolean;
   supported: File[];
@@ -144,17 +151,23 @@ export interface FolderSelectionSummary {
 }
 
 /**
- * Evalúa la selección nativa **antes** de llamar a `useImportBatch`. El envío
- * real vuelve a filtrar con `selectBatchFiles` (fuente única de la
+ * Evalúa la selección nativa **antes** de llamar a `useImportBatchSequential`.
+ * El envío real vuelve a filtrar con `selectBatchFiles` (fuente única de la
  * profundidad); aquí solo se anticipa el mismo resultado para informar al
  * usuario y bloquear lotes inválidos.
+ *
+ * `source: "files"` no tiene jerarquía: todos los archivos están en alcance y
+ * nunca se evalúa «no es una carpeta». `source: "folder"` conserva la regla de
+ * profundidad (1 nivel, o hasta 5 con recursivo).
  */
-export function summarizeFolderSelection(
+export function summarizeBatchSelection(
   files: Iterable<File>,
   recursive: boolean,
+  source: BatchSelectionSource,
 ): FolderSelectionSummary {
   const list = Array.from(files);
   const isFolder =
+    source === "folder" &&
     list.length > 0 &&
     list.every(
       (file) => typeof file.webkitRelativePath === "string" && file.webkitRelativePath !== "",
@@ -164,10 +177,13 @@ export function summarizeFolderSelection(
       ? list[0].webkitRelativePath.split("/")[0]
       : null;
 
-  const inScope = list.filter((file) => {
-    const depth = batchFileDepth(file);
-    return depth !== null && depth <= BATCH_MAX_DEPTH && (recursive || depth === 0);
-  });
+  const inScope =
+    source === "files"
+      ? list
+      : list.filter((file) => {
+          const depth = batchFileDepth(file);
+          return depth !== null && depth <= BATCH_MAX_DEPTH && (recursive || depth === 0);
+        });
   const candidates = inScope.filter((file) =>
     SUPPORTED_BATCH_EXTENSIONS.has(batchFileExtension(file.name)),
   );
@@ -176,8 +192,11 @@ export function summarizeFolderSelection(
 
   let errorKey: TranslationKey | null = null;
   if (list.length === 0) {
-    errorKey = "library.importFolder.selection.empty";
-  } else if (!isFolder) {
+    errorKey =
+      source === "files"
+        ? "library.importFolder.selection.emptyFiles"
+        : "library.importFolder.selection.empty";
+  } else if (source === "folder" && !isFolder) {
     errorKey = "library.importFolder.selection.notAFolder";
   } else if (supported.length > BATCH_MAX_FILES) {
     errorKey = "library.importFolder.selection.tooMany";
@@ -186,10 +205,14 @@ export function summarizeFolderSelection(
   } else if (totalBytes > BATCH_MAX_TOTAL_BYTES) {
     errorKey = "library.importFolder.selection.tooLargeTotal";
   } else if (supported.length === 0) {
-    errorKey = "library.importFolder.selection.noSupported";
+    errorKey =
+      source === "files"
+        ? "library.importFolder.selection.noSupportedFiles"
+        : "library.importFolder.selection.noSupported";
   }
 
   return {
+    source,
     folderName,
     isFolder,
     supported,
@@ -198,4 +221,12 @@ export function summarizeFolderSelection(
     totalBytes,
     errorKey,
   };
+}
+
+/** Compatibilidad: la carpeta mantiene exactamente la regla histórica. */
+export function summarizeFolderSelection(
+  files: Iterable<File>,
+  recursive: boolean,
+): FolderSelectionSummary {
+  return summarizeBatchSelection(files, recursive, "folder");
 }

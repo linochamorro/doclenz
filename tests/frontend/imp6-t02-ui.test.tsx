@@ -93,6 +93,7 @@ vi.mock("../../frontend/src/shared/api/hooks", () => ({
   useUploadDocument: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useImportFolder: () => ({ mutateAsync: mocks.importFolder, isPending: false }),
   useImportBatch: () => ({ mutateAsync: mocks.importBatch, isPending: false }),
+  useImportBatchSequential: () => ({ mutateAsync: mocks.importBatch, isPending: false }),
   useExportReceiptsXlsx: () => ({
     mutateAsync: mocks.exportReceipts,
     mutate: mocks.exportReceipts,

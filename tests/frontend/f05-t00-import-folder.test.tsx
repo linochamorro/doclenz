@@ -72,6 +72,7 @@ vi.mock("../../frontend/src/shared/api/hooks", () => ({
   useImportFolder: () => ({ mutateAsync: mocks.importMock, isPending: false }),
   // IMP6-T02: la Biblioteca incorpora lote por archivos y exportación Excel.
   useImportBatch: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useImportBatchSequential: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useExportReceiptsXlsx: () => ({
     mutateAsync: vi.fn(),
     isPending: false,

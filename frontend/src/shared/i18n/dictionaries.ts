@@ -298,20 +298,39 @@ export const es = {
   "library.importFolder.limits.text": "Hasta 200 archivos · 50 MB por archivo · 512 MB en total por lote · hasta 5 niveles de subcarpetas",
   "library.importFolder.progress.label": "Progreso de importación",
   "library.importFolder.progress.text": "Procesando carpeta…",
+  /* IMP7-T02 (CA-01/CA-02): dos orígenes y progreso real archivo por archivo. */
+  "library.importFolder.selectFiles": "Seleccionar archivos",
+  "library.importFolder.folderPermissionNote":
+    "El navegador pedirá confirmación local para acceder a la carpeta.",
+  "library.importFolder.limits.textFiles":
+    "Hasta 200 archivos · 50 MB por archivo · 512 MB en total por lote",
+  "library.importFolder.progress.preparing": "Preparando el lote…",
+  "library.importFolder.progress.live":
+    "Procesando {current} de {total} ({percent} %): {name}",
+  "library.importFolder.progress.done": "Lote procesado al 100 % ({total} archivos).",
+  "library.importFolder.error.tooManyFiles":
+    "El lote supera el máximo de 200 archivos. Reduce la selección.",
+  "library.importFolder.error.batchTooLarge":
+    "El lote supera los 512 MB en total. Reduce la selección.",
   /* IMP6-T02 (CA-02): selector nativo de carpetas y validaciones previas. */
   "library.importFolder.selectFolder": "Seleccionar carpeta",
   "library.importFolder.manual.toggle": "Escribir una ruta manualmente",
   "library.importFolder.manual.hint":
     "Opción secundaria para lotes que ya están en una carpeta del equipo.",
   "library.importFolder.selection.label": "Carpeta seleccionada",
+  "library.importFolder.selection.labelFiles": "Archivos seleccionados",
   "library.importFolder.selection.folder": "Carpeta: {name}",
+  "library.importFolder.selection.files": "Archivos seleccionados",
   "library.importFolder.selection.supported": "Archivos soportados: {count}",
   "library.importFolder.selection.ignored": "Archivos ignorados: {count}",
   "library.importFolder.selection.empty": "No se seleccionó ninguna carpeta.",
+  "library.importFolder.selection.emptyFiles": "No se seleccionó ningún archivo.",
   "library.importFolder.selection.notAFolder":
     "La selección no corresponde a una carpeta válida.",
   "library.importFolder.selection.noSupported":
     "La carpeta no contiene archivos soportados (PDF, PNG, JPG/JPEG, WEBP).",
+  "library.importFolder.selection.noSupportedFiles":
+    "La selección no contiene archivos compatibles (PDF, PNG, JPG/JPEG, WEBP).",
   "library.importFolder.selection.tooMany":
     "El lote supera el máximo de 200 archivos.",
   "library.importFolder.selection.tooLargeFile":
@@ -398,6 +417,20 @@ export const es = {
     "El archivo nuevo se cargó, pero no se pudo eliminar el anterior.",
   "view.importReview.error.delete": "No se pudo eliminar el documento. La fila se restauró.",
   "view.importReview.error.saveBatch": "No se pudo guardar el lote. Inténtalo de nuevo.",
+  /* IMP7-T02 (CA-03): duplicados y decisión explícita por fila. */
+  "view.importReview.duplicates.badge": "Posible duplicado",
+  "view.importReview.duplicates.existingDetail":
+    "Ya existe un comprobante confirmado: {number} · {issuer} · {date} · {total}",
+  "view.importReview.duplicates.batchDetail":
+    "También aparece en este lote: {names}",
+  "view.importReview.duplicates.actions": "Resolver duplicado",
+  "view.importReview.duplicates.keep": "Cargar nuevamente",
+  "view.importReview.duplicates.replace": "Reemplazar anterior",
+  "view.importReview.duplicates.remove": "Eliminar del lote",
+  "view.importReview.duplicates.replaceBlocked":
+    "Sin permiso para reemplazar un comprobante de otro usuario.",
+  "view.importReview.duplicates.saveBlocked":
+    "Quedan {count} duplicados sin resolver",
 
   /* --------------------------- /unreadable-review --------------------------- */
   "view.unreadableReview.title": "Archivo ilegible",
@@ -436,6 +469,9 @@ export const es = {
   /* IMP6-T02 (CA-01): regreso explícito a la biblioteca. */
   "viewer.backToLibrary": "Volver a Biblioteca",
   "viewer.backToLibraryArrow": "← Volver a Biblioteca",
+  /* IMP7-T02 (CA-04): regreso al lote desde «Ver completo». */
+  "viewer.backToBatchReview": "Volver a Revisión de lote",
+  "viewer.backToBatchReviewArrow": "← Volver a Revisión de lote",
   "viewer.unsaved.title": "Cambios sin guardar",
   "viewer.unsaved.description":
     "Si sales ahora perderás los cambios que no has guardado. ¿Quieres salir sin guardar?",
@@ -894,20 +930,39 @@ export const en: Record<TranslationKey, string> = {
   "library.importFolder.limits.text": "Up to 200 files · 50 MB per file · 512 MB total per batch · up to 5 subfolder levels",
   "library.importFolder.progress.label": "Import progress",
   "library.importFolder.progress.text": "Processing folder…",
+  /* IMP7-T02 (CA-01/CA-02): two origins and real per-file progress. */
+  "library.importFolder.selectFiles": "Select files",
+  "library.importFolder.folderPermissionNote":
+    "Your browser will ask for local confirmation to access the folder.",
+  "library.importFolder.limits.textFiles":
+    "Up to 200 files · 50 MB per file · 512 MB total per batch",
+  "library.importFolder.progress.preparing": "Preparing the batch…",
+  "library.importFolder.progress.live":
+    "Processing {current} of {total} ({percent}%): {name}",
+  "library.importFolder.progress.done": "Batch completed at 100% ({total} files).",
+  "library.importFolder.error.tooManyFiles":
+    "The batch exceeds the 200-file limit. Reduce the selection.",
+  "library.importFolder.error.batchTooLarge":
+    "The batch exceeds 512 MB in total. Reduce the selection.",
   /* IMP6-T02 (CA-02): native folder picker and pre-import validation. */
   "library.importFolder.selectFolder": "Select folder",
   "library.importFolder.manual.toggle": "Enter a path manually",
   "library.importFolder.manual.hint":
     "Secondary option for batches already stored in a folder on this machine.",
   "library.importFolder.selection.label": "Selected folder",
+  "library.importFolder.selection.labelFiles": "Selected files",
   "library.importFolder.selection.folder": "Folder: {name}",
+  "library.importFolder.selection.files": "Selected files",
   "library.importFolder.selection.supported": "Supported files: {count}",
   "library.importFolder.selection.ignored": "Ignored files: {count}",
   "library.importFolder.selection.empty": "No folder was selected.",
+  "library.importFolder.selection.emptyFiles": "No files were selected.",
   "library.importFolder.selection.notAFolder":
     "The selection is not a valid folder.",
   "library.importFolder.selection.noSupported":
     "The folder has no supported files (PDF, PNG, JPG/JPEG, WEBP).",
+  "library.importFolder.selection.noSupportedFiles":
+    "The selection has no supported files (PDF, PNG, JPG/JPEG, WEBP).",
   "library.importFolder.selection.tooMany":
     "The batch exceeds the maximum of 200 files.",
   "library.importFolder.selection.tooLargeFile":
@@ -993,6 +1048,20 @@ export const en: Record<TranslationKey, string> = {
     "The new file was uploaded, but the previous one could not be deleted.",
   "view.importReview.error.delete": "The document could not be deleted. The row was restored.",
   "view.importReview.error.saveBatch": "The batch could not be saved. Please try again.",
+  /* IMP7-T02 (CA-03): duplicates and explicit per-row decision. */
+  "view.importReview.duplicates.badge": "Possible duplicate",
+  "view.importReview.duplicates.existingDetail":
+    "A confirmed receipt already exists: {number} · {issuer} · {date} · {total}",
+  "view.importReview.duplicates.batchDetail":
+    "It also appears in this batch: {names}",
+  "view.importReview.duplicates.actions": "Resolve duplicate",
+  "view.importReview.duplicates.keep": "Keep both",
+  "view.importReview.duplicates.replace": "Replace existing",
+  "view.importReview.duplicates.remove": "Remove from batch",
+  "view.importReview.duplicates.replaceBlocked":
+    "You do not have permission to replace another user's receipt.",
+  "view.importReview.duplicates.saveBlocked":
+    "{count} duplicates still need a decision",
 
   /* --------------------------- /unreadable-review --------------------------- */
   "view.unreadableReview.title": "Unreadable file",
@@ -1031,6 +1100,9 @@ export const en: Record<TranslationKey, string> = {
   /* IMP6-T02 (CA-01): explicit return to the library. */
   "viewer.backToLibrary": "Back to Library",
   "viewer.backToLibraryArrow": "← Back to Library",
+  /* IMP7-T02 (CA-04): return to the batch from "View full". */
+  "viewer.backToBatchReview": "Back to Batch Review",
+  "viewer.backToBatchReviewArrow": "← Back to Batch Review",
   "viewer.unsaved.title": "Unsaved changes",
   "viewer.unsaved.description":
     "If you leave now you will lose the changes you have not saved. Leave without saving?",
