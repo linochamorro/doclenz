@@ -65,15 +65,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (credentials: LoginRequest) => {
-      setIsLoading(true);
-      try {
-        await loginRequest(credentials);
-        // Refresca `/me` antes de resolver: el usuario ya está disponible
-        // cuando `LoginView` navega a la vista protegida.
-        await queryClient.invalidateQueries({ queryKey: keys.me });
-      } catch (error) {
-        setIsLoading(false);
-        throw error;
+      // `isLoading` describe solo la resolución inicial de la cookie: el
+      // envío del formulario usa el `submitting` local de `LoginView`. Si el
+      // POST falla, no se toca el estado y el error permanece visible.
+      await loginRequest(credentials);
+      // Refresca `me` antes de resolver: el usuario queda disponible para
+      // `LoginRoute` sin pasar por un estado de carga global.
+      await queryClient.invalidateQueries({ queryKey: keys.me });
+      const current = queryClient.getQueryData<UserResponse>(keys.me);
+      if (current) {
+        setUser(current);
       }
     },
     [loginRequest, queryClient],

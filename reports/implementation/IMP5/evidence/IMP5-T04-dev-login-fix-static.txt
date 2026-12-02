@@ -1,0 +1,10 @@
+# IMP5-T04 Developer - typecheck y lint del fix de login
+# Fecha: 2026-12-01
+
+$ frontend pnpm run typecheck
+$ tsc --noEmit
+exit_code=0
+
+$ frontend pnpm run lint
+$ eslint src
+exit_code=0

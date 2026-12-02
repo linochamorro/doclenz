@@ -1,0 +1,16 @@
+# IMP5-T04 Developer - focused login fallido
+# Comando: frontend $ pnpm test -- --run ../tests/frontend/imp5-t04-login-error.test.tsx
+# Fecha: 2026-12-01
+
+$ vitest run --run ../tests/frontend/imp5-t04-login-error.test.tsx
+
+ RUN  v4.1.12 <PROJECT_ROOT>
+
+(node:12316) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  19:35:15
+   Duration  5.78s (transform 1.07s, setup 463ms, import 2.31s, tests 1.57s, environment 1.12s)
+
