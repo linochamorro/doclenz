@@ -167,12 +167,18 @@ export const es = {
   "viewer.receipt.saving": "Guardando…",
   "viewer.receipt.saved": "Comprobante guardado.",
   "viewer.receipt.saveError": "No se pudo guardar el comprobante.",
+  // IMP10-T02 (CA-02): dos acciones claras cuando el borrador viene del lote.
+  "viewer.receipt.saveToBatch": "Guardar en el lote",
+  "viewer.receipt.saveAndConfirm": "Guardar y confirmar",
   "viewer.receipt.amountInvalid": "El importe debe ser un número mayor o igual a 0.",
   "viewer.receipt.itemDescriptionRequired": "Cada ítem necesita una descripción.",
   "viewer.receipt.reextract": "Re-extraer datos",
   "viewer.receipt.reextracting": "Re-extrayendo…",
   "viewer.receipt.reextracted": "Datos re-extraídos.",
   "viewer.receipt.reextractError": "No se pudo re-extraer los datos. Inténtalo de nuevo.",
+  // IMP10-T02 (CA-03): texto vivo único con el porcentaje real.
+  "viewer.receipt.reextractProgress":
+    "Re-extrayendo datos del comprobante… ({percent} %)",
 
   "receiptField.receipt_type": "Tipo de comprobante",
   "receiptField.series": "Serie",
@@ -393,6 +399,9 @@ export const es = {
   "view.importReview.summary.skipped": "Omitidos: {count}",
   "view.importReview.summary.failed": "Fallidos: {count}",
   "view.importReview.summary.warnings": "Con alertas: {count}",
+  // IMP10-T02 (CA-02): marca visible de filas editadas.
+  "view.importReview.summary.edited": "Editados: {count}",
+  "view.importReview.edited.badge": "Editado",
   "view.importReview.backToLibrary": "Volver a Biblioteca",
   "view.importReview.table.file": "Archivo",
   "view.importReview.table.type": "Tipo",
@@ -499,6 +508,12 @@ export const es = {
   "viewer.preview": "Vista previa del comprobante",
   "viewer.edit.mode": "Modo edición",
   "viewer.readonly.mode": "Solo lectura",
+  // IMP10-T02 (CA-01): controles de zoom de la imagen.
+  "viewer.zoom.label": "Zoom de la imagen",
+  "viewer.zoom.out": "Alejar",
+  "viewer.zoom.in": "Acercar",
+  "viewer.zoom.reset": "Restablecer",
+  "viewer.zoom.resetAria": "Restablecer zoom al 100 %",
 
   /* ------------------------- F04-T03: búsqueda ----------------------------- */
   "search.query.label": "Texto de búsqueda",
@@ -813,12 +828,17 @@ export const en: Record<TranslationKey, string> = {
   "viewer.receipt.saving": "Saving…",
   "viewer.receipt.saved": "Receipt saved.",
   "viewer.receipt.saveError": "The receipt could not be saved.",
+  // IMP10-T02 (CA-02): two explicit actions when the draft comes from a batch.
+  "viewer.receipt.saveToBatch": "Save to batch",
+  "viewer.receipt.saveAndConfirm": "Save & confirm",
   "viewer.receipt.amountInvalid": "The amount must be a number greater than or equal to 0.",
   "viewer.receipt.itemDescriptionRequired": "Every line item needs a description.",
   "viewer.receipt.reextract": "Re-extract data",
   "viewer.receipt.reextracting": "Re-extracting…",
   "viewer.receipt.reextracted": "Data re-extracted.",
   "viewer.receipt.reextractError": "The data could not be re-extracted. Please try again.",
+  // IMP10-T02 (CA-03): single live text with the real percentage.
+  "viewer.receipt.reextractProgress": "Re-extracting receipt data… ({percent}%)",
 
   "receiptField.receipt_type": "Receipt type",
   "receiptField.series": "Series",
@@ -1037,6 +1057,9 @@ export const en: Record<TranslationKey, string> = {
   "view.importReview.summary.skipped": "Skipped: {count}",
   "view.importReview.summary.failed": "Failed: {count}",
   "view.importReview.summary.warnings": "With warnings: {count}",
+  // IMP10-T02 (CA-02): visible mark for edited rows.
+  "view.importReview.summary.edited": "Edited: {count}",
+  "view.importReview.edited.badge": "Edited",
   "view.importReview.backToLibrary": "Back to Library",
   "view.importReview.table.file": "File",
   "view.importReview.table.type": "Type",
@@ -1143,6 +1166,12 @@ export const en: Record<TranslationKey, string> = {
   "viewer.preview": "Receipt preview",
   "viewer.edit.mode": "Edit mode",
   "viewer.readonly.mode": "Read-only",
+  // IMP10-T02 (CA-01): image zoom controls.
+  "viewer.zoom.label": "Image zoom",
+  "viewer.zoom.out": "Zoom out",
+  "viewer.zoom.in": "Zoom in",
+  "viewer.zoom.reset": "Reset",
+  "viewer.zoom.resetAria": "Reset zoom to 100%",
 
   /* ------------------------- F04-T03: búsqueda ----------------------------- */
   "search.query.label": "Search text",

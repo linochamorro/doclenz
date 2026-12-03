@@ -5,11 +5,13 @@
  * Dirección A · cero gradientes.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { useReextractReceipt, useUpdateReceipt } from "../../shared/api/hooks";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
+import { nextPaintFrame } from "../../shared/ui/paint";
 import {
   normalizeReceipt,
   toPatchPayload,
@@ -19,6 +21,13 @@ import {
 } from "../receipts/receiptModel";
 
 export type ReceiptEditorMode = "edit" | "read";
+
+/**
+ * `IMP10-T02` (`CA-02`): resultado del guardado desde el lote.
+ * - `draft`: se conserva el borrador (`keep_draft=true`).
+ * - `confirmed`: se confirma el comprobante (`keep_draft=false`).
+ */
+export type ReceiptSaveOutcome = "draft" | "confirmed";
 
 export interface ReceiptEditorProps {
   /** Respuesta de detalle del documento; se admite `receipt` anidado o plano. */
@@ -36,7 +45,8 @@ export interface ReceiptEditorProps {
   onCancel?: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
-  onSaved?: () => void;
+  /** `IMP10-T02`: recibe si se guardó como borrador o confirmado. */
+  onSaved?: (outcome: ReceiptSaveOutcome) => void;
   /** `CA-01`: regreso explícito a la Biblioteca junto a Editar/Eliminar. */
   onBackToLibrary?: () => void;
   /**
@@ -46,11 +56,11 @@ export interface ReceiptEditorProps {
    */
   backToLibraryKey?: TranslationKey;
   /**
-   * `IMP7-T02` (`CA-04`): si es `true`, el PATCH del comprobante añade
-   * `keep_draft: true` para que el backend conserve el documento en `draft`;
-   * el lote se confirma recién con «Guardar lote». Por defecto no se envía.
+   * `IMP10-T02` (`CA-02`): modo de acciones del lote. Sustituye el «Guardar»
+   * único por «Guardar en el lote» (`keep_draft=true`) y «Guardar y confirmar»
+   * (`keep_draft=false`). Fuera del lote se conserva el guardado normal.
    */
-  keepDraftOnSave?: boolean;
+  batchActions?: boolean;
 }
 
 type TextFieldKey =
@@ -130,6 +140,15 @@ const AMOUNT_FIELDS: readonly FieldDef[] = [
 ];
 
 type AmountFieldKey = (typeof AMOUNT_FIELDS)[number]["key"];
+
+/**
+ * `CA-03`: la barra arranca en 10 %, sube suave hasta 92 % mientras el OCR
+ * responde y se fija en 100 % (con `flushSync` + frame) antes de limpiarse.
+ */
+const REEXTRACT_START = 10;
+const REEXTRACT_CAP = 92;
+const REEXTRACT_STEP = 7;
+const REEXTRACT_TICK_MS = 250;
 
 /**
  * FIX-07 (`U01`): validación local por campo antes del PATCH. El modelo admite
@@ -244,12 +263,14 @@ function FieldGroup({
 /** Controles y estados de la re-extracción, aislados del formulario editable. */
 function ReextractActions({
   busy,
+  progress,
   reextracted,
   error,
   onReextract,
   visible,
 }: {
   busy: boolean;
+  progress: number | null;
   reextracted: boolean;
   error: TranslationKey | null;
   onReextract: () => void;
@@ -268,10 +289,37 @@ function ReextractActions({
         aria-busy={busy}
         onClick={onReextract}
       >
-        {busy ? t("viewer.receipt.reextracting") : t("viewer.receipt.reextract")}
+        {t("viewer.receipt.reextract")}
       </button>
-      {reextracted ? (
-        <span className="inline-confirm" role="status">
+      {/* `CA-03`: barra y texto vivo únicos mientras responde el servidor. */}
+      {progress !== null ? (
+        <div className="receipt-reextract-track">
+          <progress
+            className="receipt-reextract-progress"
+            data-testid="receipt-reextract-progress"
+            value={progress}
+            max={100}
+            aria-valuenow={progress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          />
+          <span
+            className="receipt-reextract-status"
+            data-testid="receipt-reextract-status"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {t("viewer.receipt.reextractProgress", { percent: progress })}
+          </span>
+        </div>
+      ) : null}
+      {reextracted && progress === null ? (
+        <span
+          className="inline-confirm"
+          data-testid="receipt-reextract-done"
+          role="status"
+        >
           {t("viewer.receipt.reextracted")}
         </span>
       ) : null}
@@ -298,7 +346,7 @@ export function ReceiptEditor({
   onSaved,
   onBackToLibrary,
   backToLibraryKey,
-  keepDraftOnSave = false,
+  batchActions = false,
 }: ReceiptEditorProps) {
   const { t } = useI18n();
   const editable = mode === "edit";
@@ -320,8 +368,28 @@ export function ReceiptEditor({
   const [reextracting, setReextracting] = useState(false);
   const [reextracted, setReextracted] = useState(false);
   const [reextractError, setReextractError] = useState<TranslationKey | null>(null);
+  // `CA-03`: `null` oculta la barra; 10..92 mientras responde; 100 antes de limpiar.
+  const [reextractProgress, setReextractProgress] = useState<number | null>(null);
+  const reextractTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const mountedRef = useRef(true);
   const reextractBusy = reextracting || reextract.isPending;
   const updateBusy = update.isPending;
+
+  function stopReextractTimer() {
+    if (reextractTimerRef.current !== null) {
+      clearInterval(reextractTimerRef.current);
+      reextractTimerRef.current = null;
+    }
+  }
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      // `B06`: el temporizador del progreso nunca sobrevive al desmontaje.
+      mountedRef.current = false;
+      stopReextractTimer();
+    };
+  }, []);
 
   /** Vuelve a los valores de `source` descartando cambios locales no guardados. */
   function resetFromSource() {
@@ -354,13 +422,39 @@ export function ReceiptEditor({
     setReextracted(false);
     setReextractError(null);
     setReextracting(true);
+    // El primer 10 % se pinta de forma síncrona al pulsar.
+    flushSync(() => setReextractProgress(REEXTRACT_START));
+    stopReextractTimer();
+    reextractTimerRef.current = setInterval(() => {
+      setReextractProgress((current) =>
+        current === null ? current : Math.min(REEXTRACT_CAP, current + REEXTRACT_STEP),
+      );
+    }, REEXTRACT_TICK_MS);
     try {
       await reextract.mutateAsync();
+      stopReextractTimer();
+      if (!mountedRef.current) {
+        return;
+      }
+      // El 100 % se pinta antes de limpiar la barra y mostrar la confirmación.
+      flushSync(() => setReextractProgress(100));
+      await nextPaintFrame();
+      if (!mountedRef.current) {
+        return;
+      }
+      setReextractProgress(null);
       setReextracted(true);
     } catch {
+      stopReextractTimer();
+      if (!mountedRef.current) {
+        return;
+      }
+      setReextractProgress(null);
       setReextractError("viewer.receipt.reextractError");
     } finally {
-      setReextracting(false);
+      if (mountedRef.current) {
+        setReextracting(false);
+      }
     }
   }
 
@@ -432,7 +526,7 @@ export function ReceiptEditor({
     }));
   }
 
-  async function save() {
+  async function save(outcome: ReceiptSaveOutcome = "confirmed") {
     setSaved(false);
     setSaveError(null);
     // `D03`: la descripción del ítem es obligatoria; no se sustituye por «-».
@@ -462,14 +556,15 @@ export function ReceiptEditor({
       onSave();
       return;
     }
-    const payload = keepDraftOnSave
-      ? { ...toPatchPayload(receipt), keep_draft: true }
+    // `CA-02`: desde el lote se distingue el borrador de la confirmación.
+    const payload = batchActions
+      ? { ...toPatchPayload(receipt), keep_draft: outcome === "draft" }
       : toPatchPayload(receipt);
     try {
       type Vars = Parameters<typeof update.mutateAsync>[0];
       await update.mutateAsync(payload as unknown as Vars);
       setSaved(true);
-      void onSaved?.();
+      void onSaved?.(outcome);
     } catch {
       setSaveError("viewer.receipt.saveError");
     }
@@ -484,6 +579,7 @@ export function ReceiptEditor({
         </div>
         <ReextractActions
           busy={reextractBusy}
+          progress={reextractProgress}
           reextracted={reextracted}
           error={reextractError}
           onReextract={() => {
@@ -710,17 +806,44 @@ export function ReceiptEditor({
                   {t("common.cancel")}
                 </button>
               ) : null}
-              <button
-                type="button"
-                className="button-primary"
-                disabled={updateBusy}
-                aria-busy={updateBusy}
-                onClick={() => {
-                  void save();
-                }}
-              >
-                {updateBusy ? t("viewer.receipt.saving") : t("common.save")}
-              </button>
+              {batchActions ? (
+                <>
+                  <button
+                    type="button"
+                    className="button-primary"
+                    disabled={updateBusy}
+                    aria-busy={updateBusy}
+                    onClick={() => {
+                      void save("draft");
+                    }}
+                  >
+                    {t("viewer.receipt.saveToBatch")}
+                  </button>
+                  <button
+                    type="button"
+                    className="button-secondary"
+                    disabled={updateBusy}
+                    aria-busy={updateBusy}
+                    onClick={() => {
+                      void save("confirmed");
+                    }}
+                  >
+                    {t("viewer.receipt.saveAndConfirm")}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="button-primary"
+                  disabled={updateBusy}
+                  aria-busy={updateBusy}
+                  onClick={() => {
+                    void save();
+                  }}
+                >
+                  {updateBusy ? t("viewer.receipt.saving") : t("common.save")}
+                </button>
+              )}
               {onBackToLibrary && backToLibraryKey ? (
                 <button type="button" className="button-secondary" onClick={onBackToLibrary}>
                   {t(backToLibraryKey)}

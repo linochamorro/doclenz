@@ -1,0 +1,14 @@
+# IMP10-T02 - Designer - Higiene (P4)
+
+- Fecha: 2026-12-03
+- Comando: `python tools/scripts/check-hygiene.py`
+- Resultado: `check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)`
+
+## Salida
+
+```text
+check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+```
+
+Sin rutas absolutas del host, sin `/@fs/`, sin secretos y sin datos reales en
+codigo, pruebas, reportes ni evidencias. Sin `git push` (`G-12`).

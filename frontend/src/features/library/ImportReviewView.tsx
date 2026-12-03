@@ -37,8 +37,11 @@ import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
 import { formatMoney, uploadErrorKey } from "../receipts/receiptModel";
 import { reasonTranslationKey, warningTranslationKey } from "./importFolder";
-
-const STORAGE_KEY = "doclenz.importReviewBatch";
+import {
+  loadImportReviewBatch as loadBatch,
+  saveImportReviewBatch as saveBatch,
+  type BatchSummaryItem,
+} from "./importReviewBatch";
 
 type ReviewRowKind = "ok" | "warnings" | "skipped" | "failed";
 
@@ -53,6 +56,8 @@ interface ReviewRow {
   warnings?: string[];
   reason?: string | null;
   documentId?: string | null;
+  /** `IMP10-T02` (`CA-02`): el comprobante se editó y guardó desde el visor. */
+  edited: boolean;
   accepted: boolean;
   thumbnailUrl: string | null;
   thumbnailError: boolean;
@@ -111,22 +116,6 @@ function isDocumentRow(row: ReviewRow): boolean {
   return (row.kind === "ok" || row.kind === "warnings") && row.documentId != null;
 }
 
-function loadBatch(): ImportFolderSummary | null {
-  if (typeof sessionStorage === "undefined") {
-    return null;
-  }
-  const raw = sessionStorage.getItem(STORAGE_KEY);
-  if (!raw) {
-    return null;
-  }
-  try {
-    return JSON.parse(raw) as ImportFolderSummary;
-  } catch {
-    // Lote corrupto en `sessionStorage`: se ignora y la vista queda vacía.
-    return null;
-  }
-}
-
 const KIND_ORDER: Record<ReviewRowKind, number> = {
   ok: 0,
   warnings: 1,
@@ -144,6 +133,7 @@ function buildRows(data: ImportFolderSummary): ReviewRow[] {
     receiptNumber: item.receipt_number ?? null,
     warnings: item.validation_warnings,
     documentId: item.document_id ?? null,
+    edited: (item as BatchSummaryItem).is_manually_edited === true,
     accepted: false,
     thumbnailUrl: null,
     thumbnailError: false,
@@ -152,6 +142,7 @@ function buildRows(data: ImportFolderSummary): ReviewRow[] {
     kind: "skipped",
     name: issue.name,
     reason: issue.reason ?? null,
+    edited: false,
     accepted: false,
     thumbnailUrl: null,
     thumbnailError: false,
@@ -160,6 +151,7 @@ function buildRows(data: ImportFolderSummary): ReviewRow[] {
     kind: "failed",
     name: issue.name,
     reason: issue.reason ?? null,
+    edited: false,
     accepted: false,
     thumbnailUrl: null,
     thumbnailError: false,
@@ -172,17 +164,6 @@ function buildRows(data: ImportFolderSummary): ReviewRow[] {
 
 function sortRows(rows: ReviewRow[]): ReviewRow[] {
   return [...rows].sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
-}
-
-function saveBatch(data: ImportFolderSummary): void {
-  if (typeof sessionStorage === "undefined") {
-    return;
-  }
-  try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  } catch {
-    // Sin persistencia local la revisión sigue funcionando en memoria.
-  }
 }
 
 /**
@@ -198,13 +179,18 @@ function toSummary(rows: ReviewRow[]): ImportFolderSummary {
     imported: documentRows.length,
     total_found: rows.length,
     imported_documents: documentRows.map((row) => row.documentId!),
-    imported_items: documentRows.map((row) => ({
-      document_id: row.documentId!,
-      name: row.name,
-      receipt_type: row.receiptType ?? "boleta",
-      receipt_number: row.receiptNumber ?? null,
-      validation_warnings: row.warnings ?? [],
-    })),
+    imported_items: documentRows.map(
+      (row) =>
+        ({
+          document_id: row.documentId!,
+          name: row.name,
+          receipt_type: row.receiptType ?? "boleta",
+          receipt_number: row.receiptNumber ?? null,
+          validation_warnings: row.warnings ?? [],
+          // `CA-02`: la marca viaja en el resumen local para hidratarla al volver.
+          is_manually_edited: row.edited,
+        }) satisfies BatchSummaryItem,
+    ),
     skipped: rows
       .filter((row) => row.kind === "skipped")
       .map((row) => ({ name: row.name, reason: row.reason ?? "" })),
@@ -229,6 +215,7 @@ function buildReloadedRow(file: File, detail: DocumentDetailResponse): ReviewRow
     warnings,
     reason: null,
     documentId: detail.id,
+    edited: receipt?.is_manually_edited === true,
     accepted: false,
     thumbnailUrl: null,
     thumbnailError: false,
@@ -355,6 +342,7 @@ function mergeDetail(row: ReviewRow, detail: DocumentDetailResponse): ReviewRow 
     totalAmount: receipt?.total_amount ?? row.totalAmount ?? null,
     warnings,
     documentId: detail.id,
+    edited: receipt?.is_manually_edited === true,
   };
 }
 
@@ -825,6 +813,8 @@ export function ImportReviewView() {
   const hasData = summary !== null;
 
   const warningsCount = rows.filter((r) => r.kind === "warnings").length;
+  // `CA-02`: contador visible de comprobantes editados desde el visor.
+  const editedCount = rows.filter((r) => isDocumentRow(r) && r.edited).length;
   // `B01`: omitidos y fallidos son contadores distintos.
   const skippedCount = rows.filter((r) => r.kind === "skipped").length;
   const failedCount = rows.filter((r) => r.kind === "failed").length;
@@ -914,6 +904,12 @@ export function ImportReviewView() {
             <p className="import-review-count import-review-count-failed">
               {t("view.importReview.summary.failed", { count: failedCount })}
             </p>
+            <p
+              className="import-review-count import-review-count-edited"
+              data-testid="import-edited-count"
+            >
+              {t("view.importReview.summary.edited", { count: editedCount })}
+            </p>
           </div>
 
           {reloadErrorKey ? (
@@ -1001,6 +997,15 @@ export function ImportReviewView() {
                       </ul>
                     ) : null}
                     <div className="import-review-status">
+                      {row.edited && (row.kind === "ok" || row.kind === "warnings") ? (
+                        <span
+                          className="badge badge-edited"
+                          data-testid="import-edited-badge"
+                          aria-label={t("view.importReview.edited.badge")}
+                        >
+                          {t("view.importReview.edited.badge")}
+                        </span>
+                      ) : null}
                       {row.kind === "ok" ? (
                         <span className="badge badge-ok" aria-label={t("view.importReview.status.ok")}>
                           {t("view.importReview.status.ok")}

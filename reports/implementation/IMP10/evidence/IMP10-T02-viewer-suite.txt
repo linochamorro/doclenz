@@ -1,0 +1,18 @@
+# IMP10-T02 - Designer - Suite frontend completa (Vitest)
+
+- Fecha: 2026-12-03
+- Comando: `pnpm --dir frontend test -- --run`
+- Resultado: 54 archivos / 445 tests passed / 0 failed
+- Base de partida: 431 tests (HEAD `802ad74`); +14 pruebas nuevas del visor
+- Archivos nuevos de esta entrega: `tests/frontend/imp10-t02-viewer.test.tsx` (14)
+- Regresiones: 0
+
+## Salida
+
+```text
+$ vitest run --run
+
+ Test Files  54 passed (54)
+      Tests  445 passed (445)
+   Start at  18:08:10
+```

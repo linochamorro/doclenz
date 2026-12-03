@@ -196,7 +196,7 @@ describe("IMP2-T02 · CA-05 · visor limpio con ficha de comprobante", () => {
     expect(mocks.reextract).toHaveBeenCalledWith();
   });
 
-  it("8. marca aria-busy y deshabilita el botón mientras re-extrae", async () => {
+  it("8. deshabilita el botón y muestra la barra de progreso viva mientras re-extrae", async () => {
     let release: (value: AnyRecord) => void = () => undefined;
     mocks.reextract.mockImplementation(
       () =>
@@ -208,9 +208,13 @@ describe("IMP2-T02 · CA-05 · visor limpio con ficha de comprobante", () => {
     renderViewer();
     await user.click(await screen.findByRole("button", { name: "Re-extraer datos" }));
 
-    const busy = await screen.findByRole("button", { name: "Re-extrayendo…" });
+    const busy = await screen.findByRole("button", { name: "Re-extraer datos" });
     expect(busy).toHaveAttribute("aria-busy", "true");
     expect(busy).toBeDisabled();
+    expect(screen.getByTestId("receipt-reextract-progress")).toHaveAttribute("value", "10");
+    expect(screen.getByTestId("receipt-reextract-status")).toHaveTextContent(
+      "Re-extrayendo datos del comprobante… (10 %)",
+    );
     release(makeDetail());
   });
 
@@ -278,7 +282,10 @@ describe("IMP2-T02 · CA-05 · visor limpio con ficha de comprobante", () => {
     const user = userEvent.setup();
     renderViewer();
     await user.click(await screen.findByRole("button", { name: "Re-extract data" }));
-    expect(await screen.findByRole("button", { name: "Re-extracting…" })).toHaveAttribute(
+    expect(await screen.findByTestId("receipt-reextract-status")).toHaveTextContent(
+      "Re-extracting receipt data… (10%)",
+    );
+    expect(screen.getByRole("button", { name: "Re-extract data" })).toHaveAttribute(
       "aria-busy",
       "true",
     );

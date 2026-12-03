@@ -1,0 +1,34 @@
+# IMP10-T02 - Designer - GREEN de las pruebas del visor (Vitest)
+
+- Fecha: 2026-12-03
+- Comando: `pnpm --dir frontend test -- --run ../tests/frontend/imp10-t02-viewer.test.tsx`
+- Resultado: 1 archivo / 14 tests passed / 0 failed
+- Cobertura: `CA-01` (4), `CA-02` (7), `CA-03` (3)
+
+## Salida
+
+```text
+$ vitest run --run ../tests/frontend/imp10-t02-viewer.test.tsx
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  18:07:48
+   Duration  5.72s
+```
+
+## Suites de regresion afectadas
+
+Comando:
+`pnpm --dir frontend test -- --run ../tests/frontend/imp2-t02-clean-viewer.test.tsx ../tests/frontend/imp7-t02-loop1.test.tsx ../tests/frontend/imp7-t02-ui.test.tsx ../tests/frontend/imp5-t02-viewer.test.tsx ../tests/frontend/imp4-t05-fix-visor.test.tsx ../tests/frontend/imp4-t05-fix-lote.test.tsx`
+
+```text
+ Test Files  6 passed (6)
+      Tests  56 passed (56)
+```
+
+Actualizaciones de pruebas heredadas (solo etiquetas cambiadas por el nuevo diseño):
+- `imp2-t02-clean-viewer`: el boton conserva `Re-extraer datos` y se anaden aserciones de
+  `receipt-reextract-progress` / `receipt-reextract-status`.
+- `imp7-t02-loop1` y `imp7-t02-ui`: `Guardar` -> `Guardar en el lote` desde el lote.

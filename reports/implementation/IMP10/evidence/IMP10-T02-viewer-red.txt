@@ -1,0 +1,34 @@
+# IMP10-T02 - Designer - RED de las pruebas del visor (Vitest)
+
+- Fecha: 2026-12-03
+- Archivo nuevo: `tests/frontend/imp10-t02-viewer.test.tsx` (14 pruebas)
+- Comando: `pnpm --dir frontend test -- --run ../tests/frontend/imp10-t02-viewer.test.tsx`
+- Producto: sin los cambios de `CA-01`/`CA-02`/`CA-03` (solo pruebas nuevas)
+- Resultado: 13 failed / 1 passed (la regresion del flujo normal de Biblioteca ya pasaba)
+
+## Fallos observados (antes de implementar)
+
+1. zoom: no existen `viewer-zoom-out`, `viewer-zoom-in`, `viewer-zoom-reset` ni `viewer-zoom-level`.
+2. reset por pagina: no existe el indicador de zoom.
+3. reset por documento: no existe el indicador de zoom.
+4. a11y/CSS: no existen la barra de zoom ni los estilos `.viewer-zoom`; `.image-container` aun usa `overflow: hidden`.
+5. badge hidratado: no existe `import-edited-badge` ni `import-edited-count` (ReviewRow sin `edited`).
+6. badge reconciliado: idem; `mergeDetail` no lee `receipt.is_manually_edited`.
+7. acciones del lote: el visor solo ofrece `Guardar` (no `Guardar en el lote` / `Guardar y confirmar`).
+8. draft: no se envia `keep_draft` ni se marca el lote en `sessionStorage`.
+9. confirmar: no se retira el documento de `doclenz.importReviewBatch`.
+10. ultimo pendiente: no se navega a `/library`.
+12. progreso: no existe `receipt-reextract-progress` ni el texto vivo con porcentaje.
+13. error: no se limpia la barra de progreso.
+14. i18n: faltan `viewer.zoom.*`, `viewer.receipt.saveToBatch`, `viewer.receipt.saveAndConfirm`,
+    `viewer.receipt.reextractProgress`, `view.importReview.edited.badge` y
+    `view.importReview.summary.edited` (`TypeError: Cannot read properties of undefined`).
+
+## Extracto representativo
+
+```text
+Test Files  1 failed (1)
+Tests       13 failed | 1 passed (14)
+```
+
+Sin datos reales (100 % sinteticos). Sin backend, sin `tests/e2e/`.

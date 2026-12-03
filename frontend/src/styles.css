@@ -974,6 +974,11 @@ mark {
   min-width: 0;
 }
 
+/* IMP10-T02 (`CA-01`): la columna del visor nunca empuja el grid. */
+.viewer-pages {
+  min-width: 0;
+}
+
 .viewer-grid h2 {
   margin-bottom: 12px;
   font-size: 18px;
@@ -1845,6 +1850,13 @@ mark {
   border-color: var(--color-destructive);
 }
 
+/* IMP10-T02 (`CA-02`): marca editorial de filas editadas. */
+.badge-edited {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-foreground);
+  border-color: var(--color-accent);
+}
+
 /* IMP4-T02: página de revisión de archivo ilegible (/unreadable-review) · 0 gradientes */
 .unreadable-review {
   max-width: min(100%, 1100px);
@@ -2194,6 +2206,26 @@ button.quick-link:disabled {
   gap: 8px;
 }
 
+/* IMP10-T02 (`CA-03`): barra y texto vivo de la re-extracción bajo el botón. */
+.receipt-reextract-track {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.receipt-reextract-progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--color-accent);
+}
+
+.receipt-reextract-status {
+  font-size: 13px;
+  color: var(--color-muted-foreground);
+}
+
 .receipt-editor h2 {
   margin-bottom: 6px;
   font-size: 20px;
@@ -2388,25 +2420,48 @@ button.quick-link:disabled {
   gap: 12px;
 }
 
+/* IMP10-T02 (`CA-01`): barra compacta de zoom sobre el visor. */
+.viewer-zoom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.viewer-zoom-level {
+  min-width: 64px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+
 .image-container {
   position: relative;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-background);
   min-height: 300px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
+  max-width: 100%;
+  padding: 12px;
+  /* El zoom escala la imagen dentro del panel con scroll interno. */
+  overflow: auto;
 }
 
 .image-container img {
   max-width: 100%;
   max-height: 640px;
   display: block;
+  margin: 0 auto;
 }
 
 .image-placeholder {
+  min-height: 276px;
+  padding: 24px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: var(--color-muted-foreground);
   font-size: 14px;
   text-align: center;
@@ -2692,6 +2747,10 @@ button.quick-link:disabled {
 
 .import-review-status {
   margin: 0 0 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 
 .import-review-actions {
@@ -2719,6 +2778,11 @@ button.quick-link:disabled {
 
 .import-review-count-failed {
   color: var(--color-destructive);
+  font-weight: 600;
+}
+
+.import-review-count-edited {
+  color: var(--color-accent);
   font-weight: 600;
 }
 

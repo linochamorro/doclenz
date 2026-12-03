@@ -29,6 +29,10 @@ import { canDeleteDocument } from "../../shared/domain/rbac";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
 import { useAuth } from "../auth/AuthProvider";
+import {
+  markBatchItemEdited,
+  removeBatchDocument,
+} from "../library/importReviewBatch";
 import { normalizeReceipt } from "../receipts/receiptModel";
 import { ReceiptEditor } from "./ReceiptEditor";
 
@@ -49,12 +53,19 @@ interface DetailChunk {
   content: string;
   char_start: number;
   char_end: number;
-}
-
-type DetailWithHistory = DocumentDetail & {
+}type DetailWithHistory = DocumentDetail & {
   history?: HistoryEntry[];
   chunks?: DetailChunk[];
 };
+
+/**
+ * `IMP10-T02` (`CA-01`): zoom de la pestaña Imagen en pasos de 25 %, de 50 a
+ * 300 %, con 100 % como encaje normal.
+ */
+const ZOOM_MIN = 50;
+const ZOOM_MAX = 300;
+const ZOOM_STEP = 25;
+const ZOOM_DEFAULT = 100;
 
 /** Convierte un parámetro de URL en entero positivo (1-based); inválido → null. */
 function parsePositiveInt(value: string | null): number | null {
@@ -132,6 +143,8 @@ export function DocumentView({ documentId }: DocumentViewProps) {
     : "viewer.backToLibrary";
 
   const [selectedPage, setSelectedPage] = useState(requestedPage ?? 1);
+  // `CA-01`: nivel de zoom vigente de la imagen (50..300, pasos de 25).
+  const [zoom, setZoom] = useState(ZOOM_DEFAULT);
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
@@ -201,6 +214,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
     setPreviewLoading(false);
     setPreviewError(null);
     setSelectedPage(requestedPage ?? 1);
+    setZoom(ZOOM_DEFAULT);
     setViewMode(requestedChunk !== null ? "text" : "image");
     setEditMode(false);
     setFieldValues({});
@@ -218,8 +232,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
     }
     setFieldValues(
       Object.fromEntries(detail.fields.map((field) => [field.name, field.value])),
-    );
-    setSelectedPage((current) => {
+    );    setSelectedPage((current) => {
       const pages = detail.pages;
       if (requestedPage !== null && pages.some((page) => page.page_number === requestedPage)) {
         return requestedPage;
@@ -231,6 +244,11 @@ export function DocumentView({ documentId }: DocumentViewProps) {
     });
     setEditMode(isLegacy || isDraft);
   }, [detail, requestedPage, isLegacy, isDraft]);
+
+  // `CA-01`: cambiar de documento o de página (PDF multipágina) vuelve a 100 %.
+  useEffect(() => {
+    setZoom(ZOOM_DEFAULT);
+  }, [id, selectedPage]);
 
   useFocusTrap({
     active: confirmOpen,
@@ -339,6 +357,13 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   const receiptSyncKey = detail.receipt ? JSON.stringify(detail.receipt) : "";
   const hasWarnings = detail.receipt ? detail.receipt.validation_warnings_json?.length ?? 0 : 0;
   const canEdit = isDraft || isLegacy || editMode;
+
+  /**
+   * `CA-01`: acerca/aleja en pasos de 25 % sin salir de 50..300.
+   */
+  function changeZoom(delta: number) {
+    setZoom((current) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, current + delta)));
+  }
 
   /**
    * `CA-01`: regreso explícito a la Biblioteca. En edición nunca se descarta
@@ -506,25 +531,81 @@ export function DocumentView({ documentId }: DocumentViewProps) {
           </div>
 
           {viewMode === "image" ? (
-            <div
-              className="image-container"
-              id="viewer-panel-image"
-              role="tabpanel"
-              aria-labelledby="viewer-tab-image"
-              aria-busy={previewLoading || undefined}
-            >
-              {previewError ? (
-                <p className="image-placeholder image-placeholder-error" role="status">
-                  {t(previewError)}
-                </p>
-              ) : previewUrl ? (
-                <img src={previewUrl} alt={t("viewer.preview")} />
-              ) : (
-                <p className="image-placeholder" role="status">
-                  {t("common.loading")}
-                </p>
-              )}
-            </div>
+            <>
+              {/* `CA-01`: barra compacta de zoom sobre el visor de imagen. */}
+              <div
+                className="viewer-zoom"
+                data-testid="viewer-zoom-controls"
+                role="group"
+                aria-label={t("viewer.zoom.label")}
+              >
+                <button
+                  type="button"
+                  className="button-secondary button-compact"
+                  data-testid="viewer-zoom-out"
+                  aria-label={t("viewer.zoom.out")}
+                  disabled={zoom <= ZOOM_MIN}
+                  onClick={() => changeZoom(-ZOOM_STEP)}
+                >
+                  −
+                </button>
+                <span
+                  className="viewer-zoom-level"
+                  data-testid="viewer-zoom-level"
+                  aria-live="polite"
+                  aria-atomic="true"
+                >
+                  {zoom} %
+                </span>
+                <button
+                  type="button"
+                  className="button-secondary button-compact"
+                  data-testid="viewer-zoom-in"
+                  aria-label={t("viewer.zoom.in")}
+                  disabled={zoom >= ZOOM_MAX}
+                  onClick={() => changeZoom(ZOOM_STEP)}
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  className="button-secondary button-compact"
+                  data-testid="viewer-zoom-reset"
+                  aria-label={t("viewer.zoom.resetAria")}
+                  disabled={zoom === ZOOM_DEFAULT}
+                  onClick={() => setZoom(ZOOM_DEFAULT)}
+                >
+                  {t("viewer.zoom.reset")}
+                </button>
+              </div>
+              <div
+                className="image-container"
+                id="viewer-panel-image"
+                role="tabpanel"
+                aria-labelledby="viewer-tab-image"
+                aria-busy={previewLoading || undefined}
+              >
+                {previewError ? (
+                  <p className="image-placeholder image-placeholder-error" role="status">
+                    {t(previewError)}
+                  </p>
+                ) : previewUrl ? (
+                  <img
+                    src={previewUrl}
+                    alt={t("viewer.preview")}
+                    style={{
+                      width: `${zoom}%`,
+                      maxWidth: zoom > ZOOM_DEFAULT ? "none" : "100%",
+                      maxHeight: zoom > ZOOM_DEFAULT ? "none" : "640px",
+                    }}
+                  />
+                ) : (
+                  <p className="image-placeholder" role="status">
+                    {t("common.loading")}
+                  </p>
+                )}
+              </div>
+            </>
           ) : (
             <section
               className="ocr-panel"
@@ -586,15 +667,23 @@ export function DocumentView({ documentId }: DocumentViewProps) {
             onDelete={handleDelete}
             onBackToLibrary={handleBackToLibrary}
             backToLibraryKey={fromImportReview ? backTextKey : undefined}
-            keepDraftOnSave={fromImportReview}
-            onSaved={() => {
+            batchActions={fromImportReview}
+            onSaved={(outcome) => {
               void queryClient.invalidateQueries({ queryKey: keys.document(id) });
               setEditMode(false);
-              // `CA-04`: guardar el borrador solo hace PATCH del comprobante
-              // (`review_status` sigue `draft`) y vuelve al lote.
-              if (fromImportReview) {
-                void navigate("/import-review");
+              // `CA-02`: «Guardar en el lote» conserva el borrador y marca la
+              // fila; «Guardar y confirmar» retira el documento del lote y, si
+              // era el último pendiente, lleva a Biblioteca.
+              if (!fromImportReview) {
+                return;
               }
+              if (outcome === "draft") {
+                markBatchItemEdited(id);
+                void navigate("/import-review");
+                return;
+              }
+              const remaining = removeBatchDocument(id);
+              void navigate(remaining > 0 ? "/import-review" : "/library");
             }}
           />
         ) : (
