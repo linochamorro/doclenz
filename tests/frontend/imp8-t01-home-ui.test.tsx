@@ -173,6 +173,10 @@ describe("IMP8-T01 · CA-01 · accesos rápidos reales en Inicio", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: "Importar carpeta" })).toBeInTheDocument();
+    // `IMP9-T02-A01`: la descripción ya nombra los dos orígenes; el título se
+    // mantiene («Importar carpeta») y su renombrado queda diferido a `P-05b`.
+    const description = within(dialog).getByText(/comprobantes sueltos/);
+    expect(description).toHaveTextContent("carpeta local");
     // IMP9-T01: ambos orígenes conviven; la carpeta conserva su nota local.
     expect(within(dialog).getByTestId("import-folder-input")).toHaveAttribute(
       "webkitdirectory",

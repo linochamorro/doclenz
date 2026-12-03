@@ -283,7 +283,8 @@ export const es = {
   /* --------------------- F05-T00: importar carpeta (RF-02b) -------------------- */
   "library.importFolder.action": "Importar carpeta",
   "library.importFolder.title": "Importar carpeta",
-  "library.importFolder.description": "Importa documentos de una carpeta local del equipo.",
+  "library.importFolder.description":
+    "Importa comprobantes sueltos o una carpeta local del equipo.",
   "library.importFolder.field.folderPath": "Ruta de la carpeta",
   "library.importFolder.field.folderPathHint": "Introduce la ruta de la carpeta que quieres importar.",
   "library.importFolder.field.profile": "Perfil documental",
@@ -927,7 +928,8 @@ export const en: Record<TranslationKey, string> = {
   /* --------------------- F05-T00: importar carpeta (RF-02b) -------------------- */
   "library.importFolder.action": "Import folder",
   "library.importFolder.title": "Import folder",
-  "library.importFolder.description": "Import documents from a local folder on this machine.",
+  "library.importFolder.description":
+    "Import individual documents or a local folder from this machine.",
   "library.importFolder.field.folderPath": "Folder path",
   "library.importFolder.field.folderPathHint": "Enter the path of the folder you want to import.",
   "library.importFolder.field.profile": "Document profile",

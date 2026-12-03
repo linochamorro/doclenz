@@ -136,22 +136,60 @@ describe("IMP9-T01 · sesión larga y retorno a la ruta interrumpida", () => {
     expect(screen.getByText("lote-sintetico.pdf")).toBeInTheDocument();
   });
 
-  it.each(["https://evil.example/steal", "//evil.example/steal"])(
-    "3. ignora un origen externo en state.from (%s)",
-    async (from) => {
-      routeAuth();
-      window.history.pushState({ usr: { from } }, "", "/login");
-      render(<App />);
-
-      await submitCredentials();
-
-      await waitFor(() => expect(window.location.pathname).toBe("/"));
-      expect(await screen.findByRole("heading", { name: "Inicio" })).toBeInTheDocument();
-    },
-  );
-
-  it("4. una visita directa a /login sigue volviendo a /", async () => {
+  // `IMP9-T02-A02`: el parser WHATWG convierte `\` en `/`, así que `/\evil` se
+  // resolvería como origen externo; la guardia debe rechazarlo antes.
+  it.each([
+    "https://evil.example/steal",
+    "//evil.example/steal",
+    "/\\evil.example/steal",
+    "\\\\evil.example/steal",
+  ])("3. ignora un origen externo o ambiguo en state.from (%s)", async (from) => {
     routeAuth();
+    window.history.pushState({ usr: { from } }, "", "/login");
+    render(<App />);
+
+    await submitCredentials();
+
+    await waitFor(() => expect(window.location.pathname).toBe("/"));
+    expect(await screen.findByRole("heading", { name: "Inicio" })).toBeInTheDocument();
+  });
+
+  it("4. rechaza una ruta interna con caracteres de control", async () => {
+    routeAuth();
+    window.history.pushState({ usr: { from: "/import-review\u0000evil" } }, "", "/login");
+    render(<App />);
+
+    await submitCredentials();
+
+    await waitFor(() => expect(window.location.pathname).toBe("/"));
+    expect(await screen.findByRole("heading", { name: "Inicio" })).toBeInTheDocument();
+  });
+
+  it("5. una visita directa a /login sigue volviendo a /", async () => {
+    routeAuth();
+    render(<App />);
+
+    await submitCredentials();
+
+    await waitFor(() => expect(window.location.pathname).toBe("/"));
+    expect(await screen.findByRole("heading", { name: "Inicio" })).toBeInTheDocument();
+  });
+
+  it("6. conserva una ruta interna válida y su query en state.from", async () => {
+    routeAuth();
+    window.history.pushState({ usr: { from: "/import-review?x=1" } }, "", "/login");
+    render(<App />);
+
+    await submitCredentials();
+
+    await waitFor(() => expect(window.location.pathname).toBe("/import-review"));
+    expect(window.location.search).toBe("?x=1");
+    expect(await screen.findByRole("heading", { name: "Revisión de lote" })).toBeInTheDocument();
+  });
+
+  it("7. la raíz `/` sigue siendo una ruta interna válida", async () => {
+    routeAuth();
+    window.history.pushState({ usr: { from: "/" } }, "", "/login");
     render(<App />);
 
     await submitCredentials();

@@ -1,0 +1,17 @@
+$ tsc --noEmit
+$ eslint src
+$ tsc --noEmit && vite build
+vite v7.3.8 building client environment for production...
+transforming...
+Ô£ô 2247 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.51 kB Ôöé gzip:   0.31 kB
+dist/assets/index-01ie_lBC.css   40.47 kB Ôöé gzip:   6.78 kB
+dist/assets/index-CdOZiSyQ.js   502.83 kB Ôöé gzip: 144.37 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+Ô£ô built in 15.46s

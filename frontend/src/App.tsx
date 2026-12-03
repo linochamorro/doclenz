@@ -22,12 +22,37 @@ import { QueryProvider } from "./shared/api/QueryProvider";
 import { I18nProvider, useI18n } from "./shared/i18n/I18nProvider";
 import { ThemeProvider } from "./shared/theme/ThemeProvider";
 
+const CONTROL_CHAR_LIMIT = 0x20; // C0 (incluye `\t`, `\n`, `\r`)
+const DELETE_CHAR = 0x7f;
+
+/** `true` si la cadena contiene un carácter de control (C0 o DEL). */
+function hasControlChars(value: string): boolean {
+  for (const char of value) {
+    const code = char.codePointAt(0) ?? 0;
+    if (code < CONTROL_CHAR_LIMIT || code === DELETE_CHAR) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * `IMP9-T01`: solo se aceptan rutas internas. Un `from` externo (`https://…`,
  * `//evil`) o ausente cae en `/` para no permitir open-redirect.
+ *
+ * `IMP9-T02-A02`: el parser WHATWG canonicaliza `\` a `/`, de modo que
+ * `/\evil.example` resolvería a un origen externo. La guardia rechaza barras
+ * invertidas y caracteres de control antes de devolver la ruta; cualquier valor
+ * no seguro se normaliza a `/`.
  */
 function safeInternalPath(value: unknown): string {
-  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//")) {
+  if (
+    typeof value !== "string" ||
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    value.includes("\\") ||
+    hasControlChars(value)
+  ) {
     return "/";
   }
   return value;

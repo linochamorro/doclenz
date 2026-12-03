@@ -3163,8 +3163,10 @@ def s56_import_origins(ctx: BatteryContext) -> dict[str, Any]:
     """Conviven «Seleccionar archivos» y «Seleccionar carpeta» con resúmenes propios.
 
     El origen «archivos» evita el aviso nativo de Chrome que sí aparece con
-    `webkitdirectory`; la UI lo explica bajo cada botón. Ningún origen envía
-    peticiones hasta pulsar «Importar»: cancelar deja el lote a cero.
+    `webkitdirectory`; la UI lo explica bajo cada botón. La selección de
+    archivos se **envía** de verdad (2 POST `import-batch`) y aterriza en
+    `/import-review` con 3 encontrados / 2 importados / 1 omitido. El origen
+    carpeta se valida y se cancela sin peticiones.
     """
 
     before = _total(ctx)
@@ -3244,7 +3246,49 @@ def s56_import_origins(ctx: BatteryContext) -> dict[str, Any]:
         assert "512 MB" in files_limits, files_limits
         assert "5 niveles" not in files_limits, files_limits
 
+        # --- envío real del origen «archivos»: 2 POST y revisión del lote ---
+        _submit_import_dialog(page)
+        _wait_import_review(page)
+        review_summary = page.locator(".import-review-summary").inner_text()
+        assert "Archivos encontrados: 3" in review_summary, review_summary
+        assert "Importados: 2" in review_summary, review_summary
+        assert "Omitidos: 1" in review_summary, review_summary
+        assert "Fallidos: 0" in review_summary, review_summary
+
+        files_batch = _batch_summary(page)
+        assert files_batch["total_found"] == 3, files_batch
+        assert files_batch["imported"] == 2, files_batch
+        assert [issue["reason"] for issue in files_batch["skipped"]] == [
+            "UNSUPPORTED_EXTENSION"
+        ], files_batch
+        assert files_batch["failed"] == [], files_batch
+
+        imported_rows = [
+            _review_row(page, name) for name in ("factura-sunat.pdf", "boleta-sunat.png")
+        ]
+        for row in imported_rows:
+            assert row.count() == 1, row
+            assert "Cargado correctamente" in row.inner_text(), row.inner_text()
+        skipped_row = _review_row(page, "nota.txt")
+        assert skipped_row.count() == 1, skipped_row
+        assert "Omitido" in skipped_row.inner_text(), skipped_row.inner_text()
+
+        file_requests = list(import_requests)
+        assert len(file_requests) == 2, file_requests
+        assert all(
+            url.endswith("/api/v1/documents/import-batch") for url in file_requests
+        ), file_requests
+
+        files_imported_ids = list(files_batch["imported_documents"])
+        assert len(files_imported_ids) == 2, files_batch
+        _delete_documents(ctx, files_imported_ids)
+        assert _total(ctx) == before
+
         # --- carpeta: nombre, conteos, checkbox y profundidad de 5 niveles ---
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector(".drop-zone input[type=file]", state="attached", timeout=20_000)
+        _open_import_folder_dialog(page)
+        dialog = page.locator(".import-folder-dialog")
         _select_import_folder(page, folder)
         selection = _folder_selection(page)
         selection.wait_for(state="visible", timeout=15_000)
@@ -3273,14 +3317,23 @@ def s56_import_origins(ctx: BatteryContext) -> dict[str, Any]:
         assert path_input.get_attribute("type") == "text"
         assert path_input.input_value() == ""
 
-        # Cancelar el diálogo no envía nada y no altera el total.
+        # Cancelar el diálogo de carpeta no envía nada y no altera el total.
+        requests_before_cancel = len(import_requests)
         _cancel_import_folder_dialog(page)
         dialog.wait_for(state="detached", timeout=10_000)
         page.wait_for_timeout(400)
-        assert import_requests == [], import_requests
+        assert len(import_requests) == requests_before_cancel, import_requests
+        assert requests_before_cancel == len(file_requests), import_requests
         assert _total(ctx) == before, (_total(ctx), before)
 
         return {
+            "file_origin": {
+                "requests": len(file_requests),
+                "summary": {"found": 3, "imported": 2, "skipped": 1, "failed": 0},
+                "rows": ["factura-sunat.pdf", "boleta-sunat.png", "nota.txt"],
+                "recursive_checkbox": False,
+                "cleaned": len(files_imported_ids),
+            },
             "origins": {
                 "files": {
                     "multiple": True,
@@ -3306,7 +3359,7 @@ def s56_import_origins(ctx: BatteryContext) -> dict[str, Any]:
             "notes": {"folder": folder_note_text, "files": files_hint_text},
             "limits": {"files": 200, "per_file_mb": 50, "batch_mb": 512, "depth": 5},
             "manual_path_available": True,
-            "cancelled_without_requests": import_requests == [],
+            "cancelled_without_requests": len(import_requests) == len(file_requests),
             "imported_nothing": _total(ctx) == before,
         }
     finally:
