@@ -1,0 +1,187 @@
+# IMP10-T02 RED - capa API bulk-delete + can_delete (Vitest)
+# Fecha: 2026-12-03
+# Comando: pnpm --dir frontend test -- --run imp10-t02-api
+# Estado: 10 failed / 10 (implementacion ausente)
+
+$ vitest run --run imp10-t02-api
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:2860) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ÔØ» ../tests/frontend/imp10-t02-api.test.tsx (10 tests | 10 failed) 57ms
+     ├ù 1. expone la ruta relativa del borrado en lote 6ms
+     ├ù 2. env├¡a {document_ids} al endpoint correcto y devuelve el resumen 22ms
+     ├ù 3. devuelve las tres listas para que la UI distinga deleted/forbidden/not_found 4ms
+     ├ù 4. invalida documentos, cuota, resumen y b├║squedas tras el borrado 8ms
+     ├ù 5. un 403 se propaga como ApiError sin perder status ni c├│digo 4ms
+     ├ù 6. un 422 de validaci├│n conserva el c├│digo del backend 4ms
+     ├ù 7. no invalida ninguna vista cuando el backend rechaza la petici├│n 4ms
+     ├ù 8. devuelve solo los permitidos y trata can_delete ausente como permitido 1ms
+     ├ù 9. con una selecci├│n expl├¡cita conserva ese orden y descarta ajenos 1ms
+     ├ù 10. deduplica ids repetidos de la selecci├│n sin reordenar 1ms
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ» Failed Tests 10 ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+
+ FAIL  ../tests/frontend/imp10-t02-api.test.tsx > IMP10-T02 ÔÇö endpoint de bulk-delete > 1. expone la ruta relativa del borrado en lote
+TypeError: endpoints.bulkDeleteDocuments is not a function
+ ÔØ» ../tests/frontend/imp10-t02-api.test.tsx:179:22
+    177| describe("IMP10-T02 ÔÇö endpoint de bulk-delete", () => {
+    178|   it("1. expone la ruta relativa del borrado en lote", () => {
+    179|     expect(endpoints.bulkDeleteDocuments()).toBe(rel("documents", "bulÔÇª
+       |                      ^
+    180|   });
+    181| });
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[1/10]ÔÄ»
+
+ FAIL  ../tests/frontend/imp10-t02-api.test.tsx > IMP10-T02 ÔÇö useBulkDeleteDocuments > 2. env├¡a {document_ids} al endpoint correcto y devuelve el resumen
+TypeError: useBulkDeleteDocuments is not a function
+ ÔØ» wrapper ../tests/frontend/imp10-t02-api.test.tsx:194:41
+    192|     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(payload));
+    193|     vi.stubGlobal("fetch", fetchMock);
+    194|     const { result } = renderHook(() => useBulkDeleteDocuments(), {
+       |                                         ^
+    195|       wrapper: QueryProvider,
+    196|     });
+ ÔØ» TestComponent node_modules/.pnpm/@testing-library+react@16.3_caf0c89dcd807677af52e2a43e70eff8/node_modules/@testing-library/react/dist/pure.js:339:27
+ ÔØ» Object.react_stack_bottom_frame node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:28571:20
+ ÔØ» renderWithHooks node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:8030:22
+ ÔØ» updateFunctionComponent node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:10569:19
+ ÔØ» beginWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:12205:18
+ ÔØ» runWithFiberInDEV node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ÔØ» performUnitOfWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19176:22
+ ÔØ» workLoopSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19004:41
+ ÔØ» renderRootSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:18985:11
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[2/10]ÔÄ»
+
+ FAIL  ../tests/frontend/imp10-t02-api.test.tsx > IMP10-T02 ÔÇö useBulkDeleteDocuments > 3. devuelve las tres listas para que la UI distinga deleted/forbidden/not_found
+TypeError: useBulkDeleteDocuments is not a function
+ ÔØ» wrapper ../tests/frontend/imp10-t02-api.test.tsx:223:41
+    221|     };
+    222|     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(paylÔÇª
+    223|     const { result } = renderHook(() => useBulkDeleteDocuments(), {
+       |                                         ^
+    224|       wrapper: QueryProvider,
+    225|     });
+ ÔØ» TestComponent node_modules/.pnpm/@testing-library+react@16.3_caf0c89dcd807677af52e2a43e70eff8/node_modules/@testing-library/react/dist/pure.js:339:27
+ ÔØ» Object.react_stack_bottom_frame node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:28571:20
+ ÔØ» renderWithHooks node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:8030:22
+ ÔØ» updateFunctionComponent node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:10569:19
+ ÔØ» beginWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:12205:18
+ ÔØ» runWithFiberInDEV node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ÔØ» performUnitOfWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19176:22
+ ÔØ» workLoopSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19004:41
+ ÔØ» renderRootSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:18985:11
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[3/10]ÔÄ»
+
+ FAIL  ../tests/frontend/imp10-t02-api.test.tsx > IMP10-T02 ÔÇö useBulkDeleteDocuments > 4. invalida documentos, cuota, resumen y b├║squedas tras el borrado
+ FAIL  ../tests/frontend/imp10-t02-api.test.tsx > IMP10-T02 ÔÇö useBulkDeleteDocuments > 7. no invalida ninguna vista cuando el backend rechaza la petici├│n
+TypeError: useBulkDeleteDocuments is not a function
+ ÔØ» BulkDeleteHarness ../tests/frontend/imp10-t02-api.test.tsx:146:20
+    144|   const summary = useReceiptsSummary();
+    145|   const search = useSearch({ query: "sintetico", mode: "hybrid", page:ÔÇª
+    146|   const mutation = useBulkDeleteDocuments();
+       |                    ^
+    147|
+    148|   useEffect(() => {
+ ÔØ» Object.react_stack_bottom_frame node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:28571:20
+ ÔØ» renderWithHooks node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:8030:22
+ ÔØ» updateFunctionComponent node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:10569:19
+ ÔØ» beginWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:12205:18
+ ÔØ» runWithFiberInDEV node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ÔØ» performUnitOfWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19176:22
+ ÔØ» workLoopSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19004:41
+ ÔØ» renderRootSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:18985:11
+ ÔØ» performWorkOnRoot node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:18094:35
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[4/10]ÔÄ»
+
+ FAIL  ../tests/frontend/imp10-t02-api.test.tsx > IMP10-T02 ÔÇö useBulkDeleteDocuments > 5. un 403 se propaga como ApiError sin perder status ni c├│digo
+TypeError: useBulkDeleteDocuments is not a function
+ ÔØ» wrapper ../tests/frontend/imp10-t02-api.test.tsx:263:41
+    261|       vi.fn().mockResolvedValue(jsonResponse({ error: { code: "FORBIDDÔÇª
+    262|     );
+    263|     const { result } = renderHook(() => useBulkDeleteDocuments(), {
+       |                                         ^
+    264|       wrapper: QueryProvider,
+    265|     });
+ ÔØ» TestComponent node_modules/.pnpm/@testing-library+react@16.3_caf0c89dcd807677af52e2a43e70eff8/node_modules/@testing-library/react/dist/pure.js:339:27
+ ÔØ» Object.react_stack_bottom_frame node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:28571:20
+ ÔØ» renderWithHooks node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:8030:22
+ ÔØ» updateFunctionComponent node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:10569:19
+ ÔØ» beginWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:12205:18
+ ÔØ» runWithFiberInDEV node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ÔØ» performUnitOfWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19176:22
+ ÔØ» workLoopSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19004:41
+ ÔØ» renderRootSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:18985:11
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[5/10]ÔÄ»
+
+ FAIL  ../tests/frontend/imp10-t02-api.test.tsx > IMP10-T02 ÔÇö useBulkDeleteDocuments > 6. un 422 de validaci├│n conserva el c├│digo del backend
+TypeError: useBulkDeleteDocuments is not a function
+ ÔØ» wrapper ../tests/frontend/imp10-t02-api.test.tsx:285:41
+    283|       vi.fn().mockResolvedValue(jsonResponse({ detail: { code: "BULK_DÔÇª
+    284|     );
+    285|     const { result } = renderHook(() => useBulkDeleteDocuments(), {
+       |                                         ^
+    286|       wrapper: QueryProvider,
+    287|     });
+ ÔØ» TestComponent node_modules/.pnpm/@testing-library+react@16.3_caf0c89dcd807677af52e2a43e70eff8/node_modules/@testing-library/react/dist/pure.js:339:27
+ ÔØ» Object.react_stack_bottom_frame node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:28571:20
+ ÔØ» renderWithHooks node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:8030:22
+ ÔØ» updateFunctionComponent node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:10569:19
+ ÔØ» beginWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:12205:18
+ ÔØ» runWithFiberInDEV node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ÔØ» performUnitOfWork node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19176:22
+ ÔØ» workLoopSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:19004:41
+ ÔØ» renderRootSync node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/cjs/react-dom-client.development.js:18985:11
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[6/10]ÔÄ»
+
+ FAIL  ../tests/frontend/imp10-t02-api.test.tsx > IMP10-T02 ÔÇö selectedDeletableIds > 8. devuelve solo los permitidos y trata can_delete ausente como permitido
+TypeError: selectedDeletableIds is not a function
+ ÔØ» ../tests/frontend/imp10-t02-api.test.tsx:328:12
+    326|     ];
+    327|
+    328|     expect(selectedDeletableIds(results)).toEqual(["doc-1", "doc-3", "ÔÇª
+       |            ^
+    329|   });
+    330|
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[7/10]ÔÄ»
+
+ FAIL  ../tests/frontend/imp10-t02-api.test.tsx > IMP10-T02 ÔÇö selectedDeletableIds > 9. con una selecci├│n expl├¡cita conserva ese orden y descarta ajenos
+TypeError: selectedDeletableIds is not a function
+ ÔØ» ../tests/frontend/imp10-t02-api.test.tsx:339:12
+    337|     ];
+    338|
+    339|     expect(selectedDeletableIds(results, ["doc-4", "doc-2", "doc-3"]))ÔÇª
+       |            ^
+    340|       "doc-4",
+    341|       "doc-3",
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[8/10]ÔÄ»
+
+ FAIL  ../tests/frontend/imp10-t02-api.test.tsx > IMP10-T02 ÔÇö selectedDeletableIds > 10. deduplica ids repetidos de la selecci├│n sin reordenar
+TypeError: selectedDeletableIds is not a function
+ ÔØ» ../tests/frontend/imp10-t02-api.test.tsx:349:12
+    347|     const results = [searchResult("doc-1"), searchResult("doc-2", trueÔÇª
+    348|
+    349|     expect(selectedDeletableIds(results, ["doc-2", "doc-1", "doc-2"]))ÔÇª
+       |            ^
+    350|       "doc-2",
+    351|       "doc-1",
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[9/10]ÔÄ»
+
+
+ Test Files  1 failed (1)
+      Tests  10 failed (10)
+   Start at  17:55:08
+   Duration  2.95s (transform 260ms, setup 496ms, import 413ms, tests 57ms, environment 1.22s)
+
+[ELIFECYCLE] Test failed. See above for more details.
+

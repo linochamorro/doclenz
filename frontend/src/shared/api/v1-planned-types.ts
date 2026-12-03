@@ -51,6 +51,26 @@ export interface ConfirmBatchRequest {
 }
 
 /**
+ * IMP10-T01 (`CA-05`): cuerpo de `POST /api/v1/documents/bulk-delete`.
+ * El backend deduplica los ids y exige entre 1 y 200 elementos.
+ */
+export interface BulkDeleteRequest {
+  document_ids: string[];
+}
+
+/**
+ * IMP10-T01 (`CA-05`): clasificación del borrado en lote. Las tres listas
+ * llegan siempre (vacías cuando no aplica) y respetan el orden de entrada, de
+ * modo que la UI puede informar exactamente qué se borró, qué quedó prohibido
+ * por RBAC y qué ya no existía.
+ */
+export interface BulkDeleteResponse {
+  deleted_ids: string[];
+  forbidden_ids: string[];
+  not_found_ids: string[];
+}
+
+/**
  * Filtro de tipo de comprobante ofrecido a la UI. El contrato congelado de
  * búsqueda no incluye un campo `receipt_type`; se traduce a `profile_id`
  * (que el backend almacena con el tipo de comprobante) antes de enviarlo.
@@ -238,6 +258,13 @@ export interface SearchResult {
    * opcional porque un resultado puede no tener `Receipt` asociado.
    */
   receipt?: SearchReceipt | null;
+  /**
+   * IMP10-T01 (`CA-05`): el backend siempre envía si el usuario puede borrar
+   * el comprobante (`admin` o propietario). Se declara opcional para tolerar
+   * respuestas antiguas o cacheadas: la ausencia se interpreta como `true` y
+   * solo un `false` explícito bloquea el borrado (ver `selectedDeletableIds`).
+   */
+  can_delete?: boolean;
 }
 
 export interface SearchResponse {

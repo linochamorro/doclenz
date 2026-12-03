@@ -80,6 +80,11 @@ export const endpoints = {
   /** IMP4-T02: confirma borradores en lote. */
   confirmBatch: () => route("documents", "confirm-batch"),
   /**
+   * IMP10-T01 (`CA-05`): borrado en lote con RBAC por documento
+   * (`POST`, cookie `HttpOnly` + verificación CSRF `Origin`).
+   */
+  bulkDeleteDocuments: () => route("documents", "bulk-delete"),
+  /**
    * IMP7-T02 (`CA-03`): detección de duplicados contra la Biblioteca
    * confirmada y dentro del mismo lote (`POST`, exige cookie/CSRF).
    */

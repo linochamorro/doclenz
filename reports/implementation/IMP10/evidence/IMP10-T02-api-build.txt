@@ -1,0 +1,20 @@
+# IMP10-T02 - Build frontend (tsc --noEmit + vite build)
+# Fecha: 2026-12-03
+# Comando: pnpm --dir frontend build
+
+$ tsc --noEmit && vite build
+vite v7.3.8 building client environment for production...
+transforming...
+Ô£ô 2247 modules transformed.
+rendering chunks...
+computing gzip size...
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+dist/index.html                   0.51 kB Ôöé gzip:   0.31 kB
+dist/assets/index-01ie_lBC.css   40.47 kB Ôöé gzip:   6.78 kB
+dist/assets/index-vo5fyb5r.js   502.88 kB Ôöé gzip: 144.39 kB
+Ô£ô built in 39.32s
+

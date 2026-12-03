@@ -31,6 +31,8 @@ import type {
   BackupRequest,
   BackupResponse,
   BatchProgress,
+  BulkDeleteRequest,
+  BulkDeleteResponse,
   ConfirmBatchRequest,
   DocumentDetail,
   DocumentDetailResponse,
@@ -62,6 +64,7 @@ import type {
   ReceiptSummaryResponse,
   SearchRequest,
   SearchResponse,
+  SearchResult,
   SystemSettings,
   SystemSettingsUpdate,
   UserCreate,
@@ -332,6 +335,65 @@ export function useDeleteDocument(): UseMutationResult<void, Error, string> {
   const queryClient = useQueryClient();
   return useMutation<void, Error, string>({
     mutationFn: (id) => request<void>("DELETE", endpoints.document(id)),
+    onSuccess: () => {
+      invalidateReceiptViews(queryClient);
+    },
+  });
+}
+
+/* ------------- IMP10-T02 (`CA-05`): borrado en lote y `can_delete` ------------- */
+
+/**
+ * Filtra los resultados de búsqueda a los `document_id` que el usuario puede
+ * borrar. `can_delete` se interpreta de forma conservadora para la UX: la
+ * ausencia del campo (respuesta antigua o cacheada) cuenta como **permitido**;
+ * solo un `false` explícito —ajeno para un `user`— excluye la fila.
+ *
+ * Sin `selectedIds` devuelve todos los permitidos en el orden de `results`
+ * (útil para «seleccionar todos»); con `selectedIds` devuelve solo los
+ * seleccionados que además son borrables, preservando el orden de la selección
+ * y sin duplicados. Es una función pura: la UI de Búsqueda y la de Biblioteca
+ * comparten exactamente la misma regla sin duplicarla.
+ */
+export function selectedDeletableIds(
+  results: readonly Pick<SearchResult, "document_id" | "can_delete">[],
+  selectedIds?: Iterable<string>,
+): string[] {
+  const allowed = results
+    .filter((result) => result.can_delete !== false)
+    .map((result) => result.document_id);
+  if (selectedIds === undefined) {
+    return allowed;
+  }
+  const deletable = new Set(allowed);
+  const picked: string[] = [];
+  const seen = new Set<string>();
+  for (const id of selectedIds) {
+    if (deletable.has(id) && !seen.has(id)) {
+      seen.add(id);
+      picked.push(id);
+    }
+  }
+  return picked;
+}
+
+/**
+ * IMP10-T01 (`CA-05`): borra en lote los comprobantes indicados. El backend
+ * aplica RBAC por documento y responde `{deleted_ids, forbidden_ids,
+ * not_found_ids}`; el hook lo devuelve íntegro para que la UI distinga los tres
+ * casos. Un 403/422 llega como `ApiError` con su `status` y `code` intactos.
+ * Al confirmarse el borrado se refrescan documentos, cuota, resumen y todas las
+ * búsquedas activas (prefijo global), sin invalidar nada si falla.
+ */
+export function useBulkDeleteDocuments(): UseMutationResult<
+  BulkDeleteResponse,
+  ApiError,
+  BulkDeleteRequest
+> {
+  const queryClient = useQueryClient();
+  return useMutation<BulkDeleteResponse, ApiError, BulkDeleteRequest>({
+    mutationFn: (payload) =>
+      request<BulkDeleteResponse>("POST", endpoints.bulkDeleteDocuments(), payload),
     onSuccess: () => {
       invalidateReceiptViews(queryClient);
     },
