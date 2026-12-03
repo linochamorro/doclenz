@@ -351,6 +351,38 @@ def _select_import_folder(page: Any, folder: Path) -> None:
     page.locator('[data-testid="import-folder-input"]').set_input_files(str(folder))
 
 
+def _select_import_files(page: Any, paths: list[Path]) -> None:
+    """Asigna archivos sueltos al input múltiple (sin `webkitdirectory`, sin `force`).
+
+    `IMP9-T01`: el origen «archivos» restaurado evita el aviso nativo de Chrome
+    que aparece al enviar una carpeta completa; por eso se ejercita por separado
+    del input de carpeta y con varios archivos reales.
+    """
+
+    page.locator('[data-testid="import-files-input"]').set_input_files(
+        [str(path) for path in paths]
+    )
+
+
+def _parse_set_cookie(header: str) -> tuple[str, dict[str, str]]:
+    """Separa nombre y atributos de `Set-Cookie` **sin devolver el valor**.
+
+    Devuelve `(nombre, atributos)` con las claves normalizadas a minúsculas.
+    Los atributos sin `=` (p. ej. `HttpOnly`) quedan como clave con valor vacío.
+    El valor del token se comprueba no vacío y se descarta: nunca se registra.
+    """
+
+    parts = [part.strip() for part in header.split(";") if part.strip()]
+    assert parts, "Set-Cookie vacío"
+    name, separator, value = parts[0].partition("=")
+    assert separator and value, "Set-Cookie sin valor de cookie"
+    attributes: dict[str, str] = {}
+    for part in parts[1:]:
+        key, _, attribute_value = part.partition("=")
+        attributes[key.strip().casefold()] = attribute_value.strip()
+    return name.strip(), attributes
+
+
 def _folder_selection(page: Any) -> Any:
     """Grupo de resumen previo de la carpeta elegida en el modal."""
 
@@ -3125,12 +3157,18 @@ def s55_health(ctx: BatteryContext) -> dict[str, Any]:
 
 @scenario(
     "S56",
-    "IMP8 CA-04: modal exclusivo de carpeta (webkitdirectory + nota + recursivo + límites + resumen)",
+    "IMP9 CA-04: dos orígenes — archivos sueltos (sin aviso de carpeta) y carpeta (webkitdirectory)",
 )
-def s56_import_folder_only(ctx: BatteryContext) -> dict[str, Any]:
-    """El modal solo permite seleccionar carpetas; no existe el origen «archivos»."""
+def s56_import_origins(ctx: BatteryContext) -> dict[str, Any]:
+    """Conviven «Seleccionar archivos» y «Seleccionar carpeta» con resúmenes propios.
+
+    El origen «archivos» evita el aviso nativo de Chrome que sí aparece con
+    `webkitdirectory`; la UI lo explica bajo cada botón. Ningún origen envía
+    peticiones hasta pulsar «Importar»: cancelar deja el lote a cero.
+    """
 
     before = _total(ctx)
+    files = [ctx.fixture("factura_pdf"), ctx.fixture("boleta_png"), ctx.fixture("text_txt")]
     folder = _unique_import_folder(
         ctx,
         "s56",
@@ -3156,25 +3194,57 @@ def s56_import_folder_only(ctx: BatteryContext) -> dict[str, Any]:
 
         dialog = page.locator(".import-folder-dialog")
         folder_button = dialog.get_by_role("button", name="Seleccionar carpeta", exact=True)
+        files_button = dialog.get_by_role("button", name="Seleccionar archivos", exact=True)
         assert folder_button.count() == 1 and folder_button.is_visible()
+        assert files_button.count() == 1 and files_button.is_visible()
+
         folder_input = dialog.locator('[data-testid="import-folder-input"]')
-        assert folder_input.count() == 1
+        files_input = dialog.locator('[data-testid="import-files-input"]')
+        assert folder_input.count() == 1 and files_input.count() == 1
+
+        # --- origen carpeta: `webkitdirectory` con nota de confirmación ---
         assert folder_input.evaluate("(el) => el.type === 'file'")
         assert folder_input.evaluate("(el) => el.multiple === true")
         assert folder_input.evaluate("(el) => el.hasAttribute('webkitdirectory')")
+        # --- origen archivos: múltiple sin `webkitdirectory`, extensiones aceptadas ---
+        assert files_input.evaluate("(el) => el.type === 'file'")
+        assert files_input.evaluate("(el) => el.multiple === true")
+        assert files_input.evaluate("(el) => !el.hasAttribute('webkitdirectory')")
+        files_accept = files_input.get_attribute("accept")
+        assert files_accept == ".pdf,.png,.jpg,.jpeg,.webp", files_accept
 
-        note = dialog.locator(".import-origin-note").inner_text()
-        assert "confirmación local" in note, note
+        notes = dialog.locator(".import-origin-note")
+        assert notes.count() == 2, notes.count()
+        folder_note = dialog.locator("#import-folder-hint")
+        files_hint = dialog.locator("#import-files-hint")
+        assert folder_note.is_visible() and files_hint.is_visible()
+        folder_note_text = folder_note.inner_text()
+        files_hint_text = files_hint.inner_text()
+        assert "confirmación local" in folder_note_text, folder_note_text
+        assert "Evita la confirmación del navegador" in files_hint_text, files_hint_text
+        assert folder_button.get_attribute("aria-describedby") == "import-folder-hint"
+        assert files_button.get_attribute("aria-describedby") == "import-files-hint"
 
-        recursive = dialog.locator("#import-folder-recursive")
-        assert recursive.count() == 1
-        assert recursive.evaluate("(el) => el.type === 'checkbox'")
-        assert "subcarpetas" in dialog.locator("label[for='import-folder-recursive']").inner_text()
+        # --- archivos sueltos: 2 soportados + 1 ignorado, sin jerarquía ---
+        _select_import_files(page, files)
+        files_selection = dialog.get_by_role("group", name="Archivos seleccionados", exact=True)
+        files_selection.wait_for(state="visible", timeout=15_000)
+        files_text = files_selection.inner_text()
+        assert "Archivos soportados: 2" in files_text, files_text
+        assert "Archivos ignorados: 1" in files_text, files_text
+        assert "Carpeta:" not in files_text, files_text
+        assert "Archivos seleccionados" in files_text, files_text
+        assert dialog.locator(".form-error[role=alert]").count() == 0
+        assert "no corresponde a una carpeta válida" not in dialog.inner_text()
+        # El checkbox de subcarpetas solo aplica a carpetas.
+        assert dialog.locator("#import-folder-recursive").count() == 0
+        files_limits = dialog.locator(".import-limits").inner_text()
+        assert "200 archivos" in files_limits, files_limits
+        assert "50 MB" in files_limits, files_limits
+        assert "512 MB" in files_limits, files_limits
+        assert "5 niveles" not in files_limits, files_limits
 
-        # `CA-04`: refuerzo explícito del encargo (el veredicto base es el resumen real).
-        assert dialog.locator('[data-testid="import-files-input"]').count() == 0
-        assert dialog.get_by_role("button", name="Seleccionar archivos", exact=True).count() == 0
-
+        # --- carpeta: nombre, conteos, checkbox y profundidad de 5 niveles ---
         _select_import_folder(page, folder)
         selection = _folder_selection(page)
         selection.wait_for(state="visible", timeout=15_000)
@@ -3183,6 +3253,11 @@ def s56_import_folder_only(ctx: BatteryContext) -> dict[str, Any]:
         assert "Archivos soportados: 2" in selection_text, selection_text
         assert "Archivos ignorados: 1" in selection_text, selection_text
         assert dialog.locator(".form-error[role=alert]").count() == 0
+
+        recursive = dialog.locator("#import-folder-recursive")
+        assert recursive.count() == 1
+        assert recursive.evaluate("(el) => el.type === 'checkbox'")
+        assert "subcarpetas" in dialog.locator("label[for='import-folder-recursive']").inner_text()
 
         limits = dialog.locator(".import-limits").inner_text()
         assert "200 archivos" in limits, limits
@@ -3198,19 +3273,40 @@ def s56_import_folder_only(ctx: BatteryContext) -> dict[str, Any]:
         assert path_input.get_attribute("type") == "text"
         assert path_input.input_value() == ""
 
+        # Cancelar el diálogo no envía nada y no altera el total.
         _cancel_import_folder_dialog(page)
         dialog.wait_for(state="detached", timeout=10_000)
-        assert _total(ctx) == before, (_total(ctx), before)
+        page.wait_for_timeout(400)
         assert import_requests == [], import_requests
+        assert _total(ctx) == before, (_total(ctx), before)
 
         return {
-            "origin": "folder-only",
-            "folder_input": {"multiple": True, "webkitdirectory": True},
-            "recursive_checkbox": True,
-            "selection": {"folder": folder.name, "supported": 2, "ignored": 1},
+            "origins": {
+                "files": {
+                    "multiple": True,
+                    "webkitdirectory": False,
+                    "accept": files_accept,
+                    "summary": "Archivos seleccionados",
+                    "supported": 2,
+                    "ignored": 1,
+                    "recursive_checkbox": False,
+                    "depth_limit_shown": False,
+                    "folder_error": False,
+                },
+                "folder": {
+                    "multiple": True,
+                    "webkitdirectory": True,
+                    "folder": folder.name,
+                    "supported": 2,
+                    "ignored": 1,
+                    "recursive_checkbox": True,
+                    "depth_limit_shown": True,
+                },
+            },
+            "notes": {"folder": folder_note_text, "files": files_hint_text},
             "limits": {"files": 200, "per_file_mb": 50, "batch_mb": 512, "depth": 5},
             "manual_path_available": True,
-            "files_picker_present": False,
+            "cancelled_without_requests": import_requests == [],
             "imported_nothing": _total(ctx) == before,
         }
     finally:
@@ -4098,6 +4194,181 @@ def s62_full_width_fields(ctx: BatteryContext) -> dict[str, Any]:
         }
     finally:
         _discard_documents(ctx, [document_id])
+
+
+# ---------------------------------------------------------------------------
+# IMP9-T01 (CA-04): sesión de jornada y regreso a la ruta interrumpida
+# ---------------------------------------------------------------------------
+
+
+@scenario(
+    "S63",
+    "IMP9 CA-04: sesión de 8 h, expiración real y regreso automático a /import-review",
+)
+def s63_session_recovery(ctx: BatteryContext) -> dict[str, Any]:
+    """Login real de 28 800 s, expiración por cookie ausente y retorno al lote.
+
+    No se esperan 8 horas: la expiración se simula borrando la cookie del
+    contexto (`context.clear_cookies()`), que es exactamente lo que el
+    navegador haría al vencer `Max-Age`. El `401` de `/api/v1/auth/me` es real y la
+    vuelta a `/import-review` la resuelve el producto con `state.from`.
+    """
+
+    before = _total(ctx)
+    name = "factura-sesion.pdf"
+    folder = _unique_import_folder(ctx, "s63", [(name, ctx.fixture("factura_pdf"))])
+    context, page = _ui_context(ctx)
+    me_statuses: list[int] = []
+    imported_ids: list[str] = []
+
+    def on_response(response: Any) -> None:
+        if response.url.rstrip("/").endswith("/api/v1/auth/me"):
+            me_statuses.append(response.status)
+
+    page.on("response", on_response)
+    try:
+        # --- 1. Login real por UI capturando la respuesta del endpoint ---
+        page.goto(UI_BASE + "/login", wait_until="domcontentloaded")
+        page.wait_for_selector("footer.footer", timeout=20_000)
+        page.fill("#login-username", ADMIN_USERNAME)
+        page.fill("#login-password", ADMIN_PASSWORD)
+        with page.expect_response(
+            lambda response: response.request.method == "POST"
+            and response.url.rstrip("/").endswith("/api/v1/auth/login"),
+            timeout=30_000,
+        ) as login_info:
+            page.locator(".login-form button[type=submit]").click()
+        login_response = login_info.value
+        assert login_response.status == 200, login_response.status
+        login_payload = login_response.json()
+        assert login_payload["expires_in"] == 28_800, login_payload
+
+        # `response.headers` del navegador omite `Set-Cookie` por seguridad;
+        # `all_headers()` lo expone y aquí solo se parsean sus atributos.
+        set_cookie_header = login_response.all_headers().get("set-cookie", "")
+        cookie_line = next(
+            (
+                line.strip()
+                for line in set_cookie_header.splitlines()
+                if line.strip().startswith("doclenz_session=")
+            ),
+            "",
+        )
+        assert cookie_line, "la respuesta de login debe traer la cookie de sesión"
+        cookie_name, cookie_attributes = _parse_set_cookie(cookie_line)
+        assert cookie_name == "doclenz_session", cookie_name
+        assert cookie_attributes.get("max-age") == "28800", cookie_attributes
+        assert "httponly" in cookie_attributes, cookie_attributes
+        assert cookie_attributes.get("samesite", "").lower() == "lax", cookie_attributes
+        assert cookie_attributes.get("path") == "/api/v1", cookie_attributes
+
+        session_cookies = [
+            cookie for cookie in context.cookies() if cookie["name"] == "doclenz_session"
+        ]
+        assert len(session_cookies) == 1, len(session_cookies)
+        session_cookie = session_cookies[0]
+        assert session_cookie["path"] == "/api/v1", session_cookie["path"]
+        assert session_cookie["httpOnly"] is True, session_cookie["httpOnly"]
+        assert session_cookie["sameSite"] == "Lax", session_cookie["sameSite"]
+
+        page.wait_for_url(UI_BASE + "/", timeout=20_000)
+        page.wait_for_selector(".app-shell .topbar", timeout=20_000)
+
+        # --- 2. Lote real: carpeta temporal con un comprobante válido ---
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector(".drop-zone input[type=file]", state="attached", timeout=20_000)
+        _open_import_folder_dialog(page)
+        _select_import_folder(page, folder)
+        selection_text = _folder_selection(page).inner_text()
+        assert "Archivos soportados: 1" in selection_text, selection_text
+        _submit_import_dialog(page)
+        _wait_import_review(page)
+        page.wait_for_selector(".import-review-list .import-review-row", timeout=30_000)
+
+        assert _review_row(page, name).count() == 1, "el lote debe mostrar su única fila"
+        batch = _batch_summary(page)
+        imported_ids = [item["document_id"] for item in batch["imported_items"]]
+        assert len(imported_ids) == 1, batch
+        stored_batch = page.evaluate(
+            "() => sessionStorage.getItem('doclenz.importReviewBatch')"
+        )
+        assert stored_batch and name in stored_batch, "el resumen debe quedar en sessionStorage"
+
+        # --- 3. Expiración simulada: sin cookie, /api/v1/auth/me responde 401 ---
+        me_statuses.clear()
+        context.clear_cookies()
+        assert not [
+            cookie for cookie in context.cookies() if cookie["name"] == "doclenz_session"
+        ], "la cookie de sesión debe haber desaparecido"
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_url(re.compile(r"/login$"), timeout=30_000)
+        page.wait_for_selector("#login-username", timeout=20_000)
+        assert 401 in me_statuses, me_statuses
+        expiry_me_statuses = list(me_statuses)
+
+        from_state = page.evaluate("() => window.history.state?.usr?.from ?? null")
+        assert from_state == "/import-review", from_state
+        interrupted_url = page.url
+        assert interrupted_url.rstrip("/").endswith("/login"), interrupted_url
+
+        # --- 4. Login con el mismo usuario: vuelve a la ruta interrumpida ---
+        page.fill("#login-username", ADMIN_USERNAME)
+        page.fill("#login-password", ADMIN_PASSWORD)
+        page.locator(".login-form button[type=submit]").click()
+        page.wait_for_url(UI_BASE + "/import-review", timeout=30_000)
+        page.wait_for_selector(".import-review-summary", timeout=20_000)
+        assert page.url == UI_BASE + "/import-review", page.url
+        restored_row = _review_row(page, name)
+        assert restored_row.count() == 1, "la fila del lote restaurado debe seguir visible"
+        restored_rows = restored_row.count()
+        restored_batch = _batch_summary(page)
+        assert [
+            item["document_id"] for item in restored_batch["imported_items"]
+        ] == imported_ids, restored_batch
+
+        # --- 5. Una visita directa a /login (sin `state.from`) sigue en `/` ---
+        page.goto(UI_BASE + "/login", wait_until="domcontentloaded")
+        page.wait_for_url(UI_BASE + "/", timeout=20_000)
+        page.wait_for_selector(".app-shell .topbar", timeout=20_000)
+        assert page.url == UI_BASE + "/", page.url
+        direct_url = page.url
+
+        # --- 6. Limpieza: sessionStorage y borradores por API ---
+        page.evaluate("() => sessionStorage.removeItem('doclenz.importReviewBatch')")
+        assert (
+            page.evaluate("() => sessionStorage.getItem('doclenz.importReviewBatch')") is None
+        ), "el resumen de sessionStorage debe quedar limpio"
+        _delete_documents(ctx, imported_ids)
+        imported_ids = []
+        assert _total(ctx) == before, (_total(ctx), before)
+
+        return {
+            "session": {
+                "expires_in": login_payload["expires_in"],
+                "cookie": {
+                    "name": cookie_name,
+                    "max_age": cookie_attributes.get("max-age"),
+                    "http_only": "httponly" in cookie_attributes,
+                    "same_site": cookie_attributes.get("samesite"),
+                    "path": cookie_attributes.get("path"),
+                    "value_exposed": False,
+                },
+            },
+            "expiry": {"me_statuses": expiry_me_statuses, "redirected_to": "/login"},
+            "return_to_interrupted_route": {
+                "from_state": from_state,
+                "final_url": "/import-review",
+                "row_restored": restored_rows == 1,
+                "batch_restored": True,
+            },
+            "direct_login_url": direct_url,
+            "cleanup": {"drafts_deleted": True, "session_storage_cleared": True},
+        }
+    finally:
+        context.close()
+        _remove_import_folder(ctx, folder)
+        if imported_ids:
+            _discard_documents(ctx, imported_ids)
 
 
 # ---------------------------------------------------------------------------
