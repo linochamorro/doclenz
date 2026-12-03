@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.adapters.db.models import Receipt, User
+from app.adapters.db.models import Document, Receipt, User
 from app.adapters.embeddings import NullEmbeddingAdapter
 from app.core.dependencies import current_user, database_session
 from app.domain.search import SearchQuery, format_citation
@@ -32,7 +32,6 @@ def search(
 ) -> SearchResponse:
     """Busca fragmentos con filtros combinables y paginación exhaustiva."""
 
-    del user  # la dependencia garantiza que el rol está autorizado (admin|user)
     try:
         filters = build_filters(
             profile_id=payload.profile_id,
@@ -70,11 +69,20 @@ def search(
         else []
     )
     receipts_by_document = {receipt.document_id: receipt for receipt in receipts}
+    documents = (
+        session.scalars(
+            select(Document).where(Document.id.in_(document_ids))
+        ).all()
+        if document_ids
+        else []
+    )
+    documents_by_id = {document.id: document for document in documents}
     terms = query_terms(payload.query, payload.phrase)
 
     items: list[SearchResult] = []
     for hit in page.items:
         receipt = receipts_by_document.get(hit.document_id)
+        document = documents_by_id.get(hit.document_id)
         block = build_search_receipt(receipt, terms) if receipt is not None else None
         snippet = (
             clean_snippet(
@@ -96,6 +104,8 @@ def search(
                 score=hit.score,
                 citation=format_citation(hit),
                 receipt=block,
+                can_delete=user.role == "admin"
+                or (document is not None and document.uploaded_by == user.id),
             )
         )
 

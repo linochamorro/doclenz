@@ -69,6 +69,8 @@ from app.modules.ingestion.path_policy import (
 )
 from app.modules.ingestion.receipt_pipeline import extract_and_classify
 from app.modules.ingestion.schemas import (
+    BulkDeleteRequest,
+    BulkDeleteResponse,
     ConfirmBatchRequest,
     ConfirmBatchResponse,
     DocumentChunkResponse,
@@ -665,6 +667,69 @@ def list_documents(
         total=total,
         page=page,
         page_size=page_size,
+    )
+
+
+@ingestion_router.post("/bulk-delete", response_model=BulkDeleteResponse)
+def bulk_delete_documents(
+    payload: BulkDeleteRequest,
+    request: Request,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+) -> BulkDeleteResponse:
+    """Elimina varios comprobantes con RBAC por documento (CA-05).
+
+    ``admin`` borra cualquiera; ``user`` solo los propios. Los ajenos quedan en
+    ``forbidden_ids`` y los inexistentes en ``not_found_ids``, siempre en el
+    orden de entrada y sin duplicados. La BD se confirma en un único commit y
+    los archivos físicos se eliminan después tolerando ausencias: un fallo de
+    archivo nunca revierte el borrado ya confirmado.
+    """
+
+    require_cookie_write_origin(request, app_settings)
+    unique_ids = list(dict.fromkeys(payload.document_ids))
+    rows = (
+        session.scalars(select(Document).where(Document.id.in_(unique_ids))).all()
+        if unique_ids
+        else []
+    )
+    by_id = {row.id: row for row in rows}
+
+    deleted_ids: list[str] = []
+    forbidden_ids: list[str] = []
+    not_found_ids: list[str] = []
+    targets: list[Document] = []
+    for document_id in unique_ids:
+        document = by_id.get(document_id)
+        if document is None:
+            not_found_ids.append(document_id)
+            continue
+        if user.role != "admin" and document.uploaded_by != user.id:
+            forbidden_ids.append(document_id)
+            continue
+        deleted_ids.append(document_id)
+        targets.append(document)
+
+    object_keys = [document.storage_rel_path for document in targets]
+    for document in targets:
+        session.delete(document)
+    try:
+        session.commit()
+    except Exception as error:
+        session.rollback()
+        raise HTTPException(
+            status_code=500, detail={"code": "BULK_DELETE_FAILED"}
+        ) from error
+    try:
+        _delete_replaced_files(session, app_settings, object_keys)
+    except Exception:  # pragma: no cover - salvaguarda del adaptador de archivos
+        # Un fallo del almacenamiento nunca revierte un borrado ya confirmado.
+        pass
+    return BulkDeleteResponse(
+        deleted_ids=deleted_ids,
+        forbidden_ids=forbidden_ids,
+        not_found_ids=not_found_ids,
     )
 
 

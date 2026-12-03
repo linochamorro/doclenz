@@ -66,6 +66,7 @@ class SearchResult(BaseModel):
     score: float
     citation: str
     receipt: SearchReceipt | None = None
+    can_delete: bool = True
 
 
 class SearchResponse(BaseModel):

@@ -1,0 +1,137 @@
+# IMP10-T01 RED — CA-05 SearchResult.can_delete
+# Comando: uv run --project backend python -m pytest -c backend/pyproject.toml tests/integration/search/test_search_can_delete.py tests/integration/search/test_search_api.py::test_search_dto_matches_planned_contract -q --basetemp tests/.tmp/pytest-imp10-t01-search-red
+FFFFF                                                                    [100%]
+================================== FAILURES ===================================
+______________ test_admin_sees_can_delete_true_for_every_result _______________
+
+f03_api = F03ApiContext(client=<starlette.testclient.TestClient object at 0x0000021A3FE01610>, sessions=sessionmaker(class_='Ses...dowsPath('<PROJECT_ROOT>/tests/.tmp/search-api-dd38c6a06fb64f4487dbb20a59e5708c'))
+
+    def test_admin_sees_can_delete_true_for_every_result(f03_api: F03ApiContext) -> None:
+        response = f03_api.client.post(
+            "/api/v1/search", headers=f03_api.auth("admin-test"), json=_body("Suiza")
+        )
+    
+        assert response.status_code == 200, response.text
+        items = response.json()["items"]
+        assert items
+>       assert all(item["can_delete"] is True for item in items)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\search\test_search_can_delete.py:70: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+.0 = <list_iterator object at 0x0000021A3EC24970>
+
+>   assert all(item["can_delete"] is True for item in items)
+               ^^^^^^^^^^^^^^^^^^
+E   KeyError: 'can_delete'
+
+tests\integration\search\test_search_can_delete.py:70: KeyError
+_____________ test_user_sees_can_delete_false_for_foreign_results _____________
+
+f03_api = F03ApiContext(client=<starlette.testclient.TestClient object at 0x0000021A3FEAF650>, sessions=sessionmaker(class_='Ses...dowsPath('<PROJECT_ROOT>/tests/.tmp/search-api-538e714a5f6041aaae14c59dc2d09e3c'))
+
+    def test_user_sees_can_delete_false_for_foreign_results(f03_api: F03ApiContext) -> None:
+        response = f03_api.client.post(
+            "/api/v1/search", headers=f03_api.auth("user-test"), json=_body("Suiza")
+        )
+    
+        assert response.status_code == 200, response.text
+        items = response.json()["items"]
+        assert items
+>       assert all(item["can_delete"] is False for item in items)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\search\test_search_can_delete.py:81: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+.0 = <list_iterator object at 0x0000021A3FE16B00>
+
+>   assert all(item["can_delete"] is False for item in items)
+               ^^^^^^^^^^^^^^^^^^
+E   KeyError: 'can_delete'
+
+tests\integration\search\test_search_can_delete.py:81: KeyError
+________________ test_user_sees_can_delete_true_for_own_result ________________
+
+f03_api = F03ApiContext(client=<starlette.testclient.TestClient object at 0x0000021A3FFF9730>, sessions=sessionmaker(class_='Ses...dowsPath('<PROJECT_ROOT>/tests/.tmp/search-api-8a43cf432ea945ad91758f75073b0d73'))
+
+    def test_user_sees_can_delete_true_for_own_result(f03_api: F03ApiContext) -> None:
+        document_id = _seed_own_document(f03_api)
+    
+        response = f03_api.client.post(
+            "/api/v1/search", headers=f03_api.auth("user-test"), json=_body("exclusivo")
+        )
+    
+        assert response.status_code == 200, response.text
+        items = response.json()["items"]
+        assert [item["document_id"] for item in items] == [document_id]
+>       assert items[0]["can_delete"] is True
+               ^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'can_delete'
+
+tests\integration\search\test_search_can_delete.py:94: KeyError
+____________ test_admin_sees_can_delete_true_for_user_owned_result ____________
+
+f03_api = F03ApiContext(client=<starlette.testclient.TestClient object at 0x0000021A3FF839B0>, sessions=sessionmaker(class_='Ses...dowsPath('<PROJECT_ROOT>/tests/.tmp/search-api-13cfa7381e0f4092bfef100131ca64c7'))
+
+    def test_admin_sees_can_delete_true_for_user_owned_result(f03_api: F03ApiContext) -> None:
+        document_id = _seed_own_document(f03_api)
+    
+        response = f03_api.client.post(
+            "/api/v1/search", headers=f03_api.auth("admin-test"), json=_body("exclusivo")
+        )
+    
+        assert response.status_code == 200, response.text
+        items = response.json()["items"]
+        assert [item["document_id"] for item in items] == [document_id]
+>       assert items[0]["can_delete"] is True
+               ^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'can_delete'
+
+tests\integration\search\test_search_can_delete.py:107: KeyError
+__________________ test_search_dto_matches_planned_contract ___________________
+
+f03_api = F03ApiContext(client=<starlette.testclient.TestClient object at 0x0000021A3FE30A70>, sessions=sessionmaker(class_='Ses...dowsPath('<PROJECT_ROOT>/tests/.tmp/search-api-a5489cc341b24c2886c568627a16ef64'))
+
+    def test_search_dto_matches_planned_contract(f03_api: F03ApiContext) -> None:
+        response = f03_api.client.post(
+            "/api/v1/search", headers=f03_api.auth(), json=_body("Suiza")
+        )
+    
+        assert response.status_code == 200
+        payload = response.json()
+        assert set(payload) == {"items", "total", "page", "page_size"}
+        assert payload["total"] >= 1
+        item = payload["items"][0]
+>       assert set(item) == {
+            "document_id",
+            "title",
+            "page",
+            "chunk_index",
+            "snippet",
+            "score",
+            "citation",
+            "receipt",
+            "can_delete",
+        }
+E       AssertionError: assert {'chunk_index... 'score', ...} == {'can_delete'...receipt', ...}
+E         
+E         Extra items in the right set:
+E         'can_delete'
+E         Use -v to get more diff
+
+tests\integration\search\test_search_api.py:37: AssertionError
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <PROJECT_ROOT>\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED backend::test_admin_sees_can_delete_true_for_every_result - KeyError: ...
+FAILED backend::test_user_sees_can_delete_false_for_foreign_results - KeyErro...
+FAILED backend::test_user_sees_can_delete_true_for_own_result - KeyError: 'ca...
+FAILED backend::test_admin_sees_can_delete_true_for_user_owned_result - KeyEr...
+FAILED backend::test_search_dto_matches_planned_contract - AssertionError: as...
+5 failed, 1 warning in 5.77s

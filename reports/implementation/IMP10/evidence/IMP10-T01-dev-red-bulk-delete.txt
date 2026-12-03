@@ -1,0 +1,180 @@
+# IMP10-T01 RED — CA-05 bulk-delete backend
+# Comando: uv run --project backend python -m pytest -c backend/pyproject.toml tests/integration/ingestion/test_bulk_delete.py -q --basetemp tests/.tmp/pytest-imp10-t01-bulk-red
+FFFFFFF.                                                                 [100%]
+================================== FAILURES ===================================
+_______________ test_admin_deletes_several_documents_and_files ________________
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x00000228474A1850>, sessions=sessionmaker(class_='Ses...-api-20016ac5d6a54133ba6eb06ebf4d212d/scan'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_admin_deletes_several_documents_and_files(f02_api) -> None:
+        created = [_upload(f02_api, user=user) for user in ("admin-test", "user-test")]
+        assert all(response.status_code == 201 for response in created)
+        ids = [response.json()["id"] for response in created]
+        paths = [_storage_path(f02_api, document_id) for document_id in ids]
+        assert all(path.is_file() for path in paths)
+    
+        response = _bulk(f02_api, ids)
+    
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Method Not Allowed"}
+E       assert 405 == 200
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+tests\integration\ingestion\test_bulk_delete.py:95: AssertionError
+_________ test_user_only_deletes_own_and_reports_foreign_and_missing __________
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x00000228475FAA20>, sessions=sessionmaker(class_='Ses...-api-228c6593ac76417fbaef1f71751cbc91/scan'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_user_only_deletes_own_and_reports_foreign_and_missing(f02_api) -> None:
+        own = _upload(f02_api, user="user-test")
+        foreign = _upload(f02_api, user="admin-test")
+        assert own.status_code == 201 and foreign.status_code == 201
+        own_id = own.json()["id"]
+        foreign_id = foreign.json()["id"]
+        foreign_path = _storage_path(f02_api, foreign_id)
+        missing_id = "missing-document-id"
+    
+        response = _bulk(
+            f02_api,
+            [own_id, foreign_id, missing_id, own_id],
+            user="user-test",
+        )
+    
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Method Not Allowed"}
+E       assert 405 == 200
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+tests\integration\ingestion\test_bulk_delete.py:119: AssertionError
+____________ test_bulk_delete_deduplicates_preserving_input_order _____________
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x00000228475FB0E0>, sessions=sessionmaker(class_='Ses...-api-60e3c3e9556248649d79ca7157bafb5f/scan'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_bulk_delete_deduplicates_preserving_input_order(f02_api) -> None:
+        created = [_upload(f02_api) for _ in range(3)]
+        ids = [response.json()["id"] for response in created]
+    
+        response = _bulk(f02_api, [ids[2], ids[0], ids[2]])
+    
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Method Not Allowed"}
+E       assert 405 == 200
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+tests\integration\ingestion\test_bulk_delete.py:135: AssertionError
+______________ test_bulk_delete_tolerates_missing_physical_file _______________
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x00000228476B7170>, sessions=sessionmaker(class_='Ses...-api-f70039a05d214eda8be0d2bdb9732be4/scan'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_bulk_delete_tolerates_missing_physical_file(f02_api) -> None:
+        created = _upload(f02_api)
+        document_id = created.json()["id"]
+        path = _storage_path(f02_api, document_id)
+        path.unlink()
+        assert not path.exists()
+    
+        response = _bulk(f02_api, [document_id])
+    
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"detail":"Method Not Allowed"}
+E       assert 405 == 200
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+tests\integration\ingestion\test_bulk_delete.py:149: AssertionError
+_________ test_bulk_delete_requires_allowed_origin_for_cookie_session _________
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x0000022847515040>, sessions=sessionmaker(class_='Ses...-api-d7c160809687404e95c4e3b5986c09be/scan'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_bulk_delete_requires_allowed_origin_for_cookie_session(f02_api) -> None:
+        created = _upload(f02_api)
+        document_id = created.json()["id"]
+        token = f02_api.auth("admin-test")["Authorization"].split(" ", 1)[1]
+        f02_api.client.cookies.set("doclenz_session", token, path="/api/v1")
+        try:
+            without_origin = f02_api.client.post(
+                "/api/v1/documents/bulk-delete",
+                json={"document_ids": [document_id]},
+            )
+            forged_origin = f02_api.client.post(
+                "/api/v1/documents/bulk-delete",
+                json={"document_ids": [document_id]},
+                headers={"Origin": "http://attacker.invalid"},
+            )
+            allowed = f02_api.client.post(
+                "/api/v1/documents/bulk-delete",
+                json={"document_ids": [document_id]},
+                headers={"Origin": "http://127.0.0.1:5173"},
+            )
+        finally:
+            f02_api.client.cookies.clear()
+    
+        assert without_origin.status_code == 403
+        assert without_origin.json()["error"]["code"] == "ORIGIN_NOT_ALLOWED"
+        assert forged_origin.status_code == 403
+        assert forged_origin.json()["error"]["code"] == "ORIGIN_NOT_ALLOWED"
+>       assert allowed.status_code == 200, allowed.text
+E       AssertionError: {"detail":"Method Not Allowed"}
+E       assert 405 == 200
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+tests\integration\ingestion\test_bulk_delete.py:181: AssertionError
+____________________ test_bulk_delete_enforces_list_limits ____________________
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x000002284786DDC0>, sessions=sessionmaker(class_='Ses...-api-a5d74851669144e3b062dc6a4f22201c/scan'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_bulk_delete_enforces_list_limits(f02_api) -> None:
+        maximum = [f"missing-{index}" for index in range(200)]
+        over_limit = [*maximum, "missing-200"]
+    
+        accepted = _bulk(f02_api, maximum)
+        rejected_empty = _bulk(f02_api, [])
+        rejected_over = _bulk(f02_api, over_limit)
+    
+>       assert accepted.status_code == 200, accepted.text
+E       AssertionError: {"detail":"Method Not Allowed"}
+E       assert 405 == 200
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+tests\integration\ingestion\test_bulk_delete.py:193: AssertionError
+_________ test_bulk_delete_commit_failure_rolls_back_and_reports_code _________
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x00000228478EF560>, sessions=sessionmaker(class_='Ses...-api-44905ba88d6447f6816bc73ccc9fcdaf/scan'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000022847904F20>
+
+    def test_bulk_delete_commit_failure_rolls_back_and_reports_code(
+        f02_api, monkeypatch
+    ) -> None:
+        from sqlalchemy.orm import Session
+    
+        created = _upload(f02_api)
+        document_id = created.json()["id"]
+        path = _storage_path(f02_api, document_id)
+    
+        def fail_commit(session) -> None:
+            raise RuntimeError("injected bulk delete commit failure")
+    
+        monkeypatch.setattr(Session, "commit", fail_commit)
+        f02_api.client.raise_server_exceptions = False
+    
+        response = _bulk(f02_api, [document_id])
+    
+>       assert response.status_code == 500
+E       assert 405 == 500
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+tests\integration\ingestion\test_bulk_delete.py:216: AssertionError
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <PROJECT_ROOT>\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED backend::test_admin_deletes_several_documents_and_files - AssertionErr...
+FAILED backend::test_user_only_deletes_own_and_reports_foreign_and_missing - ...
+FAILED backend::test_bulk_delete_deduplicates_preserving_input_order - Assert...
+FAILED backend::test_bulk_delete_tolerates_missing_physical_file - AssertionE...
+FAILED backend::test_bulk_delete_requires_allowed_origin_for_cookie_session
+FAILED backend::test_bulk_delete_enforces_list_limits - AssertionError: {"det...
+FAILED backend::test_bulk_delete_commit_failure_rolls_back_and_reports_code
+7 failed, 1 passed, 1 warning in 7.61s

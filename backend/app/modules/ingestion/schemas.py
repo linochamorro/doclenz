@@ -198,3 +198,19 @@ class ConfirmBatchResponse(BaseModel):
     document_ids: list[str]
     ignored_ids: list[str]
 
+
+class BulkDeleteRequest(BaseModel):
+    """Ids a eliminar en lote; el servidor deduplica preservando orden."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    document_ids: list[str] = Field(min_length=1, max_length=200)
+
+
+class BulkDeleteResponse(BaseModel):
+    """Resumen RBAC del borrado en lote, ordenado por entrada."""
+
+    deleted_ids: list[str] = Field(default_factory=list)
+    forbidden_ids: list[str] = Field(default_factory=list)
+    not_found_ids: list[str] = Field(default_factory=list)
+

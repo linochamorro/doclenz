@@ -1,0 +1,68 @@
+# IMP10-T01 RED — CA-04 parser emisor
+# Comando: uv run --project backend python -m pytest -c backend/pyproject.toml tests/unit/ingestion/test_receipt_issuer_name.py -q --basetemp tests/.tmp/pytest-imp10-t01-unit-red
+FF.F...                                                                  [100%]
+================================== FAILURES ===================================
+_________ test_returns_legal_name_above_ruc_ignoring_logo_and_slogan __________
+
+    def test_returns_legal_name_above_ruc_ignoring_logo_and_slogan() -> None:
+        header = """\
+    FACTURA ELECTRËNICA
+    GRUPO ANDINO
+    SOLUCIONES INTEGRALES
+    Tu socio estratÚgico
+    Inversiones Andinas del Per· S.A.C.
+    RUC: 20123456786
+    """
+    
+        receipt = classify_receipt(_receipt(header))
+    
+>       assert receipt.issuer_name == "Inversiones Andinas del Per· S.A.C."
+E       AssertionError: assert 'GRUPO ANDINO' == 'Inversiones ...l Per· S.A.C.'
+E         
+E         - Inversiones Andinas del Per· S.A.C.
+E         + GRUPO ANDINO
+
+tests\unit\ingestion\test_receipt_issuer_name.py:38: AssertionError
+____________ test_prioritizes_corporate_suffix_candidate_above_ruc ____________
+
+    def test_prioritizes_corporate_suffix_candidate_above_ruc() -> None:
+        header = """\
+    FACTURA ELECTRËNICA
+    PUNTO DE VENTA CENTRAL
+    Distribuidora Norte±a S.A.C.
+    RUC: 20123456786
+    """
+    
+        receipt = classify_receipt(_receipt(header))
+    
+>       assert receipt.issuer_name == "Distribuidora Norte±a S.A.C."
+E       AssertionError: assert 'PUNTO DE VENTA CENTRAL' == 'Distribuidora Norte±a S.A.C.'
+E         
+E         - Distribuidora Norte±a S.A.C.
+E         + PUNTO DE VENTA CENTRAL
+
+tests\unit\ingestion\test_receipt_issuer_name.py:51: AssertionError
+____________ test_closest_valid_candidate_above_ruc_without_suffix ____________
+
+    def test_closest_valid_candidate_above_ruc_without_suffix() -> None:
+        header = """\
+    FACTURA ELECTRËNICA
+    GRUPO ANDINO
+    Distribuidora Central
+    RUC: 20123456786
+    """
+    
+        receipt = classify_receipt(_receipt(header))
+    
+>       assert receipt.issuer_name == "Distribuidora Central"
+E       AssertionError: assert 'GRUPO ANDINO' == 'Distribuidora Central'
+E         
+E         - Distribuidora Central
+E         + GRUPO ANDINO
+
+tests\unit\ingestion\test_receipt_issuer_name.py:77: AssertionError
+=========================== short test summary info ===========================
+FAILED backend::test_returns_legal_name_above_ruc_ignoring_logo_and_slogan - ...
+FAILED backend::test_prioritizes_corporate_suffix_candidate_above_ruc - Asser...
+FAILED backend::test_closest_valid_candidate_above_ruc_without_suffix - Asser...
+3 failed, 4 passed in 0.26s

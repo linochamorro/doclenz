@@ -1,0 +1,9 @@
+# IMP10-T01 — contratos congelados
+# Comando: uv run --project backend python tools/scripts/export-contracts.py --check
+Contratos sincronizados y hashes vßlidos
+# Comando: pytest tests/unit/test_contract_guard.py tests/unit/test_imp6_contracts.py tests/unit/test_route_consistency.py -q
+.............                                                            [100%]
+13 passed in 4.17s
+# Guardia: pruebas de test_contract_guard.py
+....                                                                     [100%]
+4 passed in 0.04s

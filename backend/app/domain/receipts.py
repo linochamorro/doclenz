@@ -107,6 +107,21 @@ _CUSTOMER_ADDRESS_LABEL = re.compile(
     r"^(?:DIRECCION\s+DEL\s+CLIENTE|DIRECCION|DIR)\b\.?", re.I
 )
 _ISSUER_NAME_LABEL = re.compile(r"^(?:RAZON\s+SOCIAL|EMISOR|EMPRESA|PROVEEDOR)\b", re.I)
+_RUC_LABEL = re.compile(r"\bR\.?\s*U\.?\s*C\.?\b", re.I)
+_CORPORATE_SUFFIX = re.compile(
+    r"\bS\.?\s*A\.?\s*C\.?(?:\s*S\.?)?\b"
+    r"|\bS\.?\s*R\.?\s*L\.?\b"
+    r"|\bE\.?\s*I\.?\s*R\.?\s*L\.?\b"
+    r"|\bS\.?\s*C\.?\s*R\.?\s*L\.?\b"
+    r"|\bS\.?\s*A\.?\s*S\.?\b"
+    r"|\bS\.?\s*A\.?\b",
+    re.I,
+)
+_STREET_PREFIX = re.compile(
+    r"^(?:AV\.?|AVENIDA|JR\.?|JIRON|CALLE|URB\.?|URBANIZACION|PASAJE|PSJE\.?|"
+    r"CARRETERA|CTRA\.?|KM\.?|OFICINA|OF\.?|LOCAL|MZ\.?|LT\.?)\b",
+    re.I,
+)
 _TABLE_HEADER = re.compile(
     r"^\s*(?:PRODUCTO|DESCRIPCION|DESCRIPCIÓN|CANTIDAD|CANT|ITEM|CODIGO)\b", re.I
 )
@@ -419,9 +434,8 @@ def _extract_payment_method(lines: list[str]) -> str | None:
 
 
 def _issuer_ruc(lines: list[str]) -> str | None:
-    ruc_label = re.compile(r"\bR\.?\s*U\.?\s*C\.?\b", re.I)
     for line in lines:
-        if ruc_label.search(_fold(line)):
+        if _RUC_LABEL.search(_fold(line)):
             match = _RUC.search(line)
             if match is not None:
                 return match.group(0)
@@ -432,22 +446,61 @@ def _issuer_ruc(lines: list[str]) -> str | None:
     return None
 
 
+def _is_issuer_name_candidate(line: str) -> bool:
+    """Línea apta como razón social (CA-04): descarta etiquetas y ruido."""
+
+    folded = _fold(line).strip()
+    if (
+        not folded
+        or _is_label_line(line)
+        or _is_table_header(line)
+        or _is_total_section(line)
+        or _ADDRESS_LABEL.match(folded) is not None
+        or _CUSTOMER_ADDRESS_LABEL.match(folded) is not None
+        or _STREET_PREFIX.match(folded) is not None
+    ):
+        return False
+    if re.search(r"\b(?:FACTURA|BOLETA|TICKET|PASARELA)\b", folded, re.I):
+        return False
+    if re.search(r"\b\d{4,}\b", folded):
+        return False
+    if len(folded) < 6 or not re.search(r"[A-Za-zÀ-ÿ]", line):
+        return False
+    return len(folded.split()) >= 2 or _CORPORATE_SUFFIX.search(folded) is not None
+
+
+def _issuer_name_above_ruc(lines: list[str]) -> str | None:
+    """Busca la razón social justo encima de la línea `RUC:` del emisor (CA-04)."""
+
+    ruc_index: int | None = None
+    for index, line in enumerate(lines):
+        if _RUC_LABEL.search(_fold(line)) and _RUC.search(line) is not None:
+            ruc_index = index
+            break
+    if ruc_index is None:
+        return None
+    candidates: list[str] = []
+    for index in range(ruc_index - 1, -1, -1):
+        line = lines[index]
+        if _is_issuer_name_candidate(line):
+            candidates.append(line.strip()[:300])
+    for candidate in candidates:
+        if _CORPORATE_SUFFIX.search(_fold(candidate)) is not None:
+            return candidate
+    return candidates[0] if candidates else None
+
+
 def _issuer_name(lines: list[str]) -> str | None:
     value = _field_from_lines(lines, _ISSUER_NAME_LABEL)
     if value is not None:
         return value[:300]
+    above_ruc = _issuer_name_above_ruc(lines)
+    if above_ruc is not None:
+        return above_ruc
     for line in lines:
-        folded = _fold(line).strip()
-        if not folded or _is_label_line(line) or _is_table_header(line):
+        if not _is_issuer_name_candidate(line):
             continue
-        if re.search(r"\b(?:FACTURA|BOLETA|TICKET|PASARELA)\b", folded, re.I):
-            continue
-        if re.search(r"\b\d{4,}\b", folded):
-            continue
-        if len(folded) < 6 or not re.search(r"[A-Za-zÀ-ÿ]", line):
-            continue
-        if len(folded.split()) >= 2 or re.search(r"S\.?A\.?C\.?|SRL|EIRL", folded, re.I):
-            return line.strip()[:300]
+        return line.strip()[:300]
     return None
 
 

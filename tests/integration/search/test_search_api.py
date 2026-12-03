@@ -43,6 +43,7 @@ def test_search_dto_matches_planned_contract(f03_api: F03ApiContext) -> None:
         "score",
         "citation",
         "receipt",
+        "can_delete",
     }
     assert isinstance(item["score"], float)
     assert item["page"] >= 1

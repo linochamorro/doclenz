@@ -16,6 +16,14 @@ export interface components {
       "sha256": string;
       "size_bytes": number;
     };
+    "BulkDeleteRequest":     {
+      "document_ids": Array<string>;
+    };
+    "BulkDeleteResponse":     {
+      "deleted_ids"?: Array<string>;
+      "forbidden_ids"?: Array<string>;
+      "not_found_ids"?: Array<string>;
+    };
     "Citation":     {
       "chunk_index": number;
       "citation": string;
@@ -394,6 +402,7 @@ export interface components {
       "total": number;
     };
     "SearchResult":     {
+      "can_delete"?: boolean;
       "chunk_index": number;
       "citation": string;
       "document_id": string;

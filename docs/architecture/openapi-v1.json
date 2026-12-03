@@ -65,6 +65,54 @@
         "title": "BackupResponse",
         "type": "object"
       },
+      "BulkDeleteRequest": {
+        "additionalProperties": false,
+        "description": "Ids a eliminar en lote; el servidor deduplica preservando orden.",
+        "properties": {
+          "document_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Document Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "document_ids"
+        ],
+        "title": "BulkDeleteRequest",
+        "type": "object"
+      },
+      "BulkDeleteResponse": {
+        "description": "Resumen RBAC del borrado en lote, ordenado por entrada.",
+        "properties": {
+          "deleted_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Deleted Ids",
+            "type": "array"
+          },
+          "forbidden_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Forbidden Ids",
+            "type": "array"
+          },
+          "not_found_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Not Found Ids",
+            "type": "array"
+          }
+        },
+        "title": "BulkDeleteResponse",
+        "type": "object"
+      },
       "Citation": {
         "properties": {
           "chunk_index": {
@@ -2828,6 +2876,11 @@
       },
       "SearchResult": {
         "properties": {
+          "can_delete": {
+            "default": true,
+            "title": "Can Delete",
+            "type": "boolean"
+          },
           "chunk_index": {
             "title": "Chunk Index",
             "type": "integer"
@@ -3651,6 +3704,86 @@
           }
         ],
         "summary": "Upload Document",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/v1/documents/bulk-delete": {
+      "post": {
+        "description": "Elimina varios comprobantes con RBAC por documento (CA-05).\n\n``admin`` borra cualquiera; ``user`` solo los propios. Los ajenos quedan en\n``forbidden_ids`` y los inexistentes en ``not_found_ids``, siempre en el\norden de entrada y sin duplicados. La BD se confirma en un único commit y\nlos archivos físicos se eliminan después tolerando ausencias: un fallo de\narchivo nunca revierte el borrado ya confirmado.",
+        "operationId": "bulk_delete_documents_api_v1_documents_bulk_delete_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkDeleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkDeleteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Origen no permitido o permisos insuficientes para la operación."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Bulk Delete Documents",
         "tags": [
           "documents"
         ]
