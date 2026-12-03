@@ -97,6 +97,36 @@ def test_login_sets_scoped_http_only_lax_cookie_and_bearer_token(
     assert "doclenz_session" in cookie
 
 
+def test_login_issues_a_workday_session_of_eight_hours(client: TestClient) -> None:
+    """`IMP9-T01`: un lote de OCR puede superar 15 min; la sesión dura 8 h."""
+
+    response = client.post(
+        "/api/v1/auth/login",
+        json={"username": "admin", "password": ADMIN_CREDENTIAL},
+        headers={"Origin": "http://127.0.0.1:5173"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["expires_in"] == 28_800
+
+    cookie = response.headers["set-cookie"].lower()
+    assert "max-age=28800" in cookie
+    # El resto de la seguridad no cambia con el TTL.
+    assert "httponly" in cookie
+    assert "samesite=lax" in cookie
+    assert "path=/api/v1" in cookie
+
+    claims = jwt.decode(
+        body["access_token"],
+        SIGNING_KEY.get_secret_value(),
+        algorithms=["HS256"],
+        audience="doclenz.api",
+        issuer="doclenz.local",
+    )
+    assert claims["exp"] - claims["iat"] == 28_800
+
+
 def test_https_login_marks_session_cookie_secure(client: TestClient) -> None:
     https_client = TestClient(client.app, base_url="https://testserver")
     response = https_client.post(

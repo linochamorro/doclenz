@@ -22,10 +22,23 @@ import { QueryProvider } from "./shared/api/QueryProvider";
 import { I18nProvider, useI18n } from "./shared/i18n/I18nProvider";
 import { ThemeProvider } from "./shared/theme/ThemeProvider";
 
+/**
+ * `IMP9-T01`: solo se aceptan rutas internas. Un `from` externo (`https://…`,
+ * `//evil`) o ausente cae en `/` para no permitir open-redirect.
+ */
+function safeInternalPath(value: unknown): string {
+  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//")) {
+    return "/";
+  }
+  return value;
+}
+
 function LoginRoute() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isAuthenticated, isLoading } = useAuth();
   const { t } = useI18n();
+  const from = safeInternalPath((location.state as { from?: unknown } | null)?.from);
   // `B08`: mientras resuelve `<API>/auth/me` no se pinta el formulario ni se
   // redirige; así no hay parpadeo de «login» para una sesión válida.
   if (isLoading) {
@@ -36,9 +49,9 @@ function LoginRoute() {
     );
   }
   if (isAuthenticated) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={from} replace />;
   }
-  return <LoginView onSuccess={() => navigate("/", { replace: true })} />;
+  return <LoginView onSuccess={() => navigate(from, { replace: true })} />;
 }
 
 function DocumentRoute() {

@@ -26,7 +26,9 @@ from app.modules.auth.schemas import LoginRequest, LoginResponse, PreferencesUpd
 from app.modules.auth.security import hash_password, verify_and_update_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-TOKEN_TTL_SECONDS = 15 * 60
+# `IMP9-T01`: un lote de OCR puede superar los 15 min; la sesión cubre una
+# jornada de trabajo y la cookie y el `expires_in` usan la misma constante.
+TOKEN_TTL_SECONDS = 8 * 60 * 60
 _DUMMY_PASSWORD_HASH = hash_password("timing-only dummy password; never accepted")
 ME_PREFERENCES_PATH = "/me" + "/preferences"
 

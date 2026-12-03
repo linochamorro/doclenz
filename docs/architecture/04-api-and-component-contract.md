@@ -17,6 +17,8 @@ El archivo `openapi-v1.json` contiene exclusivamente operaciones montadas por la
 - `PATCH /api/v1/auth/me/preferences` — Actualizar preferencias o contraseña propia.
 
 > **Revocación de sesión (`IMP5-T01`, `C-16`):** `POST /api/v1/auth/logout` incrementa `session_version`, por lo que invalida **todos** los tokens vigentes del usuario (cookie del navegador y Bearer de CLI/pestañas). Es intencional para el equipo local; no existe denylist por `jti`.
+>
+> **Sesión de jornada (`IMP9-T01`):** `POST /api/v1/auth/login` emite un token con TTL de 8 h (`TOKEN_TTL_SECONDS = 28 800`), aplicado a la vez al claim `exp`, a `expires_in` y al `Max-Age` de la cookie `HttpOnly`. No hay refresco silencioso: al expirar, el `401` limpia la sesión y la ruta interrumpida se conserva para volver a ella tras el login.
 
 ### Usuarios
 - `GET /api/v1/users` y `POST /api/v1/users` — Listar y crear cuentas (solo `admin`).
@@ -92,7 +94,7 @@ Los puertos son `Protocol` tipados y neutrales a FastAPI, SQLAlchemy y SDKs exte
    - `AuthProvider`: sincroniza `isAuthenticated` con el resultado real de `/api/v1/auth/me`; ante `401` limpia sesión y estado inmediatamente, evitando estados fantasma con `user = null`.
    - `Topbar`: muestra `[👤 Login]` sin sesión (enlace a `/login`) y `[👤 Nombre del usuario]` con sesión (menú accesible con rol, enlace a Configuración y botón Cerrar sesión). Retira el selector de idioma del header.
    - `Footer`: nuevo pie de página global (presente en `/login` y en la app autenticada) que aloja el selector `Español / English`.
-   - Sin sesión, cualquier ruta (incluida `/`) redirige a `/login` (vista limpia sin `Sidebar`).
+   - Sin sesión, cualquier ruta (incluida `/`) redirige a `/login` (vista limpia sin `Sidebar`) guardando la ruta de origen (`pathname + search`); tras el login vuelve a esa ruta. Solo se aceptan rutas internas: un origen externo (`https://…` o `//…`) cae en `/` para evitar open-redirect.
 
 ## 7. Contratos de UI consolidados en `IMP5-T03` (fase Designer)
 

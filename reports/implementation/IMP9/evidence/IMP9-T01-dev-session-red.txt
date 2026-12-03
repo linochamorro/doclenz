@@ -1,0 +1,55 @@
+# IMP9-T01 · RED (sesión de 8 h y retorno a la ruta interrumpida)
+
+Fecha: 2026-12-02 · Base: `70acfec` · Datos 100 % sintéticos.
+
+Pruebas escritas antes del cambio de producto. Ambos comandos se ejecutan desde
+`<PROJECT_ROOT>`.
+
+## Backend — `expires_in`/`Max-Age`/`exp` de 8 h
+
+```text
+$ uv run --project backend python -m pytest -c backend/pyproject.toml tests/integration/test_auth_rbac.py -k workday_session -q --no-header
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____________ test_login_issues_a_workday_session_of_eight_hours ______________
+    def test_login_issues_a_workday_session_of_eight_hours(client: TestClient) -> None:
+        ...
+        body = response.json()
+>       assert body["expires_in"] == 28_800
+E       assert 900 == 28800
+
+tests\integration\test_auth_rbac.py:111: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/test_auth_rbac.py::test_login_issues_a_workday_session_of_eight_hours
+1 failed, 30 deselected, 1 warning in 5.71s
+```
+
+## Frontend — `state.from` y retorno tras el login
+
+```text
+$ pnpm --dir frontend test -- --run ../tests/frontend/imp9-t01-session-return.test.tsx
+ RUN  v4.1.12
+
+ ❯ ../tests/frontend/imp9-t01-session-return.test.tsx (5 tests | 2 failed) 4728ms
+     × 1. una ruta protegida sin sesión envía a /login con state.from 211ms
+     × 2. tras autenticarse vuelve a /import-review y conserva el resumen del lote 1400ms
+
+ FAIL  1. una ruta protegida sin sesión envía a /login con state.from
+AssertionError: expected undefined to be '/import-review' // Object.is equality
+
+- Expected:
+"/import-review"
+
++ Received:
+undefined
+
+ FAIL  2. tras autenticarse vuelve a /import-review y conserva el resumen del lote
+TestingLibraryElementError: Unable to find role="heading" and name "Revisión de lote"
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 3 passed (5)
+```
+
+Los casos 3 (origen externo ignorado) y 4 (visita directa a `/login`) ya
+pasaban con el comportamiento previo (siempre `/`), por lo que no distinguen el
+defecto; se conservan como regresión del contrato nuevo.
