@@ -7,17 +7,20 @@
  * `UNSUPPORTED_MEDIA_TYPE`.
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   useDocuments,
   useExportReceiptsXlsx,
   useQuota,
 } from "../../shared/api/hooks";
+import type { BulkDeleteResponse } from "../../shared/api/v1-planned-types";
 import { canDeleteDocument, canImportFolder } from "../../shared/domain/rbac";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
+import { SelectionBar } from "../../shared/ui/SelectionBar";
 import { useAuth } from "../auth/AuthProvider";
+import { BulkDeleteDialog } from "../receipts/components/BulkDeleteDialog";
 import { formatMoney, normalizeReceipt } from "../receipts/receiptModel";
 import { DropZone } from "./components/DropZone";
 import { ImportFolderDialog } from "./components/ImportFolderDialog";
@@ -49,6 +52,16 @@ export function LibraryView() {
   const [exportState, setExportState] = useState<
     { kind: "idle" } | { kind: "success"; filename: string } | { kind: "error" }
   >({ kind: "idle" });
+  // IMP10-T02 (`CA-05`): selección múltiple acotada a las filas visibles y
+  // eliminables; nunca se conserva una selección de otra página/filtro.
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [bulkNotice, setBulkNotice] = useState<{
+    deleted: number;
+    forbidden: number;
+    notFound: number;
+  } | null>(null);
+  const selectAllRef = useRef<HTMLInputElement>(null);
 
   const documentsQuery = useDocuments({
     page,
@@ -74,6 +87,52 @@ export function LibraryView() {
   const documents = (documentsQuery.data?.items ?? []) as LibraryDocument[];
   const total = documentsQuery.data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  // Filas seleccionables de la vista actual: solo las que el RBAC permite
+  // eliminar. El checkbox ajeno queda deshabilitado y nunca entra al payload.
+  const deletableIds = documents
+    .filter((document) => canDeleteDocument(user, document))
+    .map((document) => document.id);
+  const deletableKey = deletableIds.join("|");
+  const selectedCount = selectedIds.length;
+  const allSelected = deletableIds.length > 0 && selectedCount === deletableIds.length;
+  const someSelected = selectedCount > 0 && !allSelected;
+
+  // Poda defensiva: si la consulta cambia (borrado, filtro o página), ninguna
+  // selección puede apuntar a una fila que ya no está visible.
+  useEffect(() => {
+    const allowed = new Set(deletableKey === "" ? [] : deletableKey.split("|"));
+    setSelectedIds((previous) => {
+      const next = previous.filter((id) => allowed.has(id));
+      return next.length === previous.length ? previous : next;
+    });
+  }, [deletableKey]);
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = someSelected;
+    }
+  }, [someSelected]);
+
+  function clearSelection() {
+    setSelectedIds([]);
+    setConfirmOpen(false);
+  }
+
+  function toggleRow(id: string) {
+    setSelectedIds((previous) =>
+      previous.includes(id) ? previous.filter((value) => value !== id) : [...previous, id],
+    );
+  }
+
+  function handleBulkDeleted(summary: BulkDeleteResponse) {
+    setConfirmOpen(false);
+    setSelectedIds([]);
+    setBulkNotice({
+      deleted: summary.deleted_ids.length,
+      forbidden: summary.forbidden_ids.length,
+      notFound: summary.not_found_ids.length,
+    });
+  }
 
   /** `CA-05`: descarga el libro Excel con el filtro de tipo vigente. */
   async function handleExport() {
@@ -152,6 +211,17 @@ export function LibraryView() {
           {t("export.success", { filename: exportState.filename })}
         </p>
       ) : null}
+      {bulkNotice ? (
+        <div className="selection-notice" role="status" data-testid="selection-notice">
+          <p>{t("selection.deleted", { count: bulkNotice.deleted })}</p>
+          {bulkNotice.forbidden > 0 ? (
+            <p>{t("selection.forbiddenNotice", { count: bulkNotice.forbidden })}</p>
+          ) : null}
+          {bulkNotice.notFound > 0 ? (
+            <p>{t("selection.notFoundNotice", { count: bulkNotice.notFound })}</p>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="library-grid">
         <QuotaBar usedMb={usedMb} quotaMb={quotaMb} />
@@ -192,6 +262,8 @@ export function LibraryView() {
                 // página 1 para no consultar una página fuera del rango.
                 setFilter(value);
                 setPage(1);
+                // IMP10-T02 (`CA-05`): nunca actuar sobre filas no visibles.
+                clearSelection();
               }}
             >
               {t(value === "all" ? "library.filter.all" : `library.filter.${value}` as TranslationKey)}
@@ -199,6 +271,27 @@ export function LibraryView() {
           ))}
         </div>
       </div>
+
+      {selectedCount > 0 ? (
+        <SelectionBar testId="selection-bar" countTestId="selection-count" count={selectedCount}>
+          <button
+            type="button"
+            className="button-danger"
+            data-testid="selection-delete"
+            onClick={() => setConfirmOpen(true)}
+          >
+            {t("selection.deleteSelected")}
+          </button>
+          <button
+            type="button"
+            className="button-secondary"
+            data-testid="selection-clear"
+            onClick={clearSelection}
+          >
+            {t("selection.clear")}
+          </button>
+        </SelectionBar>
+      ) : null}
 
       {total === 0 && filter === "all" ? (
         <div className="empty-state" role="status">
@@ -218,6 +311,18 @@ export function LibraryView() {
           <table className="data-table receipt-table">
             <thead>
               <tr>
+                <th scope="col" className="selection-cell">
+                  <input
+                    ref={selectAllRef}
+                    type="checkbox"
+                    data-testid="library-select-all"
+                    aria-label={t("selection.selectAll")}
+                    checked={allSelected}
+                    onChange={(event) => {
+                      setSelectedIds(event.target.checked ? deletableIds : []);
+                    }}
+                  />
+                </th>
                 <th scope="col">{t("library.table.receiptType")}</th>
                 <th scope="col">{t("library.table.number")}</th>
                 <th scope="col">{t("library.table.issuer")}</th>
@@ -233,8 +338,25 @@ export function LibraryView() {
                 const ruc = receipt?.issuer_ruc || "";
                 const date = receipt?.issue_date || document.document_date || "—";
                 const money = `${receipt?.currency || "PEN"} ${formatMoney(receipt?.total_amount)}`;
+                const deletable = canDeleteDocument(user, document);
+                const selectionLabel = t("selection.row.select", { title: number });
                 return (
                   <tr key={document.id}>
+                    <td className="selection-cell">
+                      <input
+                        type="checkbox"
+                        data-testid="library-row-select"
+                        aria-label={
+                          deletable
+                            ? selectionLabel
+                            : `${selectionLabel} — ${t("selection.noPermission")}`
+                        }
+                        title={deletable ? undefined : t("selection.noPermission")}
+                        disabled={!deletable}
+                        checked={selectedIds.includes(document.id)}
+                        onChange={() => toggleRow(document.id)}
+                      />
+                    </td>
                     <td>
                       <span className="receipt-badge">{t(`receipt.type.${type}` as TranslationKey)}</span>
                     </td>
@@ -265,7 +387,10 @@ export function LibraryView() {
           <button
             type="button"
             disabled={page <= 1}
-            onClick={() => setPage((current) => Math.max(1, current - 1))}
+            onClick={() => {
+              clearSelection();
+              setPage((current) => Math.max(1, current - 1));
+            }}
           >
             {t("library.pagination.prev")}
           </button>
@@ -275,11 +400,24 @@ export function LibraryView() {
           <button
             type="button"
             disabled={page >= totalPages}
-            onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+            onClick={() => {
+              clearSelection();
+              setPage((current) => Math.min(totalPages, current + 1));
+            }}
           >
             {t("library.pagination.next")}
           </button>
         </nav>
+      ) : null}
+
+      {confirmOpen && selectedCount > 0 ? (
+        <BulkDeleteDialog
+          documentIds={selectedIds}
+          count={selectedCount}
+          confirmTestId="selection-confirm"
+          onCancel={() => setConfirmOpen(false)}
+          onDeleted={handleBulkDeleted}
+        />
       ) : null}
 
       {folderImport.importOpen ? (

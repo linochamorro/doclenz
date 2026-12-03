@@ -26,6 +26,15 @@ type ResultWithMatchType = SearchResult & {
 export interface ResultCardProps {
   result: SearchResult;
   terms: string[];
+  /** `CA-05`: muestra el checkbox de selección de la tarjeta. */
+  selectable?: boolean;
+  /** `CA-05`: estado del checkbox (selección por `document_id`). */
+  selected?: boolean;
+  /** `CA-05`: tarjeta enfocada por la cola «Ver seleccionados». */
+  current?: boolean;
+  onSelectedChange?: (selected: boolean) => void;
+  /** Ancla estable para `scrollIntoView` desde la cola de revisión. */
+  domId?: string;
 }
 
 /** `A03`: extracto de contexto acotado (el backend ya entrega ~180 caracteres). */
@@ -38,12 +47,41 @@ function contextSnippet(snippet: string): string {
     : text;
 }
 
-export function ResultCard({ result, terms }: ResultCardProps) {
+export function ResultCard({
+  result,
+  terms,
+  selectable = false,
+  selected = false,
+  current = false,
+  onSelectedChange,
+  domId,
+}: ResultCardProps) {
   const { t } = useI18n();
   const extended = result as ResultWithMatchType;
   const matchType = extended.match_type ?? extended.matchType;
   const chunkIndex = extended.chunk_index ?? extended.chunkIndex;
   const receipt = result.receipt ?? null;
+  const title = receipt?.receipt_number || result.title;
+  const cardClass = [
+    "result-card",
+    "panel",
+    selectable ? "result-card-selectable" : "",
+    selected ? "result-card-selected" : "",
+    current ? "result-card-current" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const checkbox = selectable ? (
+    <input
+      type="checkbox"
+      className="result-select"
+      data-testid="search-card-select"
+      aria-label={t("selection.row.select", { title })}
+      checked={selected}
+      onChange={(event) => onSelectedChange?.(event.target.checked)}
+    />
+  ) : null;
 
   const citation = (
     <CitationLink
@@ -59,7 +97,8 @@ export function ResultCard({ result, terms }: ResultCardProps) {
 
   if (!receipt) {
     return (
-      <li className="result-card panel">
+      <li className={cardClass} id={domId}>
+        {checkbox}
         <h3 className="result-title">{result.title}</h3>
         <p className="result-snippet">
           <SafeHighlight text={result.snippet} terms={terms} />
@@ -80,7 +119,8 @@ export function ResultCard({ result, terms }: ResultCardProps) {
       : null;
 
   return (
-    <li className="result-card panel">
+    <li className={cardClass} id={domId}>
+      {checkbox}
       <div className="result-receipt-header">
         <span className="receipt-badge">{t(typeKey)}</span>
         <h3 className="result-title">{number}</h3>

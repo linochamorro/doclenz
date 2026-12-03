@@ -12,12 +12,18 @@ import { useSearchParams } from "react-router-dom";
 
 import { useExportReceiptsXlsx, useSearch } from "../../shared/api/hooks";
 import type {
+  BulkDeleteResponse,
   ExportReceiptsParams,
   SearchRequest,
+  SearchResult,
 } from "../../shared/api/v1-planned-types";
+import { selectedDeletableIds } from "../../shared/domain/selection";
 import { useI18n } from "../../shared/i18n/I18nProvider";
+import { SelectionBar } from "../../shared/ui/SelectionBar";
+import { BulkDeleteDialog } from "../receipts/components/BulkDeleteDialog";
 import { QueryPanel } from "../query/QueryPanel";
 import { ResultCard } from "./components/ResultCard";
+import { SelectionQueue } from "./components/SelectionQueue";
 import {
   SearchFilters,
   emptyFilters,
@@ -60,6 +66,13 @@ function optional(value: string): string | null {
   return trimmed === "" ? null : trimmed;
 }
 
+/** Ancla DOM estable por tarjeta (documento + página + fragmento). */
+function resultDomId(result: SearchResult): string {
+  return ["search-card", result.document_id, result.page, result.chunk_index]
+    .map((part) => encodeURIComponent(String(part)))
+    .join("-");
+}
+
 interface SearchResultsProps {
   /** Consulta ya validada (sin `page`/`page_size`, los gestiona el panel). */
   baseRequest: SearchRequest;
@@ -75,6 +88,16 @@ function SearchResults({ baseRequest, terms }: SearchResultsProps) {
   const { t } = useI18n();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  // IMP10-T02 (`CA-05`): selección por `document_id` de la página actual, cola
+  // de revisión y confirmación del borrado en lote.
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [queueIndex, setQueueIndex] = useState<number | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [bulkNotice, setBulkNotice] = useState<{
+    deleted: number;
+    forbidden: number;
+    notFound: number;
+  } | null>(null);
 
   const request = useMemo<SearchRequest>(
     () => ({ ...baseRequest, page, page_size: pageSize }),
@@ -97,7 +120,62 @@ function SearchResults({ baseRequest, terms }: SearchResultsProps) {
   const start = total === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const end = Math.min(currentPage * pageSize, total);
 
+  // Un documento puede aparecer en varios fragmentos: la selección se agrupa
+  // por `document_id` para no duplicar ni borrar dos veces.
+  const docIds = Array.from(new Set(items.map((result) => result.document_id)));
+  const selectedResults = selectedIds
+    .map((id) => items.find((result) => result.document_id === id))
+    .filter((result): result is SearchResult => result !== undefined);
+  const deletableIds = selectedDeletableIds(items, selectedIds);
+  const foreignCount = selectedIds.length - deletableIds.length;
+  const allSelected =
+    docIds.length > 0 &&
+    selectedIds.length === docIds.length &&
+    docIds.every((id) => selectedIds.includes(id));
+  const activeQueueIndex =
+    queueIndex === null || selectedResults.length === 0
+      ? null
+      : Math.min(queueIndex, selectedResults.length - 1);
+  const currentDomId =
+    activeQueueIndex === null ? null : resultDomId(selectedResults[activeQueueIndex]);
+
+  useEffect(() => {
+    if (currentDomId === null) {
+      return;
+    }
+    document.getElementById(currentDomId)?.scrollIntoView?.({
+      block: "nearest",
+    });
+  }, [currentDomId]);
+
+  function clearSelection() {
+    setSelectedIds([]);
+    setQueueIndex(null);
+    setConfirmOpen(false);
+  }
+
+  function toggleSelection(documentId: string, checked: boolean) {
+    setSelectedIds((previous) => {
+      if (!checked) {
+        return previous.filter((id) => id !== documentId);
+      }
+      return previous.includes(documentId) ? previous : [...previous, documentId];
+    });
+  }
+
+  function handleBulkDeleted(summary: BulkDeleteResponse) {
+    setBulkNotice({
+      deleted: summary.deleted_ids.length,
+      forbidden: summary.forbidden_ids.length,
+      notFound: summary.not_found_ids.length,
+    });
+    clearSelection();
+  }
+
   function goToPage(next: number) {
+    // IMP10-T02 (`CA-05`): cambiar de página invalida la selección; nunca se
+    // actúa sobre resultados que ya no están visibles.
+    clearSelection();
     setPage(Math.min(Math.max(1, next), lastPage));
   }
 
@@ -106,6 +184,79 @@ function SearchResults({ baseRequest, terms }: SearchResultsProps) {
       <p className="counter search-counter" aria-live="polite">
         {t("search.pagination.summary", { start, end, total })}
       </p>
+
+      {!searchQuery.isPending && !searchQuery.isError && items.length > 0 ? (
+        <div className="search-selection-head">
+          <label className="inline-check selection-select-all">
+            <input
+              type="checkbox"
+              data-testid="search-select-all"
+              aria-label={t("selection.selectAll")}
+              checked={allSelected}
+              onChange={(event) => {
+                setSelectedIds(event.target.checked ? docIds : []);
+                if (!event.target.checked) {
+                  setQueueIndex(null);
+                }
+              }}
+            />
+            {t("selection.selectAll")}
+          </label>
+        </div>
+      ) : null}
+
+      {selectedIds.length > 0 ? (
+        <>
+          <SelectionBar
+            testId="search-selection-bar"
+            countTestId="search-selection-count"
+            count={selectedIds.length}
+          >
+            <button
+              type="button"
+              className="button-secondary"
+              data-testid="search-view-selected"
+              onClick={() => setQueueIndex(0)}
+            >
+              {t("selection.viewSelected")}
+            </button>
+            <button
+              type="button"
+              className="button-danger"
+              data-testid="search-selection-delete"
+              disabled={deletableIds.length === 0}
+              onClick={() => setConfirmOpen(true)}
+            >
+              {t("selection.deleteSelected")}
+            </button>
+            <button
+              type="button"
+              className="button-secondary"
+              data-testid="search-selection-clear"
+              onClick={clearSelection}
+            >
+              {t("selection.clear")}
+            </button>
+          </SelectionBar>
+          {foreignCount > 0 ? (
+            <p className="selection-warning" role="note">
+              {t("selection.foreignWarning", { count: foreignCount })}
+            </p>
+          ) : null}
+        </>
+      ) : null}
+
+      {bulkNotice ? (
+        <div className="selection-notice" role="status" data-testid="search-selection-notice">
+          <p>{t("selection.deleted", { count: bulkNotice.deleted })}</p>
+          {bulkNotice.forbidden > 0 ? (
+            <p>{t("selection.forbiddenNotice", { count: bulkNotice.forbidden })}</p>
+          ) : null}
+          {bulkNotice.notFound > 0 ? (
+            <p>{t("selection.notFoundNotice", { count: bulkNotice.notFound })}</p>
+          ) : null}
+        </div>
+      ) : null}
 
       {searchQuery.isPending ? (
         <p className="state-loading" role="status">
@@ -123,15 +274,46 @@ function SearchResults({ baseRequest, terms }: SearchResultsProps) {
         </div>
       ) : (
         <ol className="result-list">
-          {items.map((result, index) => (
-            <ResultCard
-              key={`${result.document_id}-${result.page}-${index}`}
-              result={result}
-              terms={terms}
-            />
-          ))}
+          {items.map((result, index) => {
+            const domId = resultDomId(result);
+            return (
+              <ResultCard
+                key={`${result.document_id}-${result.page}-${index}`}
+                result={result}
+                terms={terms}
+                selectable
+                selected={selectedIds.includes(result.document_id)}
+                current={currentDomId === domId}
+                onSelectedChange={(checked) => toggleSelection(result.document_id, checked)}
+                domId={domId}
+              />
+            );
+          })}
         </ol>
       )}
+
+      {activeQueueIndex !== null && selectedResults.length > 0 ? (
+        <SelectionQueue
+          results={selectedResults}
+          index={activeQueueIndex}
+          onPrev={() => setQueueIndex(Math.max(0, activeQueueIndex - 1))}
+          onNext={() =>
+            setQueueIndex(Math.min(selectedResults.length - 1, activeQueueIndex + 1))
+          }
+          onGoTo={(next) => setQueueIndex(next)}
+          onClose={() => setQueueIndex(null)}
+        />
+      ) : null}
+
+      {confirmOpen && deletableIds.length > 0 ? (
+        <BulkDeleteDialog
+          documentIds={deletableIds}
+          count={deletableIds.length}
+          confirmTestId="selection-confirm"
+          onCancel={() => setConfirmOpen(false)}
+          onDeleted={handleBulkDeleted}
+        />
+      ) : null}
 
       {!searchQuery.isPending && !searchQuery.isError && total > 0 ? (
         <nav className="pagination" aria-label={t("search.pagination.label")}>

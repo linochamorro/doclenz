@@ -2908,3 +2908,207 @@ p.import-duplicate-detail {
   }
 }
 
+
+/* ================= IMP10-T02 (CA-05): selección múltiple ================= */
+
+.selection-cell {
+  width: 44px;
+  text-align: center;
+}
+
+.selection-cell input[type="checkbox"],
+.selection-select-all input[type="checkbox"],
+.result-select {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.selection-cell input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+}
+
+.selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-muted);
+}
+
+.selection-count {
+  font-weight: 600;
+}
+
+.selection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.selection-warning {
+  margin: 0 0 12px;
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+}
+
+.selection-notice {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.selection-notice p {
+  margin: 0;
+}
+
+.selection-notice p + p {
+  margin-top: 4px;
+}
+
+.search-selection-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.selection-select-all {
+  gap: 8px;
+  font-weight: 600;
+}
+
+/* La tarjeta seleccionable reserva espacio para el checkbox sin romper la
+   ficha; el borde/foco marcan la selección y la tarjeta actual de la cola. */
+.result-card {
+  position: relative;
+}
+
+.result-card-selectable {
+  padding-left: 46px;
+}
+
+.result-select {
+  position: absolute;
+  top: 18px;
+  left: 16px;
+}
+
+.result-card-selected {
+  border-color: var(--color-accent);
+}
+
+.result-card-current {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.selection-queue {
+  margin-top: 16px;
+  padding: 16px;
+  min-width: 0;
+}
+
+.selection-queue-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.selection-queue-header h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.selection-queue-position {
+  margin: 6px 0 10px;
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+}
+
+.selection-queue-list {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.selection-queue-item {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.selection-queue-item:hover {
+  background: var(--color-muted);
+}
+
+.selection-queue-item-active {
+  border-color: var(--color-accent);
+  background: var(--color-muted);
+  font-weight: 600;
+}
+
+.selection-queue-item-index {
+  min-width: 1.5em;
+  color: var(--color-muted-foreground);
+}
+
+.selection-queue-summary {
+  margin-bottom: 12px;
+  min-width: 0;
+}
+
+.selection-queue-fallback {
+  margin: 0 0 10px;
+  color: var(--color-surface-foreground);
+  overflow-wrap: anywhere;
+}
+
+.selection-queue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .selection-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .selection-actions .button-danger,
+  .selection-actions .button-secondary {
+    flex: 1 1 auto;
+  }
+
+  .result-card-selectable {
+    padding-left: 42px;
+  }
+
+  .result-select {
+    left: 12px;
+  }
+}

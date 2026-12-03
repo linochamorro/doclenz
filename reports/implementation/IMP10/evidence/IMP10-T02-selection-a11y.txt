@@ -1,0 +1,44 @@
+# IMP10-T02 - Designer - Accesibilidad y responsive de la selección
+
+- Fecha: 2026-12-03
+- Alcance: `CA-05` en Biblioteca y Búsqueda.
+
+## Teclado y foco
+
+- Checkboxes nativos: `Tab` alcanza fila, maestro y acciones; `Space` alterna
+  (probado con `userEvent.click`/teclado en la suite GREEN).
+- Diálogo de confirmación `role="alertdialog"` con `aria-modal="true"`,
+  `aria-labelledby`/`aria-describedby`, foco inicial en el contenedor y
+  `useFocusTrap` (Tab/Shift+Tab confinados, `Escape` cancela).
+- Cola «Ver seleccionados»: botones de la lista y `Anterior`/`Siguiente`
+  alcanzables por teclado, con `aria-current="true"` en el elemento activo y
+  `aria-live="polite"` en el índice `X de N`.
+- La tarjeta actual recibe `outline` de acento y se desplaza con
+  `scrollIntoView({block:"nearest"})` sin abandonar la búsqueda.
+
+## Nombres accesibles
+
+- Maestro: `Seleccionar todos` / `Select all`.
+- Fila de Biblioteca: `Seleccionar {número}`; si es ajena añade
+  `Sin permiso para eliminar comprobantes de otro usuario` en `aria-label` y
+  `title`.
+- Tarjeta de Búsqueda: `Seleccionar {número/título}`.
+- Barra: región `Acciones sobre la selección` / `Selection actions` con contador
+  `aria-live="polite"`.
+
+## Contraste y temas
+
+- Los nuevos estilos usan solo tokens existentes (`--color-border`,
+  `--color-muted`, `--color-accent`, `--color-destructive`,
+  `--color-muted-foreground`), por lo que Claro/Oscuro mantienen el contraste
+  WCAG AA ya validado; no se introducen gradientes.
+
+## Responsive
+
+- `.selection-bar` y `.selection-actions` usan `flex-wrap`; en `max-width: 640px`
+  las acciones ocupan el ancho y los botones se reparten.
+- `.result-card-selectable` reserva espacio para el checkbox (46 px; 42 px en
+  móvil) sin tapar la ficha; la tabla mantiene `.table-scroll` con scroll
+  interno y la cola usa `min-width: 0` + `overflow-wrap: anywhere`.
+- Objetivo declarado: 0 overflow horizontal en 1440×900 y 360×800 (validación
+  visual en el Gate E2E de `IMP10-T03`).

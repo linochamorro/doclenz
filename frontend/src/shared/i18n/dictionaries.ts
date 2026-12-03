@@ -661,6 +661,30 @@ export const es = {
     "Respaldo {id} creado. Integridad verificada: {integrity}.",
   "settings.system.backup.sha256": "SHA-256: {sha}…",
   "settings.system.backup.error": "No se pudo iniciar el respaldo.",
+
+  /* ------------------- IMP10-T02 (CA-05): selección múltiple ------------------- */
+  "selection.bar.label": "Acciones sobre la selección",
+  "selection.selectAll": "Seleccionar todos",
+  "selection.row.select": "Seleccionar {title}",
+  "selection.noPermission": "Sin permiso para eliminar comprobantes de otro usuario",
+  "selection.selectedCount": "{count} seleccionados",
+  "selection.deleteSelected": "Eliminar seleccionados",
+  "selection.clear": "Limpiar selección",
+  "selection.viewSelected": "Ver seleccionados",
+  "selection.confirm.title": "Eliminar seleccionados",
+  "selection.confirm.description":
+    "Comprobantes seleccionados: {count}. Esta acción no se puede deshacer.",
+  "selection.deleted": "{count} comprobantes eliminados.",
+  "selection.forbiddenNotice": "{count} no se pudieron eliminar por falta de permiso.",
+  "selection.notFoundNotice": "{count} ya no existían.",
+  "selection.error": "No se pudieron eliminar los comprobantes seleccionados.",
+  "selection.foreignWarning":
+    "{count} seleccionados no se pueden eliminar por permisos.",
+  "selection.queue.title": "Revisión de seleccionados",
+  "selection.queue.position": "{current} de {total}",
+  "selection.queue.prev": "Anterior",
+  "selection.queue.next": "Siguiente",
+  "selection.queue.close": "Cerrar revisión de seleccionados",
 } as const;
 
 export type TranslationKey = keyof typeof es;
@@ -1314,6 +1338,29 @@ export const en: Record<TranslationKey, string> = {
   "settings.system.backup.success": "Backup {id} created. Integrity verified: {integrity}.",
   "settings.system.backup.sha256": "SHA-256: {sha}…",
   "settings.system.backup.error": "Could not start the backup.",
+
+  /* ------------------- IMP10-T02 (CA-05): multi-selection --------------------- */
+  "selection.bar.label": "Selection actions",
+  "selection.selectAll": "Select all",
+  "selection.row.select": "Select {title}",
+  "selection.noPermission": "No permission to delete receipts from another user",
+  "selection.selectedCount": "{count} selected",
+  "selection.deleteSelected": "Delete selected",
+  "selection.clear": "Clear selection",
+  "selection.viewSelected": "View selected",
+  "selection.confirm.title": "Delete selected",
+  "selection.confirm.description":
+    "Selected receipts: {count}. This action cannot be undone.",
+  "selection.deleted": "{count} receipts deleted.",
+  "selection.forbiddenNotice": "{count} could not be deleted due to lack of permission.",
+  "selection.notFoundNotice": "{count} no longer existed.",
+  "selection.error": "The selected receipts could not be deleted.",
+  "selection.foreignWarning": "{count} selected results cannot be deleted due to permissions.",
+  "selection.queue.title": "Selected receipts review",
+  "selection.queue.position": "{current} of {total}",
+  "selection.queue.prev": "Previous",
+  "selection.queue.next": "Next",
+  "selection.queue.close": "Close selected receipts review",
 };
 
 export type Locale = "es" | "en";

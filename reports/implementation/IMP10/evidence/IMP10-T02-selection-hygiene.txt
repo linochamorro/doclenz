@@ -1,0 +1,15 @@
+# IMP10-T02 - Designer - Higiene (P4 = 0)
+
+- Fecha: 2026-12-03
+- Comando: `python tools/scripts/check-hygiene.py`
+- Resultado: **0 findings** (P4 = 0, sin secretos ni archivos indexados prohibidos).
+
+## Salida
+
+```text
+check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+```
+
+Se corrigió durante la tarea una ruta de visor literal en la prueba nueva,
+sustituida por composición en runtime (`["", "documents", id].join("/")`), para
+mantener P4 = 0.

@@ -194,3 +194,138 @@ antes de limpiar; no se alteró el comportamiento en producción.
 `viewer-zoom-controls`, `viewer-zoom-out`, `viewer-zoom-level`, `viewer-zoom-in`,
 `viewer-zoom-reset`, `import-edited-badge`, `import-edited-count`,
 `receipt-reextract-progress`, `receipt-reextract-status`, `receipt-reextract-done`.
+
+---
+
+# Parte 2 — `CA-05` · Selección múltiple y acciones en conjunto (Biblioteca y Búsqueda)
+
+- **Base Git:** `9cf5e26` (parte visor cerrada), sin `git push` (`G-12`).
+- **Alcance:** `frontend/src/features/library/LibraryView.tsx`,
+  `frontend/src/features/search/{SearchView.tsx,components/ResultCard.tsx}`,
+  `frontend/src/features/search/components/SelectionQueue.tsx` (nuevo),
+  `frontend/src/features/receipts/components/BulkDeleteDialog.tsx` (nuevo),
+  `frontend/src/shared/ui/SelectionBar.tsx` (nuevo),
+  `frontend/src/shared/domain/selection.ts` (nuevo, reexportado por
+  `shared/api/hooks.ts`), `shared/i18n/dictionaries.ts`, `styles.css` y
+  `tests/frontend/imp10-t02-selection.test.tsx`.
+- **Fuera de alcance (intacto):** backend, `tests/e2e/`, `docs/images/`,
+  `STATE.md`, `docs/sdd/tasks.md`, `temporary/`, dependencias.
+- **Estado:** `DONE` bajo TDD RED → GREEN.
+
+## 11. Decisiones de diseño (`CA-05`)
+
+| Tema | Decisión | Motivo |
+|---|---|---|
+| Alcance de la selección | Solo filas/tarjetas visibles; se limpia al cambiar filtro, página o búsqueda | Evita borrar comprobantes que el usuario ya no ve. |
+| Permiso en Biblioteca | Checkbox ajeno `disabled` con `title` + `aria-label` | El RBAC se comunica antes de actuar, sin prometer una acción imposible. |
+| Permiso en Búsqueda | Se puede marcar cualquier resultado; el borrado filtra `can_delete !== false` y avisa del resto | Permite revisar en conjunto incluso lo ajeno sin ofrecer un borrado que el backend rechazaría. |
+| Confirmación | `BulkDeleteDialog` con conteo exacto, `alertdialog`, foco atrapado y error dentro del diálogo | Una acción destructiva exige contexto y salida clara. |
+| Mutación | El diálogo usa `useBulkDeleteDocuments()` y se monta solo al confirmar | Aísla la mutación de las vistas y evita exigir `QueryClient` hasta que hay una acción real. |
+| Regla compartida | `selectedDeletableIds` se movió a `shared/domain/selection.ts` y se reexporta desde `shared/api/hooks.ts` | La UI comparte una única regla de permiso sin duplicarla ni acoplar la vista a React Query. |
+| Cola de revisión | Panel embebido con índice, lista de seleccionados, resumen, cita y `Anterior`/`Siguiente` | Satisface «ver en conjunto» sin perder la búsqueda ni navegar fuera. |
+
+## 12. Biblioteca (`/library`)
+
+- Primera columna con checkbox por fila (`data-testid="library-row-select"`).
+- Checkbox maestro en el `thead` (`library-select-all`) con estado
+  `indeterminate` cuando hay selección parcial; marca solo los ids eliminables
+  de la página y los limpia al desmarcar.
+- Fila ajena (`canDeleteDocument === false`): checkbox `disabled`, `title` y
+  `aria-label` con el motivo.
+- Barra visible con ≥ 1 seleccionado (`selection-bar`):
+  contador `{count} seleccionados` (`selection-count`),
+  `Eliminar seleccionados` (`selection-delete`, danger) y
+  `Limpiar selección` (`selection-clear`).
+- Confirmar abre el diálogo (`selection-confirm`) con el conteo exacto; al
+  aceptar se envía `{document_ids}` a `bulk-delete`, se limpia la selección y
+  se muestran avisos de `forbidden_ids`/`not_found_ids`. La tabla y la cuota se
+  refrescan por la invalidación del hook.
+- Limpieza explícita al cambiar filtro o página y poda defensiva cuando cambia
+  la consulta (nunca se actúa sobre filas no visibles).
+
+## 13. Búsqueda (`/search`)
+
+- Checkbox por tarjeta (`search-card-select`) con nombre accesible
+  `Seleccionar {número/título}`; selección agrupada por `document_id` aunque el
+  documento aparezca en varios fragmentos.
+- Maestro `Seleccionar todos` (`search-select-all`) sobre la lista visible.
+- Barra (`search-selection-bar`) con contador, `Ver seleccionados`
+  (`search-view-selected`), `Eliminar seleccionados`
+  (`search-selection-delete`, deshabilitado si no queda ninguno eliminable) y
+  `Limpiar selección`. Si hay ajenos, aviso `{count} seleccionados no se pueden
+  eliminar por permisos.`
+- `Ver seleccionados` abre `SelectionQueue` (`search-queue`) dentro de la
+  misma vista: índice `X de N`, lista de todos los seleccionados, resumen del
+  actual (tipo, emisor, fecha, total), enlace de cita al visor y
+  `Anterior`/`Siguiente`. La tarjeta actual se resalta y se desplaza con
+  `scrollIntoView`; el formulario y los resultados permanecen.
+- Eliminar solo envía los `can_delete !== false`; confirmación con el conteo de
+  eliminables, limpieza de selección/cola y avisos de omitidos. Los resultados
+  se refrescan por invalidación del hook.
+- La selección se limpia al cambiar de página y al lanzar otra búsqueda (el
+  componente se remonta por `submitCount`).
+
+## 14. i18n (ES/EN)
+
+| Clave | ES | EN |
+|---|---|---|
+| `selection.selectAll` | `Seleccionar todos` | `Select all` |
+| `selection.row.select` | `Seleccionar {title}` | `Select {title}` |
+| `selection.noPermission` | `Sin permiso para eliminar comprobantes de otro usuario` | `No permission to delete receipts from another user` |
+| `selection.selectedCount` | `{count} seleccionados` | `{count} selected` |
+| `selection.deleteSelected` | `Eliminar seleccionados` | `Delete selected` |
+| `selection.clear` | `Limpiar selección` | `Clear selection` |
+| `selection.viewSelected` | `Ver seleccionados` | `View selected` |
+| `selection.confirm.title` | `Eliminar seleccionados` | `Delete selected` |
+| `selection.confirm.description` | `Comprobantes seleccionados: {count}. Esta acción no se puede deshacer.` | `Selected receipts: {count}. This action cannot be undone.` |
+| `selection.deleted` | `{count} comprobantes eliminados.` | `{count} receipts deleted.` |
+| `selection.forbiddenNotice` | `{count} no se pudieron eliminar por falta de permiso.` | `{count} could not be deleted due to lack of permission.` |
+| `selection.notFoundNotice` | `{count} ya no existían.` | `{count} no longer existed.` |
+| `selection.error` | `No se pudieron eliminar los comprobantes seleccionados.` | `The selected receipts could not be deleted.` |
+| `selection.foreignWarning` | `{count} seleccionados no se pueden eliminar por permisos.` | `{count} selected results cannot be deleted due to permissions.` |
+| `selection.queue.title` | `Revisión de seleccionados` | `Selected receipts review` |
+| `selection.queue.position` | `{current} de {total}` | `{current} of {total}` |
+| `selection.queue.prev` / `.next` | `Anterior` / `Siguiente` | `Previous` / `Next` |
+| `selection.queue.close` | `Cerrar revisión de seleccionados` | `Close selected receipts review` |
+| `selection.bar.label` | `Acciones sobre la selección` | `Selection actions` |
+
+Paridad ES/EN verificada por la prueba 17 (`Object.keys(es)` = `Object.keys(en)`).
+
+## 15. TDD RED → GREEN (`CA-05`)
+
+| Fase | Comando | Resultado | Evidencia |
+|---|---|---|---|
+| RED | `pnpm --dir frontend test -- --run imp10-t02-selection` con producto revertido | **17 failed / 17** | `evidence/IMP10-T02-selection-red.txt` |
+| GREEN | misma suite | **17 passed / 17** | `evidence/IMP10-T02-selection-green.txt` |
+| Suite completa | `pnpm --dir frontend test -- --run` | **55 archivos / 462 passed** (445 + 17) | `evidence/IMP10-T02-selection-suite.txt` |
+
+Pruebas legacy afectadas: ninguna requirió cambios. Las vistas siguen montando
+sin `QueryClient` en las suites existentes porque el hook de borrado solo se
+invoca al abrir el diálogo; `ResultCard` mantiene su render sin checkbox cuando
+no se pasa `selectable`.
+
+## 16. Verificación y testids
+
+| Check | Resultado | Evidencia |
+|---|---|---|
+| `pnpm --dir frontend test -- --run` | 462/462 | `IMP10-T02-selection-suite.txt` |
+| `pnpm --dir frontend typecheck` | 0 | `IMP10-T02-selection-static.txt` |
+| `pnpm --dir frontend lint` | 0 | `IMP10-T02-selection-static.txt` |
+| `pnpm --dir frontend build` | 0 (aviso de chunk preexistente) | `IMP10-T02-selection-static.txt` |
+| `python tools/scripts/check-hygiene.py` | 0 (P4 = 0) | `IMP10-T02-selection-hygiene.txt` |
+| a11y/teclado/responsive | verificado en suite + revisión CSS | `IMP10-T02-selection-a11y.txt` |
+| `git push` | 0 | — |
+
+Testids estables entregados: `library-select-all`, `library-row-select`,
+`selection-bar`, `selection-count`, `selection-delete`, `selection-clear`,
+`selection-confirm`, `selection-notice`; `search-select-all`,
+`search-card-select`, `search-selection-bar`, `search-selection-count`,
+`search-view-selected`, `search-selection-delete`, `search-selection-clear`,
+`search-selection-notice`, `search-queue`.
+
+## 17. Incidencias
+
+- Sin `CRITICAL`/`HIGH`. Sin cambios de contrato, backend ni dependencias.
+- Fallo aislado no reproducible en `imp9-t01-session-return` durante una corrida
+  completa (pasó en aislamiento y en la siguiente corrida completa); ajeno a
+  los archivos de esta entrega.

@@ -64,7 +64,6 @@ import type {
   ReceiptSummaryResponse,
   SearchRequest,
   SearchResponse,
-  SearchResult,
   SystemSettings,
   SystemSettingsUpdate,
   UserCreate,
@@ -344,38 +343,11 @@ export function useDeleteDocument(): UseMutationResult<void, Error, string> {
 /* ------------- IMP10-T02 (`CA-05`): borrado en lote y `can_delete` ------------- */
 
 /**
- * Filtra los resultados de búsqueda a los `document_id` que el usuario puede
- * borrar. `can_delete` se interpreta de forma conservadora para la UX: la
- * ausencia del campo (respuesta antigua o cacheada) cuenta como **permitido**;
- * solo un `false` explícito —ajeno para un `user`— excluye la fila.
- *
- * Sin `selectedIds` devuelve todos los permitidos en el orden de `results`
- * (útil para «seleccionar todos»); con `selectedIds` devuelve solo los
- * seleccionados que además son borrables, preservando el orden de la selección
- * y sin duplicados. Es una función pura: la UI de Búsqueda y la de Biblioteca
- * comparten exactamente la misma regla sin duplicarla.
+ * La regla pura vive en `shared/domain/selection.ts` para que la UI la importe
+ * sin arrastrar los hooks de React Query; se reexporta aquí para conservar la
+ * API pública de `IMP10-T02` (Developer) sin duplicar la implementación.
  */
-export function selectedDeletableIds(
-  results: readonly Pick<SearchResult, "document_id" | "can_delete">[],
-  selectedIds?: Iterable<string>,
-): string[] {
-  const allowed = results
-    .filter((result) => result.can_delete !== false)
-    .map((result) => result.document_id);
-  if (selectedIds === undefined) {
-    return allowed;
-  }
-  const deletable = new Set(allowed);
-  const picked: string[] = [];
-  const seen = new Set<string>();
-  for (const id of selectedIds) {
-    if (deletable.has(id) && !seen.has(id)) {
-      seen.add(id);
-      picked.push(id);
-    }
-  }
-  return picked;
-}
+export { selectedDeletableIds } from "../domain/selection";
 
 /**
  * IMP10-T01 (`CA-05`): borra en lote los comprobantes indicados. El backend
