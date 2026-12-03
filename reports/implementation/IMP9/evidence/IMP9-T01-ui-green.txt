@@ -1,0 +1,31 @@
+# IMP9-T01 (Designer) - GREEN de UI: dos origenes en ImportFolderDialog
+# Fecha: 2026-12-02 - HEAD 5bd4060 + cambios de IMP9-T01 - P4 = 0
+
+# Suite focalizada (mismos 4 archivos del RED)
+# pnpm --dir frontend exec vitest run ../tests/frontend/imp9-t01-import-origins.test.tsx
+#   ../tests/frontend/imp8-t01-import-dialog.test.tsx
+#   ../tests/frontend/imp8-t01-home-ui.test.tsx
+#   ../tests/frontend/imp7-t02-ui.test.tsx
+Test Files  4 passed (4)
+     Tests  33 passed (33)
+
+# Suite completa
+# pnpm --dir frontend test -- --run
+Test Files  52 passed (52)
+     Tests  416 passed (416)
+
+# Comportamiento cubierto en verde
+OK  Ambos origenes visibles por nombre accesible: «Seleccionar archivos» y «Seleccionar carpeta».
+OK  import-files-input: type=file, multiple, accept=".pdf,.png,.jpg,.jpeg,.webp" y SIN webkitdirectory.
+OK  import-folder-input: type=file, multiple, webkitdirectory (aviso nativo del navegador intacto).
+OK  Nota de carpeta visible («El navegador pedirá confirmación local…») + pista de archivos
+    («Evita la confirmación del navegador»), asociada al boton con aria-describedby.
+OK  Archivos sueltos: grupo «Archivos seleccionados» con 2 soportados / 1 ignorado, limites
+    "200 archivos · 50 MB · 512 MB" (sin niveles de subcarpetas) y ningún error «no es una carpeta».
+OK  Archivos sueltos: el checkbox de subcarpetas no se renderiza; el submit envia onImportBatch.
+OK  Carpeta: «Carpeta: Datos», conteos, limites con 5 niveles, checkbox de subcarpetas y submit.
+OK  Ruta manual: onImport({folder_path, recursive}) sin seleccion previa; onImportBatch no se llama.
+OK  Ingles completo: Select files / Select folder / Skips the browser confirmation / nota.
+OK  Inicio: el modal abierto desde los accesos rapidos contiene ambos inputs y la nota de carpeta.
+OK  Progreso real (import-progress, import-progress-text), duplicados y «Guardar lote» sin cambios:
+    imp7-t02-ui tests 2..11 en verde.

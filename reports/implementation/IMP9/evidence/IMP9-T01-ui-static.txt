@@ -1,0 +1,32 @@
+# IMP9-T01 (Designer) - verificacion estatica, a11y e i18n
+# Fecha: 2026-12-02 - HEAD 5bd4060 + cambios de IMP9-T01 - P4 = 0
+
+pnpm --dir frontend test -- --run        => Test Files 52 passed (52); Tests 416 passed (416)
+pnpm --dir frontend typecheck            => exit 0 (tsc --noEmit, sin errores)
+pnpm --dir frontend lint                 => exit 0 (eslint src, sin errores)
+pnpm --dir frontend build                => exit 0 (2247 modulos; advertencia preexistente de chunk > 500 kB)
+python tools/scripts/check-hygiene.py    => 0 findings (P4=0, no secrets or prohibited indexed files)
+
+# i18n (ES/EN completos y distintos; paridad `Object.keys(es) === Object.keys(en)` en verde)
+library.importFolder.selectFiles      ES "Seleccionar archivos"           EN "Select files"
+library.importFolder.filesHint        ES "Evita la confirmación del navegador"  EN "Skips the browser confirmation"
+library.importFolder.limits.textFiles ES "Hasta 200 archivos · 50 MB por archivo · 512 MB en total por lote"
+                                      EN "Up to 200 files · 50 MB per file · 512 MB total per batch"
+Conservadas sin cambios: folderPermissionNote, selection.label/labelFiles/folder/files,
+selection.supported/ignored, selection.empty/emptyFiles/notAFolder/noSupported/noSupportedFiles,
+selection.tooMany/tooLargeFile/tooLargeTotal, limits.title/text, progress.*, summary.*, reason.*, error.*.
+
+# A11y
+- Botones reales con nombre accesible (los inputs quedan `aria-hidden` + `tabIndex={-1}`, activados por click).
+- Pista de archivos y nota de carpeta enlazadas con `aria-describedby` (import-files-hint / import-folder-hint).
+- Resumen por origen en `role="group"` con `aria-label` («Archivos seleccionados» / «Carpeta seleccionada»).
+- Errores `role="alert"`, progreso `aria-live="polite"`, foco inicial conservado en «Seleccionar carpeta».
+- Checkbox de subcarpetas solo cuando la fuente no son archivos sueltos (nunca con archivos).
+
+# Testids conservados
+import-files-input, import-folder-input, import-folder-summary, import-progress,
+import-progress-text, import-folder-path, import-duplicate-*, import-save-blocked.
+
+# Estilos
+- Sin gradientes: 0 coincidencias de linear-gradient/radial-gradient en styles.css y en el modal.
+- Solo tokens semanticos; la pista usa `.import-origin-note` (12 px, contraste AA en Claro/Oscuro).

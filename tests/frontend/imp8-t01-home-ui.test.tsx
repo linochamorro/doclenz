@@ -173,11 +173,19 @@ describe("IMP8-T01 · CA-01 · accesos rápidos reales en Inicio", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: "Importar carpeta" })).toBeInTheDocument();
-    // CA-04: el modal solo permite elegir carpeta.
+    // IMP9-T01: ambos orígenes conviven; la carpeta conserva su nota local.
     expect(within(dialog).getByTestId("import-folder-input")).toHaveAttribute(
       "webkitdirectory",
     );
-    expect(screen.queryByTestId("import-files-input")).toBeNull();
+    expect(within(dialog).getByTestId("import-files-input")).toHaveAttribute(
+      "accept",
+      ".pdf,.png,.jpg,.jpeg,.webp",
+    );
+    expect(
+      within(dialog).getByText(
+        "El navegador pedirá confirmación local para acceder a la carpeta.",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("location")).toHaveTextContent("/");
   });
 

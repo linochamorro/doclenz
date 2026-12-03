@@ -1,9 +1,10 @@
 /**
- * IMP8-T01 · CA-04 — modal «Importar carpeta» exclusivo para carpetas.
+ * IMP8-T01 · CA-04 → IMP9-T01 — modal «Importar» con dos orígenes.
  *
- * Se retira «Seleccionar archivos» y su input (`import-files-input`), sin
- * perder la nota de permiso, el checkbox recursivo, los límites, el resumen
- * de la carpeta ni la ruta manual plegable.
+ * `IMP9-T01` restaura «Seleccionar archivos» junto a «Seleccionar carpeta»:
+ * la carpeta conserva su nota de confirmación del navegador y su checkbox de
+ * subcarpetas, y los archivos sueltos muestran su propio resumen sin el falso
+ * error «no es una carpeta». Se conservan límites, progreso y ruta manual.
  */
 
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -29,10 +30,15 @@ function renderDialog() {
   );
 }
 
-function makeFile(name: string, relativePath: string, size = 1024): File {
+function makeFile(name: string, relativePath?: string, size = 1024): File {
   const file = new File([new Uint8Array(4)], name, { type: "application/pdf" });
   Object.defineProperty(file, "size", { configurable: true, value: size });
-  Object.defineProperty(file, "webkitRelativePath", { configurable: true, value: relativePath });
+  if (relativePath !== undefined) {
+    Object.defineProperty(file, "webkitRelativePath", {
+      configurable: true,
+      value: relativePath,
+    });
+  }
   return file;
 }
 
@@ -40,14 +46,21 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-describe("IMP8-T01 · CA-04 · ImportFolderDialog · solo carpetas", () => {
-  it("1. no existe «Seleccionar archivos» ni `import-files-input`", () => {
+describe("IMP9-T01 · ImportFolderDialog · dos orígenes", () => {
+  it("1. existen «Seleccionar archivos» y «Seleccionar carpeta» con sus inputs", () => {
     renderDialog();
 
-    expect(
-      screen.queryByRole("button", { name: "Seleccionar archivos" }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByTestId("import-files-input")).toBeNull();
+    expect(screen.getByRole("button", { name: "Seleccionar archivos" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Seleccionar carpeta" })).toBeInTheDocument();
+
+    const filesInput = screen.getByTestId("import-files-input");
+    expect(filesInput).toHaveAttribute("multiple");
+    expect(filesInput).toHaveAttribute("accept", ".pdf,.png,.jpg,.jpeg,.webp");
+    expect(filesInput).not.toHaveAttribute("webkitdirectory");
+
+    const folderInput = screen.getByTestId("import-folder-input");
+    expect(folderInput).toHaveAttribute("webkitdirectory");
+    expect(folderInput).toHaveAttribute("multiple");
   });
 
   it("2. conserva carpeta, nota de permiso, recursivo, límites y ruta manual", () => {
@@ -89,16 +102,39 @@ describe("IMP8-T01 · CA-04 · ImportFolderDialog · solo carpetas", () => {
     expect(screen.getByRole("button", { name: "Importar" })).toBeEnabled();
   });
 
-  it("4. en inglés mantiene solo el origen carpeta con su nota", () => {
+  it("4. la selección de archivos sueltos no muestra el error de carpeta ni el checkbox", () => {
+    renderDialog();
+
+    const input = screen.getByTestId("import-files-input");
+    Object.defineProperty(input, "files", {
+      configurable: true,
+      value: [
+        makeFile("uno.pdf"),
+        makeFile("dos.png"),
+        makeFile("notas.txt"),
+      ],
+    });
+    fireEvent.change(input);
+
+    expect(screen.getByRole("group", { name: "Archivos seleccionados" })).toBeInTheDocument();
+    expect(screen.getByText("Archivos soportados: 2")).toBeInTheDocument();
+    expect(screen.getByText("Archivos ignorados: 1")).toBeInTheDocument();
+    expect(
+      screen.queryByText("La selección no corresponde a una carpeta válida."),
+    ).toBeNull();
+    expect(screen.queryByLabelText("Incluir subcarpetas (recursivo)")).toBeNull();
+    expect(screen.getByRole("button", { name: "Importar" })).toBeEnabled();
+  });
+
+  it("5. en inglés mantiene ambos orígenes, la nota y la pista", () => {
     window.localStorage.setItem("doclenz.locale", "en");
     renderDialog();
 
+    expect(screen.getByRole("button", { name: "Select files" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Select folder" })).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Select files" }),
-    ).not.toBeInTheDocument();
     expect(
       screen.getByText("Your browser will ask for local confirmation to access the folder."),
     ).toBeInTheDocument();
+    expect(screen.getByText("Skips the browser confirmation")).toBeInTheDocument();
   });
 });

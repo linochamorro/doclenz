@@ -324,14 +324,15 @@ beforeEach(() => {
   });
 });
 
-describe("IMP7-T02 · CA-01 · origen exclusivo de carpeta (IMP8-T01 · CA-04)", () => {
-  it("1. solo carpeta: sin «Seleccionar archivos» ni `import-files-input`; resumen y recursivo intactos", () => {
+describe("IMP7-T02 · CA-01 · dos orígenes de importación (IMP9-T01 los restaura)", () => {
+  it("1. archivos y carpeta disponibles; resumen, límites y recursivo intactos", () => {
     renderDialog();
 
+    // IMP9-T01: «Seleccionar archivos» vuelve junto a «Seleccionar carpeta».
     expect(
-      screen.queryByRole("button", { name: "Seleccionar archivos" }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByTestId("import-files-input")).toBeNull();
+      screen.getByRole("button", { name: "Seleccionar archivos" }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("import-files-input")).toHaveAttribute("multiple");
     expect(screen.getByRole("button", { name: "Seleccionar carpeta" })).toBeInTheDocument();
 
     const folderInput = screen.getByTestId("import-folder-input");
@@ -342,6 +343,8 @@ describe("IMP7-T02 · CA-01 · origen exclusivo de carpeta (IMP8-T01 · CA-04)",
     expect(
       screen.getByText("El navegador pedirá confirmación local para acceder a la carpeta."),
     ).toBeInTheDocument();
+    // La pista de archivos explica por qué evita ese aviso.
+    expect(screen.getByText("Evita la confirmación del navegador")).toBeInTheDocument();
 
     selectFolder([
       makeFile("a.pdf", "Datos/a.pdf"),
@@ -362,17 +365,18 @@ describe("IMP7-T02 · CA-01 · origen exclusivo de carpeta (IMP8-T01 · CA-04)",
     expect(screen.getByLabelText("Ruta de la carpeta")).toBeInTheDocument();
   });
 
-  it("1b. en inglés el origen carpeta y la nota se traducen completos", () => {
+  it("1b. en inglés ambos orígenes, la nota y la pista se traducen completos", () => {
     window.localStorage.setItem("doclenz.locale", "en");
     renderDialog();
 
-    expect(screen.queryByRole("button", { name: "Select files" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Select files" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Select folder" })).toBeInTheDocument();
     expect(
       screen.getByText(
         "Your browser will ask for local confirmation to access the folder.",
       ),
     ).toBeInTheDocument();
+    expect(screen.getByText("Skips the browser confirmation")).toBeInTheDocument();
   });
 });
 
@@ -753,6 +757,9 @@ describe("IMP7-T02 · i18n, a11y y estilos", () => {
   it("12. claves nuevas completas en ES/EN, sin gradientes y con testids estables", () => {
     const keys: TranslationKey[] = [
       "library.importFolder.folderPermissionNote",
+      "library.importFolder.selectFiles",
+      "library.importFolder.filesHint",
+      "library.importFolder.limits.textFiles",
       "library.importFolder.selection.files",
       "library.importFolder.selection.emptyFiles",
       "library.importFolder.selection.noSupportedFiles",
@@ -793,7 +800,7 @@ describe("IMP7-T02 · i18n, a11y y estilos", () => {
       "utf8",
     );
     expect(dialog).not.toMatch(/linear-gradient|radial-gradient/i);
-    expect(dialog).not.toContain('data-testid="import-files-input"');
+    expect(dialog).toContain('data-testid="import-files-input"');
     expect(dialog).toContain('data-testid="import-folder-input"');
     const review = readFileSync(
       join(process.cwd(), "src", "features", "library", "ImportReviewView.tsx"),

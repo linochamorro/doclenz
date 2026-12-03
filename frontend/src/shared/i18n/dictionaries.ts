@@ -302,9 +302,13 @@ export const es = {
   "library.importFolder.limits.text": "Hasta 200 archivos · 50 MB por archivo · 512 MB en total por lote · hasta 5 niveles de subcarpetas",
   "library.importFolder.progress.label": "Progreso de importación",
   "library.importFolder.progress.text": "Procesando carpeta…",
-  /* IMP7-T02 (CA-01/CA-02): progreso real archivo por archivo. */
+  /* IMP7-T02 (CA-01/CA-02): dos orígenes y progreso real archivo por archivo. */
+  "library.importFolder.selectFiles": "Seleccionar archivos",
+  "library.importFolder.filesHint": "Evita la confirmación del navegador",
   "library.importFolder.folderPermissionNote":
     "El navegador pedirá confirmación local para acceder a la carpeta.",
+  "library.importFolder.limits.textFiles":
+    "Hasta 200 archivos · 50 MB por archivo · 512 MB en total por lote",
   "library.importFolder.progress.preparing": "Preparando el lote…",
   "library.importFolder.progress.live":
     "Procesando {current} de {total} ({percent} %): {name}",
@@ -942,9 +946,13 @@ export const en: Record<TranslationKey, string> = {
   "library.importFolder.limits.text": "Up to 200 files · 50 MB per file · 512 MB total per batch · up to 5 subfolder levels",
   "library.importFolder.progress.label": "Import progress",
   "library.importFolder.progress.text": "Processing folder…",
-  /* IMP7-T02 (CA-01/CA-02): real per-file progress. */
+  /* IMP7-T02 (CA-01/CA-02): two origins and real per-file progress. */
+  "library.importFolder.selectFiles": "Select files",
+  "library.importFolder.filesHint": "Skips the browser confirmation",
   "library.importFolder.folderPermissionNote":
     "Your browser will ask for local confirmation to access the folder.",
+  "library.importFolder.limits.textFiles":
+    "Up to 200 files · 50 MB per file · 512 MB total per batch",
   "library.importFolder.progress.preparing": "Preparing the batch…",
   "library.importFolder.progress.live":
     "Processing {current} of {total} ({percent}%): {name}",
