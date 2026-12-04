@@ -1,5 +1,5 @@
 {
-  "head": "8c5dcc561b9ed332633ddf775b356e9b66df5b78",
+  "head": "33eef845924a1c099cabdebc6ba22c40fc6f6723",
   "console_errors": [
     {
       "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
@@ -19,8 +19,8 @@
     "workdir removed: yes"
   ],
   "fixture_documents": {
-    "duplicate": "b8e44a9d-0569-4a6d-b21e-cd598358a86b",
-    "pan": "54242032-0b58-471a-9621-b7ca9b224484"
+    "duplicate": "88d21e3f-7bcc-4e56-ad94-bbfb59c54e35",
+    "pan": "8fd85d81-1c3f-4b46-9d52-0184621a7021"
   },
   "CA-01": {
     "passed": true,
@@ -71,6 +71,13 @@
           "selection": "",
           "draggable": "false",
           "imageLoaded": true
+        }
+      },
+      "desktop_light_200": {
+        "overflow": {
+          "scrollWidth": 1440,
+          "innerWidth": 1440,
+          "bodyScrollWidth": 1440
         }
       },
       "mid_drag_left_up": {
@@ -274,6 +281,27 @@
           "draggable": "false",
           "imageLoaded": true
         }
+      },
+      "mobile_light_200": {
+        "overflow": {
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "bodyScrollWidth": 360
+        },
+        "state": {
+          "scrollLeft": 0,
+          "scrollTop": 0,
+          "scrollWidth": 628,
+          "clientWidth": 326,
+          "scrollHeight": 1413,
+          "clientHeight": 638,
+          "canPan": "true",
+          "dragging": "false",
+          "cursor": "grab",
+          "selection": "",
+          "draggable": "false",
+          "imageLoaded": true
+        }
       }
     }
   },
@@ -281,15 +309,27 @@
     "passed": true,
     "checks": {
       "import": {
-        "document_id": "ee786c17-a602-4a30-86b8-3687c275ddaf",
+        "document_id": "a3cfac21-51bf-4fae-a658-de0617ecfd07",
         "imported": 1,
         "total_found": 1,
         "duplicate_badge": 0
       },
       "viewer_buttons": {
-        "guardar": 1,
-        "guardar_en_lote": 0,
-        "guardar_y_confirmar": 0
+        "es": {
+          "guardar": 1,
+          "guardar_en_lote": 0,
+          "guardar_y_confirmar": 0
+        },
+        "en": {
+          "save": 1,
+          "save_to_batch": 0,
+          "save_and_confirm": 0
+        },
+        "accessories": {
+          "add_item": 1,
+          "delete": 1,
+          "back_to_batch": 2
+        }
       },
       "unsaved_dialog": true,
       "draft_saved": {
@@ -311,9 +351,9 @@
           "skipped": [],
           "failed": [],
           "imported_items": [],
-          "batch_id": "51035c27abfa40edb4e2bbdb14e131b5",
+          "batch_id": "4112b3fae6824cdb8994934e3ce7a7e7",
           "document_ids": [
-            "ee786c17-a602-4a30-86b8-3687c275ddaf"
+            "a3cfac21-51bf-4fae-a658-de0617ecfd07"
           ]
         }
       },
@@ -323,7 +363,7 @@
       },
       "individual_save": {
         "review_status": "confirmed",
-        "url": "http://127.0.0.1:5173/documents/cc60fd63-0193-411d-85e4-b2724addcfb5",
+        "url": "http://127.0.0.1:5173/documents/efb6f9a8-b173-4b23-9d3a-5b686b191918",
         "stayed_in_viewer": true
       },
       "duplicates": {
@@ -337,16 +377,16 @@
         "removed_from_batch": true
       }
     },
-    "document_id": "ee786c17-a602-4a30-86b8-3687c275ddaf"
+    "document_id": "a3cfac21-51bf-4fae-a658-de0617ecfd07"
   },
   "CA-03": {
     "passed": true,
     "checks": {
-      "api_created_at": "2026-12-04T05:26:57",
-      "expected": "2026-12-04 05:26",
+      "api_created_at": "2026-12-04T06:52:43",
+      "expected": "2026-12-04 01:52",
       "viewer_es": {
-        "text": "Cargado el 2026-12-04 05:26",
-        "datetime": "2026-12-04T05:26:57",
+        "text": "Cargado el 2026-12-04 01:52",
+        "datetime": "2026-12-04T06:52:43",
         "tag": "time"
       },
       "library_es": {
@@ -361,16 +401,23 @@
           "Acciones"
         ],
         "issue_date": "2026-06-15",
-        "upload_date": "2026-12-04 05:26",
+        "upload_date": "2026-12-04 01:52",
         "row": [
           "",
           "Boleta",
           "B013-00099013",
           "Comercial Independiente S.A.C.\n20123456786",
           "2026-06-15",
-          "2026-12-04 05:26",
+          "2026-12-04 01:52",
           "PEN 94.40",
           "Eliminar"
+        ],
+        "all_upload_cells": [
+          "2026-12-04 01:52",
+          "2026-12-04 01:52",
+          "2026-12-04 01:52",
+          "2026-12-04 01:52",
+          "2026-12-04 01:52"
         ]
       },
       "english": {
@@ -384,8 +431,8 @@
           "Currency and total",
           "Actions"
         ],
-        "uploaded": "2026-12-04 05:26",
-        "viewer": "Uploaded on 2026-12-04 05:26"
+        "uploaded": "2026-12-04 01:52",
+        "viewer": "Uploaded on 2026-12-04 01:52"
       },
       "mobile_dark": {
         "overflow": {
@@ -393,8 +440,8 @@
           "innerWidth": 360,
           "bodyScrollWidth": 360
         },
-        "uploaded": "2026-12-04 05:26",
-        "viewer_meta": "Uploaded on 2026-12-04 05:26",
+        "uploaded": "2026-12-04 01:52",
+        "viewer_meta": "Uploaded on 2026-12-04 01:52",
         "viewer_overflow": {
           "scrollWidth": 360,
           "innerWidth": 360,
@@ -408,11 +455,11 @@
         "headers_count": 22,
         "header": "Fecha de carga",
         "column_index": 21,
-        "value": "2026-12-04 05:26",
+        "value": "2026-12-04 01:52",
         "rows": 1
       }
     },
-    "document_id": "248cf89a-ba6b-4f60-b4b0-2ada89642b46"
+    "document_id": "d77bdcb0-3dee-4b46-a026-2e20202dff32"
   },
   "status": "PASSED",
   "P4_normalized": true

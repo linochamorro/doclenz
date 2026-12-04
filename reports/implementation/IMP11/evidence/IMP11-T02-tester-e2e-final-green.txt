@@ -1,0 +1,6 @@
+IMP11-T02-tester-e2e-final - GREEN: bateria E2E Human-Like real en navegador real
+Escenarios: 71 PASSED / 0 FAILED
+Sin clics artificiales en la pestaña Imagen (auto-carga verificada).
+Capturas del Visor renovadas: 2 / 2 (1440x900, Claro/Oscuro)
+Sin page.route, mocks, overrides ni credenciales demo.
+Evidencias en: reports/implementation/IMP11/evidence
