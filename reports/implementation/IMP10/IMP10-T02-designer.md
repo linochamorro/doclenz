@@ -385,3 +385,59 @@ Prueba nueva: `tests/frontend/imp10-t02-reextract-confirm.test.tsx` (4 casos).
 Evidencias normalizadas con `<PROJECT_ROOT>`; sin rutas absolutas del host.
 Commit local del correctivo; sin `git push` y sin incluir los cambios de
 `tests/e2e/` ni los reportes del paso E2E de otra sesión.
+
+## Loop 2 — CA-03: el refetch no abandona la edición ni oculta la confirmación
+
+**Defecto residual detectado por el Gate (70/71, S67).** El `POST reextract`
+respondía 200 y el progreso llegaba a 100, pero el refetch del detalle disparaba
+en `DocumentView` el efecto `[detail, ...]` con `setEditMode(isLegacy || isDraft)`.
+En un comprobante **confirmado** eso ponía `editMode=false`: el visor volvía a
+modo lectura, cambiaba `mode`, el efecto del loop 1 limpiaba `reextracted` y
+`ReextractActions` dejaba de renderizarse (`visible={editable}`). La
+confirmación no tenía dónde mostrarse.
+
+### Causa y corrección
+
+- **Causa:** el modo de edición se sincronizaba en cada llegada de `detail`, no
+  solo al entrar en el documento; cualquier invalidación de React Query
+  (guardar o re-extraer) expulsaba al usuario de la edición.
+- **Fix (`frontend/src/features/viewer/DocumentView.tsx`):**
+  - `editModeSyncRef` guarda la clave del documento/cita vigentes
+    (`id|page|chunk`): el modo solo se inicializa la primera vez que llega ese
+    detalle; un refetch con la misma clave conserva el modo actual.
+  - Al cambiar de `id` (o de cita) la clave cambia y se reinicia según estado:
+    `draft` y legacy abren en edición; confirmado abre en lectura.
+  - Se conserva `onSaved` → `setEditMode(false)` (salir de edición al guardar).
+  - Se mantiene el loop 1: confirmación visible tras el refetch y limpieza al
+    editar, cancelar o iniciar otra re-extracción.
+
+Sin cambios de backend, contratos ni dependencias.
+
+### TDD RED → GREEN
+
+Prueba nueva: `tests/frontend/imp10-t02-editmode-refetch.test.tsx` (3 casos).
+
+| # | Caso | Efecto esperado |
+|---|---|---|
+| 24 | confirmado en edición + reextract → refetch mismo `id` | sigue en edición y la confirmación permanece |
+| 25 | cambiar de `id` (confirmado → borrador) | reinicia a lectura / edición según estado |
+| 26 | guardar y refetch posterior | sale de edición y no reabre el formulario |
+
+| Fase | Comando | Resultado | Evidencia |
+|---|---|---|---|
+| RED | `pnpm --dir frontend test -- --run imp10-t02-editmode-refetch` | **1 failed / 2 passed** (24 reprodujo la pérdida de edición) | `evidence/IMP10-T02-loop2-red.txt` |
+| GREEN | misma suite | **3 passed / 3** | `evidence/IMP10-T02-loop2-green.txt` |
+| Suite completa | `pnpm --dir frontend test -- --run` | **57 archivos / 469 passed** | `evidence/IMP10-T02-loop2-suite.txt` |
+
+### Verificación estática e higiene
+
+| Check | Resultado | Evidencia |
+|---|---|---|
+| `pnpm --dir frontend typecheck` | 0 | `evidence/IMP10-T02-loop2-static.txt` |
+| `pnpm --dir frontend lint` | 0 | `evidence/IMP10-T02-loop2-static.txt` |
+| `pnpm --dir frontend build` | 0 (aviso de chunk preexistente) | `evidence/IMP10-T02-loop2-static.txt` |
+| `python tools/scripts/check-hygiene.py` | 0 (P4 = 0) | `evidence/IMP10-T02-loop2-hygiene.txt` |
+
+Evidencias normalizadas con `<PROJECT_ROOT>`. Commit local del correctivo; sin
+`git push` y sin incluir los cambios de `tests/e2e/` ni los reportes E2E de la
+otra sesión.

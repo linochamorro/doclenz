@@ -158,6 +158,15 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   // dejaría un documento confirmado bloqueado en modo edición para siempre
   // (`useState` no se reinicia al llegar los datos). Se sincroniza tras llegar `detail`.
   const [editMode, setEditMode] = useState(false);
+  /**
+   * `IMP10-T02` Loop 2: el modo de edición solo se sincroniza al entrar en un
+   * documento/página concreto. Un refetch del mismo `detail` (invalidación de
+   * React Query tras guardar o re-extraer) no debe expulsar al usuario de la
+   * edición ni ocultar la confirmación de «Re-extraer datos».
+   */
+  const editModeSyncRef = useRef<string | null>(null);
+  /** Documento + cita vigentes; identifica una entrada nueva, no un refetch. */
+  const editModeSyncKey = `${id}|${requestedPage ?? ""}|${requestedChunk ?? ""}`;
   const [viewMode, setViewMode] = useState<"image" | "text">(
     requestedChunk !== null ? "text" : "image",
   );
@@ -242,8 +251,13 @@ export function DocumentView({ documentId }: DocumentViewProps) {
       }
       return pages[0]?.page_number ?? 1;
     });
-    setEditMode(isLegacy || isDraft);
-  }, [detail, requestedPage, isLegacy, isDraft]);
+    // `IMP10-T02` Loop 2: solo se sincroniza al entrar en el documento/cita;
+    // un refetch con el mismo detalle conserva el modo de edición vigente.
+    if (editModeSyncRef.current !== editModeSyncKey) {
+      editModeSyncRef.current = editModeSyncKey;
+      setEditMode(isLegacy || isDraft);
+    }
+  }, [detail, requestedPage, isLegacy, isDraft, editModeSyncKey]);
 
   // `CA-01`: cambiar de documento o de página (PDF multipágina) vuelve a 100 %.
   useEffect(() => {
