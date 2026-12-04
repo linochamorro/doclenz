@@ -167,9 +167,6 @@ export const es = {
   "viewer.receipt.saving": "Guardando…",
   "viewer.receipt.saved": "Comprobante guardado.",
   "viewer.receipt.saveError": "No se pudo guardar el comprobante.",
-  // IMP10-T02 (CA-02): dos acciones claras cuando el borrador viene del lote.
-  "viewer.receipt.saveToBatch": "Guardar en el lote",
-  "viewer.receipt.saveAndConfirm": "Guardar y confirmar",
   "viewer.receipt.amountInvalid": "El importe debe ser un número mayor o igual a 0.",
   "viewer.receipt.itemDescriptionRequired": "Cada ítem necesita una descripción.",
   "viewer.receipt.reextract": "Re-extraer datos",
@@ -278,7 +275,8 @@ export const es = {
   "upload.error.extension": "Formato de archivo no permitido.",
   "library.table.title": "Título",
   "library.table.profile": "Perfil",
-  "library.table.date": "Fecha",
+  "library.table.date": "Fecha de emisión",
+  "library.table.uploaded": "Fecha de carga",
   "library.table.status": "Estado",
   "library.pagination.prev": "Anterior",
   "library.pagination.next": "Siguiente",
@@ -468,6 +466,7 @@ export const es = {
 
   /* ------------------------ F04-T02: visor y edición ------------------------ */
   "viewer.title": "Documento",
+  "viewer.uploadedAt": "Cargado el {date}",
   "viewer.pages": "Páginas",
   "viewer.page": "Página {page}",
   "viewer.chunks": "Fragmentos",
@@ -852,9 +851,6 @@ export const en: Record<TranslationKey, string> = {
   "viewer.receipt.saving": "Saving…",
   "viewer.receipt.saved": "Receipt saved.",
   "viewer.receipt.saveError": "The receipt could not be saved.",
-  // IMP10-T02 (CA-02): two explicit actions when the draft comes from a batch.
-  "viewer.receipt.saveToBatch": "Save to batch",
-  "viewer.receipt.saveAndConfirm": "Save & confirm",
   "viewer.receipt.amountInvalid": "The amount must be a number greater than or equal to 0.",
   "viewer.receipt.itemDescriptionRequired": "Every line item needs a description.",
   "viewer.receipt.reextract": "Re-extract data",
@@ -961,7 +957,8 @@ export const en: Record<TranslationKey, string> = {
   "upload.error.extension": "File format not allowed.",
   "library.table.title": "Title",
   "library.table.profile": "Profile",
-  "library.table.date": "Date",
+  "library.table.date": "Issue date",
+  "library.table.uploaded": "Uploaded",
   "library.table.status": "Status",
   "library.pagination.prev": "Previous",
   "library.pagination.next": "Next",
@@ -1150,6 +1147,7 @@ export const en: Record<TranslationKey, string> = {
 
   /* ------------------------ F04-T02: visor y edición ------------------------ */
   "viewer.title": "Document",
+  "viewer.uploadedAt": "Uploaded on {date}",
   "viewer.pages": "Pages",
   "viewer.page": "Page {page}",
   "viewer.chunks": "Chunks",

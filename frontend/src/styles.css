@@ -334,6 +334,14 @@ mark {
   color: var(--color-muted-foreground);
 }
 
+/* IMP11-T01 (`CA-03`): fecha de carga del comprobante en la cabecera. */
+.view-meta {
+  margin: 6px 0 0;
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
 .empty-state {
   padding: 40px 24px;
   border: 1px dashed var(--color-border);
@@ -659,6 +667,12 @@ mark {
   margin-top: 2px;
   color: var(--color-muted-foreground);
   font-size: 13px;
+}
+
+/* IMP11-T01 (`CA-03`): la fecha de carga no parte en dos líneas. */
+.cell-timestamp {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .inline-check {
@@ -2447,6 +2461,21 @@ button.quick-link:disabled {
   padding: 12px;
   /* El zoom escala la imagen dentro del panel con scroll interno. */
   overflow: auto;
+}
+
+/* IMP11-T01 (`CA-01`): arrastrar solo cuando la imagen supera el encaje. */
+.image-container[data-can-pan="true"] {
+  cursor: grab;
+  /* Acota la altura para que el arrastre también tenga recorrido vertical
+     sin hacer crecer la página. */
+  max-height: 640px;
+  overscroll-behavior: contain;
+}
+
+.image-container[data-dragging="true"] {
+  cursor: grabbing;
+  /* Sin selección accidental de texto/imagen mientras se arrastra. */
+  user-select: none;
 }
 
 .image-container img {

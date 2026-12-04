@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import io
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
 import openpyxl
-
 from app.adapters.db.models import Document, Receipt, ReceiptItem
+from sqlalchemy import event
 
 COMPROBANTES_HEADERS = [
     "Tipo",
@@ -33,6 +33,7 @@ COMPROBANTES_HEADERS = [
     "Otros cargos",
     "Total",
     "Editado manualmente",
+    "Fecha de carga",
 ]
 
 ITEMS_HEADERS = [
@@ -63,6 +64,7 @@ def _seed(
     issuer_ruc: str = "20123456786",
     customer_name: str = "Cliente Sintético",
     items: list[tuple[int, str, str, str, str]] | None = None,
+    created_at: datetime = datetime(2026, 1, 2, 3, 4),
 ) -> None:
     with api.sessions.begin() as session:
         session.add(
@@ -81,6 +83,7 @@ def _seed(
                 review_status=review_status,
                 ocr_status="ready",
                 page_count=1,
+                created_at=created_at,
             )
         )
         session.flush()
@@ -124,6 +127,7 @@ def _seed_library(api) -> None:
         receipt_number="F001-00000001",
         total="118.00",
         items=[(1, "Servicio Zeta", "1", "118.00", "118.00")],
+        created_at=datetime(2026, 5, 10, 9, 5),
     )
     _seed(
         api,
@@ -134,6 +138,7 @@ def _seed_library(api) -> None:
         receipt_number="F001-00000002",
         total="236.00",
         items=[(1, "Servicio Alfa", "2", "118.00", "236.00")],
+        created_at=datetime(2026, 5, 12, 18, 42),
     )
     _seed(
         api,
@@ -143,6 +148,7 @@ def _seed_library(api) -> None:
         issuer_name="Beta SAC",
         receipt_number="B001-00000003",
         total="59.00",
+        created_at=datetime(2026, 5, 13, 0, 0),
     )
     _seed(
         api,
@@ -152,6 +158,7 @@ def _seed_library(api) -> None:
         issuer_name="Alfa SAC",
         receipt_number="B001-00000004",
         total="29.50",
+        created_at=datetime(2026, 6, 1, 23, 59),
     )
     _seed(
         api,
@@ -162,6 +169,7 @@ def _seed_library(api) -> None:
         receipt_number="F001-00000009",
         total="10.00",
         review_status="draft",
+        created_at=datetime(2026, 7, 1, 7, 30),
     )
     with api.sessions.begin() as session:
         session.add(
@@ -239,6 +247,72 @@ def test_export_returns_two_sheet_workbook_with_safe_headers(f02_api) -> None:
     assert items.auto_filter.ref.startswith("A1:")
     assert comprobantes.column_dimensions["A"].width >= 10
     assert comprobantes.column_dimensions["I"].width >= 20
+
+
+def test_export_includes_upload_date_for_each_confirmed_receipt(f02_api) -> None:
+    _seed_library(f02_api)
+
+    response = _export(f02_api)
+
+    workbook = openpyxl.load_workbook(io.BytesIO(response.content))
+    comprobantes = workbook["Comprobantes"]
+    header = [cell.value for cell in comprobantes[1]]
+    assert header == COMPROBANTES_HEADERS
+    upload_column = header.index("Fecha de carga")
+    rows = {row[3]: row for row in _sheet_rows(comprobantes)}
+    assert rows["B001-00000004"][upload_column] == "2026-06-01 23:59"
+    assert rows["B001-00000003"][upload_column] == "2026-05-13 00:00"
+    assert rows["F001-00000002"][upload_column] == "2026-05-12 18:42"
+    assert rows["F001-00000001"][upload_column] == "2026-05-10 09:05"
+    for row in rows.values():
+        assert isinstance(row[upload_column], str)
+        assert len(row[upload_column]) == 16
+
+
+def test_export_loads_documents_without_per_receipt_queries(f02_api) -> None:
+    _seed(
+        f02_api,
+        document_id="doc-count-a",
+        receipt_type="factura",
+        issue_date=date(2026, 9, 1),
+        issuer_name="Conteo SAC",
+        receipt_number="F001-00000101",
+        total="100.00",
+    )
+    engine = f02_api.sessions.kw["bind"]
+    statements: list[str] = []
+
+    def _capture(connection: Any, cursor: Any, statement: str, *_: Any) -> None:
+        del connection, cursor
+        if statement.lstrip().upper().startswith("SELECT"):
+            statements.append(statement)
+
+    event.listen(engine, "before_cursor_execute", _capture)
+    try:
+        single = _export(f02_api)
+        single_queries = len(statements)
+        statements.clear()
+        for index in range(2, 5):
+            _seed(
+                f02_api,
+                document_id=f"doc-count-{index}",
+                receipt_type="factura",
+                issue_date=date(2026, 9, index),
+                issuer_name="Conteo SAC",
+                receipt_number=f"F001-0000010{index}",
+                total="100.00",
+            )
+        statements.clear()
+        multiple = _export(f02_api)
+        multiple_queries = len(statements)
+    finally:
+        event.remove(engine, "before_cursor_execute", _capture)
+
+    assert single.status_code == 200
+    assert multiple.status_code == 200
+    exported = openpyxl.load_workbook(io.BytesIO(multiple.content))["Comprobantes"]
+    assert len(_receipt_numbers(exported)) == 4
+    assert multiple_queries == single_queries
 
 
 def test_export_keeps_only_confirmed_receipts_with_join(f02_api) -> None:

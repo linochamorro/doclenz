@@ -3,9 +3,9 @@
  *
  * `/import-review` guarda el resumen del lote en `doclenz.importReviewBatch`
  * para sobrevivir a recargas y a la ida/vuelta al visor. Este módulo concentra
- * la lectura/escritura y las dos mutaciones que introduce el visor:
- * - marcar un borrador como `is_manually_edited` al guardarlo en el lote;
- * - retirar un documento confirmado del lote y ajustar `imported`/`total_found`.
+ * la lectura/escritura y la marca editorial que introduce el visor: el único
+ * «Guardar» del lote conserva el borrador y lo marca `is_manually_edited`.
+ * La confirmación (y la retirada del lote) ocurre en «Guardar lote».
  *
  * El flag `is_manually_edited` viaja solo en el resumen local (no es parte del
  * contrato de `ImportFolderSummary`); la vista lo reconcilia además contra el
@@ -73,33 +73,4 @@ export function markBatchItemEdited(documentId: string): void {
   }
   target.is_manually_edited = true;
   saveImportReviewBatch({ ...batch, imported_items: items });
-}
-
-/**
- * `CA-02`: retira el comprobante confirmado de `imported_documents` e
- * `imported_items` y descuenta `imported`/`total_found`. Devuelve cuántos
- * pendientes quedan (0 ⇒ el lote ya no tiene borradores y se va a Biblioteca).
- */
-export function removeBatchDocument(documentId: string): number {
-  const batch = loadImportReviewBatch();
-  if (!batch) {
-    return 0;
-  }
-  const documents = batch.imported_documents ?? [];
-  const items = batch.imported_items ?? [];
-  const removed =
-    documents.includes(documentId) || items.some((item) => item.document_id === documentId);
-  const nextDocuments = documents.filter((id) => id !== documentId);
-  const nextItems = items.filter((item) => item.document_id !== documentId);
-  if (!removed) {
-    return nextDocuments.length;
-  }
-  saveImportReviewBatch({
-    ...batch,
-    imported: Math.max(0, batch.imported - 1),
-    total_found: Math.max(0, batch.total_found - 1),
-    imported_documents: nextDocuments,
-    imported_items: nextItems,
-  });
-  return nextDocuments.length;
 }

@@ -2,7 +2,8 @@
  * IMP-T03 — Biblioteca de comprobantes SUNAT. Sin selector de perfil en la
  * subida (la clasificación es automática), filtro rápido por tipo, tabla
  * orientada a boletas/facturas con badge, serie-número, emisor+RUC, fecha,
- * moneda+total y borrado conforme a RBAC. Avisos i18n explícitos para los
+ * moneda+total y borrado conforme a RBAC. `IMP11-T01`: columna `Fecha de
+ * carga` separada de la fecha de emisión. Avisos i18n explícitos para los
  * códigos de rechazo `NOT_A_RECEIPT`, `UNREADABLE_RECEIPT` y
  * `UNSUPPORTED_MEDIA_TYPE`.
  */
@@ -19,6 +20,7 @@ import { canDeleteDocument, canImportFolder } from "../../shared/domain/rbac";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
 import { SelectionBar } from "../../shared/ui/SelectionBar";
+import { formatUploadedAt } from "../../shared/ui/timestamp";
 import { useAuth } from "../auth/AuthProvider";
 import { BulkDeleteDialog } from "../receipts/components/BulkDeleteDialog";
 import { formatMoney, normalizeReceipt } from "../receipts/receiptModel";
@@ -41,6 +43,8 @@ interface LibraryDocument {
   document_date: string | null;
   status: string;
   uploaded_by: string;
+  /** `IMP11-T01` (`CA-03`): fecha/hora de carga expuesta por el resumen. */
+  created_at?: string | null;
   receipt?: unknown;
 }
 
@@ -327,6 +331,7 @@ export function LibraryView() {
                 <th scope="col">{t("library.table.number")}</th>
                 <th scope="col">{t("library.table.issuer")}</th>
                 <th scope="col">{t("library.table.date")}</th>
+                <th scope="col">{t("library.table.uploaded")}</th>
                 <th scope="col">{t("library.table.total")}</th>
                 <th scope="col">{t("common.actions")}</th>
               </tr>
@@ -337,6 +342,7 @@ export function LibraryView() {
                 const issuer = receipt?.issuer_name || "—";
                 const ruc = receipt?.issuer_ruc || "";
                 const date = receipt?.issue_date || document.document_date || "—";
+                const uploadedAt = formatUploadedAt(document.created_at) ?? "—";
                 const money = `${receipt?.currency || "PEN"} ${formatMoney(receipt?.total_amount)}`;
                 const deletable = canDeleteDocument(user, document);
                 const selectionLabel = t("selection.row.select", { title: number });
@@ -368,6 +374,7 @@ export function LibraryView() {
                       {ruc ? <span className="cell-secondary">{ruc}</span> : null}
                     </td>
                     <td>{date}</td>
+                    <td className="cell-timestamp">{uploadedAt}</td>
                     <td>{money}</td>
                     <td className="table-actions">
                       {canDeleteDocument(user, document) ? (

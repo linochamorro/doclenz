@@ -1,0 +1,67 @@
+IMP11-T01 - falsificacion N+1 (sin selectinload(Receipt.document), restaurado despues)
+Command: uv run --project backend python -m pytest -c backend/pyproject.toml tests/integration/ingestion/test_export_xlsx.py -q -k without_per_receipt
+Exit code: 1
+
+F                                                                        [100%]
+================================== FAILURES ===================================
+___________ test_export_loads_documents_without_per_receipt_queries ___________
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x000001A084531C10>, sessions=sessionmaker(class_='Ses...-api-fb38ca0261a54dbeac2546b2281c415a/scan'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_export_loads_documents_without_per_receipt_queries(f02_api) -> None:
+        _seed(
+            f02_api,
+            document_id="doc-count-a",
+            receipt_type="factura",
+            issue_date=date(2026, 9, 1),
+            issuer_name="Conteo SAC",
+            receipt_number="F001-00000101",
+            total="100.00",
+        )
+        engine = f02_api.sessions.kw["bind"]
+        statements: list[str] = []
+    
+        def _capture(connection: Any, cursor: Any, statement: str, *_: Any) -> None:
+            del connection, cursor
+            if statement.lstrip().upper().startswith("SELECT"):
+                statements.append(statement)
+    
+        event.listen(engine, "before_cursor_execute", _capture)
+        try:
+            single = _export(f02_api)
+            single_queries = len(statements)
+            statements.clear()
+            for index in range(2, 5):
+                _seed(
+                    f02_api,
+                    document_id=f"doc-count-{index}",
+                    receipt_type="factura",
+                    issue_date=date(2026, 9, index),
+                    issuer_name="Conteo SAC",
+                    receipt_number=f"F001-0000010{index}",
+                    total="100.00",
+                )
+            statements.clear()
+            multiple = _export(f02_api)
+            multiple_queries = len(statements)
+        finally:
+            event.remove(engine, "before_cursor_execute", _capture)
+    
+        assert single.status_code == 200
+        assert multiple.status_code == 200
+        exported = openpyxl.load_workbook(io.BytesIO(multiple.content))["Comprobantes"]
+        assert len(_receipt_numbers(exported)) == 4
+>       assert multiple_queries == single_queries
+E       assert 7 == 4
+
+tests\integration\ingestion\test_export_xlsx.py:316: AssertionError
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <PROJECT_ROOT>\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED backend::test_export_loads_documents_without_per_receipt_queries - ass...
+1 failed, 10 deselected, 1 warning in 3.69s
+

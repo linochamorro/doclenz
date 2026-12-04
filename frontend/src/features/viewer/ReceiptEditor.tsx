@@ -56,9 +56,10 @@ export interface ReceiptEditorProps {
    */
   backToLibraryKey?: TranslationKey;
   /**
-   * `IMP10-T02` (`CA-02`): modo de acciones del lote. Sustituye el «Guardar»
-   * único por «Guardar en el lote» (`keep_draft=true`) y «Guardar y confirmar»
-   * (`keep_draft=false`). Fuera del lote se conserva el guardado normal.
+   * `IMP10-T02` (`CA-02`) + `IMP11-T01` (`CA-02`): modo de acciones del lote.
+   * El único botón primario `Guardar` guarda el borrador con
+   * `keep_draft=true`; la confirmación del lote completo se hace en
+   * `/import-review` con «Guardar lote». Fuera del lote el guardado confirma.
    */
   batchActions?: boolean;
 }
@@ -818,44 +819,20 @@ export function ReceiptEditor({
                   {t("common.cancel")}
                 </button>
               ) : null}
-              {batchActions ? (
-                <>
-                  <button
-                    type="button"
-                    className="button-primary"
-                    disabled={updateBusy}
-                    aria-busy={updateBusy}
-                    onClick={() => {
-                      void save("draft");
-                    }}
-                  >
-                    {t("viewer.receipt.saveToBatch")}
-                  </button>
-                  <button
-                    type="button"
-                    className="button-secondary"
-                    disabled={updateBusy}
-                    aria-busy={updateBusy}
-                    onClick={() => {
-                      void save("confirmed");
-                    }}
-                  >
-                    {t("viewer.receipt.saveAndConfirm")}
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  className="button-primary"
-                  disabled={updateBusy}
-                  aria-busy={updateBusy}
-                  onClick={() => {
-                    void save();
-                  }}
-                >
-                  {updateBusy ? t("viewer.receipt.saving") : t("common.save")}
-                </button>
-              )}
+              <button
+                type="button"
+                className="button-primary"
+                disabled={updateBusy}
+                aria-busy={updateBusy}
+                onClick={() => {
+                  // `CA-02` (`IMP11`): desde el lote el único «Guardar»
+                  // conserva el borrador (`keep_draft=true`); confirmar el
+                  // lote completo es responsabilidad de «Guardar lote».
+                  void (batchActions ? save("draft") : save());
+                }}
+              >
+                {updateBusy ? t("viewer.receipt.saving") : t("common.save")}
+              </button>
               {onBackToLibrary && backToLibraryKey ? (
                 <button type="button" className="button-secondary" onClick={onBackToLibrary}>
                   {t(backToLibraryKey)}

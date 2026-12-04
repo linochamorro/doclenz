@@ -8,10 +8,12 @@
  * Texto OCR (fragmentos) son paneles excluyentes con un único selector de
  * página. `A05`: `?page`/`?chunk` abren la página citada y enfocan el
  * fragmento. `M06`: cambiar de documento reinicia todo el estado del visor.
+ * `IMP11-T01`: drag-to-pan con zoom > 100 %, botón único `Guardar` en el lote
+ * y fecha de carga (`created_at`) en la cabecera.
  * Dirección A · Mesa de trabajo Navy · cero gradientes.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { useFocusTrap } from "../../shared/a11y/useFocusTrap";
@@ -28,11 +30,9 @@ import type { DocumentDetail } from "../../shared/api/v1-planned-types";
 import { canDeleteDocument } from "../../shared/domain/rbac";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
+import { formatUploadedAt } from "../../shared/ui/timestamp";
 import { useAuth } from "../auth/AuthProvider";
-import {
-  markBatchItemEdited,
-  removeBatchDocument,
-} from "../library/importReviewBatch";
+import { markBatchItemEdited } from "../library/importReviewBatch";
 import { normalizeReceipt } from "../receipts/receiptModel";
 import { ReceiptEditor } from "./ReceiptEditor";
 
@@ -145,6 +145,15 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   const [selectedPage, setSelectedPage] = useState(requestedPage ?? 1);
   // `CA-01`: nivel de zoom vigente de la imagen (50..300, pasos de 25).
   const [zoom, setZoom] = useState(ZOOM_DEFAULT);
+  // `CA-01` (`IMP11`): arrastre de la imagen ampliada con el botón primario.
+  const [dragging, setDragging] = useState(false);
+  const panRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    startLeft: number;
+    startTop: number;
+  } | null>(null);
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
@@ -224,6 +233,8 @@ export function DocumentView({ documentId }: DocumentViewProps) {
     setPreviewError(null);
     setSelectedPage(requestedPage ?? 1);
     setZoom(ZOOM_DEFAULT);
+    panRef.current = null;
+    setDragging(false);
     setViewMode(requestedChunk !== null ? "text" : "image");
     setEditMode(false);
     setFieldValues({});
@@ -263,6 +274,14 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   useEffect(() => {
     setZoom(ZOOM_DEFAULT);
   }, [id, selectedPage]);
+
+  // `CA-01` (`IMP11`): si el zoom baja a 100 % no puede quedar un arrastre vivo.
+  useEffect(() => {
+    if (zoom <= ZOOM_DEFAULT && panRef.current !== null) {
+      panRef.current = null;
+      setDragging(false);
+    }
+  }, [zoom]);
 
   useFocusTrap({
     active: confirmOpen,
@@ -368,6 +387,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
 
   const pageCount = detail.page_count ?? detail.pages.length;
   const canDelete = canDeleteDocument(user, detail);
+  const uploadedAt = formatUploadedAt(detail.created_at);
   const receiptSyncKey = detail.receipt ? JSON.stringify(detail.receipt) : "";
   const hasWarnings = detail.receipt ? detail.receipt.validation_warnings_json?.length ?? 0 : 0;
   const canEdit = isDraft || isLegacy || editMode;
@@ -377,6 +397,67 @@ export function DocumentView({ documentId }: DocumentViewProps) {
    */
   function changeZoom(delta: number) {
     setZoom((current) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, current + delta)));
+  }
+
+  /** `CA-01` (`IMP11`): solo se puede arrastrar por encima del encaje normal. */
+  const canPan = zoom > ZOOM_DEFAULT;
+
+  /**
+   * `CA-01` (`IMP11`): inicia el arrastre con el botón primario. Con
+   * `zoom <= 100` no se intercepta nada (el scroll normal sigue intacto).
+   */
+  function handlePanStart(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!canPan || event.button !== 0 || event.pointerType === "touch") {
+      return;
+    }
+    const container = event.currentTarget;
+    event.preventDefault();
+    try {
+      container.setPointerCapture(event.pointerId);
+    } catch {
+      // Navegadores sin captura de puntero: el arrastre sigue por eventos.
+    }
+    panRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startLeft: container.scrollLeft,
+      startTop: container.scrollTop,
+    };
+    setDragging(true);
+  }
+
+  /**
+   * `CA-01`: arrastrar a la derecha/abajo desplaza el contenido en ese mismo
+   * sentido; por tanto el scroll disminuye (`startLeft - delta`).
+   */
+  function handlePanMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const pan = panRef.current;
+    if (!pan || pan.pointerId !== event.pointerId) {
+      return;
+    }
+    event.preventDefault();
+    const container = event.currentTarget;
+    container.scrollLeft = pan.startLeft - (event.clientX - pan.startX);
+    container.scrollTop = pan.startTop - (event.clientY - pan.startY);
+  }
+
+  /** `CA-01`: `pointerup` y `pointercancel` cierran el mismo estado de arrastre. */
+  function handlePanEnd(event: ReactPointerEvent<HTMLDivElement>) {
+    const pan = panRef.current;
+    if (!pan || pan.pointerId !== event.pointerId) {
+      return;
+    }
+    const container = event.currentTarget;
+    try {
+      if (container.hasPointerCapture(event.pointerId)) {
+        container.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // La captura ya no existe: no hay nada que liberar.
+    }
+    panRef.current = null;
+    setDragging(false);
   }
 
   /**
@@ -456,6 +537,13 @@ export function DocumentView({ documentId }: DocumentViewProps) {
         <div>
           <h1>{detail.title}</h1>
           <p className="view-subtitle">{t("viewer.title")}</p>
+          {uploadedAt ? (
+            <p className="view-meta" data-testid="viewer-uploaded-at">
+              <time dateTime={detail.created_at}>
+                {t("viewer.uploadedAt", { date: uploadedAt })}
+              </time>
+            </p>
+          ) : null}
           {isDraft ? (
             <div className={`status-banner status-banner-${hasWarnings > 0 ? "warnings" : "success"}`}>
               {hasWarnings > 0
@@ -598,6 +686,13 @@ export function DocumentView({ documentId }: DocumentViewProps) {
                 role="tabpanel"
                 aria-labelledby="viewer-tab-image"
                 aria-busy={previewLoading || undefined}
+                data-testid="viewer-image-container"
+                data-can-pan={canPan ? "true" : "false"}
+                data-dragging={dragging ? "true" : "false"}
+                onPointerDown={handlePanStart}
+                onPointerMove={handlePanMove}
+                onPointerUp={handlePanEnd}
+                onPointerCancel={handlePanEnd}
               >
                 {previewError ? (
                   <p className="image-placeholder image-placeholder-error" role="status">
@@ -607,6 +702,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
                   <img
                     src={previewUrl}
                     alt={t("viewer.preview")}
+                    draggable={false}
                     style={{
                       width: `${zoom}%`,
                       maxWidth: zoom > ZOOM_DEFAULT ? "none" : "100%",
@@ -682,22 +778,17 @@ export function DocumentView({ documentId }: DocumentViewProps) {
             onBackToLibrary={handleBackToLibrary}
             backToLibraryKey={fromImportReview ? backTextKey : undefined}
             batchActions={fromImportReview}
-            onSaved={(outcome) => {
+            onSaved={() => {
               void queryClient.invalidateQueries({ queryKey: keys.document(id) });
               setEditMode(false);
-              // `CA-02`: «Guardar en el lote» conserva el borrador y marca la
-              // fila; «Guardar y confirmar» retira el documento del lote y, si
-              // era el último pendiente, lleva a Biblioteca.
+              // `CA-02` (`IMP11`): desde el lote el único «Guardar» conserva el
+              // borrador, marca la fila como Editado y vuelve a la revisión;
+              // la confirmación del lote pasa siempre por «Guardar lote».
               if (!fromImportReview) {
                 return;
               }
-              if (outcome === "draft") {
-                markBatchItemEdited(id);
-                void navigate("/import-review");
-                return;
-              }
-              const remaining = removeBatchDocument(id);
-              void navigate(remaining > 0 ? "/import-review" : "/library");
+              markBatchItemEdited(id);
+              void navigate("/import-review");
             }}
           />
         ) : (

@@ -436,16 +436,17 @@ describe("IMP10-T02 · CA-02 — «Editado» y acciones del lote", () => {
     expect(screen.getByTestId("import-edited-count")).toHaveTextContent("Editados: 1");
   });
 
-  it("7. desde el lote ofrece «Guardar en el lote» y «Guardar y confirmar»", async () => {
+  it("7. desde el lote ofrece un único botón primario «Guardar»", async () => {
     mocks.details["doc-1"] = makeDetail();
     renderViewer(`${DOC_PATH}?from=import-review`);
 
-    expect(await screen.findByRole("button", { name: "Guardar en el lote" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Guardar y confirmar" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Guardar" })).not.toBeInTheDocument();
+    const save = await screen.findByRole("button", { name: "Guardar" });
+    expect(save).toHaveClass("button-primary");
+    expect(screen.queryByRole("button", { name: "Guardar en el lote" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Guardar y confirmar" })).not.toBeInTheDocument();
   });
 
-  it("8. «Guardar en el lote» envía keep_draft=true, marca la fila y vuelve al lote", async () => {
+  it("8. «Guardar» envía keep_draft=true, marca la fila como Editado y vuelve al lote", async () => {
     const user = userEvent.setup();
     storeBatch([
       { id: "doc-1" },
@@ -454,7 +455,7 @@ describe("IMP10-T02 · CA-02 — «Editado» y acciones del lote", () => {
     mocks.details["doc-1"] = makeDetail();
     renderViewer(`${DOC_PATH}?from=import-review`);
 
-    await user.click(await screen.findByRole("button", { name: "Guardar en el lote" }));
+    await user.click(await screen.findByRole("button", { name: "Guardar" }));
 
     await waitFor(() => expect(mocks.updateReceipt).toHaveBeenCalledTimes(1));
     const payload = mocks.updateReceipt.mock.calls[0][0] as AnyRecord;
@@ -470,45 +471,21 @@ describe("IMP10-T02 · CA-02 — «Editado» y acciones del lote", () => {
     });
   });
 
-  it("9. «Guardar y confirmar» envía keep_draft=false, retira el documento del lote y vuelve a /import-review", async () => {
-    const user = userEvent.setup();
-    storeBatch([
-      { id: "doc-1" },
-      { id: "doc-9" },
-    ]);
-    mocks.details["doc-1"] = makeDetail();
-    renderViewer(`${DOC_PATH}?from=import-review`);
-
-    await user.click(await screen.findByRole("button", { name: "Guardar y confirmar" }));
-
-    await waitFor(() => expect(mocks.updateReceipt).toHaveBeenCalledTimes(1));
-    const payload = mocks.updateReceipt.mock.calls[0][0] as AnyRecord;
-    expect(payload.keep_draft).toBe(false);
-    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/import-review"));
-
-    const batch = readBatch();
-    expect(batch.imported).toBe(1);
-    expect(batch.total_found).toBe(1);
-    expect(batch.imported_documents).toEqual(["doc-9"]);
-    expect((batch.imported_items as AnyRecord[]).map((item) => item.document_id)).toEqual([
-      "doc-9",
-    ]);
-  });
-
-  it("10. si era el último pendiente, «Guardar y confirmar» navega a /library", async () => {
+  it("9. «Guardar» no confirma ni retira del lote aunque sea el último pendiente", async () => {
     const user = userEvent.setup();
     storeBatch([{ id: "doc-1" }], { skipped: 1 });
     mocks.details["doc-1"] = makeDetail();
     renderViewer(`${DOC_PATH}?from=import-review`);
 
-    await user.click(await screen.findByRole("button", { name: "Guardar y confirmar" }));
+    await user.click(await screen.findByRole("button", { name: "Guardar" }));
 
-    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/library"));
+    await waitFor(() => expect(mocks.updateReceipt).toHaveBeenCalledTimes(1));
+    expect((mocks.updateReceipt.mock.calls[0][0] as AnyRecord).keep_draft).toBe(true);
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/import-review"));
     const batch = readBatch();
-    expect(batch.imported).toBe(0);
-    expect(batch.total_found).toBe(1);
-    expect(batch.imported_documents).toEqual([]);
-    expect(batch.imported_items).toEqual([]);
+    expect(batch.imported).toBe(1);
+    expect(batch.total_found).toBe(2);
+    expect(batch.imported_documents).toEqual(["doc-1"]);
   });
 
   it("11. fuera del lote conserva «Guardar» sin keep_draft", async () => {
@@ -631,8 +608,6 @@ describe("IMP10-T02 · CA-03 — progreso vivo de «Re-extraer datos»", () => {
       "viewer.zoom.in",
       "viewer.zoom.reset",
       "viewer.zoom.resetAria",
-      "viewer.receipt.saveToBatch",
-      "viewer.receipt.saveAndConfirm",
       "viewer.receipt.reextractProgress",
       "view.importReview.edited.badge",
       "view.importReview.summary.edited",

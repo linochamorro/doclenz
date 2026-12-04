@@ -640,11 +640,11 @@ describe("IMP7-T02 · CA-04 · regreso a Revisión de lote", () => {
     expect(screen.getByTestId("location")).toHaveTextContent(REVIEW_PATH);
   });
 
-  it("7. Guardar en el lote hace solo PATCH del borrador y vuelve al lote", async () => {
+  it("7. Guardar hace solo PATCH del borrador y vuelve al lote", async () => {
     const user = userEvent.setup();
     renderViewer(`${DOC_PATH}?from=import-review`, makeDetail());
 
-    await user.click(screen.getByRole("button", { name: "Guardar en el lote" }));
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
 
     await waitFor(() => expect(mocks.updateReceipt).toHaveBeenCalledTimes(1));
     expect(mocks.confirmBatch).not.toHaveBeenCalled();

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import io
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
 
@@ -42,6 +42,9 @@ COMPROBANTES_HEADERS = (
     "Otros cargos",
     "Total",
     "Editado manualmente",
+    # IMP11/CA-03: metadato del documento (no del comprobante SUNAT); se añade
+    # al final para no alterar los índices 1..21 ya consumidos por la hoja.
+    "Fecha de carga",
 )
 
 ITEMS_HEADERS = (
@@ -80,6 +83,7 @@ _COMPROBANTES_WIDTHS = (
     14,
     14,
     20,
+    18,
 )
 _ITEMS_WIDTHS = (10, 20, 18, 16, 32, 10, 12, 10, 50, 16, 14)
 _MONEY_FORMAT = "#,##0.00"
@@ -142,7 +146,7 @@ def query_receipts(
         select(Receipt)
         .join(Document, Document.id == Receipt.document_id)
         .where(Document.review_status == "confirmed")
-        .options(selectinload(Receipt.items))
+        .options(selectinload(Receipt.items), selectinload(Receipt.document))
     )
     if receipt_type is not None:
         statement = statement.where(Receipt.receipt_type == receipt_type)
@@ -200,6 +204,14 @@ def _date_cell(sheet: Any, row: int, column: int, value: date | None) -> None:
         cell.number_format = _DATE_FORMAT
 
 
+def _timestamp_text(value: datetime | None) -> str | None:
+    """Formatea la fecha de carga como `YYYY-MM-DD HH:MM` (celda vacía si falta)."""
+
+    if value is None:
+        return None
+    return value.strftime("%Y-%m-%d %H:%M")
+
+
 def build_workbook(receipts: list[Receipt]) -> bytes:
     """Construye el libro de dos hojas con cabecera estilizada y filtros."""
 
@@ -236,6 +248,7 @@ def build_workbook(receipts: list[Receipt]) -> bytes:
             receipt.other_charges,
             receipt.total_amount,
             "Sí" if receipt.is_manually_edited else "No",
+            _timestamp_text(receipt.document.created_at),
         ]
         for column, value in enumerate(values, start=1):
             comprobantes.cell(row=row, column=column, value=value)

@@ -305,7 +305,7 @@ describe("IMP7-T02 Loop 1 · CA-04 · keep_draft en el PATCH", () => {
     const user = userEvent.setup();
     renderViewer(`${DOC_PATH}?from=import-review`);
 
-    await user.click(screen.getByRole("button", { name: "Guardar en el lote" }));
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
 
     await waitFor(() => expect(mocks.updateReceipt).toHaveBeenCalledTimes(1));
     const payload = mocks.updateReceipt.mock.calls[0][0] as Record<string, unknown>;

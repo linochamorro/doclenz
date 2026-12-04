@@ -1,0 +1,218 @@
+# IMP11-T01 — Designer (drag-to-pan, botón único «Guardar» y fecha de carga)
+
+- **Bloque:** `P-05-IMP11` · **Tarea:** `IMP11-T01` (§2.2) · **Rol:** `designer` · **Fecha:** `2026-12-03`
+- **Base Git:** `e611c05` (`P-05-IMP10` cerrado; sin push, sin commit)
+- **Alcance:** solo `frontend/` y `tests/frontend/`; además se actualizó el contrato de UI
+  `docs/architecture/04-api-and-component-contract.md` (§12) antes del handoff.
+- **Fuera de alcance (intacto):** `backend/`, `tests/e2e/`, `tests/unit`/`tests/integration`,
+  `docs/images/`, `STATE.md`, `docs/sdd/tasks.md`, `temporary/`, dependencias.
+- **Estado:** `DONE` — implementado bajo TDD estricto (RED → GREEN) y verificado.
+- **P4 = 0** · sin `git push` (`G-12`) · sin borrar `temporary/` (`G-11`).
+
+## 1. Decisiones de interacción, a11y e i18n
+
+| Tema | Decisión | Motivo |
+|---|---|---|
+| Activación del pan | Solo con `zoom > 100` (`data-can-pan="true"`); a 100 % o menos los handlers retornan antes de `preventDefault` | El scroll y los clics normales quedan intactos en el estado base. |
+| Puntero | Botón primario (`event.button === 0`) y puntero no táctil (`pointerType !== "touch"`) | El arrastre es una mejora de ratón/lápiz; el tacto conserva el scroll nativo del contenedor. |
+| Captura | `setPointerCapture` en `pointerdown` y liberación defensiva en `pointerup`/`pointercancel` | El arrastre sigue funcionando aunque el puntero salga del contenedor; ambos finales cierran el mismo estado. |
+| Sentido | `scrollLeft = startLeft - dx` y `scrollTop = startTop - dy` | Arrastrar a la derecha mueve el contenido a la derecha y, por tanto, reduce el scroll. |
+| Estado observable | `data-can-pan` y `data-dragging` en el contenedor, con `data-testid="viewer-image-container"` | Permite probar y auditar el estado sin depender de estilos computados. |
+| Imagen | `draggable={false}` y `user-select: none` solo mientras `data-dragging="true"` | Evita el arrastre nativo del navegador y la selección accidental sin bloquear la selección normal en reposo. |
+| Recorrido vertical | `max-height: 640px` solo cuando `data-can-pan="true"`, con `overflow: auto` y `overscroll-behavior: contain` | Sin acotar la altura el contenedor crecía con la imagen y el arrastre vertical no tenía recorrido; tampoco se propaga el scroll a la página. |
+| A11y | El contenedor conserva `role="tabpanel"`, `aria-labelledby` y **no** recibe `tabIndex` | No se crea una trampa de foco ni se altera la semántica de pestañas; las barras de scroll y el teclado siguen disponibles. |
+| Botón del lote | Un único primario `Guardar`/`Save` (`common.save`) que ejecuta `save("draft")` (`keep_draft=true`) | Elimina la dualidad `Guardar en el lote` / `Guardar y confirmar`; confirmar todo es una sola decisión en `/import-review`. |
+| Semántica del lote | Tras guardar: invalidar detalle, `markBatchItemEdited(id)` y navegar a `/import-review` sin retirar el documento | La fila queda `Editado` y el lote permanece íntegro hasta «Guardar lote». |
+| Fecha de carga | `formatUploadedAt` toma `YYYY-MM-DD HH:MM` literal del ISO, sin reinterpretar zona horaria | Evita desfases entre visor, Biblioteca y la hoja Excel; tolera ausencia/invalidez devolviendo `null`. |
+| Visor | `<time dateTime={created_at}>` dentro de `data-testid="viewer-uploaded-at"`; si falta el dato no se renderiza la línea | Metadato semántico y sin placeholders falsos. |
+| Biblioteca | Columna `Fecha de carga`/`Uploaded` distinta de `Fecha de emisión`/`Issue date`, celda `.cell-timestamp` | Separación explícita de ambos conceptos; `white-space: nowrap` conserva la hora completa. |
+
+### i18n (ES/EN)
+
+| Clave | ES | EN |
+|---|---|---|
+| `viewer.uploadedAt` | `Cargado el {date}` | `Uploaded on {date}` |
+| `library.table.uploaded` | `Fecha de carga` | `Uploaded` |
+| `library.table.date` (actualizada) | `Fecha de emisión` | `Issue date` |
+
+Se retiraron `viewer.receipt.saveToBatch` y `viewer.receipt.saveAndConfirm` porque ya no
+tienen consumidor. Paridad ES/EN verificada por `Object.keys(es)` = `Object.keys(en)` y por
+las pruebas nuevas; no se añadieron claves huérfanas.
+
+## 2. CA-01 — Drag-to-pan con zoom
+
+### `frontend/src/features/viewer/DocumentView.tsx`
+
+- Estado `dragging` + `panRef` con `pointerId`, origen y scroll inicial.
+- `canPan = zoom > ZOOM_DEFAULT`; `handlePanStart`, `handlePanMove`, `handlePanEnd`
+  atienden `pointerdown`/`pointermove`/`pointerup`/`pointercancel`.
+- El reset por documento/página y el descenso a ≤ 100 % limpian `dragging` y `panRef`.
+- El contenedor expone `data-can-pan`, `data-dragging` y `data-testid`; la imagen lleva
+  `draggable={false}`.
+- Los controles `−`/`100 %`/`+`/`Restablecer`, los límites 50–300 y el reset se conservan
+  sin cambios.
+
+### `frontend/src/styles.css`
+
+- `.image-container[data-can-pan="true"]`: `cursor: grab`, `max-height: 640px`,
+  `overscroll-behavior: contain`.
+- `.image-container[data-dragging="true"]`: `cursor: grabbing` y `user-select: none`.
+- A 100 % no aplica ninguna regla: cursor normal y sin intercepción.
+
+## 3. CA-02 — Botón único «Guardar» en el lote
+
+### `frontend/src/features/viewer/ReceiptEditor.tsx`
+
+- Un solo botón primario `Guardar`/`Save`; en modo lote llama `save("draft")` y fuera del
+  lote conserva `save()` con la confirmación implícita del backend.
+- Se mantienen `Añadir ítem`, `Eliminar`, `Cancelar` (cuando aplica),
+  `← Volver a Revisión de lote`, validaciones por campo y descripción obligatoria de ítems.
+
+### `frontend/src/features/viewer/DocumentView.tsx`
+
+- `onSaved` del lote: invalida el detalle, marca `Editado` y navega a `/import-review`;
+  se retiró la rama que confirmaba y llamaba a `removeBatchDocument`.
+- Sin `?from=import-review` el comportamiento permanece: guarda y permanece en el visor
+  (verificado por la prueba legacy 11).
+
+### `frontend/src/features/library/importReviewBatch.ts`
+
+- Se elimina `removeBatchDocument` (sin consumidores tras simplificar el visor) y se
+  actualiza la documentación del módulo. `markBatchItemEdited` sigue siendo la única
+  mutación del visor.
+
+### `frontend/src/features/library/ImportReviewView.tsx`
+
+- Sin cambios: conserva badge `Editado`, contador `Editados: N` y `Guardar lote` con su
+  semántica de confirmación completa, ahora cubierta por una prueba nueva.
+
+## 4. CA-03 — Fecha de carga en Visor y Biblioteca
+
+### `frontend/src/shared/ui/timestamp.ts` (nuevo)
+
+- `formatUploadedAt(value)` devuelve `YYYY-MM-DD HH:MM` o `null`; acepta `T` o espacio y
+  segundos/zona opcionales sin desplazar la hora.
+
+### `frontend/src/features/viewer/DocumentView.tsx`
+
+- Cabecera con `data-testid="viewer-uploaded-at"` y `<time dateTime={detail.created_at}>`;
+  ausencia o valor no parseable ⇒ no se renderiza.
+
+### `frontend/src/features/library/LibraryView.tsx`
+
+- `LibraryDocument.created_at` (opcional) formateado por fila; columna entre la fecha de
+  emisión y el total; `—` cuando falta; tabla dentro de `.table-scroll`.
+
+## 5. Responsive y temas
+
+- Biblioteca mantiene el patrón `.table-scroll` (`overflow-x: auto`) y la celda
+  `.cell-timestamp` con `white-space: nowrap`; a 360 px la tabla desplaza en horizontal
+  dentro del panel sin empujar la página.
+- La cabecera del visor usa `.view-meta` con texto envolvente y cifras tabulares; no añade
+  anchos mínimos ni `nowrap` que puedan desbordar a 360 px.
+- Todos los colores son tokens semánticos existentes (`--color-muted-foreground`,
+  `--color-border`, etc.); sin gradientes. Claro/Oscuro comparten las mismas reglas.
+- La verificación visual en vivo (1440×900 y 360×800, ambos temas) queda para `IMP11-T02`
+  (Auditor/Tester); en esta tarea se fijan las reglas CSS y el comportamiento con pruebas
+  de componente.
+
+## 6. TDD — RED → GREEN
+
+### RED
+
+Comando: `pnpm test -- imp11-t01-pan imp11-t01-single-save imp11-t01-upload-date imp10-t02-viewer`
+
+- **4 archivos / 20 failed | 11 passed (31)**.
+- Fallos reales: contenedor sin `data-testid`; `<img>` sin `draggable="false"`; CSS sin
+  `data-can-pan`/`data-dragging`; el lote seguía mostrando dos botones; faltaban
+  `viewer.uploadedAt`, `library.table.uploaded`, la columna «Fecha de carga» y
+  `.cell-timestamp`.
+- Evidencia: `evidence/IMP11-T01-designer-red.txt`.
+
+### GREEN
+
+- Pruebas enfocadas (6 archivos: nuevas + `imp10-t02-viewer` + dos legacy de `imp7`):
+  **48/48** (`evidence/IMP11-T01-designer-tests.txt`).
+- Suite completa: **60 archivos / 486/486** (`evidence/IMP11-T01-designer-green.txt`).
+- Regresión intermedia detectada y corregida por causa raíz: `imp7-t02-loop1` y
+  `imp7-t02-ui` buscaban «Guardar en el lote» (2 failed | 484 passed). Se actualizó la
+  expectativa al botón único `Guardar` sin debilitar sus aserciones (`keep_draft=true`,
+  sin `review_status`, vuelta a `/import-review`, `confirmBatch` no invocado).
+
+### Cobertura nueva
+
+| Archivo | # | Qué verifica |
+|---|---|---|
+| `imp11-t01-pan.test.tsx` | 1 | Imagen `draggable=false`; `tabpanel` sin `tabIndex`. |
+| | 2 | A 100 % no captura puntero ni mueve scroll; zoom sigue operativo. |
+| | 3 | A 125 % `data-can-pan`, captura, dirección de `scrollLeft/scrollTop` y cierre con `pointerup`. |
+| | 4 | `pointercancel` detiene el arrastre; `Restablecer` vuelve al cursor normal. |
+| | 5 | Cursores, `max-height`, `user-select` y `overflow:auto` en CSS. |
+| `imp11-t01-single-save.test.tsx` | 1 | Un único botón primario `Guardar`; sin acciones redundantes. |
+| | 2 | `keep_draft=true`, `Editado` persistido y navegación a `/import-review`. |
+| | 3 | No confirma ni retira del lote aunque sea el último pendiente. |
+| | 4 | EN: `Save` sin `Save to batch`/`Save & confirm`. |
+| | 5 | `Guardar lote` sigue confirmando todos los `document_ids`. |
+| `imp11-t01-upload-date.test.tsx` | 1–3 | Visor ES, EN y ausencia tolerada con `<time dateTime>`. |
+| | 4–6 | Biblioteca ES/EN, diferencia emisión/carga y `—` sin dato. |
+| | 7 | `.table-scroll` y `.cell-timestamp` sin partir la fecha. |
+| | 8 | Paridad y textos exactos de las claves i18n nuevas. |
+
+## 7. Verificación
+
+| Check | Resultado |
+|---|---|
+| `pnpm typecheck` (frontend) | **0** |
+| `pnpm lint` (frontend) | **0** |
+| `pnpm test` (frontend) | **60 archivos / 486/486**, 0 fallos |
+| `pnpm build` (frontend) | **0** (aviso de chunk > 500 kB preexistente) |
+| `uv run --project backend python tools/scripts/check-hygiene.py` | **0** (`P4=0`, sin secretos) |
+| `tests/e2e/`, `backend/`, `tests/unit`/`integration`, `docs/images/` | intactos por Designer |
+| `STATE.md`, `docs/sdd/tasks.md` | intactos |
+| `temporary/` | intacto (`G-11`) |
+| `git push` / commit | 0 (`G-12`) |
+
+Evidencias (sin rutas de host):
+
+- `evidence/IMP11-T01-designer-red.txt`
+- `evidence/IMP11-T01-designer-tests.txt`
+- `evidence/IMP11-T01-designer-green.txt`
+- `evidence/IMP11-T01-designer-static.txt`
+- `evidence/IMP11-T01-designer-hygiene.txt`
+
+## 8. Archivos tocados (Designer)
+
+- `frontend/src/features/viewer/DocumentView.tsx`
+- `frontend/src/features/viewer/ReceiptEditor.tsx`
+- `frontend/src/features/library/LibraryView.tsx`
+- `frontend/src/features/library/importReviewBatch.ts`
+- `frontend/src/shared/ui/timestamp.ts` (nuevo)
+- `frontend/src/shared/i18n/dictionaries.ts`
+- `frontend/src/styles.css`
+- `tests/frontend/imp11-t01-pan.test.tsx` (nuevo)
+- `tests/frontend/imp11-t01-single-save.test.tsx` (nuevo)
+- `tests/frontend/imp11-t01-upload-date.test.tsx` (nuevo)
+- `tests/frontend/imp10-t02-viewer.test.tsx` (flujo de botón único)
+- `tests/frontend/imp7-t02-loop1.test.tsx` y `tests/frontend/imp7-t02-ui.test.tsx` (etiqueta)
+- `docs/architecture/04-api-and-component-contract.md` (§12)
+
+## 9. Residuales y notas
+
+1. **E2E `tests/e2e/battery.py`:** los escenarios `S59`/`S65` siguen esperando
+   «Guardar en el lote» y «Guardar y confirmar». No se tocaron por alcance; corresponde a
+   `IMP11-T02` actualizarlos al botón único y cubrir drag/fecha en vivo.
+2. **`viewer.receipt.save`:** clave preexistente sin consumidor (anterior a esta tarea);
+   no se retiró para no ampliar el alcance. Las dos claves retiradas sí eran de este flujo.
+3. **`ReceiptSaveOutcome`:** se conserva el tipo `draft | confirmed` por compatibilidad del
+   `onSaved` del editor; el lote solo emite `draft` y la confirmación vive en
+   `ImportReviewView`.
+4. **Pan sin equivalente de teclado:** es una mejora de puntero; no se añadió `tabIndex`
+   para no crear trampa de foco. Las barras de scroll y el zoom siguen siendo operables.
+5. **QA visual en vivo:** no ejecutada en esta tarea (T02/Tester). Las reglas responsive y
+   de tema quedan fijadas con pruebas de componente y CSS; se recomienda que el Tester
+   confirme 1440×900 y 360×800 en Claro/Oscuro.
+
+---
+
+No me auto-apruebo: la conformidad de `CA-01`..`CA-03` corresponde al Tester independiente
+y al Auditor en `IMP11-T02`.
