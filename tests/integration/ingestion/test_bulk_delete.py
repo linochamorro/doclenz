@@ -177,6 +177,40 @@ def test_bulk_delete_tolerates_file_errors_without_reverting_database(
         assert path.is_file()
 
 
+def test_bulk_delete_continues_file_cleanup_after_unexpected_error(
+    f02_api, monkeypatch
+) -> None:
+    from app.adapters.storage.local_quota import LocalQuotaStorageAdapter
+
+    created = [_upload(f02_api) for _ in range(2)]
+    ids = [response.json()["id"] for response in created]
+    keys = []
+    for document_id in ids:
+        row = _document_row(f02_api, document_id)
+        assert row is not None
+        keys.append(row.storage_rel_path)
+    paths = [f02_api.storage_root / key for key in keys]
+    original_delete = LocalQuotaStorageAdapter.delete
+    attempted: list[str] = []
+
+    def failing_first_delete(adapter, object_key: str) -> bool:
+        attempted.append(object_key)
+        if len(attempted) == 1:
+            raise RuntimeError("injected unexpected storage failure")
+        return original_delete(adapter, object_key)
+
+    monkeypatch.setattr(LocalQuotaStorageAdapter, "delete", failing_first_delete)
+
+    response = _bulk(f02_api, ids)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["deleted_ids"] == ids
+    assert attempted == keys
+    for document_id in ids:
+        assert _document_row(f02_api, document_id) is None
+    assert paths[1].exists() is False
+
+
 def test_bulk_delete_requires_allowed_origin_for_cookie_session(f02_api) -> None:
     created = _upload(f02_api)
     document_id = created.json()["id"]

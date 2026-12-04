@@ -161,3 +161,38 @@ escribir las evidencias (incluida la variante con `/`).
 | `reports/implementation/IMP10/IMP10-T01-developer.md` + `evidence/IMP10-T01-dev-*` | Este reporte y evidencias |
 
 Sin `git push`, sin `temporary/`, sin dependencias nuevas.
+
+## 9. Loop 1 — correctivo `IMP10-T03` (MEDIUM del Auditor)
+
+**Base:** `4b40c52` · **Fecha:** `2026-12-03` · **Alcance:** solo `backend/app/domain/receipts.py`, `backend/app/modules/ingestion/routes.py`, dos pruebas y este reporte. Sin contratos, sin frontend, sin `tests/e2e/` ni reportes E2E, sin `STATE.md`/`tasks.md`.
+
+### 9.1 `A01` — dirección sin prefijo capturada como razón social
+
+- **Causa:** `_is_issuer_name_candidate` aceptaba cualquier línea sin sufijo societario con ≥ 2 palabras; `Los Olivos 321, Lima` era candidata válida y, al no haber sufijo, se devolvía como la más cercana al RUC.
+- **Corrección:** si la línea **no** tiene `_CORPORATE_SUFFIX`, se rechaza cuando contiene cualquier dígito (`\d`) o coma. Se conservan los filtros de etiqueta, tabla, totales, dirección con prefijo (`_ADDRESS_LABEL`, `_CUSTOMER_ADDRESS_LABEL`, `_STREET_PREFIX`), títulos y `\d{4,}`. Las razones sociales con sufijo mantienen su prioridad y no quedan sujetas a la nueva regla.
+- **RED:** `test_rejects_address_without_prefix_above_ruc` devolvía `Los Olivos 321, Lima` en lugar de `Comercial del Sur` (**1 failed / 9 passed**).
+- **GREEN:** parser + clasificador + IGV **43 passed**; incluye los 3 casos nuevos:
+  1. empresa sin sufijo + dirección sin prefijo → empresa;
+  2. dirección con prefijo `Av.` sigue rechazada;
+  3. empresa con sufijo sigue priorizada frente a la dirección sin prefijo;
+  4. fixtures existentes (logo/eslogan, etiqueta explícita, fallback, BOLETA legacy) sin regresión.
+
+### 9.2 `A02` — archivos huérfanos en `bulk-delete`
+
+- **Causa:** `_delete_replaced_files` capturaba solo `FileNotFoundError`/`OSError`/`StoragePathError`; un `RuntimeError` inesperado de `storage.delete` salía del bucle y el `except Exception` del endpoint lo silenciaba, dejando sin intentar los archivos restantes.
+- **Corrección:** `except Exception: continue` **por archivo** (el resto del lote siempre se intenta) y `except Exception: return` al resolver el adaptador. El helper ya no puede propagar; el borrado en BD confirmado nunca se revierte ni se enmascara.
+- **RED:** `test_bulk_delete_continues_file_cleanup_after_unexpected_error` falló porque el segundo `delete` no se ejecutaba (**1 failed / 9 passed**).
+- **GREEN:** **10 passed**; el primer `delete` lanza `RuntimeError`, el segundo se ejecuta de verdad, el endpoint responde `200`, `deleted_ids` conserva el orden y ambas filas de BD ya no existen.
+
+### 9.3 Verificación del loop
+
+| Comprobación | Resultado |
+|---|---|
+| Backend canónico (`tests/unit tests/integration tests/evals`) | **718 passed, 3 skipped, 0 failed** (393.57 s) |
+| Backend invertido (`tests/evals tests/integration tests/unit`) | **718 passed, 3 skipped, 0 failed** (412.59 s) |
+| `ruff check .` (backend) | **0** |
+| `mypy --strict app` (backend) | **0** en 87 archivos |
+| `check-hygiene.py` | **0 findings (P4 = 0)** |
+
+Evidencias: `IMP10-T03-loop1-red.txt`, `IMP10-T03-loop1-green.txt`, `IMP10-T03-loop1-suite.txt`, `IMP10-T03-loop1-static.txt`, `IMP10-T03-loop1-hygiene.txt`.
+Sin cambios de contrato: `export-contracts.py --check` confirmó **0 drift** (el esquema OpenAPI no cambió al ser un correctivo de comportamiento).

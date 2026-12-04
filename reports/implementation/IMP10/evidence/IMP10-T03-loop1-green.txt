@@ -1,0 +1,13 @@
+# IMP10-T03 Loop 1 — GREEN
+# Comando: uv run --project backend python -m pytest -c backend/pyproject.toml tests/unit/ingestion/test_receipt_issuer_name.py tests/unit/ingestion/test_receipt_classifier.py tests/unit/ingestion/test_receipts_igv_limits.py -q --basetemp tests/.tmp/pytest-imp10-t03-unit-green
+...........................................                              [100%]
+43 passed in 0.24s
+# Comando: uv run --project backend python -m pytest -c backend/pyproject.toml tests/integration/ingestion/test_bulk_delete.py -q --basetemp tests/.tmp/pytest-imp10-t03-bulk-green
+..........                                                               [100%]
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <PROJECT_ROOT>\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+10 passed, 1 warning in 8.62s

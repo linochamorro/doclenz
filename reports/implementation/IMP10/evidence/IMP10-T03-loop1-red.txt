@@ -1,0 +1,78 @@
+# IMP10-T03 Loop 1 — RED
+# Comando: uv run --project backend python -m pytest -c backend/pyproject.toml tests/unit/ingestion/test_receipt_issuer_name.py -q --basetemp tests/.tmp/pytest-imp10-t03-unit-red
+.....F....                                                               [100%]
+================================== FAILURES ===================================
+________________ test_rejects_address_without_prefix_above_ruc ________________
+
+    def test_rejects_address_without_prefix_above_ruc() -> None:
+        header = """\
+    FACTURA ELECTRËNICA
+    Comercial del Sur
+    Los Olivos 321, Lima
+    RUC: 20123456786
+    """
+    
+        receipt = classify_receipt(_receipt(header))
+    
+>       assert receipt.issuer_name == "Comercial del Sur"
+E       AssertionError: assert 'Los Olivos 321, Lima' == 'Comercial del Sur'
+E         
+E         - Comercial del Sur
+E         + Los Olivos 321, Lima
+
+tests\unit\ingestion\test_receipt_issuer_name.py:103: AssertionError
+=========================== short test summary info ===========================
+FAILED backend::test_rejects_address_without_prefix_above_ruc - AssertionErro...
+1 failed, 9 passed in 0.27s
+# Comando: uv run --project backend python -m pytest -c backend/pyproject.toml tests/integration/ingestion/test_bulk_delete.py -q --basetemp tests/.tmp/pytest-imp10-t03-bulk-red
+.....F....                                                               [100%]
+================================== FAILURES ===================================
+_______ test_bulk_delete_continues_file_cleanup_after_unexpected_error ________
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x000001B24AEEE210>, sessions=sessionmaker(class_='Ses...-api-b4241d052d2448a299bd4d550eb707ba/scan'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001B24AE5C0E0>
+
+    def test_bulk_delete_continues_file_cleanup_after_unexpected_error(
+        f02_api, monkeypatch
+    ) -> None:
+        from app.adapters.storage.local_quota import LocalQuotaStorageAdapter
+    
+        created = [_upload(f02_api) for _ in range(2)]
+        ids = [response.json()["id"] for response in created]
+        keys = []
+        for document_id in ids:
+            row = _document_row(f02_api, document_id)
+            assert row is not None
+            keys.append(row.storage_rel_path)
+        paths = [f02_api.storage_root / key for key in keys]
+        original_delete = LocalQuotaStorageAdapter.delete
+        attempted: list[str] = []
+    
+        def failing_first_delete(adapter, object_key: str) -> bool:
+            attempted.append(object_key)
+            if len(attempted) == 1:
+                raise RuntimeError("injected unexpected storage failure")
+            return original_delete(adapter, object_key)
+    
+        monkeypatch.setattr(LocalQuotaStorageAdapter, "delete", failing_first_delete)
+    
+        response = _bulk(f02_api, ids)
+    
+        assert response.status_code == 200, response.text
+        assert response.json()["deleted_ids"] == ids
+>       assert attempted == keys
+E       AssertionError: assert ['89ff0ba0-d5...11248a9edf1a'] == ['89ff0ba0-d5...b409886a1c1c']
+E         
+E         Right contains one more item: '4c5c3781-f747-428f-a48c-b409886a1c1c'
+E         Use -v to get more diff
+
+tests\integration\ingestion\test_bulk_delete.py:208: AssertionError
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <PROJECT_ROOT>\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED backend::test_bulk_delete_continues_file_cleanup_after_unexpected_error
+1 failed, 9 passed, 1 warning in 9.04s

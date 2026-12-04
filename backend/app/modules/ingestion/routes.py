@@ -1282,12 +1282,14 @@ def _delete_replaced_files(
     try:
         row = _load_system_settings(session, app_settings)
         storage = _storage_adapter(row)
-    except (HTTPException, StoragePathError, ValueError):
+    except Exception:
+        # A02 (IMP10-T03): el helper nunca propaga; el borrado en BD ya se confirmó.
         return
     for object_key in object_keys:
         try:
             storage.delete(object_key)
-        except (FileNotFoundError, OSError, StoragePathError):
+        except Exception:
+            # A02 (IMP10-T03): un archivo problemático no corta el resto del lote.
             continue
 
 

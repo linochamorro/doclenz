@@ -90,6 +90,45 @@ RUC: 20123456786
     assert receipt.issuer_name == "Comercial del Sur S.R.L."
 
 
+def test_rejects_address_without_prefix_above_ruc() -> None:
+    header = """\
+FACTURA ELECTRÓNICA
+Comercial del Sur
+Los Olivos 321, Lima
+RUC: 20123456786
+"""
+
+    receipt = classify_receipt(_receipt(header))
+
+    assert receipt.issuer_name == "Comercial del Sur"
+
+
+def test_skips_address_with_prefix_above_ruc() -> None:
+    header = """\
+FACTURA ELECTRÓNICA
+Comercial del Sur
+Av. Los Olivos 321, Lima
+RUC: 20123456786
+"""
+
+    receipt = classify_receipt(_receipt(header))
+
+    assert receipt.issuer_name == "Comercial del Sur"
+
+
+def test_corporate_suffix_still_outranks_address_without_prefix() -> None:
+    header = """\
+FACTURA ELECTRÓNICA
+Inversiones Andinas S.A.C.
+Los Olivos 321, Lima
+RUC: 20123456786
+"""
+
+    receipt = classify_receipt(_receipt(header))
+
+    assert receipt.issuer_name == "Inversiones Andinas S.A.C."
+
+
 def test_falls_back_to_descending_scan_when_no_candidate_above_ruc() -> None:
     header = """\
 FACTURA ELECTRÓNICA

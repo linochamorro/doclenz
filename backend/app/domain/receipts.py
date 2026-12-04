@@ -466,7 +466,12 @@ def _is_issuer_name_candidate(line: str) -> bool:
         return False
     if len(folded) < 6 or not re.search(r"[A-Za-zÀ-ÿ]", line):
         return False
-    return len(folded.split()) >= 2 or _CORPORATE_SUFFIX.search(folded) is not None
+    has_suffix = _CORPORATE_SUFFIX.search(folded) is not None
+    # A01 (IMP10-T03): sin sufijo societario, los dígitos sueltos y las comas
+    # delatan direcciones sin prefijo (`Los Olivos 321, Lima`), no razones sociales.
+    if not has_suffix and (re.search(r"\d", folded) is not None or "," in folded):
+        return False
+    return len(folded.split()) >= 2 or has_suffix
 
 
 def _issuer_name_above_ruc(lines: list[str]) -> str | None:
