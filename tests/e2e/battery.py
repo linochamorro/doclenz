@@ -8,6 +8,7 @@ mocks, overrides ni credenciales demo: las cuentas son las del seed aislado.
 from __future__ import annotations
 
 import base64
+import io
 import json
 import os
 import re
@@ -3714,9 +3715,9 @@ def s59_batch_return(ctx: BatteryContext) -> dict[str, Any]:
 
         new_issuer = "Emisor Reconciliado S.A.C."
         page.fill("#receipt-issuer_name", new_issuer)
-        # `IMP10-T02` (`CA-02`): desde `?from=import-review` la acción que
-        # conserva el borrador se llama «Guardar en el lote» (`keep_draft=true`).
-        page.get_by_role("button", name="Guardar en el lote", exact=True).click()
+        # `IMP11-T01` (`CA-02`): desde `?from=import-review` el único `Guardar`
+        # conserva el borrador (`keep_draft=true`).
+        page.get_by_role("button", name="Guardar", exact=True).click()
         page.wait_for_url(UI_BASE + "/import-review", timeout=30_000)
         page.wait_for_selector(".import-review-summary", timeout=20_000)
         _wait_for_review_status(ctx, a4_id, "draft")
@@ -4567,6 +4568,55 @@ def _open_zoom_document(page: Any, document_id: str) -> None:
     page.wait_for_selector('[data-testid="viewer-zoom-controls"]', timeout=20_000)
 
 
+def _pan_state(page: Any) -> dict[str, Any]:
+    """Estado real del arrastre (`CA-01`): scroll, cursor y ausencia de selección."""
+
+    state = page.evaluate(
+        """() => {
+            const container = document.querySelector(
+                '[data-testid="viewer-image-container"]',
+            );
+            if (!container) return null;
+            const selection = window.getSelection();
+            return {
+                scrollLeft: container.scrollLeft,
+                scrollTop: container.scrollTop,
+                scrollWidth: container.scrollWidth,
+                clientWidth: container.clientWidth,
+                scrollHeight: container.scrollHeight,
+                clientHeight: container.clientHeight,
+                canPan: container.getAttribute('data-can-pan'),
+                dragging: container.getAttribute('data-dragging'),
+                cursor: getComputedStyle(container).cursor,
+                selection: selection ? selection.toString() : '',
+            };
+        }"""
+    )
+    assert state is not None, "falta el contenedor de imagen del visor"
+    return state
+
+
+def _drag_image(page: Any, start: tuple[float, float], delta: tuple[float, float]) -> None:
+    """Arrastre real con el botón primario: down → move (con pasos) → up."""
+
+    page.mouse.move(*start)
+    page.mouse.down()
+    page.mouse.move(start[0] + delta[0], start[1] + delta[1], steps=10)
+    page.mouse.up()
+
+
+_UPLOADED_AT_PATTERN = re.compile(r"^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})")
+_UPLOADED_CELL_PATTERN = re.compile(r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}|—)$")
+
+
+def _format_uploaded_at(value: str) -> str:
+    """Mismo formato que `formatUploadedAt` de la UI: `YYYY-MM-DD HH:MM`."""
+
+    match = _UPLOADED_AT_PATTERN.match(value.strip())
+    assert match is not None, value
+    return f"{match.group(1)} {match.group(2)}"
+
+
 def _install_reextract_observer(page: Any) -> None:
     """Registra muestras reales del `<progress>` de «Re-extraer datos».
 
@@ -4764,6 +4814,120 @@ def s64_viewer_zoom(ctx: BatteryContext) -> dict[str, Any]:
             _wait_zoom(page, 100)
             assert reset.is_disabled()
 
+            # `CA-01` (`IMP11`): a 100 % no hay arrastre y el mouse no mueve el
+            # scroll interno del contenedor de imagen.
+            image_container = page.locator('[data-testid="viewer-image-container"]')
+            assert image_container.count() == 1
+            assert page.locator("#viewer-panel-image img").get_attribute("draggable") == "false"
+            image = page.locator("#viewer-panel-image img")
+            assert image.evaluate("(el) => el.tagName") == "IMG"
+            no_pan = _pan_state(page)
+            assert no_pan["canPan"] == "false", no_pan
+            assert no_pan["dragging"] == "false", no_pan
+            assert no_pan["cursor"] != "grab", no_pan
+            image_container.scroll_into_view_if_needed()
+            box = image_container.bounding_box()
+            assert box is not None, "contenedor de imagen sin caja real"
+            center = (box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+            _drag_image(page, center, (-90.0, -90.0))
+            after_no_pan = _pan_state(page)
+            assert after_no_pan["scrollLeft"] == no_pan["scrollLeft"], (
+                no_pan["scrollLeft"],
+                after_no_pan["scrollLeft"],
+            )
+            assert after_no_pan["scrollTop"] == no_pan["scrollTop"], (
+                no_pan["scrollTop"],
+                after_no_pan["scrollTop"],
+            )
+            assert after_no_pan["dragging"] == "false", after_no_pan
+
+            # `CA-01`: a 200 % (4 clics en «+») el contenedor se puede arrastrar
+            # con el ratón; el scroll responde al sentido del movimiento.
+            for _ in range(4):
+                zoom_in.click()
+            _wait_zoom(page, 200)
+            pannable = _pan_state(page)
+            assert pannable["canPan"] == "true", pannable
+            assert pannable["cursor"] == "grab", pannable
+            assert pannable["scrollWidth"] > pannable["clientWidth"], pannable
+            assert pannable["scrollHeight"] > pannable["clientHeight"], pannable
+            image_container.scroll_into_view_if_needed()
+            box = image_container.bounding_box()
+            assert box is not None, "contenedor de imagen sin caja real"
+            center = (box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+            page.mouse.move(*center)
+            page.mouse.down()
+            page.wait_for_function(
+                """() => {
+                    const node = document.querySelector(
+                        '[data-testid="viewer-image-container"]',
+                    );
+                    return !!node && node.getAttribute('data-dragging') === 'true';
+                }""",
+                timeout=10_000,
+            )
+            dragging = _pan_state(page)
+            assert dragging["dragging"] == "true", dragging
+            assert dragging["cursor"] == "grabbing", dragging
+            # Arrastrar a la izquierda/arriba aumenta scrollLeft/scrollTop.
+            page.mouse.move(center[0] - 140, center[1] - 140, steps=10)
+            moved = _pan_state(page)
+            delta_left = moved["scrollLeft"] - pannable["scrollLeft"]
+            delta_top = moved["scrollTop"] - pannable["scrollTop"]
+            assert 120 <= delta_left <= 160, (pannable, moved)
+            assert 120 <= delta_top <= 160, (pannable, moved)
+            assert moved["selection"] == "", moved
+            page.mouse.up()
+            page.wait_for_function(
+                """() => {
+                    const node = document.querySelector(
+                        '[data-testid="viewer-image-container"]',
+                    );
+                    return !!node && node.getAttribute('data-dragging') === 'false';
+                }""",
+                timeout=10_000,
+            )
+            released = _pan_state(page)
+            assert released["dragging"] == "false", released
+            assert released["cursor"] == "grab", released
+            # Arrastrar de vuelta (derecha/abajo) reduce el scroll.
+            start_back = (center[0] - 140, center[1] - 140)
+            page.mouse.move(*start_back)
+            page.mouse.down()
+            page.mouse.move(start_back[0] + 100, start_back[1] + 100, steps=8)
+            page.mouse.up()
+            returned = _pan_state(page)
+            delta_back_left = moved["scrollLeft"] - returned["scrollLeft"]
+            delta_back_top = moved["scrollTop"] - returned["scrollTop"]
+            assert 80 <= delta_back_left <= 120, (moved, returned)
+            assert 80 <= delta_back_top <= 120, (moved, returned)
+            assert returned["selection"] == "", returned
+            assert page.evaluate("() => window.getSelection().toString()") == ""
+            pan_overflow = _measure_overflow(page)
+            assert pan_overflow["viewport"] == [1440, 900], pan_overflow
+            assert pan_overflow["overflow"] <= 0, pan_overflow
+            reset.click()
+            _wait_zoom(page, 100)
+            assert _pan_state(page)["canPan"] == "false"
+            measurements["pan-1440x900-light-es"] = {
+                "no_pan_scroll": {
+                    "left": no_pan["scrollLeft"],
+                    "top": no_pan["scrollTop"],
+                },
+                "can_pan": {"cursor": pannable["cursor"], "zoom": 200},
+                "dragging": {
+                    "cursor": dragging["cursor"],
+                    "delta_left": delta_left,
+                    "delta_top": delta_top,
+                },
+                "return": {
+                    "delta_left": delta_back_left,
+                    "delta_top": delta_back_top,
+                },
+                "selection": returned["selection"],
+                "overflow": pan_overflow,
+            }
+
             # Reset real al cambiar de página en un PDF de dos páginas.
             zoom_in.click()
             zoom_in.click()
@@ -4800,14 +4964,19 @@ def s64_viewer_zoom(ctx: BatteryContext) -> dict[str, Any]:
             _wait_zoom(page, 200)
             dark_scrolled = _image_scroll_state(page)
             assert dark_scrolled["scrollWidth"] > dark_scrolled["clientWidth"], dark_scrolled
+            dark_pannable = _pan_state(page)
+            assert dark_pannable["canPan"] == "true", dark_pannable
+            assert dark_pannable["cursor"] == "grab", dark_pannable
             dark_overflow = _measure_overflow(page)
             assert dark_overflow["overflow"] <= 0, dark_overflow
             reset.click()
             _wait_zoom(page, 100)
+            assert _pan_state(page)["canPan"] == "false"
             _language(page, "Español")
             measurements["1440x900-dark-en"] = {
                 "scroll": dark_scrolled,
                 "overflow": dark_overflow,
+                "pan": {"can_pan": True, "cursor": dark_pannable["cursor"]},
             }
         finally:
             context.close()
@@ -4843,11 +5012,46 @@ def s64_viewer_zoom(ctx: BatteryContext) -> dict[str, Any]:
                 assert mobile_out.get_attribute("aria-label") == labels[0]
                 assert mobile_in.get_attribute("aria-label") == labels[1]
                 assert mobile_reset.get_attribute("aria-label") == labels[2]
+                # `CA-01`: a 100 % no se intercepta el arrastre en móvil.
+                mobile_no_pan = _pan_state(mobile_page)
+                assert mobile_no_pan["canPan"] == "false", mobile_no_pan
+                assert mobile_no_pan["cursor"] != "grab", mobile_no_pan
                 for _ in range(4):
                     mobile_in.click()
                 _wait_zoom(mobile_page, 200)
                 mobile_scroll = _image_scroll_state(mobile_page)
                 assert mobile_scroll["scrollWidth"] > mobile_scroll["clientWidth"], mobile_scroll
+                mobile_pannable = _pan_state(mobile_page)
+                assert mobile_pannable["canPan"] == "true", mobile_pannable
+                assert mobile_pannable["cursor"] == "grab", mobile_pannable
+                mobile_container = mobile_page.locator(
+                    '[data-testid="viewer-image-container"]'
+                )
+                mobile_container.scroll_into_view_if_needed()
+                mobile_box = mobile_container.bounding_box()
+                assert mobile_box is not None, "contenedor móvil sin caja real"
+                mobile_center = (
+                    mobile_box["x"] + mobile_box["width"] / 2,
+                    mobile_box["y"] + mobile_box["height"] / 2,
+                )
+                mobile_page.mouse.move(*mobile_center)
+                mobile_page.mouse.down()
+                mobile_page.mouse.move(
+                    mobile_center[0] - 70, mobile_center[1] - 70, steps=8
+                )
+                mobile_page.mouse.up()
+                mobile_moved = _pan_state(mobile_page)
+                assert 50 <= mobile_moved["scrollLeft"] - mobile_pannable["scrollLeft"] <= 90, (
+                    mobile_pannable,
+                    mobile_moved,
+                )
+                if mobile_pannable["scrollHeight"] > mobile_pannable["clientHeight"]:
+                    assert mobile_moved["scrollTop"] > mobile_pannable["scrollTop"], (
+                        mobile_pannable,
+                        mobile_moved,
+                    )
+                assert mobile_moved["dragging"] == "false", mobile_moved
+                assert mobile_moved["selection"] == "", mobile_moved
                 mobile_overflow = _measure_overflow(mobile_page)
                 assert mobile_overflow["viewport"] == [
                     viewport["width"],
@@ -4856,10 +5060,20 @@ def s64_viewer_zoom(ctx: BatteryContext) -> dict[str, Any]:
                 assert mobile_overflow["overflow"] <= 0, mobile_overflow
                 mobile_reset.click()
                 _wait_zoom(mobile_page, 100)
+                assert _pan_state(mobile_page)["canPan"] == "false"
                 measurements[label] = {
                     "scroll": mobile_scroll,
                     "overflow": mobile_overflow,
                     "labels": labels,
+                    "pan": {
+                        "cursor_before": mobile_no_pan["cursor"],
+                        "cursor_after": mobile_pannable["cursor"],
+                        "delta_left": mobile_moved["scrollLeft"]
+                        - mobile_pannable["scrollLeft"],
+                        "delta_top": mobile_moved["scrollTop"]
+                        - mobile_pannable["scrollTop"],
+                        "selection": mobile_moved["selection"],
+                    },
                 }
             finally:
                 mobile_context.close()
@@ -4876,10 +5090,10 @@ def s64_viewer_zoom(ctx: BatteryContext) -> dict[str, Any]:
 
 @scenario(
     "S65",
-    "IMP10 CA-02: «Editado» en el lote, guardar borrador y «Guardar y confirmar» hasta /library",
+    "IMP11 CA-02: «Editado» en el lote, botón único «Guardar» y «Guardar lote» confirmando todo",
 )
 def s65_edited_badge_and_confirm(ctx: BatteryContext) -> dict[str, Any]:
-    """Edita un borrador del lote por el visor y lo confirma individualmente."""
+    """Edita un borrador del lote, lo guarda y confirma el lote completo."""
 
     before = _total(ctx)
     name = "boleta-lote-editada.png"
@@ -4911,8 +5125,11 @@ def s65_edited_badge_and_confirm(ctx: BatteryContext) -> dict[str, Any]:
             re.compile(r"/documents/[^/]+\?from=import-review$"), timeout=30_000
         )
         page.wait_for_selector("input#receipt-issuer_name", timeout=30_000)
-        assert page.get_by_role("button", name="Guardar en el lote", exact=True).count() == 1
-        assert page.get_by_role("button", name="Guardar y confirmar", exact=True).count() == 1
+        # `CA-02` (`IMP11`): un único `Guardar`; los dos botones retirados del
+        # flujo anterior no deben existir en ningún punto del visor del lote.
+        assert page.get_by_role("button", name="Guardar", exact=True).count() == 1
+        assert page.get_by_role("button", name="Guardar en el lote", exact=True).count() == 0
+        assert page.get_by_role("button", name="Guardar y confirmar", exact=True).count() == 0
 
         # «Cambios sin guardar» sigue protegiendo el trabajo del visor.
         first_issuer = "Emisor Editado en Lote S.A.C."
@@ -4927,8 +5144,8 @@ def s65_edited_badge_and_confirm(ctx: BatteryContext) -> dict[str, Any]:
         leave.wait_for(state="detached", timeout=10_000)
         assert page.locator("#receipt-issuer_name").input_value() == first_issuer
 
-        # Guardar en el lote (keep_draft=true) → vuelve marcado «Editado».
-        page.get_by_role("button", name="Guardar en el lote", exact=True).click()
+        # `Guardar` (keep_draft=true por venir del lote) → vuelve «Editado».
+        page.get_by_role("button", name="Guardar", exact=True).click()
         page.wait_for_url(UI_BASE + "/import-review", timeout=45_000)
         page.wait_for_selector(".import-review-summary", timeout=20_000)
         _wait_for_review_status(ctx, document_id, "draft")
@@ -4945,32 +5162,18 @@ def s65_edited_badge_and_confirm(ctx: BatteryContext) -> dict[str, Any]:
         edited_count = page.locator('[data-testid="import-edited-count"]')
         assert edited_count.inner_text().strip() == "Editados: 1", edited_count.inner_text()
 
-        # Reabrir, editar y «Guardar y confirmar» (keep_draft=false).
-        edited_row.get_by_role("button", name=_VIEW_FULL_NAME).click()
-        page.wait_for_url(
-            re.compile(r"/documents/[^/]+\?from=import-review$"), timeout=30_000
-        )
-        page.wait_for_selector("input#receipt-issuer_name", timeout=30_000)
-        # La caché de React Query puede pintar el valor previo mientras llega
-        # el refetch invalidado tras «Guardar en el lote»; se espera el dato
-        # persistido real antes de la segunda edición.
-        page.wait_for_function(
-            """(value) => {
-                const input = document.querySelector('#receipt-issuer_name');
-                return !!input && input.value === value;
-            }""",
-            arg=first_issuer,
-            timeout=30_000,
-        )
-        assert page.locator("#receipt-issuer_name").input_value() == first_issuer
-        second_issuer = "Emisor Confirmado desde Lote S.A.C."
-        page.fill("#receipt-issuer_name", second_issuer)
-        page.get_by_role("button", name="Guardar y confirmar", exact=True).click()
-        # Era el último pendiente del lote: navega a Biblioteca.
-        page.wait_for_url(UI_BASE + "/library", timeout=45_000)
+        # `Guardar lote` confirma todo el lote pendiente. Las decisiones de
+        # duplicados viven en memoria de la vista: al volver del visor se
+        # resuelven otra vez antes de guardar el lote.
+        resolved_duplicates = _resolve_duplicates_keep_both(page)
+        assert resolved_duplicates >= 1, resolved_duplicates
+        save_batch = page.get_by_role("button", name=_SAVE_BATCH_NAME)
+        assert save_batch.count() == 1
+        save_batch.click()
+        page.wait_for_url(UI_BASE + "/library", timeout=60_000)
         page.wait_for_selector("table.receipt-table", timeout=20_000)
         _wait_for_review_status(ctx, document_id, "confirmed")
-        _wait_for_receipt_field(ctx, document_id, "issuer_name", second_issuer)
+        _wait_for_receipt_field(ctx, document_id, "issuer_name", first_issuer)
         # La tabla puede pintar la caché previa mientras llega el refetch
         # invalidado por el guardado; se espera la fila real, no la caché.
         page.wait_for_selector(
@@ -4986,6 +5189,8 @@ def s65_edited_badge_and_confirm(ctx: BatteryContext) -> dict[str, Any]:
         )
         assert document_id not in stored["imported_documents"], stored
         assert stored["imported"] == 0 and stored["total_found"] == 0, stored
+        assert stored["imported_documents"] == [], stored
+        assert stored["imported_items"] == [], stored
 
         # Ya no aparece en /import-review: el lote quedó vacío.
         page.goto(UI_BASE + "/import-review", wait_until="domcontentloaded")
@@ -5001,14 +5206,21 @@ def s65_edited_badge_and_confirm(ctx: BatteryContext) -> dict[str, Any]:
                 "issuer": first_issuer,
                 "badge": "Editado",
                 "count": "Editados: 1",
+                "single_save_button": 1,
+                "removed_buttons": 0,
             },
             "confirmed": {
-                "issuer": second_issuer,
+                "issuer": first_issuer,
+                "path": "Guardar → Editado → Guardar lote",
                 "navigated_to": "/library",
                 "removed_from_session_storage": True,
+                "batch_imported": stored["imported"],
+                "batch_total_found": stored["total_found"],
+                "batch_documents": stored["imported_documents"],
                 "absent_from_import_review": True,
             },
             "duplicates_and_unsaved_dialog": True,
+            "duplicates_resolved_before_batch": resolved_duplicates,
             "cleanup": {"confirmed_before_cleanup": _total(ctx) == before + 1},
         }
     finally:
@@ -5644,3 +5856,226 @@ def s69_search_bulk_selection(ctx: BatteryContext) -> dict[str, Any]:
         _discard_documents(
             ctx, admin_ids + user_ids + ([foreign_id] if foreign_id else [])
         )
+
+
+# ---------------------------------------------------------------------------
+# IMP11-T02 (CA-03): fecha de carga (`documents.created_at`) visible en el
+# visor, en la Biblioteca (ES/EN, 360 px) y en la hoja Excel exportada.
+# ---------------------------------------------------------------------------
+
+
+def _excel_rows(response_body: bytes) -> tuple[list[str], list[tuple[Any, ...]]]:
+    """Abre el `.xlsx` real descargado y devuelve cabecera y filas de `Comprobantes`."""
+
+    from openpyxl import load_workbook
+
+    workbook = load_workbook(io.BytesIO(response_body), read_only=True)
+    try:
+        assert workbook.sheetnames == ["Comprobantes", "Ítems"], workbook.sheetnames
+        sheet = workbook["Comprobantes"]
+        rows = [tuple(row) for row in sheet.iter_rows(values_only=True)]
+    finally:
+        workbook.close()
+    assert rows, "la hoja Comprobantes está vacía"
+    header = [str(value).strip() if value is not None else "" for value in rows[0]]
+    return header, rows[1:]
+
+
+@scenario(
+    "S70",
+    "IMP11 CA-03: fecha de carga real en visor, Biblioteca (ES/EN, 360 px) y Excel exportado",
+)
+def s70_upload_date_visible(ctx: BatteryContext) -> dict[str, Any]:
+    """Sube un comprobante nuevo y verifica su `created_at` en toda la UI y Excel."""
+
+    before = _total(ctx)
+    document_id = ""
+    upload_name = "imp11-fecha-carga.pdf"
+    created = expect(
+        _upload(ctx.admin, ctx.fixture("bulk_search_a_pdf"), filename=upload_name), 201
+    ).json()
+    document_id = str(created["id"])
+    assert created["review_status"] == "confirmed", created["review_status"]
+    assert created["created_at"], created
+    receipt = created["receipt"]
+    assert receipt is not None, "el comprobante sintético no tiene datos estructurados"
+    created_at = str(created["created_at"])
+    expected = _format_uploaded_at(created_at)
+    number = str(receipt["receipt_number"])
+    issue_date = str(receipt["issue_date"])
+    assert expected != issue_date
+    assert _total(ctx) == before + 1
+    stored_detail = expect(
+        ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200
+    ).json()
+    assert stored_detail["created_at"] == created_at, stored_detail["created_at"]
+    assert stored_detail["receipt"]["receipt_number"] == number
+
+    measurements: dict[str, Any] = {}
+    try:
+        context, page = _ui_context(ctx)
+        try:
+            _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+            _theme(page, "light")
+            _language(page, "Español")
+
+            # --- Visor ES: `<time>` con el ISO real y texto amigable ----------
+            page.goto(UI_BASE + f"/documents/{document_id}", wait_until="domcontentloaded")
+            meta = page.locator('[data-testid="viewer-uploaded-at"]')
+            meta.wait_for(state="visible", timeout=30_000)
+            assert meta.locator("time").count() == 1
+            time_node = meta.locator("time")
+            assert time_node.get_attribute("datetime") == created_at
+            assert meta.inner_text().strip() == f"Cargado el {expected}"
+            viewer_overflow = _measure_overflow(page)
+            assert viewer_overflow["viewport"] == [1440, 900], viewer_overflow
+            assert viewer_overflow["overflow"] <= 0, viewer_overflow
+
+            # --- Visor EN ----------------------------------------------------
+            _language(page, "English")
+            page.wait_for_function(
+                """() => {
+                    const node = document.querySelector(
+                        '[data-testid="viewer-uploaded-at"]',
+                    );
+                    return !!node && node.textContent.includes('Uploaded on');
+                }""",
+                timeout=20_000,
+            )
+            assert meta.inner_text().strip() == f"Uploaded on {expected}"
+
+            # --- Biblioteca ES (1440×900) -----------------------------------
+            _language(page, "Español")
+            page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+            page.wait_for_selector("table.receipt-table", timeout=20_000)
+            headers_es = [
+                item.strip()
+                for item in page.locator("table.receipt-table thead th").all_inner_texts()
+            ]
+            assert "Fecha de emisión" in headers_es, headers_es
+            assert "Fecha de carga" in headers_es, headers_es
+            assert headers_es.index("Fecha de emisión") < headers_es.index("Fecha de carga"), (
+                headers_es
+            )
+            row = _library_row(page, document_id)
+            assert row.count() == 1, "el comprobante nuevo debe estar en Biblioteca"
+            upload_cell = row.locator("td.cell-timestamp")
+            assert upload_cell.count() == 1
+            assert upload_cell.inner_text().strip() == expected
+            emission_cell = row.locator("td").nth(headers_es.index("Fecha de emisión"))
+            assert emission_cell.inner_text().strip() == issue_date
+            # Toda celda de carga es un valor formateado o el marcador «—».
+            library_cells = [
+                text.strip()
+                for text in page.locator(
+                    "table.receipt-table td.cell-timestamp"
+                ).all_inner_texts()
+            ]
+            assert library_cells, library_cells
+            assert all(_UPLOADED_CELL_PATTERN.match(text) for text in library_cells), (
+                library_cells
+            )
+
+            # --- Biblioteca EN (1440×900) -----------------------------------
+            _language(page, "English")
+            page.wait_for_function(
+                "() => document.documentElement.getAttribute('lang') === 'en'",
+                timeout=20_000,
+            )
+            headers_en = [
+                item.strip()
+                for item in page.locator("table.receipt-table thead th").all_inner_texts()
+            ]
+            assert "Issue date" in headers_en, headers_en
+            assert "Uploaded" in headers_en, headers_en
+            assert _library_row(page, document_id).locator(
+                "td.cell-timestamp"
+            ).inner_text().strip() == expected
+            measurements["1440x900"] = {
+                "headers_es": headers_es,
+                "headers_en": headers_en,
+                "uploaded": expected,
+                "issue_date": issue_date,
+                "viewer_text_es": f"Cargado el {expected}",
+                "viewer_text_en": f"Uploaded on {expected}",
+                "viewer_overflow": viewer_overflow["overflow"],
+            }
+        finally:
+            context.close()
+
+        # --- 360×800, Oscuro y EN: biblioteca y visor sin overflow ----------
+        mobile_context, mobile_page = _ui_context(ctx, {"width": 360, "height": 800})
+        try:
+            _login(mobile_page, ADMIN_USERNAME, ADMIN_PASSWORD)
+            _theme(mobile_page, "dark")
+            _language(mobile_page, "English")
+            mobile_page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+            mobile_page.wait_for_selector("table.receipt-table", timeout=20_000)
+            mobile_headers = [
+                item.strip()
+                for item in mobile_page.locator(
+                    "table.receipt-table thead th"
+                ).all_inner_texts()
+            ]
+            assert "Uploaded" in mobile_headers, mobile_headers
+            mobile_row = _library_row(mobile_page, document_id)
+            assert mobile_row.count() == 1
+            assert mobile_row.locator("td.cell-timestamp").inner_text().strip() == expected
+            library_overflow = _measure_overflow(mobile_page)
+            assert library_overflow["viewport"] == [360, 800], library_overflow
+            assert library_overflow["overflow"] <= 0, library_overflow
+
+            mobile_page.goto(
+                UI_BASE + f"/documents/{document_id}", wait_until="domcontentloaded"
+            )
+            mobile_meta = mobile_page.locator('[data-testid="viewer-uploaded-at"]')
+            mobile_meta.wait_for(state="visible", timeout=30_000)
+            assert mobile_meta.inner_text().strip() == f"Uploaded on {expected}"
+            viewer_mobile_overflow = _measure_overflow(mobile_page)
+            assert viewer_mobile_overflow["viewport"] == [360, 800], viewer_mobile_overflow
+            assert viewer_mobile_overflow["overflow"] <= 0, viewer_mobile_overflow
+            measurements["360x800-dark-en"] = {
+                "headers": mobile_headers,
+                "uploaded": expected,
+                "library_overflow": library_overflow["overflow"],
+                "viewer_overflow": viewer_mobile_overflow["overflow"],
+            }
+        finally:
+            mobile_context.close()
+
+        # --- Excel real: descarga autenticada y lectura con openpyxl --------
+        export = ctx.admin.request(
+            "GET", f"/api/v1/receipts/export.xlsx?q={number}"
+        )
+        expect(export, 200)
+        assert "spreadsheetml" in export.header("content-type"), export.header("content-type")
+        assert len(export.body) > 1000, len(export.body)
+        header, rows = _excel_rows(export.body)
+        assert "Fecha de carga" in header, header
+        assert "Fecha de emisión" in header, header
+        assert header.index("Fecha de emisión") < header.index("Fecha de carga"), header
+        number_index = header.index("N.º Comprobante")
+        uploaded_index = header.index("Fecha de carga")
+        matching = [row for row in rows if row[number_index] == number]
+        assert len(matching) == 1, matching
+        assert matching[0][uploaded_index] == expected, matching[0][uploaded_index]
+        measurements["excel"] = {
+            "headers": header,
+            "columns": {"number": number_index, "uploaded": uploaded_index},
+            "row_uploaded": matching[0][uploaded_index],
+            "bytes": len(export.body),
+        }
+
+        return {
+            "document_id": document_id,
+            "created_at": created_at,
+            "expected": expected,
+            "receipt_number": number,
+            "measurements": measurements,
+            "cleanup": {"documents_before": before, "documents_after_upload": before + 1},
+        }
+    finally:
+        if document_id:
+            _discard_documents(ctx, [document_id])
+        assert _total(ctx) == before, (_total(ctx), before)
+
