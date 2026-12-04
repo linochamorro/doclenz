@@ -90,6 +90,7 @@ vi.mock("../../frontend/src/shared/api/client", async (importOriginal) => {
 
 import { DocumentView } from "../../frontend/src/features/viewer/DocumentView";
 import { ImportReviewView } from "../../frontend/src/features/library/ImportReviewView";
+import { removeBatchDocuments } from "../../frontend/src/features/library/importReviewBatch";
 
 const PREVIEW_ALT_ES = "Vista previa del comprobante";
 const DOC_PATH = ["", "documents", "doc-1"].join("/");
@@ -212,10 +213,15 @@ function renderReview() {
   );
 }
 
-function storeBatch(items: { id: string; name?: string }[]): void {
+function storeBatch(
+  items: { id: string; name?: string }[],
+  extra: { skipped?: number; failed?: number } = {},
+): void {
+  const skipped = extra.skipped ?? 0;
+  const failed = extra.failed ?? 0;
   const summary = {
     imported: items.length,
-    total_found: items.length,
+    total_found: items.length + skipped + failed,
     imported_documents: items.map((item) => item.id),
     imported_items: items.map((item, index) => ({
       document_id: item.id,
@@ -224,8 +230,14 @@ function storeBatch(items: { id: string; name?: string }[]): void {
       receipt_number: null,
       validation_warnings: [],
     })),
-    skipped: [],
-    failed: [],
+    skipped: Array.from({ length: skipped }, (_value, index) => ({
+      name: `omitido-${index + 1}.txt`,
+      reason: "UNSUPPORTED_MEDIA_TYPE",
+    })),
+    failed: Array.from({ length: failed }, (_value, index) => ({
+      name: `fallido-${index + 1}.pdf`,
+      reason: "UNREADABLE_RECEIPT",
+    })),
   };
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify(summary));
 }
@@ -346,5 +358,79 @@ describe("IMP11-T01 · CA-02 — botón único «Guardar» del lote", () => {
     const payload = mocks.confirmBatch.mock.calls[0][0] as AnyRecord;
     expect(payload.document_ids).toEqual(["doc-1", "doc-9"]);
     expect(payload).not.toHaveProperty("replace_pairs");
+  });
+
+  it("6. «Guardar lote» retira del storage solo los documentos confirmados", async () => {
+    const user = userEvent.setup();
+    storeBatch([{ id: "doc-1" }, { id: "doc-9" }], { skipped: 1, failed: 1 });
+    mocks.request.mockImplementation((_method: string, path: string) =>
+      Promise.resolve(makeDetail({ id: path.includes("doc-9") ? "doc-9" : "doc-1" })),
+    );
+
+    renderReview();
+
+    const saveBatch = await screen.findByRole("button", { name: "Guardar lote" });
+    await waitFor(() => expect(saveBatch).toBeEnabled());
+    await user.click(saveBatch);
+
+    await waitFor(() => expect(mocks.confirmBatch).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      const batch = readBatch();
+      expect(batch.imported).toBe(0);
+      expect(batch.imported_documents).toEqual([]);
+      expect(batch.imported_items).toEqual([]);
+    });
+
+    const batch = readBatch();
+    // `total_found` descuenta solo los 2 documentos retirados, no los
+    // omitidos/fallidos ajenos.
+    expect(batch.total_found).toBe(2);
+    expect((batch.skipped as AnyRecord[]).map((item) => item.name)).toEqual(["omitido-1.txt"]);
+    expect((batch.failed as AnyRecord[]).map((item) => item.name)).toEqual(["fallido-1.pdf"]);
+  });
+
+  it("7. un fallo de «Guardar lote» no retira nada del storage", async () => {
+    const user = userEvent.setup();
+    storeBatch([{ id: "doc-1" }, { id: "doc-9" }]);
+    mocks.request.mockImplementation((_method: string, path: string) =>
+      Promise.resolve(makeDetail({ id: path.includes("doc-9") ? "doc-9" : "doc-1" })),
+    );
+    mocks.confirmBatch.mockRejectedValue(new Error("network"));
+
+    renderReview();
+
+    const saveBatch = await screen.findByRole("button", { name: "Guardar lote" });
+    await waitFor(() => expect(saveBatch).toBeEnabled());
+    await user.click(saveBatch);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No se pudo guardar el lote. Inténtalo de nuevo.",
+    );
+    const batch = readBatch();
+    expect(batch.imported).toBe(2);
+    expect(batch.total_found).toBe(2);
+    expect(batch.imported_documents).toEqual(["doc-1", "doc-9"]);
+    expect((batch.imported_items as AnyRecord[]).map((item) => item.document_id)).toEqual([
+      "doc-1",
+      "doc-9",
+    ]);
+  });
+
+  it("8. removeBatchDocuments no descuenta duplicados ni ids ausentes", () => {
+    storeBatch([{ id: "doc-1" }, { id: "doc-9" }], { skipped: 1 });
+
+    const pending = removeBatchDocuments(["doc-1", "doc-9", "doc-9", "doc-ausente"]);
+
+    expect(pending).toBe(0);
+    const batch = readBatch();
+    expect(batch.imported).toBe(0);
+    expect(batch.total_found).toBe(1);
+    expect(batch.imported_documents).toEqual([]);
+    expect(batch.imported_items).toEqual([]);
+    expect((batch.skipped as AnyRecord[]).map((item) => item.name)).toEqual(["omitido-1.txt"]);
+
+    // Un id ausente no vuelve a descontar un lote ya vacío.
+    expect(removeBatchDocuments(["doc-ausente"])).toBe(0);
+    expect(readBatch().total_found).toBe(1);
   });
 });

@@ -216,3 +216,79 @@ Evidencias (sin rutas de host):
 
 No me auto-apruebo: la conformidad de `CA-01`..`CA-03` corresponde al Tester independiente
 y al Auditor en `IMP11-T02`.
+
+---
+
+# §Addendum Loop 1 — limpieza del lote tras confirmar (`IMP11-T01`)
+
+- **Base Git:** `3a1cff9` (entrega inicial `IMP11-T01`; sin commit ni push en este loop).
+- **Alcance:** `frontend/src/features/library/importReviewBatch.ts`,
+  `frontend/src/features/library/ImportReviewView.tsx` y `tests/frontend/imp11-t01-single-save.test.tsx`.
+- **Estado:** `DONE` bajo TDD RED → GREEN.
+
+## A1. Defecto
+
+Tras un «Guardar lote» exitoso, `handleSaveBatch` confirmaba en backend, invalidaba las
+consultas y navegaba a `/library`, pero **no retiraba los documentos confirmados de
+`sessionStorage`** (`doclenz.importReviewBatch`). Al volver a `/import-review` el lote seguía
+mostrando comprobantes ya confirmados y «Guardar lote» podía reenviarlos a `confirm-batch`.
+
+## A2. Causa raíz
+
+La limpieza del storage vivía en `removeBatchDocument`, llamada desde el visor al usar
+«Guardar y confirmar». Al retirar esa acción en `IMP11-T01` (botón único `Guardar` + 
+`Guardar lote`), la función quedó sin consumidores y se eliminó, pero `handleSaveBatch`
+nunca asumió la retirada. El nuevo flujo confirmaba sin actualizar el resumen local.
+
+## A3. Reproducción
+
+1. Guardar un lote de 2 borradores en `doclenz.importReviewBatch`.
+2. Entrar a `/import-review`, esperar a que `Guardar lote` esté habilitado y pulsarlo con
+   `confirmBatch` exitoso.
+3. Leer `sessionStorage`: `imported` seguía en `2` e `imported_documents` conservaba ambos
+   ids. Prueba nueva #6: `expected 2 to be +0`.
+
+## A4. Fix
+
+- `importReviewBatch.ts`: nuevo `removeBatchDocuments(documentIds: string[]): number`.
+  Deduplica ids, retira solo los realmente presentes en `imported_documents` o
+  `imported_items`, descuenta `imported`/`total_found` una vez por documento retirado y
+  conserva `skipped`/`failed` ajenos. Devuelve los documentos restantes del lote.
+- `ImportReviewView.tsx`: tras `confirmBatch.mutateAsync` exitoso se llama
+  `removeBatchDocuments(documentIds)` **antes** de invalidar consultas y navegar a
+  `/library`. No se alteran `Guardar lote`, duplicados, reemplazos ni el manejo de errores.
+
+## A5. Pruebas
+
+- `imp11-t01-single-save.test.tsx` #6: lote de 2 borradores + 1 omitido + 1 fallido;
+  tras confirmar, `imported=0`, `imported_documents=[]`, `imported_items=[]`,
+  `total_found=2`, y `skipped`/`failed` intactos.
+- `imp11-t01-single-save.test.tsx` #7: `confirmBatch` rechazado ⇒ el storage conserva los
+  2 documentos, contadores y el error visible.
+- `imp11-t01-single-save.test.tsx` #8: `removeBatchDocuments` no descuenta ids duplicados
+  ni ausentes y conserva `skipped`.
+- **RED real:** 1 failed | 6 passed (7) por `expected 2 to be +0`.
+- **GREEN:** 8/8 enfocadas y **60 archivos / 489/489** en la suite completa.
+
+## A6. Evidencia
+
+- `evidence/IMP11-T01-designer-loop1-red.txt`
+- `evidence/IMP11-T01-designer-loop1-green.txt`
+- `evidence/IMP11-T01-designer-loop1-static.txt`
+- `evidence/IMP11-T01-designer-loop1-hygiene.txt`
+
+| Check | Resultado |
+|---|---|
+| `pnpm typecheck` | 0 |
+| `pnpm lint` | 0 |
+| `pnpm test` | 60 archivos / **489/489** |
+| `pnpm build` | 0 (aviso de chunk > 500 kB preexistente) |
+| `check-hygiene.py` | **0** (`P4=0`) |
+
+## A7. Residuales
+
+1. El arnés E2E (`tests/e2e/battery.py`) sigue pendiente de `IMP11-T02`; allí debe cubrirse
+   que tras `Guardar lote` el lote persistido queda vacío y no se reenvía.
+2. El valor devuelto por `removeBatchDocuments` no se usa en el flujo actual; se conserva
+   por simetría con el antiguo `removeBatchDocument` para futuros consumidores.
+3. Sin cambios de contrato OpenAPI, dependencias, backend ni temas.

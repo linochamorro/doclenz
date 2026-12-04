@@ -24,6 +24,10 @@
 - Pruebas combinadas ejecutadas sobre el árbol completo: backend focalizado **14/14**; frontend focalizado (7 archivos) **65/65**.
 - Riesgos menores registrados para Auditor/Tester: posición final de la columna Excel (decisión documentada), formato sin conversión de zona (coherente con Excel/UI) y pan solo con ratón (el táctil conserva scroll nativo).
 
+## Loop 1 (corrección del Architect)
+- **Defecto:** al simplificar CA-02, `Guardar lote` confirmaba pero no retiraba los comprobantes del lote persistido (antes lo hacía la confirmación individual), dejando `/import-review` con documentos ya confirmados reenviables.
+- **Fix TDD (Designer):** `removeBatchDocuments(documentIds)` deduplica ids, retira solo los presentes, descuenta `imported`/`total_found` una vez por documento y conserva `skipped`/`failed`; `handleSaveBatch` la invoca tras `confirmBatch` exitoso. RED `1 failed | 6 passed` → GREEN `8/8`; suite **489/489**; `typecheck`/`lint`/`build` 0.
+
 ## Residuales
 - Actualizar `tests/e2e/battery.py` (S64 zoom/pan, S65 flujo `Guardar` + `Guardar lote`, fecha de carga) en `IMP11-T02`.
 - Clave preexistente `viewer.receipt.save` sin uso (no introducida aquí) y QA visual en vivo a cargo de Tester/Auditor.

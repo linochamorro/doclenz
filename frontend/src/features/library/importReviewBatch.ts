@@ -3,9 +3,9 @@
  *
  * `/import-review` guarda el resumen del lote en `doclenz.importReviewBatch`
  * para sobrevivir a recargas y a la ida/vuelta al visor. Este módulo concentra
- * la lectura/escritura y la marca editorial que introduce el visor: el único
- * «Guardar» del lote conserva el borrador y lo marca `is_manually_edited`.
- * La confirmación (y la retirada del lote) ocurre en «Guardar lote».
+ * la lectura/escritura y las mutaciones del lote: el visor marca el borrador
+ * como `is_manually_edited`; «Guardar lote» retira los comprobantes ya
+ * confirmados para que una vuelta a `/import-review` no los reenvíe.
  *
  * El flag `is_manually_edited` viaja solo en el resumen local (no es parte del
  * contrato de `ImportFolderSummary`); la vista lo reconcilia además contra el
@@ -55,6 +55,42 @@ export function saveImportReviewBatch(summary: ImportFolderSummary): void {
   } catch {
     // Sin persistencia local la revisión sigue funcionando en memoria.
   }
+}
+
+/**
+ * `CA-02` (`IMP11-T01` Loop 1): retira de `imported_documents` e
+ * `imported_items` los comprobantes confirmados y descuenta `imported` y
+ * `total_found` por cada documento realmente retirado (ids duplicados o
+ * ausentes no descuentan dos veces). `skipped`/`failed` ajenos se conservan.
+ * Devuelve cuántos documentos siguen en `imported_documents`.
+ */
+export function removeBatchDocuments(documentIds: string[]): number {
+  const batch = loadImportReviewBatch();
+  if (!batch) {
+    return 0;
+  }
+  const documents = batch.imported_documents ?? [];
+  const items = batch.imported_items ?? [];
+  const requested = new Set(documentIds);
+  const present = new Set<string>([
+    ...documents.filter((documentId) => requested.has(documentId)),
+    ...items
+      .map((item) => item.document_id)
+      .filter((documentId): documentId is string => requested.has(documentId)),
+  ]);
+  if (present.size === 0) {
+    return documents.length;
+  }
+  const nextDocuments = documents.filter((documentId) => !present.has(documentId));
+  const nextItems = items.filter((item) => !present.has(item.document_id));
+  saveImportReviewBatch({
+    ...batch,
+    imported: Math.max(0, batch.imported - present.size),
+    total_found: Math.max(0, batch.total_found - present.size),
+    imported_documents: nextDocuments,
+    imported_items: nextItems,
+  });
+  return nextDocuments.length;
 }
 
 /**

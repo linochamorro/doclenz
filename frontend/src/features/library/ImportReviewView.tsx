@@ -39,6 +39,7 @@ import { formatMoney, uploadErrorKey } from "../receipts/receiptModel";
 import { reasonTranslationKey, warningTranslationKey } from "./importFolder";
 import {
   loadImportReviewBatch as loadBatch,
+  removeBatchDocuments,
   saveImportReviewBatch as saveBatch,
   type BatchSummaryItem,
 } from "./importReviewBatch";
@@ -790,6 +791,10 @@ export function ImportReviewView() {
         document_ids: documentIds,
         ...(replacePairs.length > 0 ? { replace_pairs: replacePairs } : {}),
       });
+      // `IMP11-T01` Loop 1: los comprobantes ya confirmados salen del lote
+      // persistido antes de navegar; si se vuelve a `/import-review` no se
+      // reenvían a `confirm-batch`.
+      removeBatchDocuments(documentIds);
       // Invalidar las consultas individuales de cada documento confirmado
       // para que el visor y la biblioteca reflejen review_status = "confirmed".
       for (const documentId of documentIds) {
