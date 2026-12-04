@@ -178,6 +178,48 @@ ZZMP2026PAGINA2
 Detalle adicional de la operacion registrada en la segunda pagina del comprobante.
 """
 
+# IMP10-T02 (S66 / CA-04): factura sintética con logotipo de DOS líneas y
+# eslogan por encima de la razón social completa. El parser debe devolver la
+# razón social societaria ubicada justo encima de `RUC:` y nunca una línea del
+# logo ni el eslogan. 100 % ficticia; el RUC es válido módulo 11.
+EMISOR_LOGO = """\
+SALUD TOTAL
+CLINICA INTEGRAL
+Cuidamos tu bienestar
+INVERSIONES SALUD TOTAL S.A.C.
+RUC: 20123456786
+FACTURA ELECTRONICA
+DIRECCION: Av. Los Jardines 456, Lima
+FECHA DE EMISION: 2026-06-10
+SERIE: F010  CORRELATIVO: 00042424
+CLIENTE: DNI 44556677 Rosa Medina
+SUBTOTAL: 500.00
+IGV: 90.00
+TOTAL: 590.00
+1 UNI Consulta medica 300.00 300.00
+2 UNI Examen de laboratorio 200.00 200.00
+"""
+
+# IMP10-T02 (S68/S69 / CA-05): boleta sintética con un token único en el texto
+# para que la búsqueda real (FTS) localice exactamente los comprobantes creados
+# por cada escenario. `correlative` y `token` se parametrizan por archivo.
+BULK_BOLETA = """\
+BOLETA DE VENTA ELECTRONICA
+RUC: 20123456786
+Emisor: Comercial La Esquina S.A.C.
+Direccion: Jr. Los Olivos 321, Lima
+Fecha de emision: 2026-06-12
+Hora: 09:30
+MONEDA: PEN
+Serie B010-{correlative}
+CLIENTE: DNI 70123456 Marta Quispe
+Subtotal: 120.00
+IGV: 21.60
+Total: 141.60
+1 UNI Servicio de prueba temporal 120.00 120.00
+{token}
+"""
+
 
 def _font(size: int):
     from PIL import ImageFont
@@ -359,6 +401,26 @@ def _make_fixtures(fixtures: Path) -> dict[str, str]:
     multipagina = fixtures / "factura-multipagina.pdf"
     multipagina.write_bytes(_multipage_pdf([FACTURA_MULTIPAGINA, ANEXO_MULTIPAGINA]))
     manifest["multipage_pdf"] = multipagina.name
+
+    # IMP10-T02 (S66 / CA-04): logotipo en dos líneas + eslogan + razón social
+    # completa justo encima del RUC del emisor.
+    emisor_logo = fixtures / "factura-emisor-logo.pdf"
+    emisor_logo.write_bytes(_digital_pdf(EMISOR_LOGO))
+    manifest["issuer_logo_pdf"] = emisor_logo.name
+
+    # IMP10-T02 (S68/S69 / CA-05): comprobantes temporales con token único para
+    # marcar y borrar en lote desde Biblioteca y Búsqueda.
+    for key, filename, correlative, token in (
+        ("bulk_library_a_pdf", "bulk-library-a.pdf", "00091001", "ZZIM10LIB2026BULK"),
+        ("bulk_library_b_pdf", "bulk-library-b.pdf", "00091002", "ZZIM10LIB2026BULK"),
+        ("bulk_search_a_pdf", "bulk-search-a.pdf", "00092001", "ZZIM10SEARCH2026BULK"),
+        ("bulk_search_b_pdf", "bulk-search-b.pdf", "00092002", "ZZIM10SEARCH2026BULK"),
+    ):
+        bulk = fixtures / filename
+        bulk.write_bytes(
+            _digital_pdf(BULK_BOLETA.format(correlative=correlative, token=token))
+        )
+        manifest[key] = bulk.name
 
     # IMP3-T03 (CA-06): carpeta sintética mixta para /import-review:
     # 2 correctos + 1 con alerta de validación + 1 ilegible + 1 omitido.

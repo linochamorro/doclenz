@@ -2749,6 +2749,16 @@ def s47_a07_quota(ctx: BatteryContext) -> dict[str, Any]:
             before = len(ctx.recorder.network_events)
             page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
             page.locator(".quota-detail").wait_for(state="visible", timeout=30_000)
+            # La barra pinta valores por defecto (512 MB / 0 MB) hasta que
+            # responde el GET de cuota; se espera el dato real del seed
+            # aislado (2048 MB) antes de medir, sin relajar ninguna aserción.
+            page.wait_for_function(
+                """() => {
+                    const node = document.querySelector('.quota-detail');
+                    return !!node && / de 2048 MB/.test(node.textContent || '');
+                }""",
+                timeout=30_000,
+            )
             text = page.locator(".quota-detail").inner_text().strip()
             match = re.search(r"(\d+) MB de (\d+) MB", text)
             assert match is not None, text
@@ -3704,7 +3714,9 @@ def s59_batch_return(ctx: BatteryContext) -> dict[str, Any]:
 
         new_issuer = "Emisor Reconciliado S.A.C."
         page.fill("#receipt-issuer_name", new_issuer)
-        page.get_by_role("button", name="Guardar", exact=True).click()
+        # `IMP10-T02` (`CA-02`): desde `?from=import-review` la acción que
+        # conserva el borrador se llama «Guardar en el lote» (`keep_draft=true`).
+        page.get_by_role("button", name="Guardar en el lote", exact=True).click()
         page.wait_for_url(UI_BASE + "/import-review", timeout=30_000)
         page.wait_for_selector(".import-review-summary", timeout=20_000)
         _wait_for_review_status(ctx, a4_id, "draft")
@@ -4496,3 +4508,994 @@ def capture_screens(ctx: BatteryContext) -> list[dict[str, Any]]:
 
     assert len(results) == len(SCREENSHOTS), (len(results), len(SCREENSHOTS))
     return results
+
+
+# ---------------------------------------------------------------------------
+# IMP10-T02 (CA-01..CA-05): zoom del visor, lote «Editado», emisor SUNAT,
+# progreso de Re-extraer y selección múltiple en Biblioteca/Búsqueda.
+# ---------------------------------------------------------------------------
+
+_IMP10_SEARCH_TOKEN = "ZZIM10SEARCH2026BULK"
+_SELECT_ALL_NAME = "Seleccionar todos"
+
+
+def _zoom_value(page: Any) -> int:
+    """Nivel de zoom vigente leído del indicador (`100 %` → 100)."""
+
+    text = page.locator('[data-testid="viewer-zoom-level"]').inner_text()
+    match = re.search(r"(\d+)", text)
+    assert match is not None, text
+    return int(match.group(1))
+
+
+def _wait_zoom(page: Any, expected: int, timeout: int = 15_000) -> None:
+    page.wait_for_function(
+        """(value) => {
+            const node = document.querySelector('[data-testid="viewer-zoom-level"]');
+            return !!node && parseInt(node.textContent, 10) === value;
+        }""",
+        arg=expected,
+        timeout=timeout,
+    )
+
+
+def _image_scroll_state(page: Any) -> dict[str, Any]:
+    """Estado real del contenedor de imagen: overflow interno y ancho escalado."""
+
+    return page.evaluate(
+        """() => {
+            const container = document.querySelector('#viewer-panel-image');
+            const image = container ? container.querySelector('img') : null;
+            const style = container ? getComputedStyle(container) : null;
+            return {
+                overflowX: style ? style.overflowX : '',
+                overflowY: style ? style.overflowY : '',
+                clientWidth: container ? container.clientWidth : 0,
+                scrollWidth: container ? container.scrollWidth : 0,
+                clientHeight: container ? container.clientHeight : 0,
+                scrollHeight: container ? container.scrollHeight : 0,
+                imageWidth: image ? Math.round(image.getBoundingClientRect().width) : 0,
+                imageStyleWidth: image ? image.style.width : '',
+            };
+        }"""
+    )
+
+
+def _open_zoom_document(page: Any, document_id: str) -> None:
+    page.goto(UI_BASE + f"/documents/{document_id}", wait_until="domcontentloaded")
+    _wait_for_viewer_image(page)
+    page.wait_for_selector('[data-testid="viewer-zoom-controls"]', timeout=20_000)
+
+
+def _install_reextract_observer(page: Any) -> None:
+    """Registra muestras reales del `<progress>` de «Re-extraer datos».
+
+    Mide de forma pasiva valor, `aria-valuenow`, texto vivo, número de barras y
+    de etiquetas y ocurrencias del mismo texto en el editor (duplicados). El
+    wrapper de `requestAnimationFrame` captura el frame del 100 % antes de que
+    la barra se desmonte.
+    """
+
+    page.evaluate(
+        """() => {
+            window.__doclenzReexprSamples = [];
+            window.__doclenzReexprLast = null;
+            const read = () => {
+                const bar = document.querySelector('[data-testid="receipt-reextract-progress"]');
+                if (!bar) return null;
+                const status = document.querySelector('[data-testid="receipt-reextract-status"]');
+                const editor = document.querySelector('.receipt-editor');
+                const text = status ? status.textContent.trim() : '';
+                const labels = Array.from(
+                    document.querySelectorAll('[data-testid="receipt-reextract-status"]'),
+                );
+                const statuses = Array.from(
+                    editor ? editor.querySelectorAll('[role="status"]') : [],
+                ).map((node) => node.textContent.trim());
+                return {
+                    value: Number(bar.getAttribute('value')),
+                    max: Number(bar.getAttribute('max')),
+                    ariaNow: Number(bar.getAttribute('aria-valuenow')),
+                    ariaMin: Number(bar.getAttribute('aria-valuemin')),
+                    ariaMax: Number(bar.getAttribute('aria-valuemax')),
+                    text,
+                    barCount: document.querySelectorAll(
+                        '[data-testid="receipt-reextract-progress"]',
+                    ).length,
+                    statusCount: labels.length,
+                    occurrences: text && editor ? editor.innerText.split(text).length - 1 : 0,
+                    statusTexts: statuses,
+                };
+            };
+            const record = () => {
+                const sample = read();
+                if (!sample) return;
+                const last = window.__doclenzReexprLast;
+                if (last && JSON.stringify(last) === JSON.stringify(sample)) return;
+                window.__doclenzReexprLast = sample;
+                window.__doclenzReexprSamples.push(sample);
+            };
+            const observer = new MutationObserver(record);
+            observer.observe(document.documentElement, {
+                subtree: true,
+                childList: true,
+                attributes: true,
+                characterData: true,
+            });
+            window.__doclenzReexprObserver = observer;
+            window.__doclenzReexprTimer = setInterval(record, 20);
+            const raf = window.requestAnimationFrame.bind(window);
+            window.requestAnimationFrame = function (callback) {
+                return raf((timestamp) => {
+                    record();
+                    callback(timestamp);
+                });
+            };
+            record();
+        }"""
+    )
+
+
+def _reextract_samples(page: Any) -> list[dict[str, Any]]:
+    return list(page.evaluate("() => window.__doclenzReexprSamples || []"))
+
+
+def _wait_for_receipt_flag(
+    ctx: BatteryContext, document_id: str, field: str, expected: Any, timeout: float = 45.0
+) -> None:
+    """Espera el efecto persistido de un booleano/campo dentro de `receipt`."""
+
+    deadline = time.monotonic() + timeout
+    last: Any = None
+    while time.monotonic() < deadline:
+        detail = expect(
+            ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200
+        ).json()
+        last = (detail.get("receipt") or {}).get(field)
+        if last == expected:
+            return
+        time.sleep(0.3)
+    raise AssertionError(f"{field}: se esperaba {expected!r}, último valor {last!r}")
+
+
+def _create_temp_documents(
+    ctx: BatteryContext, client: ApiClient, fixture_keys: tuple[str, ...], prefix: str
+) -> list[str]:
+    """Crea comprobantes confirmados temporales por API y devuelve sus ids."""
+
+    created: list[str] = []
+    for index, key in enumerate(fixture_keys, start=1):
+        response = _upload(client, ctx.fixture(key), filename=f"{prefix}-{index}.pdf")
+        expect(response, 201)
+        detail = response.json()
+        assert detail["review_status"] == "confirmed", detail["review_status"]
+        created.append(str(detail["id"]))
+    return created
+
+
+def _quota_used_bytes(ctx: BatteryContext, client: ApiClient | None = None) -> int:
+    payload = expect(
+        (client or ctx.admin).request("GET", "/api/v1/settings/quota"), 200
+    ).json()
+    return int(payload["used_bytes"])
+
+
+def _library_row(page: Any, document_id: str) -> Any:
+    return page.locator("table.receipt-table tbody tr").filter(
+        has=page.locator(f"a[href='/documents/{document_id}']")
+    )
+
+
+def _search_card(page: Any, document_id: str) -> Any:
+    return page.locator(".result-list li.result-card").filter(
+        has=page.locator(f"a[href^='/documents/{document_id}?']")
+    )
+
+
+def _submit_search(page: Any, query: str) -> None:
+    page.fill("#search-query", query)
+    page.locator(".search-form button[type=submit]").click()
+    page.wait_for_selector(".result-list .result-card", timeout=90_000)
+
+
+@scenario(
+    "S64",
+    "IMP10 CA-01: zoom 50–300 % con scroll interno, reset por página, 1440/360 y Claro/Oscuro ES/EN",
+)
+def s64_viewer_zoom(ctx: BatteryContext) -> dict[str, Any]:
+    """Recorre los controles de zoom reales y mide overflow global y scroll interno."""
+
+    document_id = str(ctx.shared.get("multipage_id") or "")
+    created = False
+    if not document_id:
+        detail = expect(_upload(ctx.admin, ctx.fixture("multipage_pdf")), 201).json()
+        document_id = str(detail["id"])
+        created = True
+
+    measurements: dict[str, Any] = {}
+    try:
+        # --- 1440x900 · Claro · ES: recorrido completo de los controles ---
+        context, page = _ui_context(ctx)
+        try:
+            _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+            _open_zoom_document(page, document_id)
+            controls = page.locator('[data-testid="viewer-zoom-controls"]')
+            assert controls.count() == 1
+            assert controls.get_attribute("role") == "group"
+            assert controls.get_attribute("aria-label") == "Zoom de la imagen"
+            level = page.locator('[data-testid="viewer-zoom-level"]')
+            assert level.get_attribute("aria-live") == "polite"
+            zoom_out = page.locator('[data-testid="viewer-zoom-out"]')
+            zoom_in = page.locator('[data-testid="viewer-zoom-in"]')
+            reset = page.locator('[data-testid="viewer-zoom-reset"]')
+            assert _zoom_value(page) == 100
+            assert reset.is_disabled()
+            assert not zoom_out.is_disabled()
+            assert zoom_out.get_attribute("aria-label") == "Alejar"
+            assert zoom_in.get_attribute("aria-label") == "Acercar"
+            assert reset.get_attribute("aria-label") == "Restablecer zoom al 100 %"
+
+            steps_up: list[int] = []
+            for expected in range(125, 301, 25):
+                zoom_in.click()
+                _wait_zoom(page, expected)
+                steps_up.append(_zoom_value(page))
+            assert steps_up == list(range(125, 301, 25)), steps_up
+            assert zoom_in.is_disabled()
+            image_style = page.locator("#viewer-panel-image img").evaluate(
+                "(el) => el.style.width"
+            )
+            assert image_style == "300%", image_style
+            scrolled = _image_scroll_state(page)
+            assert scrolled["overflowX"] == "auto", scrolled
+            assert scrolled["scrollWidth"] > scrolled["clientWidth"], scrolled
+            desktop_overflow = _measure_overflow(page)
+            assert desktop_overflow["viewport"] == [1440, 900], desktop_overflow
+            assert desktop_overflow["overflow"] <= 0, desktop_overflow
+
+            steps_down: list[int] = []
+            for expected in range(275, 49, -25):
+                zoom_out.click()
+                _wait_zoom(page, expected)
+                steps_down.append(_zoom_value(page))
+            assert steps_down == list(range(275, 49, -25)), steps_down
+            assert zoom_out.is_disabled()
+            reset.click()
+            _wait_zoom(page, 100)
+            assert reset.is_disabled()
+
+            # Reset real al cambiar de página en un PDF de dos páginas.
+            zoom_in.click()
+            zoom_in.click()
+            _wait_zoom(page, 150)
+            page.locator(".page-selector").get_by_role(
+                "button", name="Página 2", exact=True
+            ).click()
+            _wait_zoom(page, 100, timeout=20_000)
+            page.wait_for_function(
+                """() => {
+                    const img = document.querySelector('#viewer-panel-image img');
+                    return !!img && img.complete === true && img.naturalWidth > 0;
+                }""",
+                timeout=45_000,
+            )
+            measurements["1440x900-light-es"] = {
+                "steps_up": steps_up,
+                "steps_down": steps_down,
+                "scroll": scrolled,
+                "overflow": desktop_overflow,
+                "reset_on_page_change": _zoom_value(page),
+            }
+
+            # Oscuro + inglés en el mismo contexto: a11y traducida y sin overflow.
+            _theme(page, "dark")
+            assert page.locator("html").get_attribute("data-theme") == "dark"
+            _language(page, "English")
+            assert controls.get_attribute("aria-label") == "Image zoom"
+            assert zoom_out.get_attribute("aria-label") == "Zoom out"
+            assert zoom_in.get_attribute("aria-label") == "Zoom in"
+            assert reset.get_attribute("aria-label") == "Reset zoom to 100%"
+            for _ in range(4):
+                zoom_in.click()
+            _wait_zoom(page, 200)
+            dark_scrolled = _image_scroll_state(page)
+            assert dark_scrolled["scrollWidth"] > dark_scrolled["clientWidth"], dark_scrolled
+            dark_overflow = _measure_overflow(page)
+            assert dark_overflow["overflow"] <= 0, dark_overflow
+            reset.click()
+            _wait_zoom(page, 100)
+            _language(page, "Español")
+            measurements["1440x900-dark-en"] = {
+                "scroll": dark_scrolled,
+                "overflow": dark_overflow,
+            }
+        finally:
+            context.close()
+
+        # --- 360x800 en Claro/ES y Oscuro/EN: zoom con scroll interno ---
+        for viewport, theme, language, labels, label in (
+            (
+                {"width": 360, "height": 800},
+                "light",
+                "Español",
+                ("Alejar", "Acercar", "Restablecer zoom al 100 %"),
+                "360x800-light-es",
+            ),
+            (
+                {"width": 360, "height": 800},
+                "dark",
+                "English",
+                ("Zoom out", "Zoom in", "Reset zoom to 100%"),
+                "360x800-dark-en",
+            ),
+        ):
+            mobile_context, mobile_page = _ui_context(ctx, viewport)
+            try:
+                _login(mobile_page, ADMIN_USERNAME, ADMIN_PASSWORD)
+                _open_zoom_document(mobile_page, document_id)
+                _theme(mobile_page, theme)
+                _language(mobile_page, language)
+                mobile_out = mobile_page.locator('[data-testid="viewer-zoom-out"]')
+                mobile_in = mobile_page.locator('[data-testid="viewer-zoom-in"]')
+                mobile_reset = mobile_page.locator('[data-testid="viewer-zoom-reset"]')
+                assert _zoom_value(mobile_page) == 100
+                assert mobile_reset.is_disabled()
+                assert mobile_out.get_attribute("aria-label") == labels[0]
+                assert mobile_in.get_attribute("aria-label") == labels[1]
+                assert mobile_reset.get_attribute("aria-label") == labels[2]
+                for _ in range(4):
+                    mobile_in.click()
+                _wait_zoom(mobile_page, 200)
+                mobile_scroll = _image_scroll_state(mobile_page)
+                assert mobile_scroll["scrollWidth"] > mobile_scroll["clientWidth"], mobile_scroll
+                mobile_overflow = _measure_overflow(mobile_page)
+                assert mobile_overflow["viewport"] == [
+                    viewport["width"],
+                    viewport["height"],
+                ], mobile_overflow
+                assert mobile_overflow["overflow"] <= 0, mobile_overflow
+                mobile_reset.click()
+                _wait_zoom(mobile_page, 100)
+                measurements[label] = {
+                    "scroll": mobile_scroll,
+                    "overflow": mobile_overflow,
+                    "labels": labels,
+                }
+            finally:
+                mobile_context.close()
+
+        return {
+            "document_id": document_id,
+            "zoom": {"min": 50, "max": 300, "step": 25, "default": 100},
+            "measurements": measurements,
+        }
+    finally:
+        if created:
+            _discard_documents(ctx, [document_id])
+
+
+@scenario(
+    "S65",
+    "IMP10 CA-02: «Editado» en el lote, guardar borrador y «Guardar y confirmar» hasta /library",
+)
+def s65_edited_badge_and_confirm(ctx: BatteryContext) -> dict[str, Any]:
+    """Edita un borrador del lote por el visor y lo confirma individualmente."""
+
+    before = _total(ctx)
+    name = "boleta-lote-editada.png"
+    folder = _unique_import_folder(ctx, "s65", [(name, ctx.fixture("boleta_png"))])
+    context, page = _ui_context(ctx)
+    document_id = ""
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        _open_import_folder_dialog(page)
+        _select_import_folder(page, folder)
+        _submit_import_dialog(page)
+        _wait_import_review(page)
+
+        batch = _batch_summary(page)
+        document_id = next(
+            item["document_id"] for item in batch["imported_items"] if item["name"] == name
+        )
+        # Duplicados intactos: la boleta B002-77 ya está confirmada y el lote lo
+        # detecta con sus acciones; «Cargar nuevamente» desbloquea el resumen.
+        _wait_duplicate_rows(page, 1)
+        row = _review_row(page, name)
+        assert row.locator(_DUPLICATE_BADGE).count() == 1
+        row.get_by_role("button", name=_DUPLICATE_KEEP).click()
+        page.wait_for_timeout(200)
+
+        row.get_by_role("button", name=_VIEW_FULL_NAME).click()
+        page.wait_for_url(
+            re.compile(r"/documents/[^/]+\?from=import-review$"), timeout=30_000
+        )
+        page.wait_for_selector("input#receipt-issuer_name", timeout=30_000)
+        assert page.get_by_role("button", name="Guardar en el lote", exact=True).count() == 1
+        assert page.get_by_role("button", name="Guardar y confirmar", exact=True).count() == 1
+
+        # «Cambios sin guardar» sigue protegiendo el trabajo del visor.
+        first_issuer = "Emisor Editado en Lote S.A.C."
+        page.fill("#receipt-issuer_name", first_issuer)
+        page.locator(".document-header").get_by_role(
+            "button", name=_BACK_TO_BATCH_NAME
+        ).click()
+        leave = page.get_by_role("alertdialog")
+        leave.wait_for(state="visible", timeout=20_000)
+        assert "Cambios sin guardar" in leave.inner_text()
+        leave.get_by_role("button", name="Seguir editando", exact=True).click()
+        leave.wait_for(state="detached", timeout=10_000)
+        assert page.locator("#receipt-issuer_name").input_value() == first_issuer
+
+        # Guardar en el lote (keep_draft=true) → vuelve marcado «Editado».
+        page.get_by_role("button", name="Guardar en el lote", exact=True).click()
+        page.wait_for_url(UI_BASE + "/import-review", timeout=45_000)
+        page.wait_for_selector(".import-review-summary", timeout=20_000)
+        _wait_for_review_status(ctx, document_id, "draft")
+        _wait_for_receipt_field(ctx, document_id, "issuer_name", first_issuer)
+        _wait_for_receipt_flag(ctx, document_id, "is_manually_edited", True)
+        edited_row = _review_row(page, name)
+        edited_row.locator('[data-testid="import-edited-badge"]').wait_for(
+            state="visible", timeout=20_000
+        )
+        assert (
+            edited_row.locator('[data-testid="import-edited-badge"]').inner_text().strip()
+            == "Editado"
+        )
+        edited_count = page.locator('[data-testid="import-edited-count"]')
+        assert edited_count.inner_text().strip() == "Editados: 1", edited_count.inner_text()
+
+        # Reabrir, editar y «Guardar y confirmar» (keep_draft=false).
+        edited_row.get_by_role("button", name=_VIEW_FULL_NAME).click()
+        page.wait_for_url(
+            re.compile(r"/documents/[^/]+\?from=import-review$"), timeout=30_000
+        )
+        page.wait_for_selector("input#receipt-issuer_name", timeout=30_000)
+        # La caché de React Query puede pintar el valor previo mientras llega
+        # el refetch invalidado tras «Guardar en el lote»; se espera el dato
+        # persistido real antes de la segunda edición.
+        page.wait_for_function(
+            """(value) => {
+                const input = document.querySelector('#receipt-issuer_name');
+                return !!input && input.value === value;
+            }""",
+            arg=first_issuer,
+            timeout=30_000,
+        )
+        assert page.locator("#receipt-issuer_name").input_value() == first_issuer
+        second_issuer = "Emisor Confirmado desde Lote S.A.C."
+        page.fill("#receipt-issuer_name", second_issuer)
+        page.get_by_role("button", name="Guardar y confirmar", exact=True).click()
+        # Era el último pendiente del lote: navega a Biblioteca.
+        page.wait_for_url(UI_BASE + "/library", timeout=45_000)
+        page.wait_for_selector("table.receipt-table", timeout=20_000)
+        _wait_for_review_status(ctx, document_id, "confirmed")
+        _wait_for_receipt_field(ctx, document_id, "issuer_name", second_issuer)
+        # La tabla puede pintar la caché previa mientras llega el refetch
+        # invalidado por el guardado; se espera la fila real, no la caché.
+        page.wait_for_selector(
+            f"table.receipt-table a[href='/documents/{document_id}']",
+            state="visible",
+            timeout=30_000,
+        )
+        assert (
+            page.locator(f"table.receipt-table a[href='/documents/{document_id}']").count() == 1
+        ), "el comprobante confirmado debe aparecer en Biblioteca"
+        stored = json.loads(
+            page.evaluate("() => sessionStorage.getItem('doclenz.importReviewBatch')")
+        )
+        assert document_id not in stored["imported_documents"], stored
+        assert stored["imported"] == 0 and stored["total_found"] == 0, stored
+
+        # Ya no aparece en /import-review: el lote quedó vacío.
+        page.goto(UI_BASE + "/import-review", wait_until="domcontentloaded")
+        page.wait_for_selector(".import-review", timeout=20_000)
+        assert _review_row(page, name).count() == 0
+        assert "Importa una carpeta" in page.locator(".import-review").inner_text()
+
+        return {
+            "document_id": document_id,
+            "draft": {
+                "review_status": "draft",
+                "is_manually_edited": True,
+                "issuer": first_issuer,
+                "badge": "Editado",
+                "count": "Editados: 1",
+            },
+            "confirmed": {
+                "issuer": second_issuer,
+                "navigated_to": "/library",
+                "removed_from_session_storage": True,
+                "absent_from_import_review": True,
+            },
+            "duplicates_and_unsaved_dialog": True,
+            "cleanup": {"confirmed_before_cleanup": _total(ctx) == before + 1},
+        }
+    finally:
+        context.close()
+        _remove_import_folder(ctx, folder)
+        _discard_documents(ctx, [document_id] if document_id else [])
+
+
+@scenario(
+    "S66",
+    "IMP10 CA-04: parser del emisor devuelve la razón social completa sobre el RUC (no logo/eslogan)",
+)
+def s66_issuer_name_parser(ctx: BatteryContext) -> dict[str, Any]:
+    """Sube una factura con logo de dos líneas y eslogan y exige la razón social."""
+
+    before = _total(ctx)
+    # Sin `title` en el formulario: el backend usa el título extraído por el
+    # parser, que debe incluir la razón social completa. `_upload` enviaría el
+    # nombre del archivo y enmascararía el efecto de `CA-04`.
+    response = ctx.admin.request(
+        "POST",
+        "/api/v1/documents",
+        form={"profile_id": "auto"},
+        files=[
+            (
+                "file",
+                "factura-emisor-logo.pdf",
+                ctx.fixture("issuer_logo_pdf").read_bytes(),
+                "application/octet-stream",
+            )
+        ],
+    )
+    expect(response, 201)
+    detail = response.json()
+    document_id = str(detail["id"])
+    context, page = _ui_context(ctx)
+    try:
+        receipt = detail["receipt"]
+        expected = "INVERSIONES SALUD TOTAL S.A.C."
+        assert receipt["issuer_name"] == expected, receipt["issuer_name"]
+        assert receipt["issuer_name"] not in {"SALUD TOTAL", "CLINICA INTEGRAL"}
+        assert "Cuidamos tu bienestar" not in receipt["issuer_name"]
+        assert receipt["issuer_ruc"] == "20123456786", receipt["issuer_ruc"]
+        assert receipt["receipt_number"] == "F010-00042424", receipt["receipt_number"]
+        assert expected in detail["title"], detail["title"]
+        assert _total(ctx) == before + 1
+
+        # Efecto real en el visor: título y campo del emisor con la razón social.
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + f"/documents/{document_id}", wait_until="domcontentloaded")
+        page.wait_for_selector(".receipt-editor #receipt-issuer_name", timeout=30_000)
+        assert expected in page.locator(".document-header h1").inner_text()
+        issuer_node = page.locator("#receipt-issuer_name")
+        assert issuer_node.evaluate("(el) => el.tagName") == "SPAN"
+        assert issuer_node.inner_text().strip() == expected
+        return {
+            "document_id": document_id,
+            "issuer_name": receipt["issuer_name"],
+            "title": detail["title"],
+            "logo_or_slogan_discarded": True,
+            "visible_in_viewer": True,
+        }
+    finally:
+        context.close()
+        _discard_documents(ctx, [document_id])
+
+
+@scenario(
+    "S67",
+    "IMP10 CA-03: «Re-extraer datos» deshabilitado, progress 10→92→100, una sola etiqueta viva",
+)
+def s67_reextract_progress(ctx: BatteryContext) -> dict[str, Any]:
+    """Pulsa «Re-extraer datos» sobre una imagen y audita el progreso real."""
+
+    document_id = str(ctx.shared.get("boleta_id") or "")
+    created = False
+    if not document_id:
+        detail = expect(_upload(ctx.admin, ctx.fixture("boleta_png")), 201).json()
+        document_id = str(detail["id"])
+        created = True
+
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + f"/documents/{document_id}", wait_until="domcontentloaded")
+        page.wait_for_selector(".receipt-editor .items-table tbody tr", timeout=30_000)
+        if page.get_by_role("button", name="Editar", exact=True).count() == 1:
+            page.get_by_role("button", name="Editar", exact=True).click()
+        page.wait_for_selector("input#receipt-issuer_name", timeout=30_000)
+
+        _install_reextract_observer(page)
+        button = page.locator(".receipt-reextract > button")
+        assert button.count() == 1
+        assert button.inner_text().strip() == "Re-extraer datos"
+        button.click()
+        page.wait_for_function(
+            "() => { const b = document.querySelector('.receipt-reextract > button'); return !!b && b.disabled === true; }",
+            timeout=10_000,
+        )
+        assert button.is_disabled()
+        page.wait_for_function(
+            "() => { const b = document.querySelector('.receipt-reextract > button'); return !!b && b.disabled === false; }",
+            timeout=180_000,
+        )
+        assert button.is_enabled()
+
+        samples = _reextract_samples(page)
+        values = [sample["value"] for sample in samples]
+        done = page.locator('[data-testid="receipt-reextract-done"]')
+        try:
+            done.wait_for(state="visible", timeout=10_000)
+        except Exception as error:
+            alert = page.locator(".receipt-reextract .form-error[role=alert]")
+            alert_text = alert.inner_text().strip() if alert.count() > 0 else ""
+            raise AssertionError(
+                f"sin confirmación final de re-extracción; valores={values}; "
+                f"alerta={alert_text!r}; {error}"
+            ) from error
+
+        assert samples, "el observer no capturó ninguna muestra del progreso"
+        assert {sample["max"] for sample in samples} == {100}, samples
+        assert values[0] == 10, samples[0]
+        assert all(
+            previous <= current for previous, current in zip(values, values[1:])
+        ), values
+        assert values[-1] == 100, samples[-1]
+        assert all(sample["ariaNow"] == sample["value"] for sample in samples), samples
+        assert {sample["ariaMin"] for sample in samples} == {0}, samples
+        assert {sample["ariaMax"] for sample in samples} == {100}, samples
+        intermediate = values[:-1]
+        # La barra arranca en 10 % y sube de 7 en 7 hasta el tope 92 %; si el OCR
+        # responde antes del primer tick, el recorrido honesto es 10 → 100.
+        assert all(10 <= value <= 92 for value in intermediate), values
+        assert all((value - 10) % 7 == 0 for value in intermediate), values
+        reached_cap = 92 in values
+        for sample in samples:
+            assert sample["barCount"] == 1, sample
+            assert sample["statusCount"] == 1, sample
+            assert sample["occurrences"] == 1, sample
+            assert sample["text"], sample
+            assert str(sample["value"]) in sample["text"], sample
+            assert "Re-extrayendo datos del comprobante" in sample["text"], sample
+            live = [text for text in sample["statusTexts"] if "Re-extrayendo" in text]
+            assert len(live) == 1, sample["statusTexts"]
+
+        done = page.locator('[data-testid="receipt-reextract-done"]')
+        assert done.inner_text().strip() == "Datos re-extraídos."
+        assert page.locator('[data-testid="receipt-reextract-progress"]').count() == 0
+        assert page.locator(".receipt-reextract .form-error[role=alert]").count() == 0
+        assert page.locator("input#receipt-issuer_name").input_value() != ""
+
+        return {
+            "document_id": document_id,
+            "values": values,
+            "reached_cap_92": reached_cap,
+            "single_live_label": True,
+            "button": {"disabled_while_running": True, "reenabled_after": True},
+            "done": "Datos re-extraídos.",
+        }
+    finally:
+        context.close()
+        if created:
+            _discard_documents(ctx, [document_id])
+
+
+@scenario(
+    "S68",
+    "IMP10 CA-05: checklists y borrado en lote desde Biblioteca, cuota y RBAC de fila ajena",
+)
+def s68_library_bulk_selection(ctx: BatteryContext) -> dict[str, Any]:
+    """Marca, limpia y elimina comprobantes temporales desde la tabla real."""
+
+    before = _total(ctx)
+    temporary_ids: list[str] = []
+    foreign_id = ""
+    try:
+        temporary_ids = _create_temp_documents(
+            ctx, ctx.admin, ("bulk_library_a_pdf", "bulk_library_b_pdf"), "imp10-library"
+        )
+        quota_before = _quota_used_bytes(ctx)
+        context, page = _ui_context(ctx)
+        quota_responses: list[int] = []
+        try:
+            page.on(
+                "response",
+                lambda response: quota_responses.append(response.status)
+                if response.url.rstrip("/").endswith("/api/v1/settings/quota")
+                else None,
+            )
+            _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+            page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+            page.wait_for_selector("table.receipt-table tbody tr", timeout=30_000)
+            master = page.get_by_role("checkbox", name=_SELECT_ALL_NAME, exact=True)
+            assert master.count() == 1
+            for document_id in temporary_ids:
+                assert _library_row(page, document_id).count() == 1
+
+            # Maestro: marca todos los eliminables visibles y desmarca.
+            master.check()
+            enabled = page.locator(
+                '[data-testid="library-row-select"]:not([disabled])'
+            ).count()
+            assert enabled >= 2, enabled
+            assert (
+                page.locator('[data-testid="selection-count"]').inner_text().strip()
+                == f"{enabled} seleccionados"
+            )
+            for document_id in temporary_ids:
+                assert (
+                    _library_row(page, document_id)
+                    .locator('[data-testid="library-row-select"]')
+                    .is_checked()
+                )
+            master.uncheck()
+            page.wait_for_selector('[data-testid="selection-bar"]', state="detached")
+
+            # Selección explícita de los dos temporales y limpieza.
+            for document_id in temporary_ids:
+                _library_row(page, document_id).locator(
+                    '[data-testid="library-row-select"]'
+                ).check()
+            assert (
+                page.locator('[data-testid="selection-count"]').inner_text().strip()
+                == "2 seleccionados"
+            )
+            page.locator('[data-testid="selection-clear"]').click()
+            page.wait_for_selector('[data-testid="selection-bar"]', state="detached")
+            for document_id in temporary_ids:
+                assert not (
+                    _library_row(page, document_id)
+                    .locator('[data-testid="library-row-select"]')
+                    .is_checked()
+                )
+
+            for document_id in temporary_ids:
+                _library_row(page, document_id).locator(
+                    '[data-testid="library-row-select"]'
+                ).check()
+            quota_baseline = len(quota_responses)
+            page.locator('[data-testid="selection-delete"]').click()
+            dialog = page.get_by_role("alertdialog")
+            dialog.wait_for(state="visible", timeout=20_000)
+            assert "Comprobantes seleccionados: 2." in dialog.inner_text(), dialog.inner_text()
+            page.locator('[data-testid="selection-confirm"]').click()
+            notice = page.locator('[data-testid="selection-notice"]')
+            notice.wait_for(state="visible", timeout=45_000)
+            assert "2 comprobantes eliminados." in notice.inner_text(), notice.inner_text()
+            dialog.wait_for(state="detached", timeout=30_000)
+
+            # Tabla refrescada sin recargar y borrado persistido (404).
+            for document_id in temporary_ids:
+                _library_row(page, document_id).wait_for(state="detached", timeout=30_000)
+                expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 404)
+            assert _total(ctx) == before
+            deadline = time.monotonic() + 30
+            while (
+                time.monotonic() < deadline
+                and len(quota_responses) <= quota_baseline
+            ):
+                page.wait_for_timeout(200)
+            assert len(quota_responses) > quota_baseline, quota_responses
+            assert quota_responses[-1] == 200, quota_responses
+            quota_after = _quota_used_bytes(ctx)
+            assert quota_after < quota_before, (quota_after, quota_before)
+            temporary_ids = []
+        finally:
+            context.close()
+
+        # `user`: un comprobante ajeno muestra checkbox deshabilitado y motivo.
+        foreign = expect(
+            _upload(
+                ctx.admin,
+                ctx.fixture("bulk_library_a_pdf"),
+                filename="imp10-library-ajena.pdf",
+            ),
+            201,
+        ).json()
+        foreign_id = str(foreign["id"])
+        user_context, user_page = _ui_context(ctx)
+        try:
+            _login(user_page, USER_USERNAME, USER_PASSWORD)
+            user_page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+            user_page.wait_for_selector("table.receipt-table tbody tr", timeout=30_000)
+            foreign_row = _library_row(user_page, foreign_id)
+            assert foreign_row.count() == 1
+            checkbox = foreign_row.locator('[data-testid="library-row-select"]')
+            assert checkbox.is_disabled()
+            reason = "Sin permiso para eliminar comprobantes de otro usuario"
+            assert reason in (checkbox.get_attribute("title") or ""), checkbox.get_attribute(
+                "title"
+            )
+            assert reason in (checkbox.get_attribute("aria-label") or "")
+            assert foreign_row.locator("button.button-danger").count() == 0
+            foreign_row.locator("a").first.click()
+            user_page.wait_for_url("**/documents/*", timeout=20_000)
+            user_page.wait_for_selector(".document-actions", timeout=20_000)
+            assert user_page.locator(".document-actions button.button-danger").count() == 0
+        finally:
+            user_context.close()
+
+        return {
+            "bulk": {
+                "created": 2,
+                "selected": 2,
+                "dialog_count": 2,
+                "deleted": 2,
+                "table_refreshed": True,
+                "quota_refreshed": True,
+            },
+            "master": {"select_all": True, "unselect_all": True, "clear_selection": True},
+            "user": {
+                "foreign_checkbox_disabled": True,
+                "reason": "Sin permiso para eliminar comprobantes de otro usuario",
+            },
+            "cleanup": {"temporary_deleted": True},
+        }
+    finally:
+        _discard_documents(ctx, temporary_ids + ([foreign_id] if foreign_id else []))
+
+
+@scenario(
+    "S69",
+    "IMP10 CA-05: selección en Búsqueda, cola «Ver seleccionados» y borrado RBAC sin perder la consulta",
+)
+def s69_search_bulk_selection(ctx: BatteryContext) -> dict[str, Any]:
+    """Busca un token único y opera en conjunto sobre los resultados reales."""
+
+    token = _IMP10_SEARCH_TOKEN
+    admin_ids: list[str] = []
+    user_ids: list[str] = []
+    foreign_id = ""
+    try:
+        admin_ids = _create_temp_documents(
+            ctx, ctx.admin, ("bulk_search_a_pdf", "bulk_search_b_pdf"), "imp10-search"
+        )
+        payload = _search(ctx, {"query": token, "mode": "lexical", "page_size": 200})
+        assert set(admin_ids) <= {item["document_id"] for item in payload["items"]}, payload
+
+        context, page = _ui_context(ctx)
+        try:
+            _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+            page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
+            page.select_option("#search-mode", "lexical")
+            _submit_search(page, token)
+            assert page.locator(".result-list .result-card").count() == 2
+            for document_id in admin_ids:
+                assert _search_card(page, document_id).count() == 1
+
+            master = page.get_by_role("checkbox", name=_SELECT_ALL_NAME, exact=True)
+            assert master.count() == 1
+            master.check()
+            count = page.locator('[data-testid="search-selection-count"]')
+            assert count.inner_text().strip() == "2 seleccionados", count.inner_text()
+
+            # «Ver seleccionados»: cola embebida sin perder la búsqueda.
+            page.locator('[data-testid="search-view-selected"]').click()
+            queue = page.locator('[data-testid="search-queue"]')
+            queue.wait_for(state="visible", timeout=20_000)
+            position = queue.locator(".selection-queue-position")
+            assert position.inner_text().strip() == "1 de 2", position.inner_text()
+            queue.get_by_role("button", name="Siguiente", exact=True).click()
+            page.wait_for_function(
+                """() => {
+                    const node = document.querySelector(
+                        '[data-testid="search-queue"] .selection-queue-position',
+                    );
+                    return !!node && node.textContent.trim() === '2 de 2';
+                }""",
+                timeout=20_000,
+            )
+            assert queue.get_by_role("button", name="Siguiente", exact=True).is_disabled()
+            queue.get_by_role("button", name="Anterior", exact=True).click()
+            page.wait_for_function(
+                """() => {
+                    const node = document.querySelector(
+                        '[data-testid="search-queue"] .selection-queue-position',
+                    );
+                    return !!node && node.textContent.trim() === '1 de 2';
+                }""",
+                timeout=20_000,
+            )
+            assert queue.locator(".citation-link").count() >= 1
+            assert page.locator("#search-query").input_value() == token
+            assert page.locator(".result-list .result-card").count() == 2
+            queue.get_by_role(
+                "button", name="Cerrar revisión de seleccionados", exact=True
+            ).click()
+            queue.wait_for(state="detached", timeout=20_000)
+
+            # Eliminar seleccionados con confirmación y refresco real.
+            page.locator('[data-testid="search-selection-delete"]').click()
+            dialog = page.get_by_role("alertdialog")
+            dialog.wait_for(state="visible", timeout=20_000)
+            assert "Comprobantes seleccionados: 2." in dialog.inner_text(), dialog.inner_text()
+            page.locator('[data-testid="selection-confirm"]').click()
+            notice = page.locator('[data-testid="search-selection-notice"]')
+            notice.wait_for(state="visible", timeout=45_000)
+            assert "1 comprobantes eliminados." not in notice.inner_text()
+            assert "2 comprobantes eliminados." in notice.inner_text(), notice.inner_text()
+            for document_id in admin_ids:
+                page.wait_for_function(
+                    """(id) => !document.querySelector(`li.result-card a[href^='/documents/${id}?']`)""",
+                    arg=document_id,
+                    timeout=45_000,
+                )
+                expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 404)
+            assert page.locator("#search-query").input_value() == token
+            assert page.locator(".search-results .empty-state").count() >= 1
+            admin_ids = []
+        finally:
+            context.close()
+
+        # `user`: el resultado ajeno no es eliminable y se avisa; solo borra el propio.
+        foreign = expect(
+            _upload(
+                ctx.admin,
+                ctx.fixture("bulk_search_a_pdf"),
+                filename="imp10-search-ajena.pdf",
+            ),
+            201,
+        ).json()
+        foreign_id = str(foreign["id"])
+        user_ids = _create_temp_documents(
+            ctx, ctx.user, ("bulk_search_b_pdf",), "imp10-search-propia"
+        )
+        user_context, user_page = _ui_context(ctx)
+        try:
+            _login(user_page, USER_USERNAME, USER_PASSWORD)
+            user_page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
+            user_page.select_option("#search-mode", "lexical")
+            _submit_search(user_page, token)
+            assert _search_card(user_page, foreign_id).count() == 1
+            assert _search_card(user_page, user_ids[0]).count() == 1
+
+            master = user_page.get_by_role("checkbox", name=_SELECT_ALL_NAME, exact=True)
+            master.check()
+            assert (
+                user_page.locator('[data-testid="search-selection-count"]')
+                .inner_text()
+                .strip()
+                == "2 seleccionados"
+            )
+            warning = user_page.locator(".selection-warning")
+            warning.wait_for(state="visible", timeout=20_000)
+            assert (
+                "1 seleccionados no se pueden eliminar por permisos."
+                in warning.inner_text()
+            ), warning.inner_text()
+            delete_button = user_page.locator('[data-testid="search-selection-delete"]')
+            assert delete_button.is_enabled()
+
+            delete_button.click()
+            dialog = user_page.get_by_role("alertdialog")
+            dialog.wait_for(state="visible", timeout=20_000)
+            assert "Comprobantes seleccionados: 1." in dialog.inner_text(), dialog.inner_text()
+            user_page.locator('[data-testid="selection-confirm"]').click()
+            notice = user_page.locator('[data-testid="search-selection-notice"]')
+            notice.wait_for(state="visible", timeout=45_000)
+            assert "1 comprobantes eliminados." in notice.inner_text(), notice.inner_text()
+            user_page.wait_for_function(
+                """(id) => !document.querySelector(`li.result-card a[href^='/documents/${id}?']`)""",
+                arg=user_ids[0],
+                timeout=45_000,
+            )
+            expect(ctx.user.request("GET", f"/api/v1/documents/{user_ids[0]}"), 404)
+            expect(ctx.admin.request("GET", f"/api/v1/documents/{foreign_id}"), 200)
+            assert _search_card(user_page, foreign_id).count() == 1
+            user_ids = []
+        finally:
+            user_context.close()
+
+        return {
+            "token": token,
+            "admin": {
+                "results": 2,
+                "queue": {"position": "1 de 2 → 2 de 2 → 1 de 2", "kept_search": True},
+                "deleted": 2,
+                "search_refreshed": True,
+            },
+            "user": {
+                "own_deleted": 1,
+                "foreign_preserved": True,
+                "warning": "1 seleccionados no se pueden eliminar por permisos.",
+                "dialog_count": 1,
+            },
+        }
+    finally:
+        _discard_documents(
+            ctx, admin_ids + user_ids + ([foreign_id] if foreign_id else [])
+        )

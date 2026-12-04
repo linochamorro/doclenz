@@ -180,3 +180,104 @@ Notas de integración:
 | `reports/implementation/IMP10/IMP10-T02-developer.md` + `evidence/IMP10-T02-api-*` | Este reporte y evidencias |
 
 Sin `git push`, sin `temporary/` en producto ni pruebas, sin dependencias nuevas.
+
+---
+
+# Parte 4 — `IMP10-T02` · E2E del visor y de la selección múltiple (`CA-01`..`CA-05`)
+
+- **Base Git:** `bc40f76` (`feat(IMP10-T02): add multi-select and bulk actions to library and search`), sin `git push`.
+- **Alcance:** solo `tests/e2e/`, este reporte y `reports/implementation/IMP10/evidence/IMP10-T02-e2e-*`. Sin cambios en `backend/`, `frontend/src/`, `docs/images/`, `STATE.md`, `docs/sdd/tasks.md`, `temporary/` ni dependencias.
+- **P4 = 0** · 100 % datos sintéticos · gate Human-Like real sin `page.route`, mocks, `force`, overrides ni `nth()` posicional.
+
+## 18. Fixtures nuevos (`tests/e2e/support/provision.py`)
+
+| Fixture | Uso | Contenido sintético |
+|---|---|---|
+| `issuer_logo_pdf` (`factura-emisor-logo.pdf`) | `S66` / `CA-04` | Logo en 2 líneas, eslogan, `INVERSIONES SALUD TOTAL S.A.C.`, `RUC: 20123456786`, `F010-00042424`, 2 ítems |
+| `bulk_library_a_pdf`, `bulk_library_b_pdf` | `S68` / `CA-05` | Boletas `B010-00091001/2` con token `ZZIM10LIB2026BULK` |
+| `bulk_search_a_pdf`, `bulk_search_b_pdf` | `S69` / `CA-05` | Boletas `B010-00092001/2` con token `ZZIM10SEARCH2026BULK` |
+
+El token vive en el texto del PDF para que la búsqueda léxica real (FTS5) encuentre exactamente los documentos creados. Los seis fixtures se declaran en el manifiesto del `provision` y se eliminan del workdir con el teardown habitual.
+
+## 19. Escenarios nuevos (`S64`..`S69`)
+
+| ID | Criterio | Cobertura real | Resultado final |
+|---|---|---|---|
+| `S64` | `CA-01` | 100 % → `+` 125…300 con botón deshabilitado, scroll interno (`scrollWidth > clientWidth`, `overflowX:auto`), 0 overflow global (1440×900 y 360×800), `−` 275…50 y deshabilitado, `Restablecer` → 100, reset al cambiar a página 2, Claro/Oscuro y ES/EN (`Alejar`/`Zoom out`, etc.) | **PASSED** (10,4 s) |
+| `S65` | `CA-02` | Carpeta con un borrador duplicado → `/import-review` con badge y acciones de duplicado; `Ver completo`; diálogo «Cambios sin guardar» + «Seguir editando»; `Guardar en el lote` → `draft` + `is_manually_edited=true`, badge `Editado` y `Editados: 1`; segunda edición + `Guardar y confirmar` → `confirmed`, retiro de `sessionStorage`, navegación a `/library` al ser el último y ausencia en `/import-review` | **PASSED** (12,5 s) |
+| `S66` | `CA-04` | Subida por API sin `title` (título extraído): `issuer_name = INVERSIONES SALUD TOTAL S.A.C.`, sin logo ni eslogan, `issuer_ruc = 20123456786`, `F010-00042424`, título `Factura F010-00042424 — INVERSIONES SALUD TOTAL S.A.C.` y campo visible en el visor | **PASSED** (4,9 s) |
+| `S67` | `CA-03` | Botón deshabilitado, `<progress value max aria-valuenow>`, muestras monótonas 10 → 17 → 24 → 31 → 38 → 45 → 52 → 59 → 66 → 73 → 100, una sola etiqueta viva sin duplicados y botón rehabilitado; confirmación `Datos re-extraídos.` visible tras el refetch | **PASSED** (5,2 s) |
+| `S68` | `CA-05` | 2 confirmados temporales; maestro `Seleccionar todos` marca/desmarca, contador exacto, `Limpiar selección`; selección de los 2 y `Eliminar seleccionados` → diálogo «Comprobantes seleccionados: 2.» → 404, tabla/cuota refrescadas; `user` ve el checkbox ajeno deshabilitado con motivo | **PASSED** (7,2 s) |
+| `S69` | `CA-05` | 2 confirmados con token único; búsqueda léxica real, checkbox por tarjeta + `Seleccionar todos`, contador, cola `1 de 2 → 2 de 2 → 1 de 2` con Anterior/Siguiente y cita sin perder la consulta; borrado con confirmación y refresco; con `user`, aviso de 1 ajeno, diálogo con 1 y el ajeno sobrevive (200) | **PASSED** (7,5 s) |
+
+## 20. Gate E2E — corridas
+
+Comando canónico:
+
+```text
+DOCLENZ_E2E_EVIDENCE_DIR=<PROJECT_ROOT>/reports/implementation/IMP10/evidence \
+DOCLENZ_E2E_EVIDENCE_STEM=IMP10-T02-e2e \
+uv run --project backend pytest tests/e2e/test_e2e_battery.py -v --tb=short
+```
+
+Aritmética de nodos: `69` escenarios (`SCENARIOS`) + `S30` (capturas) + `test_e2e_screenshots` = **71**.
+
+| Corrida | Nodos | PASSED | FAILED | Fallos | Causa |
+|---|---|---|---|---|---|
+| 1 | 71 | 66 | 5 | `S47`, `S59`, `S65`, `S66`, `S67` | 2 esperas del arnés, 2 adaptaciones a la UI nueva, 1 defecto de producto |
+| 2 | 71 | 69 | 2 | `S65`, `S67` | `S65`: caché de React Query pintada antes del refetch; `S67`: defecto de producto |
+| 3 | 71 | 70 | 1 | `S67` | Defecto de producto `CA-03` (reset por `source`) |
+| 4 | 71 | 70 | 1 | `S67` | Sobre `5a035fa` (loop 1): `S67` seguía sin confirmación visible por el cambio a modo lectura en el refetch |
+| **5 (final)** | **71** | **71** | **0** | — | Sobre `91be2c2` (loop 2): la edición se conserva en el refetch y la confirmación permanece visible |
+
+Evidencias finales (corrida 5): `IMP10-T02-e2e-{results.json,results.txt,console.json,console.txt,green.txt}` y `IMP10-T02-e2e-pytest.txt` (rutas normalizadas). `results.json` reporta `total=70, passed=70, failed=0, screenshots=16`; pytest suma el nodo `test_e2e_screenshots` hasta **71/71**.
+
+Trazabilidad 70→71: las corridas 3 y 4 mantuvieron **70/71** con `S47`/`S59`/`S65`/`S66` verdes; el loop 2 de producto (`91be2c2`) cerró `S67` y la corrida 5 alcanzó **71/71**. No se alteró la aserción de `S67` (confirmación visible, texto exacto y una sola etiqueta viva).
+
+## 21. Fallos y causa raíz
+
+| ID | Dictamen | Causa / corrección |
+|---|---|---|
+| `S47` | Arnés (preexistente) | La barra de cuota pinta `0 MB / 512 MB` por defecto hasta que responde el GET de cuota. Se espera el dato real del seed (`2048 MB`) antes de medir; no se relajó ninguna aserción. |
+| `S59` | Arnés (UI nueva) | Desde `?from=import-review` la acción de conservar borrador es `Guardar en el lote` (`keep_draft=true`), no `Guardar`. Se adaptó el clic conservando el mismo efecto esperado. |
+| `S65` | Arnés (carrera real) | Tras el guardado, la tabla y el formulario pueden pintar la caché previa mientras llega el refetch invalidado. Se espera la fila y el valor persistidos con `wait_for_selector`/`wait_for_function`. |
+| `S66` | Arnés (enmascaramiento) | `_upload` enviaba `title=<nombre del archivo>` y el título extraído nunca se usaba. Se sube sin `title` para verificar el título real del parser. |
+| `S67` | **Producto — resuelto en loop 2 (`91be2c2`)** | Loop 1 (`5a035fa`) eliminó el reset por `source`; loop 2 conservó `editMode` en el refetch del mismo documento. La confirmación queda visible y la etiqueta viva es única. Ver §22. |
+
+## 22. `S67` — cierre del defecto de producto (`CA-03`)
+
+**Historial de loops:**
+
+- **Loop 1 (`5a035fa`):** quitó `setReextracted(false)` de `resetFromSource` y lo movió a `[mode]`/acciones de edición. En la corrida 4 el progreso llegaba a 100 y el botón se rehabilitaba, pero el refetch seguía devolviendo el visor a modo lectura; al cambiar `mode` se limpiaba `reextracted` y `ReextractActions` no se renderizaba en lectura.
+- **Loop 2 (`91be2c2`):** conserva el modo edición cuando el refetch corresponde al mismo documento ya abierto. La confirmación `Datos re-extraídos.` permanece visible, el progreso mantiene una sola etiqueta viva y el botón se rehabilita.
+
+**Verificación final (corrida 5, `HEAD 91be2c2`):**
+
+```text
+values = [10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 100]
+done   = "Datos re-extraídos."
+single_live_label = true
+button = {disabled_while_running: true, reenabled_after: true}
+```
+
+`S67` exige `[data-testid=receipt-reextract-done]` visible, su texto exacto, `aria-valuenow == value`, un único `<progress>`/etiqueta por muestra y ausencia de duplicados del texto; no se relajó ninguna aserción.
+
+## 23. Consola, red, teardown e higiene
+
+| Comprobación | Resultado |
+|---|---|
+| `pageerror` | **0** |
+| HTTP 5xx (consola y red) | **0** |
+| 4xx observados | Solo los esperados por escenarios negativos: `401` de `auth/me` sin sesión y login fallido, `415` de `.txt` y `422` de no-comprobante/pasarela |
+| Teardown | `port 8000: 0 listeners`, `port 5173: 0 listeners`, workdir temporal eliminado |
+| Listeners residuales | **0** en ambos puertos |
+| `docs/images/` | Restaurado con `git checkout` tras la corrida; sin cambios versionados |
+| `temporary/`, `IMP/`, `IMP2/` | Intactos |
+| `python tools/scripts/check-hygiene.py` | **0 findings (P4=0)** |
+| Evidencias | `IMP10-T02-e2e-*` normalizadas; sin rutas del host |
+
+## 24. Residuales y estado del commit
+
+1. **Resuelto:** `S67`/`CA-03` pasa en la corrida 5 (`HEAD 91be2c2`): `editMode` se conserva en el refetch del mismo documento y la confirmación `Datos re-extraídos.` permanece visible con una sola etiqueta viva.
+2. **Commit local:** `test(IMP10-T02): cover zoom, edited batch actions, parser and bulk selection in e2e`, limitado a `tests/e2e/`, este reporte y las evidencias `IMP10-T02-e2e-*`; sin `STATE.md` ni archivos de los loops de producto.
+3. **Riesgo residual del arnés:** las esperas añadidas (`S47`, `S65`) dependen de datos reales del servidor y no de tiempos fijos; no hay aserciones de ausencia usadas como PASSED. `S67` conserva la exigencia de confirmación visible, texto `Datos re-extraídos.` y una sola etiqueta viva.
