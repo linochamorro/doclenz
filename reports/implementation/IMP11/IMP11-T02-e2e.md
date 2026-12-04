@@ -1,22 +1,23 @@
 # IMP11-T02 — Gate E2E Human-Like — arnés actualizado y 72/72 PASSED
 
 - **Bloque:** `P-05-IMP11` · **Tarea:** `IMP11-T02` · **Riesgo:** 2
-- **Base:** `HEAD 85e4a13` (producto `IMP11-T01` cerrado) · **Fecha:** `2026-12-04`
+- **Base:** `HEAD bcd85f8` (producto `IMP11-T01` + corrección `A01` de zona horaria) · **Fecha:** `2026-12-04`
 - **Alcance modificado:** exclusivamente `tests/e2e/battery.py` (0 cambios en `backend/` y `frontend/`)
 - **P4 = 0:** sin rutas del host, sin secretos y sin datos reales en arnés, reporte ni evidencias
 - **Dictamen del arnés:** `PASSED` — Gate E2E **72/72 nodos** (`71` escenarios + `S30` capturas + `test_e2e_screenshots`), `0 pageerror`, `0 HTTP 5xx`
+- **Loop 2:** `S70` calcula la fecha de carga en **hora local** (UTC−05 en esta máquina); ver §8.
 
 ## 1. Ejecución
 
 ```text
 DOCLENZ_E2E_EVIDENCE_DIR=<PROJECT_ROOT>/reports/implementation/IMP11/evidence
-DOCLENZ_E2E_EVIDENCE_STEM=IMP11-T02-e2e
+DOCLENZ_E2E_EVIDENCE_STEM=IMP11-T02-e2e-loop2
 uv run --project backend pytest tests/e2e/test_e2e_battery.py -v --tb=short
 ```
 
 - Navegador real `msedge` headless sobre **Uvicorn** y **Vite** reales con SQLite aislada.
 - `0` mocks, `0` `page.route`, `0` `continue-on-failure` artificial, `0` clics forzados.
-- Duración de la sesión única de batería: **369.33 s**; suma de escenarios: **356.61 s**.
+- Loop 2 (vigente): **368.37 s**; Loop 1 histórico: **369.33 s**.
 
 ## 2. Cambios en el arnés por escenario
 
@@ -68,19 +69,23 @@ Reescrito al flujo simplificado:
 
 Sube un comprobante sintético nuevo (`B010-00092001`), confirma `created_at` por API y verifica:
 
-| Superficie | Evidencia real |
+| Superficie | Evidencia real (Loop 2, hora local) |
 |---|---|
-| API | `created_at = 2026-12-04T05:13:33` (POST y GET idénticos) |
-| Visor ES | `<time datetime="2026-12-04T05:13:33">` con texto `Cargado el 2026-12-04 05:13` |
-| Visor EN | `Uploaded on 2026-12-04 05:13` |
-| Biblioteca ES 1440 | cabecera `Fecha de emisión` **y** `Fecha de carga` (columnas separadas); emisión `2026-06-12`, carga `2026-12-04 05:13` |
-| Biblioteca EN | `Issue date` y `Uploaded`; la celda de carga conserva el valor |
-| Biblioteca 360×800 Oscuro/EN | cabecera `Uploaded`, valor correcto, overflow global `0` |
-| Visor 360×800 | `Uploaded on 2026-12-04 05:13`, overflow global `0` |
+| API | `created_at = 2026-12-04T06:27:52` (POST y GET idénticos; UTC naive) |
+| Visor ES | `<time datetime="2026-12-04T06:27:52">` (ISO original) con texto `Cargado el 2026-12-04 01:27` |
+| Visor EN | `Uploaded on 2026-12-04 01:27` |
+| Biblioteca ES 1440 | cabecera `Fecha de emisión` **y** `Fecha de carga` (columnas separadas); emisión `2026-06-12`, carga `2026-12-04 01:27` |
+| Biblioteca EN | `Issue date` y `Uploaded`; la celda de carga conserva el valor local |
+| Biblioteca 360×800 Oscuro/EN | cabecera `Uploaded`, valor local correcto, overflow global `0` |
+| Visor 360×800 | `Uploaded on 2026-12-04 01:27`, overflow global `0` |
 | Celdas de carga | todas cumplen `YYYY-MM-DD HH:MM` o el marcador `—` |
-| Excel real | `GET /api/v1/receipts/export.xlsx?q=B010-00092001` (sesión admin real, `6714` bytes) |
-| Hoja `Comprobantes` | cabecera #22 `Fecha de carga` (índice 21, tras `Editado manualmente`); una sola fila del comprobante con `2026-12-04 05:13` |
+| Excel real | `GET /api/v1/receipts/export.xlsx?q=B010-00092001` (sesión admin real, `6715` bytes) |
+| Hoja `Comprobantes` | cabecera #22 `Fecha de carga` (índice 21, tras `Editado manualmente`); una sola fila del comprobante con `2026-12-04 01:27` (hora local del servidor) |
 | Limpieza | documento sintético eliminado; total de documentos restaurado |
+
+`created_at` se persiste en UTC y ni la UI ni el Excel lo muestran crudo: el arnés calcula
+`naive UTC → astimezone() local → YYYY-MM-DD HH:MM`, exige que el valor local difiera del UTC
+cuando el offset no es 0 y mantiene `<time dateTime>` igual al ISO original.
 
 El fallback `—` de la celda queda cubierto por la aserción de patrón sobre todas las filas y por
 las pruebas de frontend de `IMP11-T01`; en este escenario todos los documentos tienen `created_at`.
@@ -169,7 +174,7 @@ borrado en lote desde Biblioteca y Búsqueda, con `CA-01`/`CA-03` activos.
 
 **Resultado pytest:** `72 passed in 369.33s` · **0 failed** · **0 skipped**.
 
-## 4. Consola y red
+## 4. Consola y red — Loop 1
 
 - `page_errors`: **0**.
 - `HTTP 5xx`: **0**.
@@ -209,7 +214,103 @@ borrado en lote desde Biblioteca y Búsqueda, con `CA-01`/`CA-03` activos.
   re-resuelve antes de `Guardar lote` (igual que el helper preexistente de `IMP7/IMP8`). No bloquea
   `CA-02`, pero Lino lo notará al confirmar un lote con duplicados: el resumen vuelve a pedir la
   decisión tras editar un comprobante.
-- **Fecha de carga:** visor, Biblioteca y Excel muestran el mismo instante sin convertir zona
-  (`2026-12-04 05:13`), coherente con la decisión de `IMP11-T01`.
+- **Fecha de carga:** desde `Loop 2` (producto `bcd85f8`), visor, Biblioteca y Excel muestran el
+  mismo instante convertido a hora local (`2026-12-04 01:27` para un `created_at` UTC
+  `2026-12-04T06:27:52`); `<time dateTime>` conserva el ISO original. Ver §8.
 - **`—` sin dato:** cubierto por patrón en todas las filas reales y por las pruebas de frontend;
   no se manipuló la BD para forzar un `created_at` nulo.
+
+## 8. Loop 2 — `A01`: fecha de carga en hora local (HEAD `bcd85f8`)
+
+### 8.1 Motivo y cambio del arnés
+
+El Auditor `A01` detectó que `created_at` (UTC) se mostraba sin convertir. El producto de
+`bcd85f8` ya interpreta el ISO sin zona como UTC y lo presenta en hora local (visor/Biblioteca
+vía `Intl`, Excel vía `astimezone()` del servidor). El arnés todavía comparaba contra el UTC crudo:
+
+- `_format_uploaded_at` ahora parsea con `_parse_uploaded_at` (ISO sin zona ⇒ UTC), aplica
+  `astimezone()` a la zona local del proceso y formatea `%Y-%m-%d %H:%M`.
+- `S70` calcula `utc_text` y `local_text`, exige `local_text != utc_text` cuando el offset no es
+  `0` y verifica que visor, Biblioteca y Excel coinciden con `local_text`.
+- `<time dateTime>` se sigue validando contra el ISO original de la API (sin conversión).
+- `S70` es el único escenario que dependía de `created_at`; no hubo otras aserciones que ajustar.
+
+### 8.2 Valor local real observado
+
+| Campo | Valor |
+|---|---|
+| `created_at` API | `2026-12-04T06:27:52` (UTC naive, POST y GET) |
+| Hora local de la máquina | UTC−05:00 (`local_offset_hours = -5.0`) |
+| `utc_text` crudo | `2026-12-04 06:27` |
+| `local_text` esperado | `2026-12-04 01:27` |
+| Visor ES | `Cargado el 2026-12-04 01:27` |
+| Visor EN | `Uploaded on 2026-12-04 01:27` |
+| `<time datetime>` | `2026-12-04T06:27:52` (ISO original) |
+| Biblioteca ES/EN (1440 y 360×800 Oscuro) | `Fecha de carga` / `Uploaded` = `2026-12-04 01:27` |
+| Excel (`Comprobantes`, columna 22) | `2026-12-04 01:27` (`6715` bytes descargados) |
+| Overflow 1440/360 | `0` |
+
+### 8.3 Nodos (72/72 PASSED)
+
+`72 passed in 368.37s` · `0 failed` · `0 skipped` · suma de escenarios `355.31 s`.
+
+| Nodo | Escenario | Resultado | s |
+|---|---|---|---|
+| `S43` | A01: auto-carga de imagen (regresión afectada por el incidente de la primera corrida) | PASSED | 3.83 |
+| `S51` | M03: respaldo real con SHA-256 (regresión afectada por el incidente) | PASSED | 2.73 |
+| `S59` | IMP8 CA-04: regreso al lote con `Guardar` | PASSED | 7.99 |
+| `S64` | IMP10/IMP11 CA-01: zoom y pan real con ratón | PASSED | 12.20 |
+| `S65` | IMP11 CA-02: botón único `Guardar` + `Guardar lote` | PASSED | 7.30 |
+| `S68` | IMP10 CA-05: checklists y borrado en Biblioteca | PASSED | 11.08 |
+| `S69` | IMP10 CA-05: selección y cola en Búsqueda | PASSED | 10.91 |
+| `S70` | IMP11 CA-03: fecha de carga en hora local | PASSED | 8.11 |
+| `S30` | CA-07: 2 capturas renovadas + 14 verificadas | PASSED | 4.75 |
+| `test_e2e_screenshots` | Capturas CA-07 (2 + 14 = 16) | PASSED | — |
+
+El detalle completo de los 71 escenarios está en `IMP11-T02-e2e-loop2-results.json`.
+
+### 8.4 Consola y red (Loop 2)
+
+- `page_errors`: **0** · `HTTP 5xx`: **0**.
+- `network_events` (91): `401` × 82 (sondeos sin sesión, login fallido y sesión invalidada),
+  `404` × 4 (documentos ya eliminados por el propio escenario), `422` × 3 (rechazos esperados)
+  y `415` × 2 (`.txt` rechazado).
+- `console_events` (91): solo los avisos del navegador por esas respuestas; ningún `console.error`
+  propio de la aplicación.
+
+### 8.5 Incidente de la primera corrida (documentado, no oculto)
+
+La primera ejecución del Loop 2 terminó **65/72**:
+
+- `S43` falló con `HTTP 500 DOCUMENT_PERSISTENCE_FAILED` al subir el PDF multipágina; la petición
+  tardó **35.34 s**, compatible con el `timeout=30` de SQLite + `BEGIN IMMEDIATE` del motor.
+- Cascada por el `shared["multipage_id"]` no asignado: `S44`, `S45`, `S49`, `S50` y `S53`
+  fallaron con `KeyError: 'multipage_id'`.
+- `S51` falló con `409` (`BACKUP_INTEGRITY_FAILED`), coherente con una fila/objeto inconsistente
+  tras el 500 de `S43`.
+
+Dos corridas completas posteriores (una de diagnóstico instrumentada para conservar el
+`backend.log`, y la oficial) terminaron **71/71** y **72/72** sin reproducir el 500. Evidencia de
+la primera corrida preservada como `IMP11-T02-e2e-loop2-attempt1-*`.
+
+**Riesgo residual para el CTO/P-05b (sin `G-10`):** contención transitoria de SQLite bajo carga
+(`BEGIN IMMEDIATE` en toda transacción + `timeout=30`) y limpieza del objeto almacenado ante
+excepciones de persistencia. No se modificó producto en este loop; no se reprodujo en dos
+corridas completas. Si reaparece, requiere diagnóstico de backend (no del arnés).
+
+### 8.6 Teardown e higiene (Loop 2)
+
+- Se detuvieron los dev servers locales previos (Uvicorn/Vite en 8000/5173) para liberar los
+  puertos del Gate; la corrida oficial arrancó con ambos libres.
+- `port 8000: 0 listeners` · `port 5173: 0 listeners` · `workdir removed: yes`.
+- `docs/images/` restaurado (`git checkout -- docs/images`); `temporary/` sin cambios propios
+  (el directorio de diagnóstico se retiró) y `IMP/`/`IMP2/` intactos.
+- `check-hygiene.py`: **0 findings (P4 = 0)**; salida de pytest del Loop 2 normalizada a
+  `<PROJECT_ROOT>`.
+
+### 8.7 Evidencias del Loop 2
+
+- `IMP11-T02-e2e-loop2-results.json` / `.txt`, `-console.json` / `.txt`, `-pytest.txt`,
+  `-green.txt`.
+- `IMP11-T02-e2e-loop2-attempt1-results.json` / `.txt`, `-console.json` / `.txt`, `-pytest.txt`
+  (primera corrida con el incidente).

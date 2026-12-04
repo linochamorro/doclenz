@@ -1,0 +1,146 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- <PROJECT_ROOT>\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: <PROJECT_ROOT>
+plugins: anyio-4.16.0
+collecting ... collected 72 items
+
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S00] PASSED             [  1%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S01] PASSED             [  2%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S02] PASSED             [  4%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S03] PASSED             [  5%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S04] PASSED             [  6%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S05] PASSED             [  8%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S06] PASSED             [  9%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S07] PASSED             [ 11%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S08] PASSED             [ 12%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S09] PASSED             [ 13%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S10] PASSED             [ 15%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S11] PASSED             [ 16%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S12] PASSED             [ 18%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S13] PASSED             [ 19%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S14] PASSED             [ 20%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S15] PASSED             [ 22%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S16] PASSED             [ 23%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S17] PASSED             [ 25%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S18] PASSED             [ 26%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S19] PASSED             [ 27%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S20] PASSED             [ 29%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S21] PASSED             [ 30%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S22] PASSED             [ 31%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S23] PASSED             [ 33%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S24] PASSED             [ 34%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S25] PASSED             [ 36%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S26] PASSED             [ 37%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S27] PASSED             [ 38%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S28] PASSED             [ 40%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S29] PASSED             [ 41%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S31] PASSED             [ 43%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S32] PASSED             [ 44%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S33] PASSED             [ 45%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S34] PASSED             [ 47%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S35] PASSED             [ 48%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S36] PASSED             [ 50%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S37] PASSED             [ 51%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S38] PASSED             [ 52%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S39] PASSED             [ 54%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S40] PASSED             [ 55%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S41] PASSED             [ 56%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S42] PASSED             [ 58%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S43] FAILED             [ 59%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S44] FAILED             [ 61%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S45] FAILED             [ 62%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S46] PASSED             [ 63%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S47] PASSED             [ 65%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S48] PASSED             [ 66%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S49] FAILED             [ 68%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S50] FAILED             [ 69%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S51] FAILED             [ 70%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S52] PASSED             [ 72%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S53] FAILED             [ 73%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S54] PASSED             [ 75%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S55] PASSED             [ 76%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S56] PASSED             [ 77%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S57] PASSED             [ 79%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S58] PASSED             [ 80%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S59] PASSED             [ 81%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S60] PASSED             [ 83%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S61] PASSED             [ 84%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S62] PASSED             [ 86%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S63] PASSED             [ 87%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S64] PASSED             [ 88%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S65] PASSED             [ 90%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S66] PASSED             [ 91%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S67] PASSED             [ 93%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S68] PASSED             [ 94%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S69] PASSED             [ 95%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S70] PASSED             [ 97%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S30] PASSED             [ 98%]
+tests/e2e/test_e2e_battery.py::test_e2e_screenshots PASSED               [100%]
+
+================================== FAILURES ===================================
+___________________________ test_e2e_scenario[S43] ____________________________
+tests\e2e\test_e2e_battery.py:40: in test_e2e_scenario
+    assert result["outcome"] == "PASSED", f"{scenario_id}: {result['reason']}"
+E   AssertionError: S43: AssertionError: expected HTTP 201, got 500 (DOCUMENT_PERSISTENCE_FAILED); body='{"error":{"code":"DOCUMENT_PERSISTENCE_FAILED"}}'
+E   assert 'FAILED' == 'PASSED'
+E     
+E     - PASSED
+E     + FAILED
+___________________________ test_e2e_scenario[S44] ____________________________
+tests\e2e\test_e2e_battery.py:40: in test_e2e_scenario
+    assert result["outcome"] == "PASSED", f"{scenario_id}: {result['reason']}"
+E   AssertionError: S44: KeyError: 'multipage_id'
+E   assert 'FAILED' == 'PASSED'
+E     
+E     - PASSED
+E     + FAILED
+___________________________ test_e2e_scenario[S45] ____________________________
+tests\e2e\test_e2e_battery.py:40: in test_e2e_scenario
+    assert result["outcome"] == "PASSED", f"{scenario_id}: {result['reason']}"
+E   AssertionError: S45: KeyError: 'multipage_id'
+E   assert 'FAILED' == 'PASSED'
+E     
+E     - PASSED
+E     + FAILED
+___________________________ test_e2e_scenario[S49] ____________________________
+tests\e2e\test_e2e_battery.py:40: in test_e2e_scenario
+    assert result["outcome"] == "PASSED", f"{scenario_id}: {result['reason']}"
+E   AssertionError: S49: KeyError: 'multipage_id'
+E   assert 'FAILED' == 'PASSED'
+E     
+E     - PASSED
+E     + FAILED
+___________________________ test_e2e_scenario[S50] ____________________________
+tests\e2e\test_e2e_battery.py:40: in test_e2e_scenario
+    assert result["outcome"] == "PASSED", f"{scenario_id}: {result['reason']}"
+E   AssertionError: S50: KeyError: 'multipage_id'
+E   assert 'FAILED' == 'PASSED'
+E     
+E     - PASSED
+E     + FAILED
+___________________________ test_e2e_scenario[S51] ____________________________
+tests\e2e\test_e2e_battery.py:40: in test_e2e_scenario
+    assert result["outcome"] == "PASSED", f"{scenario_id}: {result['reason']}"
+E   AssertionError: S51: AssertionError: 409
+E   assert 'FAILED' == 'PASSED'
+E     
+E     - PASSED
+E     + FAILED
+___________________________ test_e2e_scenario[S53] ____________________________
+tests\e2e\test_e2e_battery.py:40: in test_e2e_scenario
+    assert result["outcome"] == "PASSED", f"{scenario_id}: {result['reason']}"
+E   AssertionError: S53: KeyError: 'multipage_id'
+E   assert 'FAILED' == 'PASSED'
+E     
+E     - PASSED
+E     + FAILED
+=========================== short test summary info ===========================
+FAILED tests/e2e/test_e2e_battery.py::test_e2e_scenario[S43] - AssertionError...
+FAILED tests/e2e/test_e2e_battery.py::test_e2e_scenario[S44] - AssertionError...
+FAILED tests/e2e/test_e2e_battery.py::test_e2e_scenario[S45] - AssertionError...
+FAILED tests/e2e/test_e2e_battery.py::test_e2e_scenario[S49] - AssertionError...
+FAILED tests/e2e/test_e2e_battery.py::test_e2e_scenario[S50] - AssertionError...
+FAILED tests/e2e/test_e2e_battery.py::test_e2e_scenario[S51] - AssertionError...
+FAILED tests/e2e/test_e2e_battery.py::test_e2e_scenario[S53] - AssertionError...
+================== 7 failed, 65 passed in 384.51s (0:06:24) ===================

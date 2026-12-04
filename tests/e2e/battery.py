@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import time
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Callable
 from uuid import uuid4
@@ -4605,16 +4606,31 @@ def _drag_image(page: Any, start: tuple[float, float], delta: tuple[float, float
     page.mouse.up()
 
 
-_UPLOADED_AT_PATTERN = re.compile(r"^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})")
 _UPLOADED_CELL_PATTERN = re.compile(r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}|—)$")
 
 
-def _format_uploaded_at(value: str) -> str:
-    """Mismo formato que `formatUploadedAt` de la UI: `YYYY-MM-DD HH:MM`."""
+def _parse_uploaded_at(value: str) -> datetime:
+    """Interpreta el ISO de `created_at`; sin zona explícita se asume UTC."""
 
-    match = _UPLOADED_AT_PATTERN.match(value.strip())
-    assert match is not None, value
-    return f"{match.group(1)} {match.group(2)}"
+    text = value.strip()
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
+    parsed = datetime.fromisoformat(text)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed
+
+
+def _format_uploaded_at(value: str) -> str:
+    """`created_at` (naive/UTC) → hora local con el formato de la UI.
+
+    `documents.created_at` se persiste en UTC y el backend puede emitirlo sin
+    zona. La UI lo interpreta como UTC y lo presenta en la zona del navegador;
+    el Excel usa la zona local del servidor. Un valor naive se marca como UTC
+    antes de `astimezone()` para no reinterpretarlo como hora local.
+    """
+
+    return _parse_uploaded_at(value).astimezone().strftime("%Y-%m-%d %H:%M")
 
 
 def _install_reextract_observer(page: Any) -> None:
@@ -5900,7 +5916,19 @@ def s70_upload_date_visible(ctx: BatteryContext) -> dict[str, Any]:
     receipt = created["receipt"]
     assert receipt is not None, "el comprobante sintético no tiene datos estructurados"
     created_at = str(created["created_at"])
+    parsed_created_at = _parse_uploaded_at(created_at)
+    local_created_at = parsed_created_at.astimezone()
     expected = _format_uploaded_at(created_at)
+    utc_text = parsed_created_at.astimezone(UTC).strftime("%Y-%m-%d %H:%M")
+    local_offset_hours = (
+        (local_created_at.utcoffset() or UTC.utcoffset(None)).total_seconds() / 3600
+    )
+    if local_offset_hours != 0:
+        # `A01` (Loop 2): con zona distinta de UTC la UI y el Excel deben mostrar
+        # la hora local convertida, nunca el valor UTC crudo almacenado.
+        assert expected != utc_text, (expected, utc_text)
+        assert utc_text == created_at.replace("T", " ")[:16], created_at
+        assert expected == local_created_at.strftime("%Y-%m-%d %H:%M"), expected
     number = str(receipt["receipt_number"])
     issue_date = str(receipt["issue_date"])
     assert expected != issue_date
@@ -5994,6 +6022,10 @@ def s70_upload_date_visible(ctx: BatteryContext) -> dict[str, Any]:
             measurements["1440x900"] = {
                 "headers_es": headers_es,
                 "headers_en": headers_en,
+                "created_at": created_at,
+                "utc_text": utc_text,
+                "local_text": expected,
+                "local_offset_hours": local_offset_hours,
                 "uploaded": expected,
                 "issue_date": issue_date,
                 "viewer_text_es": f"Cargado el {expected}",
@@ -6069,7 +6101,9 @@ def s70_upload_date_visible(ctx: BatteryContext) -> dict[str, Any]:
         return {
             "document_id": document_id,
             "created_at": created_at,
-            "expected": expected,
+            "utc_text": utc_text,
+            "local_text": expected,
+            "local_offset_hours": local_offset_hours,
             "receipt_number": number,
             "measurements": measurements,
             "cleanup": {"documents_before": before, "documents_after_upload": before + 1},
