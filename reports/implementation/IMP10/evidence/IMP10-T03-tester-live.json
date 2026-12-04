@@ -1,0 +1,278 @@
+{
+  "checks": [
+    {
+      "id": "CA-01 zoom",
+      "outcome": "PASSED",
+      "seconds": 24.81,
+      "details": {
+        "document_id": "b5a57ae1-2665-466f-8fca-be0b911c9388",
+        "measurements": {
+          "1440x900-light-es": {
+            "steps_up": [
+              125,
+              150,
+              175,
+              200,
+              225,
+              250,
+              275,
+              300
+            ],
+            "steps_down": [
+              275,
+              250,
+              225,
+              200,
+              175,
+              150,
+              125,
+              100,
+              75,
+              50
+            ],
+            "scroll": {
+              "overflowX": "auto",
+              "clientWidth": 550,
+              "scrollWidth": 1602,
+              "imageStyleWidth": "300%"
+            },
+            "overflow": {
+              "viewport": [
+                1440,
+                900
+              ],
+              "overflow": 0
+            },
+            "reset_on_page_change": 100,
+            "document_change": "spa_popstate"
+          },
+          "1440x900-dark-en": {
+            "scroll": {
+              "overflowX": "auto",
+              "clientWidth": 550,
+              "scrollWidth": 1076,
+              "imageStyleWidth": "200%"
+            },
+            "overflow": {
+              "viewport": [
+                1440,
+                900
+              ],
+              "overflow": 0
+            }
+          },
+          "360x800-light-es": {
+            "scroll": {
+              "overflowX": "auto",
+              "clientWidth": 326,
+              "scrollWidth": 628,
+              "imageStyleWidth": "200%"
+            },
+            "overflow": {
+              "viewport": [
+                360,
+                800
+              ],
+              "overflow": 0
+            },
+            "labels": [
+              "Alejar",
+              "Acercar",
+              "Restablecer zoom al 100 %"
+            ]
+          },
+          "360x800-dark-en": {
+            "scroll": {
+              "overflowX": "auto",
+              "clientWidth": 326,
+              "scrollWidth": 628,
+              "imageStyleWidth": "200%"
+            },
+            "overflow": {
+              "viewport": [
+                360,
+                800
+              ],
+              "overflow": 0
+            },
+            "labels": [
+              "Zoom out",
+              "Zoom in",
+              "Reset zoom to 100%"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "CA-02 editado/confirmar",
+      "outcome": "PASSED",
+      "seconds": 10.47,
+      "details": {
+        "document_id": "8a4cad5c-6e24-4dc4-96f0-149e12bcb50c",
+        "draft": {
+          "review_status": "draft",
+          "is_manually_edited": true,
+          "issuer": "Emisor Tester Lote S.A.C.",
+          "badge": "Editado",
+          "count": "Editados: 1"
+        },
+        "confirmed": {
+          "issuer": "Emisor Tester Confirmado S.A.C.",
+          "navigated_to": "/library",
+          "removed_from_session_storage": true,
+          "absent_from_import_review": true
+        },
+        "duplicates_and_unsaved_dialog": true
+      }
+    },
+    {
+      "id": "CA-03 re-extraer",
+      "outcome": "PASSED",
+      "seconds": 18.48,
+      "details": {
+        "document_id": "ebb81850-2e58-4ff0-9d05-4228883b978a",
+        "values": [
+          10,
+          17,
+          24,
+          31,
+          38,
+          45,
+          52,
+          59,
+          66,
+          100
+        ],
+        "reached_cap_92": false,
+        "large": {
+          "values": [
+            10,
+            17,
+            24,
+            31,
+            38,
+            45,
+            52,
+            59,
+            66,
+            73,
+            80,
+            87,
+            92,
+            100
+          ],
+          "reached_cap_92": true,
+          "single_live_label": true,
+          "done": "Datos re-extraídos."
+        },
+        "single_live_label": true,
+        "button": {
+          "disabled_while_running": true,
+          "reenabled_after": true
+        },
+        "done": "Datos re-extraídos.",
+        "confirmation_visible_after_refetch": true,
+        "refetch_statuses": [
+          200,
+          200
+        ],
+        "field_updated": {
+          "issuer_name": "Comercial La Esquina S.A.C."
+        }
+      }
+    },
+    {
+      "id": "CA-04 parser emisor",
+      "outcome": "PASSED",
+      "seconds": 3.88,
+      "details": {
+        "logo": "DISTRIBUIDORA DEL VALLE S.A.C.",
+        "address_without_prefix": "Comercial del Sur",
+        "existing_fixtures": {
+          "factura-sunat.pdf": "Inversiones Ñandú S.A.C.",
+          "factura-a4-sunat-sol.pdf": "Inversiones Ñandú S.A.C.",
+          "boleta-ose-efact.pdf": "Servicios Andinos S.A.C.",
+          "boleta-retail-bh37.pdf": "Comercial Moderna S.A.C."
+        },
+        "visible_in_viewer": true
+      }
+    },
+    {
+      "id": "CA-05 biblioteca",
+      "outcome": "PASSED",
+      "seconds": 8.31,
+      "details": {
+        "bulk": {
+          "created": 2,
+          "dialog_count": 2,
+          "deleted": 2,
+          "table_refreshed": true,
+          "quota_refreshed": true,
+          "http_404_after_delete": true
+        },
+        "master": {
+          "indeterminate_partial": true,
+          "select_all": true,
+          "unselect_all": true,
+          "clear_selection": true
+        },
+        "responsive": {
+          "viewport": "360x800",
+          "theme": "dark",
+          "language": "en",
+          "count": "2 selected",
+          "bar_overflow": 0,
+          "dialog_overflow": 0
+        },
+        "user": {
+          "foreign_checkbox_disabled": true,
+          "reason": "Sin permiso para eliminar comprobantes de otro usuario"
+        }
+      }
+    },
+    {
+      "id": "CA-05 busqueda",
+      "outcome": "PASSED",
+      "seconds": 8.44,
+      "details": {
+        "queue": {
+          "positions": "1 de 2 → 2 de 2 → 1 de 2",
+          "citation": true,
+          "query_kept": true
+        },
+        "delete": {
+          "confirmed": 2,
+          "http_404": true,
+          "results_refreshed": true
+        },
+        "foreign": {
+          "notice": "1 seleccionados no se pueden eliminar por permisos.",
+          "dialog_count": 1,
+          "foreign_survives": true,
+          "own_deleted": true
+        },
+        "responsive": {
+          "viewport": "360x800",
+          "theme": "dark",
+          "language": "en",
+          "queue_position": "1 of 2 → 2 of 2",
+          "queue_overflow": 0,
+          "dialog_overflow": 0
+        }
+      }
+    }
+  ],
+  "teardown": [
+    "port 8000: 0 listeners",
+    "port 5173: 0 listeners",
+    "workdir removed: yes"
+  ],
+  "console_errors": [],
+  "page_errors": [],
+  "http_5xx": [],
+  "http_4xx": [],
+  "seconds": 88.72,
+  "outcome": "PASSED",
+  "head": "0a51aad"
+}

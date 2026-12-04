@@ -1,0 +1,48 @@
+== ruff ==
+All checks passed!
+
+== mypy --strict ==
+Success: no issues found in 87 source files
+
+== contratos --check ==
+Contratos sincronizados y hashes vßlidos
+
+== guardia de contratos ==
+....                                                                     [100%]
+4 passed in 0.05s
+
+== operationId ==
+operations: 36
+unique: 36
+bulk: ['bulk_delete_documents_api_v1_documents_bulk_delete_post']
+
+== uv audit ==
+warning: `uv audit` is experimental and may change without warning. Pass `--preview-features audit-command` to disable this warning.
+Resolved 75 packages in 9ms
+Found no known vulnerabilities and no adverse project statuses in 74 packages
+
+== pnpm audit ==
+No known vulnerabilities found
+
+== typecheck ==
+$ tsc --noEmit
+
+== lint ==
+$ eslint src
+
+== build ==
+$ tsc --noEmit && vite build
+[36mvite v7.3.8 [32mbuilding client environment for production...[36m[39m
+transforming...
+[32mÔ£ô[39m 2252 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                 [39m[1m[2m  0.51 kB[22m[1m[22m[2m Ôöé gzip:   0.31 kB[22m
+[2mdist/[22m[35massets/index-ZjEzL2UU.css  [39m[1m[2m 43.93 kB[22m[1m[22m[2m Ôöé gzip:   7.28 kB[22m
+[2mdist/[22m[36massets/index-Cg1ki90c.js   [39m[1m[33m519.42 kB[39m[22m[2m Ôöé gzip: 148.31 kB[22m
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: http<HOST_PATH>
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[32mÔ£ô built in 13.20s[39m

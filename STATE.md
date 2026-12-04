@@ -2,10 +2,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-12-02` (`P-05-IMP9` **CERRADO — CONFORME / PASSED**: sesión de 8 h, recuperación del lote tras login y «Seleccionar archivos» restaurado; Gate E2E 65/65, backend 694+694, frontend 421/421) |
+| **Última actualización** | `2026-12-03` (`P-05-IMP10` **CERRADO — CONFORME / PASSED**: zoom, Editado/confirmar, Re-extraer, parser de emisor y selección múltiple; Gate E2E **71/71**, backend 718+718, frontend 469/469) |
 | **Estructura del proyecto** | `Canónica completa` |
-| **Fase actual** | `P-05-IMP9 CERRADO (CONFORME / PASSED) — PAUSA PARA VALIDACIÓN DE LINO` |
-| **Única tarea o bloque autorizado** | `Validación manual de Lino con reports/verification/P05-IMP9-architect.md §4; después P-05b (residuales IMP7/IMP8/IMP9, F05-T05, limpieza tests/.tmp y capturas viejas, LICENSE/badge/erratas README, playwright a dev, G-11 y G-12)` |
+| **Fase actual** | `P-05-IMP10 CERRADO (CONFORME / PASSED) — PAUSA PARA VALIDACIÓN DE LINO` |
+| **Única tarea o bloque autorizado** | `Validación manual de Lino con reports/verification/P05-IMP10-architect.md §4; después P-05b (residuales IMP7-IMP10, F05-T05, limpieza tests/.tmp y capturas viejas, LICENSE/badge/erratas README, playwright a dev, G-11 y G-12)` |
 | **Último dictamen verificado** | `P-05-IMP9 CONFORME / PASSED (Architect OpenCode): IMP9-T01..T02; TTL 8 h (expires_in/Max-Age 28800), retorno a la ruta interrumpida con safeInternalPath, «Seleccionar archivos» restaurado junto a carpeta; Auditor READY_WITH_CONCERNS sin CRITICAL/HIGH/MEDIUM, Tester sesión/recuperación/lote PASSED, Gate 65/65, backend 694+694, frontend 421/421, contratos 0 drift/guardia 4/4, uv/pnpm audit 0, higiene 0, IMP/IMP2 intactos, 0 push` |
 | **Último dictamen verificado** | `P-05-IMP8 CONFORME / PASSED (Architect OpenCode): IMP8-T01..T02; accesos rápidos reales en Inicio (subir/importar/buscar), progreso individual por fases 0-35-92-100 sin texto duplicado, campos largos completos (textarea/pre-wrap) y modal de carpeta exclusivo; Auditor READY_WITH_CONCERNS sin CRITICAL/HIGH/MEDIUM (A01/A02/A03/I01 corregidos), Tester CA-01..CA-04 PASSED, Gate E2E 64/64, backend 693+693, frontend 404/404, contratos 0 drift/guardia 4/4, uv/pnpm audit 0, higiene 0, IMP/IMP2 intactos, 0 push` |
 | **Harness en curso** | `OpenCode Harness (P-05-IMP8)` |
@@ -13,6 +13,10 @@
 | **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-10, G-11 (borrado físico temporary/ en P-05b), G-12 (publicación GitHub doclenz en P-05b)` |
 
 ## 1. Trabajo en curso
+**`P-05-IMP10` cerrado como `CONFORME / PASSED` (`2026-12-03`, HEAD `0a51aad`)** — 3/3 tareas y 5/5 criterios. Se entregaron zoom en el visor, badge «Editado» con guardar/confirmar en lote, progreso vivo de Re-extraer, parser de emisor corregido y selección múltiple con borrado/ver en conjunto en Biblioteca y Búsqueda. **DocLenz está listo para la validación de Lino** con `reports/verification/P05-IMP10-architect.md §4`.
+
+**Resultados finales:** Gate E2E **71/71**; backend **718+718**; frontend **469/469**; contratos 0 drift/guardia 4/4 (36 `operationId`); `ruff`/`mypy --strict`/`tsc`/`eslint`/`build` 0; `uv audit` y `pnpm audit` 0; higiene 0 (P4 = 0); `IMP`/`IMP2` intactos; `temporary/` intacto; 0 push. Auditor `READY_WITH_CONCERNS` sin `CRITICAL/HIGH`; `A01`/`A02`/`A03` corregidos y `A04`–`A09` diferidos a `P-05b` sin `G-10`.
+
 **`P-05-IMP9` cerrado como `CONFORME / PASSED` (`2026-12-02`, HEAD `605ab24`)** — correctivo por el reporte de Lino: sesión de **8 horas** (antes 15 minutos fijos), retorno automático a la ruta interrumpida tras el login (`/import-review` incluido) y **«Seleccionar archivos» restaurado** junto a «Seleccionar carpeta» para evitar el aviso nativo de Chrome. **DocLenz está listo para la validación de Lino** con `reports/verification/P05-IMP9-architect.md §4`.
 
 **Resultados finales:** Gate E2E **65/65**; backend **694+694**; frontend **421/421**; contratos 0 drift/guardia 4/4; `ruff`/`mypy --strict`/`tsc`/`eslint`/`build` 0; `uv audit` y `pnpm audit` 0; higiene 0 (P4 = 0); `IMP`/`IMP2` intactos; `temporary/` intacto; 0 push. Auditor `READY_WITH_CONCERNS` sin `CRITICAL/HIGH/MEDIUM`; `A01`/`A02`/`A03` corregidos y residuales de copy/*idle timeout* diferidos a `P-05b` sin `G-10`.
@@ -56,9 +60,9 @@
 **Paso 0 — `IMP4-T04`/`IMP4-T05` en OpenCode Harness (`2026-11-27`):** acceso operativo real confirmado y declarado en `reports/implementation/IMP4/IMP4-T04-task.md §1.1` y `IMP4-T05-chaos-task.md §1` — cinco contratos de rol legibles en `.agents/roles/`, invocación efectiva de subagentes independientes `Developer`, `Designer` y `Tester` (sesiones hijas separadas, sin suplantación, ruta del proyecto solo en memoria) y seis skills presentes/expuestas (`.agents/skills/`): `browser-qa`, `impeccable`, `root-cause-diagnosis`, `performance-review`, `security-audit`, `ui-ux-pro-max`. Sin `NEEDS_CONTEXT`.
 
 ## 2. Pendientes inmediatos (en orden de prioridad)
-1. **Validación manual de Lino** con `reports/verification/P05-IMP9-architect.md §4` (carga de archivos sueltos sin aviso de carpeta, carpeta con su confirmación, sesión de 8 h y regreso al lote) — Responsable: `Lino`.
-2. **Revisión CTO** del cierre `P-05-IMP9`, Auditor `IMP9/IMP9-T02-auditor.md`, Tester `IMP9-T02-tester.md` y Gate E2E 65/65 — Responsable: `CTO`.
-3. Abrir `P-05b` tras ambas: `A03` (privacidad de borradores), LOW de IMP7 (`A04`, `A07`–`A10`), LOW/INFO de IMP8 (`A04`–`A06`, `I02`–`I07`), copy/título y *idle timeout* de IMP9, verificación PostgreSQL del endpoint de duplicados en CI, backfill de embeddings previos, limpieza de `tests/.tmp` y capturas viejas, `LICENSE` MIT + badge CI + erratas `README.md`, `playwright` a `dev`, `F05-T05` (auditoría final global e historial Git) y `F05-T06` (`G-11` borrado físico `temporary/` y `G-12` publicación GitHub `doclenz`) — Responsable: `CTO` → `Architect`.
+1. **Validación manual de Lino** con `reports/verification/P05-IMP10-architect.md §4` (zoom, Editado/guardar y confirmar, Re-extraer, parser de emisor y selección múltiple en Biblioteca/Búsqueda) — Responsable: `Lino`.
+2. **Revisión CTO** del cierre `P-05-IMP10`, Auditor `IMP10/IMP10-T03-auditor.md`, Tester `IMP10-T03-tester.md` y Gate E2E 71/71 — Responsable: `CTO`.
+3. Abrir `P-05b` tras ambas: residuales de IMP7/IMP8/IMP9/IMP10 (`A03` privacidad de borradores, LOW/INFO de cada bloque, `can_delete` fail-open, resumen del lote, pluralización), verificación PostgreSQL de duplicados/bulk-delete en CI, backfill de embeddings, limpieza de `tests/.tmp` y capturas viejas, `LICENSE` MIT + badge CI + erratas `README.md`, `playwright` a `dev`, `F05-T05` (auditoría final global e historial Git) y `F05-T06` (`G-11` borrado físico `temporary/` y `G-12` publicación GitHub `doclenz`) — Responsable: `CTO` → `Architect`.
 
 ## 3. Bloqueos activos
 | ID / Tarea | Causa del bloqueo (`BLOCKED` / `GATE` / `NEEDS_CONTEXT`) | Quién desbloquea | Desde |
@@ -68,6 +72,7 @@
 ## 4. Últimos hitos cerrados
 | Fecha | Fase / Tarea | Veredicto | Reporte verificable |
 |---|---|---|---|
+| `2026-12-03` | `P-05-IMP10` — zoom, Editado/confirmar, Re-extraer, parser y selección múltiple (IMP10-T01..T03) | `CONFORME / PASSED` (CA-01..05, E2E 71/71) | `reports/verification/P05-IMP10-architect.md` |
 | `2026-12-02` | `P-05-IMP9` — sesión de 8 h, recuperación del lote y «Seleccionar archivos» (IMP9-T01..T02) | `CONFORME / PASSED` (E2E 65/65) | `reports/verification/P05-IMP9-architect.md` |
 | `2026-12-02` | `P-05-IMP8` — accesos rápidos, progreso vivo, campos completos y modal de carpeta (IMP8-T01..T02) | `CONFORME / PASSED` (CA-01..04, E2E 64/64) | `reports/verification/P05-IMP8-architect.md` |
 | `2026-12-02` | `P-05-IMP7` — selección múltiple, progreso real, duplicados y regreso al lote (IMP7-T01..T03) | `CONFORME / PASSED` (CA-01..04, E2E 61/61) | `reports/verification/P05-IMP7-architect.md` |
@@ -99,6 +104,13 @@
 | `2026-11-20` | `Preparación inicial CTO` | `LISTO PARA INTAKE` | `AGENTS.md`, `STATE.md`, `.agents/roles/architect.md` |
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
+
+### `2026-12-03` — `Architect (OpenCode / cierre P-05-IMP10)`
+- **`P-05-IMP10` CONFORME / PASSED** (IMP10-T01..T03, CA-01..CA-05). **CA-01:** zoom 50–300 con scroll interno. **CA-02:** badge Editado + guardar en lote/confirmar. **CA-03:** progreso de Re-extraer con confirmación persistente. **CA-04:** razón social completa sobre el RUC. **CA-05:** selección múltiple con `bulk-delete`, cola de revisión y `can_delete`.
+- **Loops:** `A01`/`A02` (parser/dirección y barrido de archivos) y `A03` (cobertura 360/tema) corregidos; CA-03 necesitó dos loops (confirmación tras refetch y modo edición).
+- **Gate E2E:** **71/71**; Tester CA-01..CA-05 PASSED. DoD: backend **718+718**, frontend **469/469**, contratos 0 drift/guardia 4/4 (36 `operationId`), ruff/mypy/tsc/eslint/build 0, uv/pnpm audit 0, higiene 0, teardown 0, `IMP`/`IMP2` y `temporary/` intactos, 0 push.
+- **Reportes:** `reports/verification/P05-IMP10-architect.md` (guía §4), `IMP10-T01/02/03-architect.md`, tester/auditor; `docs/sdd/tasks.md` y `STATE.md` actualizados.
+- **Detención:** pausa para revisión CTO y validación de Lino antes de `P-05b`.
 
 ### `2026-12-02` — `Architect (OpenCode / cierre P-05-IMP9)`
 - **`P-05-IMP9` CONFORME / PASSED** (IMP9-T01..T02). Corregido el reporte de Lino: **sesión de 8 h** (antes 15 min fijos), **retorno a la ruta interrumpida** tras login y **«Seleccionar archivos» restaurado** para evitar el aviso nativo de Chrome al subir una carpeta.

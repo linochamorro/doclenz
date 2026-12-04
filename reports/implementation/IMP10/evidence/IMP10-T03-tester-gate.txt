@@ -1,0 +1,22 @@
+IMP10-T03 - Gate E2E Human-Like (Tester)
+Comando: DOCLENZ_E2E_EVIDENCE_DIR=<PROJECT_ROOT>/reports/implementation/IMP10/evidence DOCLENZ_E2E_EVIDENCE_STEM=IMP10-T03-tester-e2e uv run --project backend pytest tests/e2e/test_e2e_battery.py -v --tb=short
+Nodos pytest: 71 passed / 0 failed (367.22 s)
+Bateria: {'total': 70, 'passed': 70, 'failed': 0, 'screenshots': 16}
+page_errors: 0
+HTTP 5xx: 0
+HTTP 4xx esperados: 87
+teardown: ['port 8000: 0 listeners', 'port 5173: 0 listeners', 'workdir removed: yes', 'capturas reescritas: solo imp-05-viewer-receipt-items-{light,dark}.png']
+
+Escenarios IMP10:
+- S64: PASSED (10.406 s)
+  {'document_id': '214cd495-104b-4b4e-a3d9-f9dba938fc84', 'zoom': "{'min': 50, 'max': 300, 'step': 25, 'default': 100}", 'measurements': "{'1440x900-light-es': {'steps_up': [125, 150, 175, 200, 225, 250, 275, 300], 'steps_down': [275, 250, 225, 200, 175, 150, 125, 100, 75, 50], 'scroll': {'overflowX': 'auto', 'overflowY': 'auto', 'clientWidth': 550, 'scrollWidth': 1602, 'clientHeight': 2257, 'scrollHeight': 2257, 'imageWidth': 1578, 'imageStyleWidth': '300%'}, 'overflow': {'viewport': [1440, 900], 'rootScroll': 1440, 'rootClient': 1440, 'bodyScroll': 1440, 'bodyClient': 1440, 'scrollX': 0, 'overflow': 0}, 'reset_on_page_change': 100}, '1440x900-dark-en': {'scroll': {'overflowX': 'auto', 'overflowY': 'auto', 'clientWidth': 550, 'scrollWidth': 1076, 'clientHeight': 1513, 'scrollHeight': 1513, 'imageWidth': 1052, 'imageStyleWidth': '200%'}, 'overflow': {'viewport': [1440, 900], 'rootScroll': 1440, 'rootClient': 1440, 'bodyScroll': 1440, 'bodyClient': 1440, 'scrollX': 0, 'overflow': 0}}, '360x800-light-es': {'scroll': {'overflowX': 'auto', 'overflowY': 'auto', 'clientWidth': 326, 'scrollWidth': 628, 'clientHeight': 879, 'scrollHeight': 879, 'imageWidth': 604, 'imageStyleWidth': '200%'}, 'overflow': {'viewport': [360, 800], 'rootScroll': 360, 'rootClient': 360, 'bodyScroll': 360, 'bodyClient': 360, 'scrollX': 0, 'overflow': 0}, 'labels': ('Alejar', 'Acercar', 'Restablecer zoom al 100 %')}, '360x800-dark-en': {'scroll': {'overflowX': 'auto', 'overflowY': 'auto', 'clientWidth': 326, 'scrollWidth': 628, 'clientHeight': 879, 'scrollHeight': 879, 'imageWidth': 604, 'imageStyleWidth': '200%'}, 'overflow': {'viewport': [360, 800], 'rootScroll': 360, 'rootClient': 360, 'bodyScroll': 360, 'bodyClient': 360, 'scrollX': 0, 'overflow': 0}, 'labels': ('Zoom out', 'Zoom in', 'Reset zoom to 100%')}}"}
+- S65: PASSED (7.594 s)
+  {'document_id': 'c33259ae-6f88-48a3-b80d-66a33fd3aa1c', 'draft': "{'review_status': 'draft', 'is_manually_edited': True, 'issuer': 'Emisor Editado en Lote S.A.C.', 'badge': 'Editado', 'count': 'Editados: 1'}", 'confirmed': "{'issuer': 'Emisor Confirmado desde Lote S.A.C.', 'navigated_to': '/library', 'removed_from_session_storage': True, 'absent_from_import_review': True}", 'duplicates_and_unsaved_dialog': True, 'cleanup': "{'confirmed_before_cleanup': True}"}
+- S66: PASSED (2.984 s)
+  {'document_id': '94664455-890b-4169-84b7-df59d70c9963', 'issuer_name': 'INVERSIONES SALUD TOTAL S.A.C.', 'title': 'Factura F010-00042424 — INVERSIONES SALUD TOTAL S.A.C.', 'logo_or_slogan_discarded': True, 'visible_in_viewer': True}
+- S67: PASSED (5.703 s)
+  {'document_id': '4a5652c3-e20c-4cb5-be7b-2bfe5b585af9', 'values': '[10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80, 87, 100]', 'reached_cap_92': False, 'single_live_label': True, 'button': "{'disabled_while_running': True, 'reenabled_after': True}", 'done': 'Datos re-extraídos.'}
+- S68: PASSED (11.047 s)
+  {'bulk': "{'created': 2, 'selected': 2, 'dialog_count': 2, 'deleted': 2, 'table_refreshed': True, 'quota_refreshed': True}", 'master': "{'select_all': True, 'unselect_all': True, 'clear_selection': True}", 'responsive': "{'viewport': '360x800', 'theme': 'dark', 'language': 'en', 'count': '2 selected', 'bar_overflow': 0, 'dialog_overflow': 0}", 'user': "{'foreign_checkbox_disabled': True, 'reason': 'Sin permiso para eliminar comprobantes de otro usuario'}", 'cleanup': "{'temporary_deleted': True}"}
+- S69: PASSED (10.953 s)
+  {'token': 'ZZIM10SEARCH2026BULK', 'admin': "{'results': 2, 'queue': {'position': '1 de 2 → 2 de 2 → 1 de 2', 'kept_search': True}, 'deleted': 2, 'search_refreshed': True}", 'user': "{'own_deleted': 1, 'foreign_preserved': True, 'warning': '1 seleccionados no se pueden eliminar por permisos.', 'dialog_count': 1}", 'responsive': "{'viewport': '360x800', 'theme': 'dark', 'language': 'en', 'count': '2 selected', 'queue_position': '1 of 2 → 2 of 2', 'queue_overflow': 0, 'dialog_overflow': 0}"}

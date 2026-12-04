@@ -1,0 +1,120 @@
+HEAD 0a51aad (producto a965cdf); sin remoto configurado; 0 push.
+Rango auditado: d01c995..0a51aad.
+
+== Archivos del rango ==
+backend/app/domain/receipts.py
+backend/app/modules/ingestion/routes.py
+backend/app/modules/ingestion/schemas.py
+backend/app/modules/search/routes.py
+backend/app/modules/search/schemas.py
+docs/architecture/contracts-manifest.json
+docs/architecture/openapi-v1.json
+frontend/src/features/library/importReviewBatch.ts
+frontend/src/features/library/ImportReviewView.tsx
+frontend/src/features/library/LibraryView.tsx
+frontend/src/features/receipts/components/BulkDeleteDialog.tsx
+frontend/src/features/search/components/ResultCard.tsx
+frontend/src/features/search/components/SelectionQueue.tsx
+frontend/src/features/search/SearchView.tsx
+frontend/src/features/viewer/DocumentView.tsx
+frontend/src/features/viewer/ReceiptEditor.tsx
+frontend/src/shared/api/endpoints.ts
+frontend/src/shared/api/hooks.ts
+frontend/src/shared/api/schema.ts
+frontend/src/shared/api/v1-planned-types.ts
+frontend/src/shared/domain/selection.ts
+frontend/src/shared/i18n/dictionaries.ts
+frontend/src/shared/ui/SelectionBar.tsx
+frontend/src/styles.css
+reports/implementation/IMP10/evidence/IMP10-T01-dev-backend-canonical.txt
+reports/implementation/IMP10/evidence/IMP10-T01-dev-backend-inverted.txt
+reports/implementation/IMP10/evidence/IMP10-T01-dev-contracts.txt
+reports/implementation/IMP10/evidence/IMP10-T01-dev-green-focused.txt
+reports/implementation/IMP10/evidence/IMP10-T01-dev-hygiene.txt
+reports/implementation/IMP10/evidence/IMP10-T01-dev-red-bulk-delete.txt
+reports/implementation/IMP10/evidence/IMP10-T01-dev-red-can-delete.txt
+reports/implementation/IMP10/evidence/IMP10-T01-dev-red-unit.txt
+reports/implementation/IMP10/evidence/IMP10-T01-dev-static-backend.txt
+reports/implementation/IMP10/evidence/IMP10-T02-api-build.txt
+reports/implementation/IMP10/evidence/IMP10-T02-api-green.txt
+reports/implementation/IMP10/evidence/IMP10-T02-api-hygiene.txt
+reports/implementation/IMP10/evidence/IMP10-T02-api-red.txt
+reports/implementation/IMP10/evidence/IMP10-T02-api-static.txt
+reports/implementation/IMP10/evidence/IMP10-T02-api-suite.txt
+reports/implementation/IMP10/evidence/IMP10-T02-e2e-console.json
+reports/implementation/IMP10/evidence/IMP10-T02-e2e-console.txt
+reports/implementation/IMP10/evidence/IMP10-T02-e2e-green.txt
+reports/implementation/IMP10/evidence/IMP10-T02-e2e-pytest.txt
+reports/implementation/IMP10/evidence/IMP10-T02-e2e-results.json
+reports/implementation/IMP10/evidence/IMP10-T02-e2e-results.txt
+reports/implementation/IMP10/evidence/IMP10-T02-loop1-green.txt
+reports/implementation/IMP10/evidence/IMP10-T02-loop1-hygiene.txt
+reports/implementation/IMP10/evidence/IMP10-T02-loop1-red.txt
+reports/implementation/IMP10/evidence/IMP10-T02-loop1-static.txt
+reports/implementation/IMP10/evidence/IMP10-T02-loop1-suite.txt
+reports/implementation/IMP10/evidence/IMP10-T02-loop2-green.txt
+reports/implementation/IMP10/evidence/IMP10-T02-loop2-hygiene.txt
+reports/implementation/IMP10/evidence/IMP10-T02-loop2-red.txt
+reports/implementation/IMP10/evidence/IMP10-T02-loop2-static.txt
+reports/implementation/IMP10/evidence/IMP10-T02-loop2-suite.txt
+reports/implementation/IMP10/evidence/IMP10-T02-selection-a11y.txt
+reports/implementation/IMP10/evidence/IMP10-T02-selection-green.txt
+reports/implementation/IMP10/evidence/IMP10-T02-selection-hygiene.txt
+reports/implementation/IMP10/evidence/IMP10-T02-selection-red.txt
+reports/implementation/IMP10/evidence/IMP10-T02-selection-static.txt
+reports/implementation/IMP10/evidence/IMP10-T02-selection-suite.txt
+reports/implementation/IMP10/evidence/IMP10-T02-viewer-a11y.txt
+reports/implementation/IMP10/evidence/IMP10-T02-viewer-green.txt
+reports/implementation/IMP10/evidence/IMP10-T02-viewer-hygiene.txt
+reports/implementation/IMP10/evidence/IMP10-T02-viewer-red.txt
+reports/implementation/IMP10/evidence/IMP10-T02-viewer-static.txt
+reports/implementation/IMP10/evidence/IMP10-T02-viewer-suite.txt
+reports/implementation/IMP10/evidence/IMP10-T03-loop1-green.txt
+reports/implementation/IMP10/evidence/IMP10-T03-loop1-hygiene.txt
+reports/implementation/IMP10/evidence/IMP10-T03-loop1-red.txt
+reports/implementation/IMP10/evidence/IMP10-T03-loop1-static.txt
+reports/implementation/IMP10/evidence/IMP10-T03-loop1-suite.txt
+reports/implementation/IMP10/evidence/IMP5-T04-dev-bootstrap.json
+reports/implementation/IMP10/evidence/IMP5-T04-dev-bootstrap.txt
+reports/implementation/IMP10/IMP10-T01-developer.md
+reports/implementation/IMP10/IMP10-T02-designer.md
+reports/implementation/IMP10/IMP10-T02-developer.md
+tests/e2e/battery.py
+tests/e2e/support/provision.py
+tests/frontend/imp10-t02-api.test.tsx
+tests/frontend/imp10-t02-editmode-refetch.test.tsx
+tests/frontend/imp10-t02-reextract-confirm.test.tsx
+tests/frontend/imp10-t02-selection.test.tsx
+tests/frontend/imp10-t02-viewer.test.tsx
+tests/frontend/imp2-t02-clean-viewer.test.tsx
+tests/frontend/imp7-t02-loop1.test.tsx
+tests/frontend/imp7-t02-ui.test.tsx
+tests/integration/ingestion/test_bulk_delete.py
+tests/integration/search/test_search_api.py
+tests/integration/search/test_search_can_delete.py
+tests/unit/ingestion/test_receipt_issuer_name.py
+
+== Prohibidos (docs/images, STATE.md, docs/sdd/tasks.md) ==
+(vacio: sin cambios en el rango y arbol restaurado)
+
+== Arbol de trabajo al cierre ==
+M STATE.md
+?? .pi/
+?? docs/sdd/packages/P-05-IMP10-viewer-zoom-edited-badge-reextract.md
+?? reports/audits/IMP10/
+?? reports/implementation/IMP10/IMP10-T01-task.md
+?? reports/implementation/IMP10/IMP10-T02-task.md
+?? reports/implementation/IMP10/IMP10-T03-tester.md
+?? reports/implementation/IMP10/evidence/IMP10-T03-tester-e2e-console.json
+?? reports/implementation/IMP10/evidence/IMP10-T03-tester-e2e-console.txt
+?? reports/implementation/IMP10/evidence/IMP10-T03-tester-e2e-green.txt
+?? reports/implementation/IMP10/evidence/IMP10-T03-tester-e2e-pytest.txt
+?? reports/implementation/IMP10/evidence/IMP10-T03-tester-e2e-results.json
+?? reports/implementation/IMP10/evidence/IMP10-T03-tester-e2e-results.txt
+?? reports/implementation/IMP10/evidence/IMP10-T03-tester-gate.txt
+?? reports/implementation/IMP10/evidence/IMP10-T03-tester-hygiene.txt
+?? reports/implementation/IMP10/evidence/IMP10-T03-tester-live.json
+?? reports/implementation/IMP10/evidence/IMP10-T03-tester-live.txt
+?? reports/implementation/IMP10/evidence/IMP10-T03-tester-scope.txt
+?? reports/implementation/IMP10/evidence/IMP10-T03-tester-static.txt
+?? reports/implementation/IMP10/evidence/IMP10-T03-tester-suites.txt
