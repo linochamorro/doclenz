@@ -329,3 +329,59 @@ Testids estables entregados: `library-select-all`, `library-row-select`,
 - Fallo aislado no reproducible en `imp9-t01-session-return` durante una corrida
   completa (pasó en aislamiento y en la siguiente corrida completa); ajeno a
   los archivos de esta entrega.
+
+## Loop 1 — CA-03: la confirmación de «Re-extraer datos» no sobrevive al refetch
+
+**Defecto real detectado por el Gate E2E (S67).** Tras pulsar «Re-extraer
+datos», `reextractData()` marcaba `reextracted = true`, pero la invalidación de
+React Query entregaba un nuevo `source` y el efecto `[source, mode]` ejecutaba
+`resetFromSource()`, que hacía `setReextracted(false)`. La confirmación
+«Datos re-extraídos.» aparecía y desaparecía en milisegundos: el formulario sí
+se actualizaba con los datos nuevos, pero el mensaje no era observable.
+
+### Causa y corrección
+
+- **Causa:** el reseteo del formulario (necesario para reflejar el `source`
+  re-extraído) compartía la limpieza de la confirmación con el estado de
+  edición/guardado.
+- **Fix (`frontend/src/features/viewer/ReceiptEditor.tsx`):**
+  - `resetFromSource()` ya **no** borra `reextracted`; un refetch solo reinicia
+    el formulario desde `source`.
+  - La confirmación se limpia explícitamente al iniciar otra re-extracción, al
+    cambiar de modo (entrar en edición o volver a lectura) y al editar cualquier
+    campo, ítem (añadir/quitar) o el tipo de comprobante.
+  - Se conservan intactos el progreso 10→92→100 (`flushSync` + frame), la
+    etiqueta viva única (`receipt-reextract-status`), la confirmación
+    (`receipt-reextract-done`) y la rehabilitación del botón.
+
+Sin cambios de contrato, backend ni dependencias.
+
+### TDD RED → GREEN
+
+Prueba nueva: `tests/frontend/imp10-t02-reextract-confirm.test.tsx` (4 casos).
+
+| # | Caso | Efecto esperado |
+|---|---|---|
+| 20 | éxito → rerender con `source` nuevo | confirmación visible y formulario actualizado |
+| 21 | editar un campo tras el éxito | confirmación retirada |
+| 22 | cancelar la edición | confirmación retirada |
+| 23 | iniciar otra re-extracción | confirmación retirada y reaparece al completar |
+
+| Fase | Comando | Resultado | Evidencia |
+|---|---|---|---|
+| RED | `pnpm --dir frontend test -- --run imp10-t02-reextract-confirm` | **2 failed / 2 passed** (20 y 21 confirmaron el defecto) | `evidence/IMP10-T02-loop1-red.txt` |
+| GREEN | misma suite | **4 passed / 4** | `evidence/IMP10-T02-loop1-green.txt` |
+| Suite completa | `pnpm --dir frontend test -- --run` | **56 archivos / 466 passed** | `evidence/IMP10-T02-loop1-suite.txt` |
+
+### Verificación estática e higiene
+
+| Check | Resultado | Evidencia |
+|---|---|---|
+| `pnpm --dir frontend typecheck` | 0 | `evidence/IMP10-T02-loop1-static.txt` |
+| `pnpm --dir frontend lint` | 0 | `evidence/IMP10-T02-loop1-static.txt` |
+| `pnpm --dir frontend build` | 0 (aviso de chunk preexistente) | `evidence/IMP10-T02-loop1-static.txt` |
+| `python tools/scripts/check-hygiene.py` | 0 (P4 = 0) | `evidence/IMP10-T02-loop1-hygiene.txt` |
+
+Evidencias normalizadas con `<PROJECT_ROOT>`; sin rutas absolutas del host.
+Commit local del correctivo; sin `git push` y sin incluir los cambios de
+`tests/e2e/` ni los reportes del paso E2E de otra sesión.

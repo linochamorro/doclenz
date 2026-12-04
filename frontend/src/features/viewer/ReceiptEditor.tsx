@@ -401,7 +401,6 @@ export function ReceiptEditor({
     setSaveError(null);
     setAmountErrors({});
     setItemErrors({});
-    setReextracted(false);
     setReextractError(null);
   }
 
@@ -411,7 +410,14 @@ export function ReceiptEditor({
     resetFromSource();
   }, [source, mode]);
 
+  // `IMP10-T02` Loop 1: el refetch de `source` tras re-extraer solo reinicia el
+  // formulario; la confirmación se retira al cambiar de modo (Editar/Cancelar).
+  useEffect(() => {
+    setReextracted(false);
+  }, [mode]);
+
   function cancelEdit() {
+    setReextracted(false);
     resetFromSource();
     onCancel?.();
   }
@@ -460,6 +466,8 @@ export function ReceiptEditor({
 
   function setField(key: TextFieldKey, value: string) {
     setSaved(false);
+    // `IMP10-T02` Loop 1: editar descarta la confirmación de re-extracción.
+    setReextracted(false);
     if (isAmountField(key)) {
       // Al corregir un monto, se retira su error hasta el próximo guardado.
       setAmountErrors((current) => {
@@ -476,6 +484,7 @@ export function ReceiptEditor({
 
   function setItem(index: number, key: keyof ReceiptItemView, value: string) {
     setSaved(false);
+    setReextracted(false);
     if (key === "description") {
       // `D03`: al escribir una descripción se retira el aviso de esa línea.
       setItemErrors((current) => {
@@ -497,6 +506,7 @@ export function ReceiptEditor({
 
   function addItem() {
     setSaved(false);
+    setReextracted(false);
     setReceipt((current) => {
       const nextLine = current.items.reduce((max, item) => Math.max(max, item.line_number), 0) + 1;
       return {
@@ -518,6 +528,7 @@ export function ReceiptEditor({
 
   function removeItem(index: number) {
     setSaved(false);
+    setReextracted(false);
     setReceipt((current) => ({
       ...current,
       items: current.items
@@ -617,6 +628,7 @@ export function ReceiptEditor({
                     value={receipt.receipt_type}
                     onChange={(event) => {
                       setSaved(false);
+                      setReextracted(false);
                       setReceipt((current) => ({
                         ...current,
                         receipt_type: event.target.value === "boleta" ? "boleta" : "factura",
