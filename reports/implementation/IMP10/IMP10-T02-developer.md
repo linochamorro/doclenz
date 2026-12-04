@@ -207,8 +207,19 @@ El token vive en el texto del PDF para que la búsqueda léxica real (FTS5) encu
 | `S65` | `CA-02` | Carpeta con un borrador duplicado → `/import-review` con badge y acciones de duplicado; `Ver completo`; diálogo «Cambios sin guardar» + «Seguir editando»; `Guardar en el lote` → `draft` + `is_manually_edited=true`, badge `Editado` y `Editados: 1`; segunda edición + `Guardar y confirmar` → `confirmed`, retiro de `sessionStorage`, navegación a `/library` al ser el último y ausencia en `/import-review` | **PASSED** (12,5 s) |
 | `S66` | `CA-04` | Subida por API sin `title` (título extraído): `issuer_name = INVERSIONES SALUD TOTAL S.A.C.`, sin logo ni eslogan, `issuer_ruc = 20123456786`, `F010-00042424`, título `Factura F010-00042424 — INVERSIONES SALUD TOTAL S.A.C.` y campo visible en el visor | **PASSED** (4,9 s) |
 | `S67` | `CA-03` | Botón deshabilitado, `<progress value max aria-valuenow>`, muestras monótonas 10 → 17 → 24 → 31 → 38 → 45 → 52 → 59 → 66 → 73 → 100, una sola etiqueta viva sin duplicados y botón rehabilitado; confirmación `Datos re-extraídos.` visible tras el refetch | **PASSED** (5,2 s) |
-| `S68` | `CA-05` | 2 confirmados temporales; maestro `Seleccionar todos` marca/desmarca, contador exacto, `Limpiar selección`; selección de los 2 y `Eliminar seleccionados` → diálogo «Comprobantes seleccionados: 2.» → 404, tabla/cuota refrescadas; `user` ve el checkbox ajeno deshabilitado con motivo | **PASSED** (7,2 s) |
-| `S69` | `CA-05` | 2 confirmados con token único; búsqueda léxica real, checkbox por tarjeta + `Seleccionar todos`, contador, cola `1 de 2 → 2 de 2 → 1 de 2` con Anterior/Siguiente y cita sin perder la consulta; borrado con confirmación y refresco; con `user`, aviso de 1 ajeno, diálogo con 1 y el ajeno sobrevive (200) | **PASSED** (7,5 s) |
+| `S68` | `CA-05` | 2 confirmados temporales; maestro `Seleccionar todos` marca/desmarca, contador exacto, `Limpiar selección`; selección de los 2 y `Eliminar seleccionados` → diálogo «Comprobantes seleccionados: 2.» → 404, tabla/cuota refrescadas; `user` ve el checkbox ajeno deshabilitado con motivo; **A03:** checkboxes, barra y diálogo operables en 360×800/Oscuro/EN con overflow 0 | **PASSED** (11,8 s) |
+| `S69` | `CA-05` | 2 confirmados con token único; búsqueda léxica real, checkbox por tarjeta + `Seleccionar todos`, contador, cola `1 de 2 → 2 de 2 → 1 de 2` con Anterior/Siguiente y cita sin perder la consulta; borrado con confirmación y refresco; con `user`, aviso de 1 ajeno, diálogo con 1 y el ajeno sobrevive (200); **A03:** barra, cola y diálogo operables en 360×800/Oscuro/EN con overflow 0 | **PASSED** (11,0 s) |
+
+### 19.1 `A03` — selección responsive y en tema Oscuro (`S68`/`S69`)
+
+El flujo principal se mantiene en **1440×900 / Claro / ES**. Antes de cerrar cada escenario se abre un contexto independiente en **360×800 / Oscuro / English** y se repite la interacción real:
+
+| Escenario | Comprobaciones A03 | Overflow global |
+|---|---|---|
+| `S68` Biblioteca | Checkboxes por fila visibles y marcables; barra con `2 selected`; `Delete selected` y `Clear selection` operables; diálogo `Selected receipts: 2.` con `Cancel`; limpiar selección oculta la barra | Barra `0`, diálogo `0` |
+| `S69` Búsqueda | Checkboxes de tarjeta y `Select all`; barra `2 selected`; cola `1 of 2 → 2 of 2` con `Next`, cita y cierre; diálogo `Selected receipts: 2.` con `Cancel`; limpiar oculta la barra | Cola `0`, diálogo `0` |
+
+Se verifica `html[lang="en"]`, `html[data-theme="dark"]` y `_measure_overflow().overflow <= 0` con la barra/cola y con el diálogo abiertos. No se sustituyó ninguna aserción existente: las nuevas se suman a las de escritorio.
 
 ## 20. Gate E2E — corridas
 
@@ -228,11 +239,12 @@ Aritmética de nodos: `69` escenarios (`SCENARIOS`) + `S30` (capturas) + `test_e
 | 2 | 71 | 69 | 2 | `S65`, `S67` | `S65`: caché de React Query pintada antes del refetch; `S67`: defecto de producto |
 | 3 | 71 | 70 | 1 | `S67` | Defecto de producto `CA-03` (reset por `source`) |
 | 4 | 71 | 70 | 1 | `S67` | Sobre `5a035fa` (loop 1): `S67` seguía sin confirmación visible por el cambio a modo lectura en el refetch |
-| **5 (final)** | **71** | **71** | **0** | — | Sobre `91be2c2` (loop 2): la edición se conserva en el refetch y la confirmación permanece visible |
+| 5 | 71 | 71 | 0 | — | Sobre `91be2c2` (loop 2): la edición se conserva en el refetch y la confirmación permanece visible |
+| **6 (final)** | **71** | **71** | **0** | — | Sobre `a965cdf` (loops A01/A02): se suma cobertura `A03` responsive/Oscuro en `S68`/`S69`; sin regresiones |
 
-Evidencias finales (corrida 5): `IMP10-T02-e2e-{results.json,results.txt,console.json,console.txt,green.txt}` y `IMP10-T02-e2e-pytest.txt` (rutas normalizadas). `results.json` reporta `total=70, passed=70, failed=0, screenshots=16`; pytest suma el nodo `test_e2e_screenshots` hasta **71/71**.
+Evidencias finales (corrida 6): `IMP10-T02-e2e-{results.json,results.txt,console.json,console.txt,green.txt}` y `IMP10-T02-e2e-pytest.txt` (rutas normalizadas). `results.json` reporta `total=70, passed=70, failed=0, screenshots=16`; pytest suma el nodo `test_e2e_screenshots` hasta **71/71**.
 
-Trazabilidad 70→71: las corridas 3 y 4 mantuvieron **70/71** con `S47`/`S59`/`S65`/`S66` verdes; el loop 2 de producto (`91be2c2`) cerró `S67` y la corrida 5 alcanzó **71/71**. No se alteró la aserción de `S67` (confirmación visible, texto exacto y una sola etiqueta viva).
+Trazabilidad 70→71: las corridas 3 y 4 mantuvieron **70/71** con `S47`/`S59`/`S65`/`S66` verdes; el loop 2 de producto (`91be2c2`) cerró `S67` y la corrida 5 alcanzó **71/71**. La corrida 6 (`a965cdf`) mantiene **71/71** y añade la cobertura `A03` responsive/Oscuro. No se alteró la aserción de `S67` (confirmación visible, texto exacto y una sola etiqueta viva).
 
 ## 21. Fallos y causa raíz
 
@@ -278,6 +290,6 @@ button = {disabled_while_running: true, reenabled_after: true}
 
 ## 24. Residuales y estado del commit
 
-1. **Resuelto:** `S67`/`CA-03` pasa en la corrida 5 (`HEAD 91be2c2`): `editMode` se conserva en el refetch del mismo documento y la confirmación `Datos re-extraídos.` permanece visible con una sola etiqueta viva.
-2. **Commit local:** `test(IMP10-T02): cover zoom, edited batch actions, parser and bulk selection in e2e`, limitado a `tests/e2e/`, este reporte y las evidencias `IMP10-T02-e2e-*`; sin `STATE.md` ni archivos de los loops de producto.
-3. **Riesgo residual del arnés:** las esperas añadidas (`S47`, `S65`) dependen de datos reales del servidor y no de tiempos fijos; no hay aserciones de ausencia usadas como PASSED. `S67` conserva la exigencia de confirmación visible, texto `Datos re-extraídos.` y una sola etiqueta viva.
+1. **Resuelto:** `S67`/`CA-03` pasa desde la corrida 5 (`91be2c2`): `editMode` se conserva en el refetch del mismo documento y la confirmación `Datos re-extraídos.` permanece visible con una sola etiqueta viva. La corrida 6 (`a965cdf`) lo mantiene verde.
+2. **Commits locales:** `test(IMP10-T02): cover zoom, edited batch actions, parser and bulk selection in e2e` y `test(IMP10-T03): cover selection at mobile and dark theme in e2e`, limitados a `tests/e2e/`, este reporte y las evidencias `IMP10-T02-e2e-*`; sin `STATE.md` ni archivos de los loops de producto.
+3. **Riesgo residual del arnés:** las esperas añadidas (`S47`, `S65`) dependen de datos reales del servidor y no de tiempos fijos; no hay aserciones de ausencia usadas como PASSED. `S67` conserva la exigencia de confirmación visible, texto `Datos re-extraídos.` y una sola etiqueta viva. `A03` añade 360×800/Oscuro/EN sin sustituir las comprobaciones de escritorio.

@@ -5184,6 +5184,7 @@ def s68_library_bulk_selection(ctx: BatteryContext) -> dict[str, Any]:
     before = _total(ctx)
     temporary_ids: list[str] = []
     foreign_id = ""
+    responsive: dict[str, Any] = {}
     try:
         temporary_ids = _create_temp_documents(
             ctx, ctx.admin, ("bulk_library_a_pdf", "bulk_library_b_pdf"), "imp10-library"
@@ -5247,6 +5248,70 @@ def s68_library_bulk_selection(ctx: BatteryContext) -> dict[str, Any]:
                 _library_row(page, document_id).locator(
                     '[data-testid="library-row-select"]'
                 ).check()
+            assert (
+                page.locator('[data-testid="selection-count"]').inner_text().strip()
+                == "2 seleccionados"
+            )
+
+            # `A03` (CA-05): el flujo principal sigue en 1440×900/Claro/ES. La
+            # selección, la barra y el diálogo deben ser operables también en
+            # 360×800, Oscuro y EN, sin overflow horizontal global.
+            mobile_context, mobile_page = _ui_context(ctx, {"width": 360, "height": 800})
+            try:
+                _login(mobile_page, ADMIN_USERNAME, ADMIN_PASSWORD)
+                mobile_page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+                mobile_page.wait_for_selector("table.receipt-table tbody tr", timeout=30_000)
+                _theme(mobile_page, "dark")
+                _language(mobile_page, "English")
+                assert mobile_page.locator("html").get_attribute("lang") == "en"
+                assert mobile_page.locator("html").get_attribute("data-theme") == "dark"
+                for document_id in temporary_ids:
+                    mobile_checkbox = _library_row(mobile_page, document_id).locator(
+                        '[data-testid="library-row-select"]'
+                    )
+                    mobile_checkbox.wait_for(state="visible", timeout=20_000)
+                    mobile_checkbox.check()
+                mobile_bar = mobile_page.locator('[data-testid="selection-bar"]')
+                mobile_bar.wait_for(state="visible", timeout=20_000)
+                assert (
+                    mobile_page.locator('[data-testid="selection-count"]')
+                    .inner_text()
+                    .strip()
+                    == "2 selected"
+                ), mobile_page.locator('[data-testid="selection-count"]').inner_text()
+                assert mobile_page.locator('[data-testid="selection-delete"]').is_enabled()
+                assert mobile_page.locator('[data-testid="selection-clear"]').is_enabled()
+                bar_overflow = _measure_overflow(mobile_page)
+                assert bar_overflow["viewport"] == [360, 800], bar_overflow
+                assert bar_overflow["overflow"] <= 0, bar_overflow
+
+                mobile_page.locator('[data-testid="selection-delete"]').click()
+                mobile_dialog = mobile_page.get_by_role("alertdialog")
+                mobile_dialog.wait_for(state="visible", timeout=20_000)
+                assert (
+                    "Selected receipts: 2." in mobile_dialog.inner_text()
+                ), mobile_dialog.inner_text()
+                dialog_overflow = _measure_overflow(mobile_page)
+                assert dialog_overflow["overflow"] <= 0, dialog_overflow
+                mobile_dialog.get_by_role("button", name="Cancel", exact=True).click()
+                mobile_dialog.wait_for(state="detached", timeout=10_000)
+
+                # «Limpiar selección» también operable en móvil.
+                mobile_page.locator('[data-testid="selection-clear"]').click()
+                mobile_page.wait_for_selector(
+                    '[data-testid="selection-bar"]', state="detached"
+                )
+                responsive = {
+                    "viewport": "360x800",
+                    "theme": "dark",
+                    "language": "en",
+                    "count": "2 selected",
+                    "bar_overflow": bar_overflow["overflow"],
+                    "dialog_overflow": dialog_overflow["overflow"],
+                }
+            finally:
+                mobile_context.close()
+
             quota_baseline = len(quota_responses)
             page.locator('[data-testid="selection-delete"]').click()
             dialog = page.get_by_role("alertdialog")
@@ -5319,6 +5384,7 @@ def s68_library_bulk_selection(ctx: BatteryContext) -> dict[str, Any]:
                 "quota_refreshed": True,
             },
             "master": {"select_all": True, "unselect_all": True, "clear_selection": True},
+            "responsive": responsive,
             "user": {
                 "foreign_checkbox_disabled": True,
                 "reason": "Sin permiso para eliminar comprobantes de otro usuario",
@@ -5340,6 +5406,7 @@ def s69_search_bulk_selection(ctx: BatteryContext) -> dict[str, Any]:
     admin_ids: list[str] = []
     user_ids: list[str] = []
     foreign_id = ""
+    responsive: dict[str, Any] = {}
     try:
         admin_ids = _create_temp_documents(
             ctx, ctx.admin, ("bulk_search_a_pdf", "bulk_search_b_pdf"), "imp10-search"
@@ -5397,6 +5464,83 @@ def s69_search_bulk_selection(ctx: BatteryContext) -> dict[str, Any]:
                 "button", name="Cerrar revisión de seleccionados", exact=True
             ).click()
             queue.wait_for(state="detached", timeout=20_000)
+
+            # `A03` (CA-05): barra, checkboxes, cola y diálogo operables en
+            # 360×800, Oscuro y EN, sin overflow horizontal global. El flujo
+            # principal permanece en 1440×900/Claro/ES.
+            mobile_context, mobile_page = _ui_context(ctx, {"width": 360, "height": 800})
+            try:
+                _login(mobile_page, ADMIN_USERNAME, ADMIN_PASSWORD)
+                mobile_page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
+                _theme(mobile_page, "dark")
+                _language(mobile_page, "English")
+                assert mobile_page.locator("html").get_attribute("lang") == "en"
+                assert mobile_page.locator("html").get_attribute("data-theme") == "dark"
+                mobile_page.select_option("#search-mode", "lexical")
+                _submit_search(mobile_page, token)
+                assert mobile_page.locator(".result-list .result-card").count() == 2
+                mobile_master = mobile_page.get_by_role(
+                    "checkbox", name="Select all", exact=True
+                )
+                assert mobile_master.count() == 1
+                mobile_master.check()
+                assert (
+                    mobile_page.locator('[data-testid="search-selection-count"]')
+                    .inner_text()
+                    .strip()
+                    == "2 selected"
+                )
+                mobile_page.locator('[data-testid="search-view-selected"]').click()
+                mobile_queue = mobile_page.locator('[data-testid="search-queue"]')
+                mobile_queue.wait_for(state="visible", timeout=20_000)
+                assert (
+                    mobile_queue.locator(".selection-queue-position").inner_text().strip()
+                    == "1 of 2"
+                ), mobile_queue.locator(".selection-queue-position").inner_text()
+                queue_overflow = _measure_overflow(mobile_page)
+                assert queue_overflow["viewport"] == [360, 800], queue_overflow
+                assert queue_overflow["overflow"] <= 0, queue_overflow
+                mobile_queue.get_by_role("button", name="Next", exact=True).click()
+                mobile_page.wait_for_function(
+                    """() => {
+                        const node = document.querySelector(
+                            '[data-testid="search-queue"] .selection-queue-position',
+                        );
+                        return !!node && node.textContent.trim() === '2 of 2';
+                    }""",
+                    timeout=20_000,
+                )
+                assert mobile_queue.locator(".citation-link").count() >= 1
+                mobile_queue.get_by_role(
+                    "button", name="Close selected receipts review", exact=True
+                ).click()
+                mobile_queue.wait_for(state="detached", timeout=20_000)
+
+                mobile_page.locator('[data-testid="search-selection-delete"]').click()
+                mobile_dialog = mobile_page.get_by_role("alertdialog")
+                mobile_dialog.wait_for(state="visible", timeout=20_000)
+                assert (
+                    "Selected receipts: 2." in mobile_dialog.inner_text()
+                ), mobile_dialog.inner_text()
+                dialog_overflow = _measure_overflow(mobile_page)
+                assert dialog_overflow["overflow"] <= 0, dialog_overflow
+                mobile_dialog.get_by_role("button", name="Cancel", exact=True).click()
+                mobile_dialog.wait_for(state="detached", timeout=10_000)
+                mobile_page.locator('[data-testid="search-selection-clear"]').click()
+                mobile_page.wait_for_selector(
+                    '[data-testid="search-selection-bar"]', state="detached"
+                )
+                responsive = {
+                    "viewport": "360x800",
+                    "theme": "dark",
+                    "language": "en",
+                    "count": "2 selected",
+                    "queue_position": "1 of 2 → 2 of 2",
+                    "queue_overflow": queue_overflow["overflow"],
+                    "dialog_overflow": dialog_overflow["overflow"],
+                }
+            finally:
+                mobile_context.close()
 
             # Eliminar seleccionados con confirmación y refresco real.
             page.locator('[data-testid="search-selection-delete"]').click()
@@ -5494,6 +5638,7 @@ def s69_search_bulk_selection(ctx: BatteryContext) -> dict[str, Any]:
                 "warning": "1 seleccionados no se pueden eliminar por permisos.",
                 "dialog_count": 1,
             },
+            "responsive": responsive,
         }
     finally:
         _discard_documents(

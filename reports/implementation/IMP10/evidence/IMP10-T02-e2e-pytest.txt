@@ -77,4 +77,4 @@ tests/e2e/test_e2e_battery.py::test_e2e_scenario[S69] PASSED             [ 97%]
 tests/e2e/test_e2e_battery.py::test_e2e_scenario[S30] PASSED             [ 98%]
 tests/e2e/test_e2e_battery.py::test_e2e_screenshots PASSED               [100%]
 
-======================= 71 passed in 346.10s (0:05:46) ========================
+======================= 71 passed in 364.57s (0:06:04) ========================

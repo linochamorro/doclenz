@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T00:28:48.441110+00:00",
+  "generated_at": "2026-12-04T01:12:27.639603+00:00",
   "counts": {
     "total": 70,
     "passed": 70,
@@ -12,7 +12,7 @@
       "name": "Puente real UI (5173) → API (8000) con los comandos del README",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 1.859,
+      "seconds": 2.812,
       "details": {
         "content_type": "application/json",
         "body": "{\"status\":\"ok\",\"db_backend\":\"sqlite\",\"llm_enabled\":false}"
@@ -23,7 +23,7 @@
       "name": "Sin sesión: / → /login sin sidebar, header Login, footer ES/EN",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 1.219,
+      "seconds": 1.453,
       "details": {
         "url": "<UI>/login",
         "sidebar": 0,
@@ -36,7 +36,7 @@
       "name": "Sin sesión: /settings redirige a /login sin sidebar",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 1.015,
+      "seconds": 1.11,
       "details": {
         "url": "<UI>/login",
         "sidebar": 0,
@@ -48,7 +48,7 @@
       "name": "Cambio de idioma desde el footer de /login persistente tras F5",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 1.641,
+      "seconds": 1.797,
       "details": {
         "en_after_f5": true,
         "es_restored": true
@@ -59,7 +59,7 @@
       "name": "Login fallido: error claro en la UI y 401 real",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 1.344,
+      "seconds": 1.468,
       "details": {
         "api_status": 401,
         "ui_error": "Usuario o contraseña incorrectos."
@@ -70,7 +70,7 @@
       "name": "Login admin: header con nombre, sidebar sin Perfiles e Inicio real",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 2.172,
+      "seconds": 2.297,
       "details": {
         "header": "Administrator",
         "nav": "['Inicio', 'Biblioteca', 'Búsqueda', 'Evals', 'Configuración', 'Equipo']",
@@ -82,7 +82,7 @@
       "name": "Menú de usuario: Configuración y Cerrar sesión vuelven a /login",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 2.718,
+      "seconds": 2.688,
       "details": {
         "settings_reached": true,
         "logout_url": "<UI>/login",
@@ -94,7 +94,7 @@
       "name": "Invalidación 401 por cookie ausente limpia la sesión sin vista fantasma",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 2.5,
+      "seconds": 2.547,
       "details": {
         "url": "<UI>/login",
         "auth_me_status": 401,
@@ -107,9 +107,9 @@
       "name": "Factura PDF sintética peruana: clasificación, ítems y persistencia visible",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 6.079,
+      "seconds": 6.172,
       "details": {
-        "id": "39331d22-56b7-4245-8f96-e79c432db68b",
+        "id": "f444547a-4988-4951-860c-577df0257935",
         "type": "factura",
         "items": 2,
         "visible_in_library": true,
@@ -121,9 +121,9 @@
       "name": "Boleta PNG sintética peruana con OCR real, ítems y filtro de tipo",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 6.39,
+      "seconds": 7.062,
       "details": {
-        "id": "8fd885e8-1f1f-4c7a-9dcb-d8edda6c9cbf",
+        "id": "9717bffb-4b16-48cd-b9bc-3ed6092b3ccd",
         "type": "boleta",
         "ocr": "RapidOCR ONNX CPU",
         "items": 2,
@@ -147,7 +147,7 @@
       "name": "Subir .txt: 415 UNSUPPORTED_MEDIA_TYPE, aviso en UI y 0 filas",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 2.797,
+      "seconds": 2.641,
       "details": {
         "status": 415,
         "code": "UNSUPPORTED_MEDIA_TYPE",
@@ -173,7 +173,7 @@
       "name": "Carta PDF: 422 NOT_A_RECEIPT, mensaje claro y 0 filas",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 2.813,
+      "seconds": 2.859,
       "details": {
         "status": 422,
         "code": "NOT_A_RECEIPT",
@@ -185,7 +185,7 @@
       "name": "Imagen borrosa: 422 UNREADABLE_RECEIPT con sugerencia y 0 filas",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 0.844,
+      "seconds": 0.797,
       "details": {
         "status": 422,
         "code": "UNREADABLE_RECEIPT",
@@ -197,7 +197,7 @@
       "name": "Archivo > 50 MB rechazado por tamaño real",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 2.187,
+      "seconds": 2.844,
       "details": {
         "bytes": 50000100,
         "status": 413,
@@ -209,7 +209,7 @@
       "name": "Lote mixto: imported/failed traducido desde la UI real",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 9.141,
+      "seconds": 8.844,
       "details": {
         "imported": 2,
         "skipped": 1,
@@ -223,7 +223,7 @@
       "name": "Lote: ruta inexistente → 422 FOLDER_NOT_FOUND",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 0.031,
+      "seconds": 0.062,
       "details": {
         "status": 422,
         "code": "FOLDER_NOT_FOUND"
@@ -234,7 +234,7 @@
       "name": "Lote recursivo y carpeta vacía",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 2.984,
+      "seconds": 3.0,
       "details": {
         "flat": 1,
         "recursive": 2,
@@ -246,9 +246,9 @@
       "name": "Visor: edición de cabecera e ítems y persistencia tras F5",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 3.735,
+      "seconds": 4.172,
       "details": {
-        "id": "39331d22-56b7-4245-8f96-e79c432db68b",
+        "id": "f444547a-4988-4951-860c-577df0257935",
         "issuer": "Inversiones Ñandú S.A.C. — editada E2E",
         "item": "Servicio corregido E2E",
         "persisted_after_f5": true
@@ -259,7 +259,7 @@
       "name": "Descarga real autenticada: bytes idénticos y 401 sin credencial",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 0.062,
+      "seconds": 0.063,
       "details": {
         "bytes": 3525,
         "attachment": true,
@@ -271,7 +271,7 @@
       "name": "Búsqueda por tipo de comprobante: Boleta vs Factura",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 4.375,
+      "seconds": 5.343,
       "details": {
         "boleta_hits": 3,
         "factura_hits": 0,
@@ -283,7 +283,7 @@
       "name": "Búsqueda por RUC, razón social, rango de fechas e ítem + cita al visor",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 3.188,
+      "seconds": 3.125,
       "details": {
         "ruc": 7,
         "issuer": 4,
@@ -297,7 +297,7 @@
       "name": "Consulta local determinista y LLM sin consentimiento bloqueado",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 0.062,
+      "seconds": 0.063,
       "details": {
         "mode_used": "local_extractive",
         "citations": 7,
@@ -309,7 +309,7 @@
       "name": "RBAC user: sube, importa y edita; solo borra los propios",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 8.078,
+      "seconds": 9.0,
       "details": {
         "upload": 201,
         "imported": 2,
@@ -323,7 +323,7 @@
       "name": "RBAC user: Evals solo lectura, sin Sistema ni Equipo",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 2.844,
+      "seconds": 2.781,
       "details": {
         "nav": "['Inicio', 'Biblioteca', 'Búsqueda', 'Evals', 'Configuración']",
         "system_tab": 0,
@@ -336,9 +336,9 @@
       "name": "Evals ejecutado en vivo por admin (API y UI)",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 9.422,
+      "seconds": 9.469,
       "details": {
-        "admin_run_id": "add2f7f5-2158-48be-a08a-663cdb463358",
+        "admin_run_id": "b0907639-6d41-4f4b-996a-9d92e9f918fc",
         "status": "completed",
         "ui_metrics": 6
       }
@@ -348,7 +348,7 @@
       "name": "Tema e idioma desde el footer persistentes tras F5 (autenticado)",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 8.859,
+      "seconds": 8.719,
       "details": {
         "en_dark_after_f5": true,
         "es_light_after_f5": true
@@ -359,7 +359,7 @@
       "name": "Escritorio 1440×900 y móvil 390×844 sin errores inesperados",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 11.141,
+      "seconds": 11.265,
       "details": {
         "desktop": "1440x900",
         "mobile": "390x844",
@@ -372,7 +372,7 @@
       "name": "Fix F05-T04-B01: bootstrap real desde cwd=backend con URL relativa",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 8.313,
+      "seconds": 10.313,
       "details": {
         "cwd": "<PROJECT_ROOT>/backend",
         "literal_url": "sqlite:///data/doclenz.db",
@@ -385,9 +385,9 @@
       "name": "IMP2: Boleta ticket térmico PNG sintética → visor limpio con todos los campos e ítems",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 8.625,
+      "seconds": 8.531,
       "details": {
-        "id": "295ac96c-f30a-4639-ae24-040cfbaf312c",
+        "id": "4ee3e39a-c407-4684-aca0-b318b33b4c68",
         "number": "B049-00000123",
         "fields": "{'issuer_name': 'Comercial La Esquina S.A.C.', 'issuer_ruc': '20123456786', 'issuer_address': 'Av. Los Alamos 123 de Surco, Lima', 'customer_doc_type': 'DNI', 'customer_doc_number': '87654321', 'customer_name': 'Ana García', 'subtotal': '11.44', 'tax_igv': '2.06', 'total_amount': '13.50'}",
         "items": 2,
@@ -402,9 +402,9 @@
       "name": "IMP2: Boleta PDF estilo OSE/efact sintética → campos, 2 RUCs e ítems",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 6.265,
+      "seconds": 6.375,
       "details": {
-        "id": "4d0f50d6-1676-456f-87f3-5704bd689007",
+        "id": "7be62b5c-b9cc-4801-80cc-73719089cef4",
         "number": "E001-00000042",
         "fields": "{'issuer_name': 'Servicios Andinos S.A.C.', 'issuer_ruc': '20123456786', 'issuer_address': 'Av. Industrial 456, Lima', 'customer_doc_type': 'RUC', 'customer_doc_number': '20987654326', 'customer_name': 'Constructora Lima S.A.C.', 'customer_address': 'Jr. Las Flores 78, Miraflores', 'subtotal': '175.00', 'tax_igv': '31.50', 'total_amount': '206.50'}",
         "items": 2,
@@ -419,9 +419,9 @@
       "name": "IMP2: Boleta PDF retail sintética BH37-12345 → campos e ítems con código inicial",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 5.485,
+      "seconds": 6.094,
       "details": {
-        "id": "6429fd50-fde8-4586-a8a8-3e91a708420c",
+        "id": "296b47b3-00f1-4def-b987-815c6a878a77",
         "number": "BH37-12345",
         "fields": "{'issuer_name': 'Comercial Moderna S.A.C.', 'issuer_ruc': '20123456786', 'issuer_address': 'Av. Principal 789, San Isidro', 'customer_doc_type': 'RUC', 'customer_doc_number': '20987654326', 'customer_name': 'Constructora Lima S.A.C.', 'subtotal': '39.00', 'tax_igv': '7.02', 'total_amount': '46.02'}",
         "items": 2,
@@ -436,9 +436,9 @@
       "name": "IMP2: Factura PDF A4 SUNAT SOL sintética E001-1472 → 2 RUCs, crédito e ítems",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 5.562,
+      "seconds": 7.812,
       "details": {
-        "id": "5d9ca524-e8b0-47b7-9080-eb71cd1aa36c",
+        "id": "6e8c60c7-6edd-4ce7-ae8a-6d2b8c999f5f",
         "number": "E001-1472",
         "fields": "{'issuer_name': 'Inversiones Ñandú S.A.C.', 'issuer_ruc': '20123456786', 'issuer_address': 'Av. Los Álamos 123, Ñuñoa', 'customer_doc_type': 'RUC', 'customer_doc_number': '20987654326', 'customer_name': 'Juan Pérez', 'customer_address': 'Jr. Miraflores 45, Lima', 'due_date': '2026-09-14', 'payment_method': 'Crédito', 'subtotal': '1100.00', 'tax_igv': '198.00', 'total_amount': '1298.00'}",
         "items": 2,
@@ -455,7 +455,7 @@
       "name": "IMP2: constancia de pasarela sintética → rechazo 422 NOT_A_RECEIPT en UI, 0 filas y 0 archivos",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 3.141,
+      "seconds": 3.094,
       "details": {
         "status": 422,
         "code": "NOT_A_RECEIPT",
@@ -471,9 +471,9 @@
       "name": "IMP2: «Re-extraer datos» tras edición manual restaura valores y persiste tras F5",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 4.843,
+      "seconds": 5.094,
       "details": {
-        "id": "5d9ca524-e8b0-47b7-9080-eb71cd1aa36c",
+        "id": "6e8c60c7-6edd-4ce7-ae8a-6d2b8c999f5f",
         "edited": "Emisor editado a mano E2E",
         "restored": "Inversiones Ñandú S.A.C.",
         "flag_after_edit": true,
@@ -486,9 +486,9 @@
       "name": "IMP3: IGV(18.00) entre paréntesis sin % → IGV 42.07 en el visor y sin falso TOTAL_MISMATCH",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 4.11,
+      "seconds": 3.984,
       "details": {
-        "id": "eed9dda2-f354-4fc7-ad10-92aacf13887a",
+        "id": "f321b08b-b39e-454d-99b2-3d47509d6c7d",
         "number": "B003-00000100",
         "igv": "42.07",
         "warnings": 0,
@@ -511,7 +511,7 @@
       "name": "IMP3: /import-review: Ver completo, Volver a cargar, Eliminar y Guardar lote",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 8.109,
+      "seconds": 10.094,
       "details": {
         "review_url": "/import-review",
         "found": 6,
@@ -520,7 +520,7 @@
         "failed": 2,
         "replacement": "{'old_deleted': 404, 'new_draft': 'draft', 'post_before_delete': True, 'sequence': [('POST', 201), ('DELETE', 204)]}",
         "batch_confirmed": true,
-        "viewed_document_id": "7b132d86-b629-48d7-aed9-e58a32350379"
+        "viewed_document_id": "6c55fbba-0fc7-4ee9-876f-335c0e332818"
       }
     },
     {
@@ -528,9 +528,9 @@
       "name": "Subida individual: barra de progreso → borrador directo (sin Descargar original, oculto en Biblioteca) → Guardar → lectura con imagen real",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 8.531,
+      "seconds": 7.719,
       "details": {
-        "id": "a4fd289a-b7c8-4c27-8377-edd69be17583",
+        "id": "01da9f6f-68ff-4a47-9093-790a996b9a77",
         "number": "B002-00000077",
         "draft_visible_in_library": false,
         "confirmed_visible_in_library": true,
@@ -545,7 +545,7 @@
       "name": "Imagen ilegible (UNREADABLE_RECEIPT): vista de alerta con imagen local + Volver a cargar + 0 filas en BD",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 3.344,
+      "seconds": 3.515,
       "details": {
         "review_url": "/unreadable-review",
         "alert_visible": true,
@@ -560,7 +560,7 @@
       "name": "Carga por lote: Importar carpeta sin selector de perfil + progreso → /import-review ordenado con miniaturas → Guardar lote",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 9.578,
+      "seconds": 10.031,
       "details": {
         "review_url": "/import-review",
         "imported": 2,
@@ -579,10 +579,10 @@
       "name": "A01: el visor auto-carga la imagen en borrador y confirmado, sin pulsar «Imagen»",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 3.86,
+      "seconds": 3.907,
       "details": {
-        "draft": "{'id': 'f478cf55-e68e-437a-ab5b-69ae509c551e', 'naturalWidth': 1190, 'preview_requests': 1}",
-        "confirmed": "{'id': 'fb2e8633-59ee-44eb-a878-256d30e02a2e', 'naturalWidth': 1190, 'preview_requests': 1}",
+        "draft": "{'id': '9070eb5e-9261-4d93-bd26-99b15fe80083', 'naturalWidth': 1190, 'preview_requests': 1}",
+        "confirmed": "{'id': '452651fb-9bfe-46d8-b5fa-f7e5fb0edc55', 'naturalWidth': 1190, 'preview_requests': 1}",
         "clicks_on_image_tab": 0
       }
     },
@@ -591,9 +591,9 @@
       "name": "A02: PDF multipágina — «Página 2» pide ?page=2 y devuelve una imagen distinta",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 2.953,
+      "seconds": 3.062,
       "details": {
-        "id": "fb2e8633-59ee-44eb-a878-256d30e02a2e",
+        "id": "452651fb-9bfe-46d8-b5fa-f7e5fb0edc55",
         "page_count": 2,
         "page_1": "{'status': 200, 'bytes': 72506, 'sha': '938efd18c4313bedebf99f04de2d99526b975770b3ca05ea922570355d3c033d'}",
         "page_2": "{'status': 200, 'bytes': 26262, 'sha': '862150a3c6fa135ab02ad6d7167fcd2ffe119e3fa94c40e9fe8e30410a3c95bf'}",
@@ -608,9 +608,9 @@
       "name": "A05: cita con ?page&chunk abre la página 2 y enfoca el fragmento exacto",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 3.14,
+      "seconds": 3.141,
       "details": {
-        "document_id": "fb2e8633-59ee-44eb-a878-256d30e02a2e",
+        "document_id": "452651fb-9bfe-46d8-b5fa-f7e5fb0edc55",
         "page": 2,
         "chunk_index": 0,
         "query": "page=2&chunk=0",
@@ -623,10 +623,10 @@
       "name": "A06: búsqueda semántica/híbrida real (embeddings de ingesta) que la léxica no encuentra",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 2.813,
+      "seconds": 2.781,
       "details": {
         "query": "asesoría empresarial",
-        "target_id": "5d9ca524-e8b0-47b7-9080-eb71cd1aa36c",
+        "target_id": "6e8c60c7-6edd-4ce7-ae8a-6d2b8c999f5f",
         "target_title": "Factura E001-1472 — Inversiones Ñandú S.A.C.",
         "semantic_total": 21,
         "lexical_total": 0,
@@ -641,7 +641,7 @@
       "name": "A07: cuota real > 0 MB tras subir y `user` accede sin 403",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 5.14,
+      "seconds": 5.078,
       "details": {
         "admin_api": "{'used_bytes': 645794, 'quota_bytes': 2147483648, 'used_mb': 0.6, 'quota_mb': 2048, 'usage_ratio': 0.00030072126537561417, 'alert_threshold': 0.85, 'blocked': False}",
         "user_api": "{'used_bytes': 645794, 'quota_bytes': 2147483648, 'used_mb': 0.6, 'quota_mb': 2048, 'usage_ratio': 0.00030072126537561417, 'alert_threshold': 0.85, 'blocked': False}",
@@ -654,7 +654,7 @@
       "name": "D07/D09: sesión por cookie HttpOnly única, sin access_token en localStorage",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 2.485,
+      "seconds": 2.438,
       "details": {
         "cookie": "{'name': 'doclenz_session', 'httpOnly': True, 'path': '/api/v1', 'sameSite': 'Lax'}",
         "local_storage_keys": "['doclenz.theme']",
@@ -668,7 +668,7 @@
       "name": "M01: «Imagen» y «Texto OCR» son paneles separados con un solo selector",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 2.891,
+      "seconds": 2.906,
       "details": {
         "image_panel": 1,
         "text_panel": 1,
@@ -682,9 +682,9 @@
       "name": "M02: «Cancelar» revierte la edición y no toca la API",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 3.25,
+      "seconds": 3.234,
       "details": {
-        "id": "fb2e8633-59ee-44eb-a878-256d30e02a2e",
+        "id": "452651fb-9bfe-46d8-b5fa-f7e5fb0edc55",
         "original": "Inversiones Ñandú S.A.C.",
         "reverted_on_cancel": true,
         "persisted_after_f5": true,
@@ -696,10 +696,10 @@
       "name": "M03: respaldo real con SHA-256 verificado y sin «undefined»",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 3.406,
+      "seconds": 2.875,
       "details": {
         "status": 200,
-        "message": "Respaldo 56688aecb7b74946b138016c50f02b9f creado. Integridad verificada: Sí.\n\nSHA-256: 1176b29f8fff66a8…",
+        "message": "Respaldo 34f12ebe40ed4e169f6b20fccfaea21b creado. Integridad verificada: Sí.\n\nSHA-256: 68b1abd162c6fda0…",
         "contains_undefined": false,
         "integrity_verified": true
       }
@@ -709,7 +709,7 @@
       "name": "M04: Equipo separa cuentas activas e inactivas y reactiva hasta el límite",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 2.985,
+      "seconds": 3.094,
       "details": {
         "created": "['e2e-equipo-uno', 'e2e-equipo-dos']",
         "counter_before": "3 de 4 activos\nInactivas: 1",
@@ -725,7 +725,7 @@
       "name": "M05: móvil 390×844 sin overflow horizontal en todas las vistas",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 8.031,
+      "seconds": 8.0,
       "details": {
         "viewport": "{'width': 390, 'height': 844}",
         "measurements": "{'login': {'viewport': [390, 844], 'rootScroll': 390, 'rootClient': 390, 'bodyScroll': 390, 'bodyClient': 390, 'scrollX': 0, 'overflow': 0}, 'home': {'viewport': [390, 844], 'rootScroll': 390, 'rootClient': 390, 'bodyScroll': 390, 'bodyClient': 390, 'scrollX': 0, 'overflow': 0}, 'library': {'viewport': [390, 844], 'rootScroll': 390, 'rootClient': 390, 'bodyScroll': 390, 'bodyClient': 390, 'scrollX': 0, 'overflow': 0}, 'search': {'viewport': [390, 844], 'rootScroll': 390, 'rootClient': 390, 'bodyScroll': 390, 'bodyClient': 390, 'scrollX': 0, 'overflow': 0}, 'evals': {'viewport': [390, 844], 'rootScroll': 390, 'rootClient': 390, 'bodyScroll': 390, 'bodyClient': 390, 'scrollX': 0, 'overflow': 0}, 'settings': {'viewport': [390, 844], 'rootScroll': 390, 'rootClient': 390, 'bodyScroll': 390, 'bodyClient': 390, 'scrollX': 0, 'overflow': 0}, 'team': {'viewport': [390, 844], 'rootScroll': 390, 'rootClient': 390, 'bodyScroll': 390, 'bodyClient': 390, 'scrollX': 0, 'overflow': 0}, 'viewer': {'viewport': [390, 844], 'rootScroll': 390, 'rootClient': 390, 'bodyScroll': 390, 'bodyClient': 390, 'scrollX': 0, 'overflow': 0}}"
@@ -736,7 +736,7 @@
       "name": "D06: favicon servido con 0 respuestas 404",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 0.937,
+      "seconds": 0.922,
       "details": {
         "link": "/favicon.svg",
         "status": 200,
@@ -749,13 +749,13 @@
       "name": "Salud global: 0 console.error de app, 0 pageerror y 0 respuestas HTTP 5xx",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 0.032,
+      "seconds": 0.031,
       "details": {
         "console_errors": 0,
-        "console_resource_errors": 60,
+        "console_resource_errors": 59,
         "page_errors": 0,
         "http_5xx": 0,
-        "network_events": 60
+        "network_events": 59
       }
     },
     {
@@ -763,10 +763,10 @@
       "name": "IMP9 CA-04: dos orígenes — archivos sueltos (sin aviso de carpeta) y carpeta (webkitdirectory)",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 7.468,
+      "seconds": 7.203,
       "details": {
         "file_origin": "{'requests': 2, 'summary': {'found': 3, 'imported': 2, 'skipped': 1, 'failed': 0}, 'rows': ['factura-sunat.pdf', 'boleta-sunat.png', 'nota.txt'], 'recursive_checkbox': False, 'cleaned': 2}",
-        "origins": "{'files': {'multiple': True, 'webkitdirectory': False, 'accept': '.pdf,.png,.jpg,.jpeg,.webp', 'summary': 'Archivos seleccionados', 'supported': 2, 'ignored': 1, 'recursive_checkbox': False, 'depth_limit_shown': False, 'folder_error': False}, 'folder': {'multiple': True, 'webkitdirectory': True, 'folder': 'imp8-s56-2dad02ec', 'supported': 2, 'ignored': 1, 'recursive_checkbox': True, 'depth_limit_shown': True}}",
+        "origins": "{'files': {'multiple': True, 'webkitdirectory': False, 'accept': '.pdf,.png,.jpg,.jpeg,.webp', 'summary': 'Archivos seleccionados', 'supported': 2, 'ignored': 1, 'recursive_checkbox': False, 'depth_limit_shown': False, 'folder_error': False}, 'folder': {'multiple': True, 'webkitdirectory': True, 'folder': 'imp8-s56-3737e77a', 'supported': 2, 'ignored': 1, 'recursive_checkbox': True, 'depth_limit_shown': True}}",
         "notes": "{'folder': 'El navegador pedirá confirmación local para acceder a la carpeta.', 'files': 'Evita la confirmación del navegador'}",
         "limits": "{'files': 200, 'per_file_mb': 50, 'batch_mb': 512, 'depth': 5}",
         "manual_path_available": true,
@@ -779,7 +779,7 @@
       "name": "IMP8 CA-04: carpeta con 2 válidos + 1 ilegible — progreso real 0→100 % y 3 POST secuenciales",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 6.11,
+      "seconds": 6.938,
       "details": {
         "progress": "{'samples': 4, 'values': [0, 1, 2, 3], 'max': 3, 'final_percent': 100, 'live_texts': ['Procesando 1 de 3 (0 %): boleta-sunat.png', 'Procesando 2 de 3 (33 %): factura-sunat.pdf', 'Procesando 3 de 3 (67 %): imagen-borrosa.png']}",
         "requests": "{'count': 3, 'max_in_flight': 1, 'statuses': [200, 200, 200]}",
@@ -792,7 +792,7 @@
       "name": "IMP7 CA-03: duplicados confirmados e intra-lote con decisión explícita, RBAC y reemplazo seguro",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 11.109,
+      "seconds": 11.234,
       "details": {
         "confirmed_replaced": "{'old_status': 404, 'new_status': 'confirmed', 'visible_in_library': True}",
         "intra_batch": "{'rows': 2, 'confirmed': 2}",
@@ -805,7 +805,7 @@
       "name": "IMP8 CA-04: carpeta en el lote — «Ver completo» regresa, Guardar mantiene draft y Eliminar deja el resto intacto",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 7.985,
+      "seconds": 8.203,
       "details": {
         "viewer_url": "from=import-review",
         "back_buttons": 2,
@@ -825,7 +825,7 @@
       "name": "IMP8 CA-01: accesos rápidos de Inicio (importar carpeta, subir comprobante y buscar con foco)",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 7.734,
+      "seconds": 9.157,
       "details": {
         "import_folder": "{'opened_from_home_without_navigation': True, 'files': 1, 'reached': '/import-review', 'final_percent': 1}",
         "upload": "{'progress_testid': 'home-upload-progress', 'status': 'draft', 'navigated_to_viewer': True}",
@@ -838,10 +838,10 @@
       "name": "IMP8 CA-02: progreso individual real 0→100 % en 3 fases, una sola etiqueta viva",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 4.047,
+      "seconds": 3.89,
       "details": {
         "document": "{'status': 'draft', 'navigated_to_viewer': True}",
-        "progress": "{'samples': 3, 'values': [0, 35, 100], 'phases': ['completed', 'processing', 'uploading'], 'first': 0, 'last': 100, 'processing_samples': [35], 'fast_processing_without_tick': True, 'single_label_per_sample': True, 'at_navigation': {'value': 100, 'max': 100, 'ariaNow': 100, 'phase': 'completed', 'text': 'Completado: factura-sunat.pdf (100 %)', 'labelCount': 1, 'progressCount': 1, 'statusTexts': ['Completado: factura-sunat.pdf (100 %)'], 'panelOccurrences': 1}}",
+        "progress": "{'samples': 6, 'values': [0, 35, 38, 40, 43, 100], 'phases': ['completed', 'processing', 'uploading'], 'first': 0, 'last': 100, 'processing_samples': [35, 38, 40, 43], 'fast_processing_without_tick': False, 'single_label_per_sample': True, 'at_navigation': {'value': 100, 'max': 100, 'ariaNow': 100, 'phase': 'completed', 'text': 'Completado: factura-sunat.pdf (100 %)', 'labelCount': 1, 'progressCount': 1, 'statusTexts': ['Completado: factura-sunat.pdf (100 %)'], 'panelOccurrences': 1}}",
         "network": "{'posts': 1, 'statuses': [201]}",
         "cleanup": "{'total_restored': True}"
       }
@@ -851,7 +851,7 @@
       "name": "IMP8 CA-03: direcciones multilínea y nombre a fila completa sin recorte (1440×900 y 360×800)",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 13.844,
+      "seconds": 12.953,
       "details": {
         "document": "{'status_before': 'confirmed', 'status_after': 'confirmed'}",
         "structure": "{'issuer_address': 'textarea rows=2', 'customer_address': 'textarea rows=2', 'customer_name': 'field-full', 'item_description': 'textarea rows=2'}",
@@ -865,7 +865,7 @@
       "name": "IMP9 CA-04: sesión de 8 h, expiración real y regreso automático a /import-review",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 6.453,
+      "seconds": 5.172,
       "details": {
         "session": "{'expires_in': 28800, 'cookie': {'name': 'doclenz_session', 'max_age': '28800', 'http_only': True, 'same_site': 'lax', 'path': '/api/v1', 'value_exposed': False}}",
         "expiry": "{'me_statuses': [401], 'redirected_to': '/login'}",
@@ -881,7 +881,7 @@
       "reason": "",
       "seconds": 10.406,
       "details": {
-        "document_id": "fb2e8633-59ee-44eb-a878-256d30e02a2e",
+        "document_id": "452651fb-9bfe-46d8-b5fa-f7e5fb0edc55",
         "zoom": "{'min': 50, 'max': 300, 'step': 25, 'default': 100}",
         "measurements": "{'1440x900-light-es': {'steps_up': [125, 150, 175, 200, 225, 250, 275, 300], 'steps_down': [275, 250, 225, 200, 175, 150, 125, 100, 75, 50], 'scroll': {'overflowX': 'auto', 'overflowY': 'auto', 'clientWidth': 550, 'scrollWidth': 1602, 'clientHeight': 2257, 'scrollHeight': 2257, 'imageWidth': 1578, 'imageStyleWidth': '300%'}, 'overflow': {'viewport': [1440, 900], 'rootScroll': 1440, 'rootClient': 1440, 'bodyScroll': 1440, 'bodyClient': 1440, 'scrollX': 0, 'overflow': 0}, 'reset_on_page_change': 100}, '1440x900-dark-en': {'scroll': {'overflowX': 'auto', 'overflowY': 'auto', 'clientWidth': 550, 'scrollWidth': 1076, 'clientHeight': 1513, 'scrollHeight': 1513, 'imageWidth': 1052, 'imageStyleWidth': '200%'}, 'overflow': {'viewport': [1440, 900], 'rootScroll': 1440, 'rootClient': 1440, 'bodyScroll': 1440, 'bodyClient': 1440, 'scrollX': 0, 'overflow': 0}}, '360x800-light-es': {'scroll': {'overflowX': 'auto', 'overflowY': 'auto', 'clientWidth': 326, 'scrollWidth': 628, 'clientHeight': 879, 'scrollHeight': 879, 'imageWidth': 604, 'imageStyleWidth': '200%'}, 'overflow': {'viewport': [360, 800], 'rootScroll': 360, 'rootClient': 360, 'bodyScroll': 360, 'bodyClient': 360, 'scrollX': 0, 'overflow': 0}, 'labels': ('Alejar', 'Acercar', 'Restablecer zoom al 100 %')}, '360x800-dark-en': {'scroll': {'overflowX': 'auto', 'overflowY': 'auto', 'clientWidth': 326, 'scrollWidth': 628, 'clientHeight': 879, 'scrollHeight': 879, 'imageWidth': 604, 'imageStyleWidth': '200%'}, 'overflow': {'viewport': [360, 800], 'rootScroll': 360, 'rootClient': 360, 'bodyScroll': 360, 'bodyClient': 360, 'scrollX': 0, 'overflow': 0}, 'labels': ('Zoom out', 'Zoom in', 'Reset zoom to 100%')}}"
       }
@@ -891,9 +891,9 @@
       "name": "IMP10 CA-02: «Editado» en el lote, guardar borrador y «Guardar y confirmar» hasta /library",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 7.859,
+      "seconds": 7.5,
       "details": {
-        "document_id": "a4b0c2d7-ea1b-410f-8f9c-0b25bd28cbf1",
+        "document_id": "dcaade8f-ac40-474f-9e60-3ddf95a63731",
         "draft": "{'review_status': 'draft', 'is_manually_edited': True, 'issuer': 'Emisor Editado en Lote S.A.C.', 'badge': 'Editado', 'count': 'Editados: 1'}",
         "confirmed": "{'issuer': 'Emisor Confirmado desde Lote S.A.C.', 'navigated_to': '/library', 'removed_from_session_storage': True, 'absent_from_import_review': True}",
         "duplicates_and_unsaved_dialog": true,
@@ -905,9 +905,9 @@
       "name": "IMP10 CA-04: parser del emisor devuelve la razón social completa sobre el RUC (no logo/eslogan)",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 2.938,
+      "seconds": 3.0,
       "details": {
-        "document_id": "0774acea-afa9-4a90-aea0-807e46a978ce",
+        "document_id": "726c097e-f293-4f7e-ade4-6a1264c8b55a",
         "issuer_name": "INVERSIONES SALUD TOTAL S.A.C.",
         "title": "Factura F010-00042424 — INVERSIONES SALUD TOTAL S.A.C.",
         "logo_or_slogan_discarded": true,
@@ -921,7 +921,7 @@
       "reason": "",
       "seconds": 5.219,
       "details": {
-        "document_id": "8fd885e8-1f1f-4c7a-9dcb-d8edda6c9cbf",
+        "document_id": "9717bffb-4b16-48cd-b9bc-3ed6092b3ccd",
         "values": "[10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 100]",
         "reached_cap_92": false,
         "single_live_label": true,
@@ -934,10 +934,11 @@
       "name": "IMP10 CA-05: checklists y borrado en lote desde Biblioteca, cuota y RBAC de fila ajena",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 9.015,
+      "seconds": 11.813,
       "details": {
         "bulk": "{'created': 2, 'selected': 2, 'dialog_count': 2, 'deleted': 2, 'table_refreshed': True, 'quota_refreshed': True}",
         "master": "{'select_all': True, 'unselect_all': True, 'clear_selection': True}",
+        "responsive": "{'viewport': '360x800', 'theme': 'dark', 'language': 'en', 'count': '2 selected', 'bar_overflow': 0, 'dialog_overflow': 0}",
         "user": "{'foreign_checkbox_disabled': True, 'reason': 'Sin permiso para eliminar comprobantes de otro usuario'}",
         "cleanup": "{'temporary_deleted': True}"
       }
@@ -947,11 +948,12 @@
       "name": "IMP10 CA-05: selección en Búsqueda, cola «Ver seleccionados» y borrado RBAC sin perder la consulta",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 8.047,
+      "seconds": 10.984,
       "details": {
         "token": "ZZIM10SEARCH2026BULK",
         "admin": "{'results': 2, 'queue': {'position': '1 de 2 → 2 de 2 → 1 de 2', 'kept_search': True}, 'deleted': 2, 'search_refreshed': True}",
-        "user": "{'own_deleted': 1, 'foreign_preserved': True, 'warning': '1 seleccionados no se pueden eliminar por permisos.', 'dialog_count': 1}"
+        "user": "{'own_deleted': 1, 'foreign_preserved': True, 'warning': '1 seleccionados no se pueden eliminar por permisos.', 'dialog_count': 1}",
+        "responsive": "{'viewport': '360x800', 'theme': 'dark', 'language': 'en', 'count': '2 selected', 'queue_position': '1 of 2 → 2 of 2', 'queue_overflow': 0, 'dialog_overflow': 0}"
       }
     },
     {
@@ -959,7 +961,7 @@
       "name": "CA-07: 2 capturas del Visor renovadas (1440x900) + 14 preexistentes verificadas",
       "outcome": "PASSED",
       "reason": "",
-      "seconds": 4.563,
+      "seconds": 4.578,
       "details": {
         "captures": 16,
         "expected": 16
@@ -1115,7 +1117,6 @@
     "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
-    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "Failed to load resource: the server responded with a status of 415 (Unsupported Media Type)",
     "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
@@ -1167,6 +1168,8 @@
     "Failed to load resource: the server responded with a status of 404 (Not Found)",
     "Failed to load resource: the server responded with a status of 404 (Not Found)",
     "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
@@ -1200,7 +1203,6 @@
     "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
     "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
     "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
-    "HTTP 401 http://127.0.0.1:5173/api/v1/settings/quota",
     "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
     "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
     "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
@@ -1231,7 +1233,7 @@
     "HTTP 415 http://127.0.0.1:5173/api/v1/documents",
     "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
     "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
-    "HTTP 404 http://127.0.0.1:5173/api/v1/documents/a4fd289a-b7c8-4c27-8377-edd69be17583",
+    "HTTP 404 http://127.0.0.1:5173/api/v1/documents/01da9f6f-68ff-4a47-9093-790a996b9a77",
     "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
     "HTTP 422 http://127.0.0.1:5173/api/v1/documents",
     "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
@@ -1254,9 +1256,11 @@
     "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
     "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
     "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
-    "HTTP 404 http://127.0.0.1:5173/api/v1/documents/688fb88a-0243-4d3a-a71e-8a1dd1a2c111/preview?page=1",
-    "HTTP 404 http://127.0.0.1:5173/api/v1/documents/688fb88a-0243-4d3a-a71e-8a1dd1a2c111",
-    "HTTP 404 http://127.0.0.1:5173/api/v1/documents/688fb88a-0243-4d3a-a71e-8a1dd1a2c111",
+    "HTTP 404 http://127.0.0.1:5173/api/v1/documents/ac62234d-5d8d-45a8-93e8-034e9e70d5ed/preview?page=1",
+    "HTTP 404 http://127.0.0.1:5173/api/v1/documents/ac62234d-5d8d-45a8-93e8-034e9e70d5ed",
+    "HTTP 404 http://127.0.0.1:5173/api/v1/documents/ac62234d-5d8d-45a8-93e8-034e9e70d5ed",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
     "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
     "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
     "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
