@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import io
-from datetime import date, datetime
+from datetime import UTC, date, datetime, tzinfo
 from decimal import Decimal
 from typing import Any, Literal
 
@@ -204,12 +204,21 @@ def _date_cell(sheet: Any, row: int, column: int, value: date | None) -> None:
         cell.number_format = _DATE_FORMAT
 
 
-def _timestamp_text(value: datetime | None) -> str | None:
-    """Formatea la fecha de carga como `YYYY-MM-DD HH:MM` (celda vacía si falta)."""
+def _timestamp_text(
+    value: datetime | None, tz: tzinfo | None = None
+) -> str | None:
+    """Formatea la fecha de carga como `YYYY-MM-DD HH:MM` en hora local.
+
+    `documents.created_at` se persiste en UTC (`func.now()`). Un datetime
+    naive se interpreta como UTC; con `tz=None` se usa la zona local del
+    servidor. Un valor ausente deja la celda vacía.
+    """
 
     if value is None:
         return None
-    return value.strftime("%Y-%m-%d %H:%M")
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    return value.astimezone(tz).strftime("%Y-%m-%d %H:%M")
 
 
 def build_workbook(receipts: list[Receipt]) -> bytes:

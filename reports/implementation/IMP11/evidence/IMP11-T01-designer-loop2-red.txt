@@ -1,0 +1,274 @@
+$ vitest run imp11-t01-upload-date
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:14712) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ÔØ» ../tests/frontend/imp11-t01-upload-date.test.tsx (14 tests | 8 failed) 613ms
+     ├ù 9. ISO con Z se convierte a la zona solicitada 11ms
+     ├ù 10. ISO sin zona se interpreta como UTC 1ms
+     ├ù 12. sin timeZone usa la zona local del navegador 28ms
+     ├ù 13. valor inv├ílido o vac├¡o devuelve null 2ms
+     ├ù 1. muestra Cargado el YYYY-MM-DD HH:MM en un <time dateTime> (ES) 229ms
+     ├ù 2. paridad EN: Uploaded on YYYY-MM-DD HH:MM 88ms
+     ├ù 4. agrega la columna Fecha de carga distinta de la fecha de emisi├│n (ES) 48ms
+     ├ù 5. paridad EN: columna Uploaded e Issue date 24ms
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ» Failed Tests 8 ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+
+ FAIL  ../tests/frontend/imp11-t01-upload-date.test.tsx > IMP11-T01 ┬À CA-03 ÔÇö formatUploadedAt interpreta el instante > 9. ISO con Z se convierte a la zona solicitada
+AssertionError: expected '2026-12-04 05:13' to be '2026-12-04 00:13' // Object.is equality
+
+Expected: "2026-12-04 00:13"
+Received: "2026-12-04 05:13"
+
+ ÔØ» ../tests/frontend/imp11-t01-upload-date.test.tsx:274:70
+    272| describe("IMP11-T01 ┬À CA-03 ÔÇö formatUploadedAt interpreta el instante"ÔÇª
+    273|   it("9. ISO con Z se convierte a la zona solicitada", () => {
+    274|     expect(formatUploadedAt("2026-12-04T05:13:33Z", "America/Lima")).tÔÇª
+       |                                                                      ^
+    275|       "2026-12-04 00:13",
+    276|     );
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[1/8]ÔÄ»
+
+ FAIL  ../tests/frontend/imp11-t01-upload-date.test.tsx > IMP11-T01 ┬À CA-03 ÔÇö formatUploadedAt interpreta el instante > 10. ISO sin zona se interpreta como UTC
+AssertionError: expected '2026-12-04 05:13' to be '2026-12-04 00:13' // Object.is equality
+
+Expected: "2026-12-04 00:13"
+Received: "2026-12-04 05:13"
+
+ ÔØ» ../tests/frontend/imp11-t01-upload-date.test.tsx:280:69
+    278|
+    279|   it("10. ISO sin zona se interpreta como UTC", () => {
+    280|     expect(formatUploadedAt("2026-12-04T05:13:33", "America/Lima")).toÔÇª
+       |                                                                     ^
+    281|       "2026-12-04 00:13",
+    282|     );
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[2/8]ÔÄ»
+
+ FAIL  ../tests/frontend/imp11-t01-upload-date.test.tsx > IMP11-T01 ┬À CA-03 ÔÇö formatUploadedAt interpreta el instante > 12. sin timeZone usa la zona local del navegador
+AssertionError: expected '2026-12-04 05:13' to be '2026-12-04 00:13' // Object.is equality
+
+Expected: "2026-12-04 00:13"
+Received: "2026-12-04 05:13"
+
+ ÔØ» ../tests/frontend/imp11-t01-upload-date.test.tsx:292:54
+    290|
+    291|   it("12. sin timeZone usa la zona local del navegador", () => {
+    292|     expect(formatUploadedAt("2026-12-04T05:13:33Z")).toBe(
+       |                                                      ^
+    293|       localStamp("2026-12-04T05:13:33Z"),
+    294|     );
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[3/8]ÔÄ»
+
+ FAIL  ../tests/frontend/imp11-t01-upload-date.test.tsx > IMP11-T01 ┬À CA-03 ÔÇö formatUploadedAt interpreta el instante > 13. valor inv├ílido o vac├¡o devuelve null
+AssertionError: expected '2026-13-40 99:99' to be null
+
+- Expected:
+null
+
++ Received:
+"2026-13-40 99:99"
+
+ ÔØ» ../tests/frontend/imp11-t01-upload-date.test.tsx:302:54
+    300|     expect(formatUploadedAt("no-es-fecha")).toBeNull();
+    301|     expect(formatUploadedAt("")).toBeNull();
+    302|     expect(formatUploadedAt("2026-13-40T99:99:99Z")).toBeNull();
+       |                                                      ^
+    303|     expect(formatUploadedAt(null)).toBeNull();
+    304|     expect(formatUploadedAt(undefined)).toBeNull();
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[4/8]ÔÄ»
+
+ FAIL  ../tests/frontend/imp11-t01-upload-date.test.tsx > IMP11-T01 ┬À CA-03 ÔÇö fecha de carga en el visor > 1. muestra Cargado el YYYY-MM-DD HH:MM en un <time dateTime> (ES)
+Error: expect(element).toHaveTextContent()
+
+Expected element to have text content:
+  Cargado el 2026-01-15 05:00
+Received:
+  Cargado el 2026-01-15 10:00
+ ÔØ» ../tests/frontend/imp11-t01-upload-date.test.tsx:316:22
+    314|     const expected = localStamp("2026-01-15T10:00:00Z");
+    315|     const uploaded = await screen.findByTestId("viewer-uploaded-at");
+    316|     expect(uploaded).toHaveTextContent(`Cargado el ${expected}`);
+       |                      ^
+    317|     const time = within(uploaded).getByText(`Cargado el ${expected}`);
+    318|     expect(time.tagName).toBe("TIME");
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[5/8]ÔÄ»
+
+ FAIL  ../tests/frontend/imp11-t01-upload-date.test.tsx > IMP11-T01 ┬À CA-03 ÔÇö fecha de carga en el visor > 2. paridad EN: Uploaded on YYYY-MM-DD HH:MM
+Error: expect(element).toHaveTextContent()
+
+Expected element to have text content:
+  Uploaded on 2026-01-15 05:00
+Received:
+  Uploaded on 2026-01-15 10:00
+ ÔØ» ../tests/frontend/imp11-t01-upload-date.test.tsx:330:22
+    328|     const expected = localStamp("2026-01-15T10:00:00Z");
+    329|     const uploaded = await screen.findByTestId("viewer-uploaded-at");
+    330|     expect(uploaded).toHaveTextContent(`Uploaded on ${expected}`);
+       |                      ^
+    331|     expect(within(uploaded).getByText(`Uploaded on ${expected}`).tagNaÔÇª
+    332|   });
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[6/8]ÔÄ»
+
+ FAIL  ../tests/frontend/imp11-t01-upload-date.test.tsx > IMP11-T01 ┬À CA-03 ÔÇö fecha de carga en la Biblioteca > 4. agrega la columna Fecha de carga distinta de la fecha de emisi├│n (ES)
+TestingLibraryElementError: Unable to find an element with the text: 2026-11-10 05:05. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<tr>
+  <td
+    class="selection-cell"
+  >
+    <input
+      aria-label="Seleccionar B001-000123"
+      data-testid="library-row-select"
+      type="checkbox"
+    />
+  </td>
+  <td>
+    <span
+      class="receipt-badge"
+    >
+      Boleta
+    </span>
+  </td>
+  <td>
+    <a
+      href="<DOCUMENT_ROUTE>"
+    >
+      B001-000123
+    </a>
+  </td>
+  <td>
+    Empresa Sint├®tica S.A.C.
+    <span
+      class="cell-secondary"
+    >
+      20123456789
+    </span>
+  </td>
+  <td>
+    2026-01-15
+  </td>
+  <td
+    class="cell-timestamp"
+  >
+    2026-11-10 10:05
+  </td>
+  <td>
+    PEN 100.00
+  </td>
+  <td
+    class="table-actions"
+  >
+    <button
+      aria-label="Eliminar comprobante"
+      class="button-danger button-compact"
+      type="button"
+    >
+      Eliminar
+    </button>
+  </td>
+</tr>
+ ÔØ» Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ÔØ» ../tests/frontend/imp11-t01-upload-date.test.tsx:363:24
+    361|     const row = screen.getByRole("row", { name: /B001-000123/ });
+    362|     const expectedUpload = localStamp("2026-11-10T10:05:00Z");
+    363|     expect(within(row).getByText(expectedUpload)).toBeInTheDocument();
+       |                        ^
+    364|     expect(within(row).getByText("2026-01-15")).toBeInTheDocument();
+    365|     expect(within(row).queryByText(expectedUpload)).not.toBe(
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[7/8]ÔÄ»
+
+ FAIL  ../tests/frontend/imp11-t01-upload-date.test.tsx > IMP11-T01 ┬À CA-03 ÔÇö fecha de carga en la Biblioteca > 5. paridad EN: columna Uploaded e Issue date
+TestingLibraryElementError: Unable to find an element with the text: 2026-11-10 05:05. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<tr>
+  <td
+    class="selection-cell"
+  >
+    <input
+      aria-label="Select B001-000123"
+      data-testid="library-row-select"
+      type="checkbox"
+    />
+  </td>
+  <td>
+    <span
+      class="receipt-badge"
+    >
+      Boleta
+    </span>
+  </td>
+  <td>
+    <a
+      href="<DOCUMENT_ROUTE>"
+    >
+      B001-000123
+    </a>
+  </td>
+  <td>
+    Empresa Sint├®tica S.A.C.
+    <span
+      class="cell-secondary"
+    >
+      20123456789
+    </span>
+  </td>
+  <td>
+    2026-01-15
+  </td>
+  <td
+    class="cell-timestamp"
+  >
+    2026-11-10 10:05
+  </td>
+  <td>
+    PEN 100.00
+  </td>
+  <td
+    class="table-actions"
+  >
+    <button
+      aria-label="Delete receipt"
+      class="button-danger button-compact"
+      type="button"
+    >
+      Delete
+    </button>
+  </td>
+</tr>
+ ÔØ» Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ÔØ» ../tests/frontend/imp11-t01-upload-date.test.tsx:378:24
+    376|     expect(screen.getByRole("columnheader", { name: "Issue date" })).tÔÇª
+    377|     const row = screen.getByRole("row", { name: /B001-000123/ });
+    378|     expect(within(row).getByText(localStamp("2026-11-10T10:05:00Z"))).ÔÇª
+       |                        ^
+    379|   });
+    380|
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[8/8]ÔÄ»
+
+
+ Test Files  1 failed (1)
+      Tests  8 failed | 6 passed (14)
+   Start at  00:36:38
+   Duration  4.49s (transform 793ms, setup 599ms, import 1.57s, tests 613ms, environment 1.34s)
+
+[ELIFECYCLE] Test failed. See above for more details.
+
+

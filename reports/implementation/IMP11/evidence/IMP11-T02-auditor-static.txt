@@ -1,0 +1,38 @@
+IMP11-T02 — Auditoría estática (evidencia reproducible)
+Fecha: 2026-12-04
+HEAD auditado: 8c5dcc5
+Base del diff: e611c05
+Raíz lógica: <PROJECT_ROOT>
+P4 = 0 (sin rutas absolutas del host, secretos ni datos reales)
+
+[1] Higiene pública
+Comando: uv run --project backend python tools/scripts/check-hygiene.py
+Salida:
+check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+
+[2] Contratos congelados
+Comando: uv run --project backend python tools/scripts/export-contracts.py --check
+Salida:
+Contratos sincronizados y hashes válidos
+
+[3] Lint backend
+Comando: uv run ruff check .   (cwd: backend/)
+Salida:
+All checks passed!
+
+[4] Tipos backend
+Comando: uv run mypy --strict app   (cwd: backend/)
+Salida:
+Success: no issues found in 87 source files
+
+[5] Whitespace del diff (no es gate de producto; se registra como INFO)
+Comando: git diff --check e611c05..HEAD
+Salida relevante (solo espacios en blanco, sin errores funcionales):
+- docs/architecture/04-api-and-component-contract.md:148 new blank line at EOF
+- tests/e2e/battery.py:6081 new blank line at EOF
+- reports/implementation/IMP11/IMP11-T01-designer.md:239 trailing whitespace
+- evidencias IMP11-T01-*: trailing whitespace/blank line at EOF (salida cruda de pytest)
+
+[6] Lint fuera del gate (solo informativo)
+Comando: uv run --project backend ruff check tests/e2e/battery.py tests/integration/ingestion/test_export_xlsx.py tests/unit/test_imp11_export_upload_date.py
+Resultado: 9 hallazgos preexistentes en tests/e2e/battery.py (F401 base64, UP035 Callable, F401 BROWSER_CHANNEL, F401 normalize_exception, PLW1510 subprocess.run, 3× RUF007 y F841 en S58). Ninguno está en las líneas añadidas por IMP11 (el único import nuevo, `io`, se usa). Este comando no forma parte del DoD declarado (ruff se ejecuta sobre `backend/`).

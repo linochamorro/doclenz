@@ -28,6 +28,12 @@
 - **Defecto:** al simplificar CA-02, `Guardar lote` confirmaba pero no retiraba los comprobantes del lote persistido (antes lo hacía la confirmación individual), dejando `/import-review` con documentos ya confirmados reenviables.
 - **Fix TDD (Designer):** `removeBatchDocuments(documentIds)` deduplica ids, retira solo los presentes, descuenta `imported`/`total_found` una vez por documento y conserva `skipped`/`failed`; `handleSaveBatch` la invoca tras `confirmBatch` exitoso. RED `1 failed | 6 passed` → GREEN `8/8`; suite **489/489**; `typecheck`/`lint`/`build` 0.
 
+## Loop 2 (Auditor `A01` MEDIUM — zona horaria)
+- **Defecto:** `created_at` se persiste en UTC y se mostraba sin convertir en visor, Biblioteca y Excel (una subida local 00:13 aparecía 05:13 en UTC−5).
+- **Fix TDD:** UI (`formatUploadedAt(value, timeZone?)`) interpreta el ISO sin zona como UTC, convierte con `Intl.DateTimeFormat`/`formatToParts` (`hourCycle: h23`) a la zona del navegador y mantiene el ISO original en `<time dateTime>`. Excel (`_timestamp_text(value, tz=None)`) asume UTC para naive, `astimezone(tz)` y formatea local; zona del servidor por defecto.
+- **Pruebas:** UI 8 failed → 14/14 (Lima `05:13Z → 00:13`, naive, offset `−05:00`, inválidos); backend 6 failed/11 passed → 17/17 (unitarias con `America/Lima` + integración con esperado independiente). Backend **726+726**; frontend **495/495**; `ruff`/`mypy`/`typecheck`/`lint`/`build` 0; contratos 0 drift.
+- **Residual:** Excel y UI usan la zona local del equipo (coherente en local-first); Excel conserva zona del servidor si se desplegara en otra zona.
+
 ## Residuales
 - Actualizar `tests/e2e/battery.py` (S64 zoom/pan, S65 flujo `Guardar` + `Guardar lote`, fecha de carga) en `IMP11-T02`.
 - Clave preexistente `viewer.receipt.save` sin uso (no introducida aquí) y QA visual en vivo a cargo de Tester/Auditor.

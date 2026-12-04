@@ -1,0 +1,21 @@
+IMP11-T02 Tester - estaticos, contratos y auditorias de dependencias
+
+[backend] uv run ruff check . -> exit 0
+All checks passed!
+[backend] uv run mypy --strict app -> exit 0
+Success: no issues found in 87 source files
+[contratos] export-contracts.py --check -> exit 0
+Contratos sincronizados y hashes válidos
+[contratos] guardia -> exit 0
+....                                                                     [100%]
+4 passed in 0.06s
+[backend] uv audit -> exit 0
+warning: `uv audit` is experimental and may change without warning. Pass `--preview-features audit-command` to disable this warning.
+Resolved 75 packages in 2ms
+Found no known vulnerabilities and no adverse project statuses in 74 packages
+[frontend] pnpm audit -> exit 0
+No known vulnerabilities found
+[frontend] pnpm typecheck -> exit 0
+[frontend] pnpm lint -> exit 0
+[frontend] pnpm build -> exit 0
+(aviso de chunk > 500 kB preexistente, no error)

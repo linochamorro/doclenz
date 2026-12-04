@@ -1,0 +1,114 @@
+IMP11-T01 - Loop 2 RED - conversion UTC -> hora local en 'Fecha de carga'
+Command: uv run --project backend python -m pytest -c backend/pyproject.toml tests/unit/test_imp11_export_upload_date.py tests/integration/ingestion/test_export_xlsx.py -q --no-header
+Exit code: 1
+
+.FFFFF...F.......                                                        [100%]
+================================== FAILURES ===================================
+___________ test_upload_date_formats_document_created_at_as_minutes ___________
+
+    def test_upload_date_formats_document_created_at_as_minutes() -> None:
+        sheet = _comprobantes_sheet(datetime(2026, 3, 4, 15, 7, 59))
+        header = [cell.value for cell in sheet[1]]
+        column = header.index(_UPLOAD_DATE_HEADER) + 1
+        cell = sheet.cell(row=2, column=column)
+        expected = (
+            datetime(2026, 3, 4, 15, 7, 59, tzinfo=UTC)
+            .astimezone()
+            .strftime("%Y-%m-%d %H:%M")
+        )
+    
+>       assert cell.value == expected
+E       AssertionError: assert '2026-03-04 15:07' == '2026-03-04 10:07'
+E         
+E         - 2026-03-04 10:07
+E         ?             ^
+E         + 2026-03-04 15:07
+E         ?             ^
+
+tests\unit\test_imp11_export_upload_date.py:58: AssertionError
+_______________ test_upload_date_treats_naive_created_at_as_utc _______________
+
+    def test_upload_date_treats_naive_created_at_as_utc() -> None:
+        assert (
+>           _timestamp_text(datetime(2026, 12, 4, 5, 13, 33), tz=_LIMA)
+            == "2026-12-04 00:13"
+        )
+E       TypeError: _timestamp_text() got an unexpected keyword argument 'tz'
+
+tests\unit\test_imp11_export_upload_date.py:65: TypeError
+________________ test_upload_date_accepts_aware_utc_created_at ________________
+
+    def test_upload_date_accepts_aware_utc_created_at() -> None:
+        assert (
+>           _timestamp_text(datetime(2026, 12, 4, 5, 13, 33, tzinfo=UTC), tz=_LIMA)
+            == "2026-12-04 00:13"
+        )
+E       TypeError: _timestamp_text() got an unexpected keyword argument 'tz'
+
+tests\unit\test_imp11_export_upload_date.py:72: TypeError
+_________ test_upload_date_converts_foreign_offset_to_target_timezone _________
+
+    def test_upload_date_converts_foreign_offset_to_target_timezone() -> None:
+        lima_noon = datetime(
+            2026, 12, 4, 0, 13, tzinfo=timezone(timedelta(hours=-5))
+        )
+    
+>       assert _timestamp_text(lima_noon, tz=_LIMA) == "2026-12-04 00:13"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _timestamp_text() got an unexpected keyword argument 'tz'
+
+tests\unit\test_imp11_export_upload_date.py:82: TypeError
+____________ test_upload_date_is_empty_when_created_at_is_missing _____________
+
+    def test_upload_date_is_empty_when_created_at_is_missing() -> None:
+        sheet = _comprobantes_sheet(None)
+        header = [cell.value for cell in sheet[1]]
+        column = header.index(_UPLOAD_DATE_HEADER) + 1
+    
+        assert sheet.cell(row=2, column=column).value is None
+>       assert _timestamp_text(None, tz=_LIMA) is None
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _timestamp_text() got an unexpected keyword argument 'tz'
+
+tests\unit\test_imp11_export_upload_date.py:91: TypeError
+_________ test_export_includes_upload_date_for_each_confirmed_receipt _________
+
+f02_api = F02ApiContext(client=<starlette.testclient.TestClient object at 0x0000016E9B73D910>, sessions=sessionmaker(class_='Ses...-api-c4b60374b3bd459789c2381a6870d5a9/scan'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+
+    def test_export_includes_upload_date_for_each_confirmed_receipt(f02_api) -> None:
+        _seed_library(f02_api)
+    
+        response = _export(f02_api)
+    
+        workbook = openpyxl.load_workbook(io.BytesIO(response.content))
+        comprobantes = workbook["Comprobantes"]
+        header = [cell.value for cell in comprobantes[1]]
+        assert header == COMPROBANTES_HEADERS
+        upload_column = header.index("Fecha de carga")
+        rows = {row[3]: row for row in _sheet_rows(comprobantes)}
+>       assert rows["B001-00000004"][upload_column] == _expected_upload_date(
+            datetime(2026, 6, 1, 23, 59)
+        )
+E       AssertionError: assert '2026-06-01 23:59' == '2026-06-01 18:59'
+E         
+E         - 2026-06-01 18:59
+E         ?            ^^
+E         + 2026-06-01 23:59
+E         ?            ^^
+
+tests\integration\ingestion\test_export_xlsx.py:269: AssertionError
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <PROJECT_ROOT>\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED backend::test_upload_date_formats_document_created_at_as_minutes - Ass...
+FAILED backend::test_upload_date_treats_naive_created_at_as_utc - TypeError: ...
+FAILED backend::test_upload_date_accepts_aware_utc_created_at - TypeError: _t...
+FAILED backend::test_upload_date_converts_foreign_offset_to_target_timezone
+FAILED backend::test_upload_date_is_empty_when_created_at_is_missing - TypeEr...
+FAILED backend::test_export_includes_upload_date_for_each_confirmed_receipt
+6 failed, 11 passed, 1 warning in 22.44s
+

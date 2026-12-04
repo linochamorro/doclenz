@@ -1,0 +1,39 @@
+IMP11-T02 Tester - verificacion en vivo (Playwright real, Uvicorn+Vite, SQLite aislada, 0 mocks)
+HEAD: 8c5dcc561b9ed332633ddf775b356e9b66df5b78
+Estado: PASSED
+
+== CA-01 ==
+zoom100: canPan=false cursor=auto scroll=0/0 draggable=false
+zoom200: canPan=true cursor=grab overflow=1076>550 / 2444>638
+drag left/up: dragging=true cursor=grabbing scroll=140/140 selection=''
+drag back: scroll=40/40 -> origin=0/0
+up: dragging=false cursor=grab
+cancel: before=true after=false
+limits: min=50 disabled=True / max=300 disabled=True / reset=100
+desktop dark overflow: 1440<=1440
+mobile dark: pan=70/70 overflow=360<=360
+mobile light overflow: 360<=360
+
+== CA-02 ==
+import: {"document_id": "ee786c17-a602-4a30-86b8-3687c275ddaf", "imported": 1, "total_found": 1, "duplicate_badge": 0}
+botones: {"guardar": 1, "guardar_en_lote": 0, "guardar_y_confirmar": 0}
+dialogo cambios sin guardar: True
+draft: {"review_status": "draft", "issuer_name": "Emisor Independiente Tester S.A.C.", "is_manually_edited": true, "badge": "Editado", "edited_count": "Editados: 1", "url": "http://127.0.0.1:5173/import-review"}
+batch: status=confirmed navigated=/library imported=0 total_found=0 docs=[] items=[]
+document_ids residual en storage: ['ee786c17-a602-4a30-86b8-3687c275ddaf']
+empty review: {"row_count": 0, "has_import_prompt": true}
+individual: {"review_status": "confirmed", "url": "http://127.0.0.1:5173/documents/cc60fd63-0193-411d-85e4-b2724addcfb5", "stayed_in_viewer": true}
+duplicados: {"badge": "Posible duplicado", "options": {"keep": 1, "replace": 1, "remove": 1}, "save_batch_disabled": true, "removed_from_batch": true}
+
+== CA-03 ==
+API created_at=2026-12-04T05:26:57 esperado=2026-12-04 05:26
+visor ES: {"text": "Cargado el 2026-12-04 05:26", "datetime": "2026-12-04T05:26:57", "tag": "time"}
+biblioteca ES: emision=2026-06-15 carga=2026-12-04 05:26
+EN: uploaded=2026-12-04 05:26 viewer=Uploaded on 2026-12-04 05:26
+360 dark: uploaded=2026-12-04 05:26 viewer=Uploaded on 2026-12-04 05:26 overflow=360<=360
+excel: {"status": 200, "bytes": 6712, "sheet": "Comprobantes", "headers_count": 22, "header": "Fecha de carga", "column_index": 21, "value": "2026-12-04 05:26", "rows": 1}
+
+consola: [{"text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"}]
+pageerror: []
+red: [{"status": 401, "method": "GET", "url": "http://127.0.0.1:5173/api/v1/auth/me"}]
+teardown: ["port 8000: 0 listeners", "port 5173: 0 listeners", "workdir removed: yes"]

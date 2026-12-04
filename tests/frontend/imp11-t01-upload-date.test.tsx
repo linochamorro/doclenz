@@ -23,9 +23,30 @@ import { QueryProvider } from "../../frontend/src/shared/api/QueryProvider";
 import { en, es } from "../../frontend/src/shared/i18n/dictionaries";
 import type { TranslationKey } from "../../frontend/src/shared/i18n/dictionaries";
 import { I18nProvider } from "../../frontend/src/shared/i18n/I18nProvider";
+import { formatUploadedAt } from "../../frontend/src/shared/ui/timestamp";
 
 interface AnyRecord {
   [key: string]: unknown;
+}
+
+/**
+ * Formato local independiente para las pruebas de integración: usa el mismo
+ * contrato (`YYYY-MM-DD HH:MM`, hora local del entorno) sin depender de UTC ni
+ * de la implementación bajo prueba.
+ */
+function localStamp(iso: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(iso));
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}`;
 }
 
 const mocks = vi.hoisted(() => ({
@@ -248,15 +269,50 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("IMP11-T01 · CA-03 — formatUploadedAt interpreta el instante", () => {
+  it("9. ISO con Z se convierte a la zona solicitada", () => {
+    expect(formatUploadedAt("2026-12-04T05:13:33Z", "America/Lima")).toBe(
+      "2026-12-04 00:13",
+    );
+  });
+
+  it("10. ISO sin zona se interpreta como UTC", () => {
+    expect(formatUploadedAt("2026-12-04T05:13:33", "America/Lima")).toBe(
+      "2026-12-04 00:13",
+    );
+  });
+
+  it("11. ISO con offset conserva el instante correcto", () => {
+    expect(formatUploadedAt("2026-12-04T00:13:33-05:00", "America/Lima")).toBe(
+      "2026-12-04 00:13",
+    );
+  });
+
+  it("12. sin timeZone usa la zona local del navegador", () => {
+    expect(formatUploadedAt("2026-12-04T05:13:33Z")).toBe(
+      localStamp("2026-12-04T05:13:33Z"),
+    );
+  });
+
+  it("13. valor inválido o vacío devuelve null", () => {
+    expect(formatUploadedAt("no-es-fecha")).toBeNull();
+    expect(formatUploadedAt("")).toBeNull();
+    expect(formatUploadedAt("2026-13-40T99:99:99Z")).toBeNull();
+    expect(formatUploadedAt(null)).toBeNull();
+    expect(formatUploadedAt(undefined)).toBeNull();
+  });
+});
+
 describe("IMP11-T01 · CA-03 — fecha de carga en el visor", () => {
   it("1. muestra Cargado el YYYY-MM-DD HH:MM en un <time dateTime> (ES)", async () => {
     mocks.details["doc-1"] = makeDetail();
     renderViewer();
     await screen.findByRole("img", { name: PREVIEW_ALT_ES });
 
+    const expected = localStamp("2026-01-15T10:00:00Z");
     const uploaded = await screen.findByTestId("viewer-uploaded-at");
-    expect(uploaded).toHaveTextContent("Cargado el 2026-01-15 10:00");
-    const time = within(uploaded).getByText("Cargado el 2026-01-15 10:00");
+    expect(uploaded).toHaveTextContent(`Cargado el ${expected}`);
+    const time = within(uploaded).getByText(`Cargado el ${expected}`);
     expect(time.tagName).toBe("TIME");
     expect(time).toHaveAttribute("dateTime", "2026-01-15T10:00:00Z");
   });
@@ -267,13 +323,22 @@ describe("IMP11-T01 · CA-03 — fecha de carga en el visor", () => {
     renderViewer();
     await screen.findByRole("img", { name: "Receipt preview" });
 
+    const expected = localStamp("2026-01-15T10:00:00Z");
     const uploaded = await screen.findByTestId("viewer-uploaded-at");
-    expect(uploaded).toHaveTextContent("Uploaded on 2026-01-15 10:00");
-    expect(within(uploaded).getByText("Uploaded on 2026-01-15 10:00").tagName).toBe("TIME");
+    expect(uploaded).toHaveTextContent(`Uploaded on ${expected}`);
+    expect(within(uploaded).getByText(`Uploaded on ${expected}`).tagName).toBe("TIME");
   });
 
   it("3. tolera la ausencia de created_at sin renderizar un valor falso", async () => {
     mocks.details["doc-1"] = makeDetail({ created_at: "" });
+    renderViewer();
+    await screen.findByRole("img", { name: PREVIEW_ALT_ES });
+
+    expect(screen.queryByTestId("viewer-uploaded-at")).not.toBeInTheDocument();
+  });
+
+  it("3b. un created_at inválido tampoco renderiza la línea", async () => {
+    mocks.details["doc-1"] = makeDetail({ created_at: "no-es-fecha" });
     renderViewer();
     await screen.findByRole("img", { name: PREVIEW_ALT_ES });
 
@@ -292,9 +357,10 @@ describe("IMP11-T01 · CA-03 — fecha de carga en la Biblioteca", () => {
     expect(screen.getByRole("columnheader", { name: "Fecha de emisión" })).toBeInTheDocument();
 
     const row = screen.getByRole("row", { name: /B001-000123/ });
-    expect(within(row).getByText("2026-11-10 10:05")).toBeInTheDocument();
+    const expectedUpload = localStamp("2026-11-10T10:05:00Z");
+    expect(within(row).getByText(expectedUpload)).toBeInTheDocument();
     expect(within(row).getByText("2026-01-15")).toBeInTheDocument();
-    expect(within(row).queryByText("2026-11-10 10:05")).not.toBe(
+    expect(within(row).queryByText(expectedUpload)).not.toBe(
       within(row).getByText("2026-01-15"),
     );
   });
@@ -307,7 +373,7 @@ describe("IMP11-T01 · CA-03 — fecha de carga en la Biblioteca", () => {
     expect(await screen.findByRole("columnheader", { name: "Uploaded" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Issue date" })).toBeInTheDocument();
     const row = screen.getByRole("row", { name: /B001-000123/ });
-    expect(within(row).getByText("2026-11-10 10:05")).toBeInTheDocument();
+    expect(within(row).getByText(localStamp("2026-11-10T10:05:00Z"))).toBeInTheDocument();
   });
 
   it("6. sin created_at muestra — y no rompe la tabla", async () => {

@@ -649,7 +649,7 @@ describe("IMP7-T02 · CA-04 · regreso a Revisión de lote", () => {
     await waitFor(() => expect(mocks.updateReceipt).toHaveBeenCalledTimes(1));
     expect(mocks.confirmBatch).not.toHaveBeenCalled();
     expect(mocks.updateReceipt.mock.calls[0][0]).not.toHaveProperty("review_status");
-    expect(screen.getByTestId("review-placeholder")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("review-placeholder")).toBeInTheDocument());
   });
 
   it("8. Eliminar borra el borrador y vuelve a /import-review", async () => {
@@ -661,7 +661,7 @@ describe("IMP7-T02 · CA-04 · regreso a Revisión de lote", () => {
     await user.click(within(dialog).getByRole("button", { name: "Eliminar" }));
 
     await waitFor(() => expect(mocks.deleteDocument).toHaveBeenCalledWith("doc-1"));
-    expect(screen.getByTestId("review-placeholder")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("review-placeholder")).toBeInTheDocument());
   });
 
   it("9. volver con ediciones sin guardar abre el diálogo y sale al lote", async () => {

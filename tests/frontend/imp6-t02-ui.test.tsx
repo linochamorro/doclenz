@@ -459,7 +459,11 @@ describe("IMP6-T02 · CA-02 · Selector nativo de carpeta", () => {
       "c.png",
     ]);
     expect(payload.recursive).toBe(false);
-    expect(screen.getByTestId("location")).toHaveTextContent("/import-review");
+    // La navegación espera un frame real tras pintar el 100 % (`nextPaintFrame`);
+    // la aserción espera el efecto en vez de leer la ruta en la misma microtarea.
+    await waitFor(() =>
+      expect(screen.getByTestId("location")).toHaveTextContent("/import-review"),
+    );
   });
 
   it("7. con «Incluir subcarpetas» cuenta hasta 5 niveles y envía recursive=true", async () => {

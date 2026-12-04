@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import io
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -205,6 +205,12 @@ def _receipt_numbers(sheet) -> list[str]:
     return [row[3] for row in _sheet_rows(sheet)]
 
 
+def _expected_upload_date(naive_utc: datetime) -> str:
+    """Esperado independiente del helper: naive UTC → hora local → `YYYY-MM-DD HH:MM`."""
+
+    return naive_utc.replace(tzinfo=UTC).astimezone().strftime("%Y-%m-%d %H:%M")
+
+
 def test_export_requires_authentication(f02_api) -> None:
     response = f02_api.client.get("/api/v1/receipts/export.xlsx")
 
@@ -260,10 +266,18 @@ def test_export_includes_upload_date_for_each_confirmed_receipt(f02_api) -> None
     assert header == COMPROBANTES_HEADERS
     upload_column = header.index("Fecha de carga")
     rows = {row[3]: row for row in _sheet_rows(comprobantes)}
-    assert rows["B001-00000004"][upload_column] == "2026-06-01 23:59"
-    assert rows["B001-00000003"][upload_column] == "2026-05-13 00:00"
-    assert rows["F001-00000002"][upload_column] == "2026-05-12 18:42"
-    assert rows["F001-00000001"][upload_column] == "2026-05-10 09:05"
+    assert rows["B001-00000004"][upload_column] == _expected_upload_date(
+        datetime(2026, 6, 1, 23, 59)
+    )
+    assert rows["B001-00000003"][upload_column] == _expected_upload_date(
+        datetime(2026, 5, 13, 0, 0)
+    )
+    assert rows["F001-00000002"][upload_column] == _expected_upload_date(
+        datetime(2026, 5, 12, 18, 42)
+    )
+    assert rows["F001-00000001"][upload_column] == _expected_upload_date(
+        datetime(2026, 5, 10, 9, 5)
+    )
     for row in rows.values():
         assert isinstance(row[upload_column], str)
         assert len(row[upload_column]) == 16

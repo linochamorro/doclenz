@@ -292,3 +292,88 @@ nunca asumió la retirada. El nuevo flujo confirmaba sin actualizar el resumen l
 2. El valor devuelto por `removeBatchDocuments` no se usa en el flujo actual; se conserva
    por simetría con el antiguo `removeBatchDocument` para futuros consumidores.
 3. Sin cambios de contrato OpenAPI, dependencias, backend ni temas.
+
+---
+
+# §Addendum Loop 2 — zona horaria de `created_at` (`IMP11-T01`, Auditor `A01` MEDIUM)
+
+- **Base Git:** `8c5dcc5` (sin commit ni push en este loop).
+- **Alcance:** `frontend/src/shared/ui/timestamp.ts`,
+  `tests/frontend/imp11-t01-upload-date.test.tsx` y ajustes de espera en pruebas
+  preexistentes (`imp6-t02-ui`, `imp7-t02-loop1`, `imp7-t02-ui`).
+- **Estado:** `DONE` bajo TDD RED → GREEN.
+
+## B1. Defecto
+
+`documents.created_at` se persiste en UTC (`func.now()`), pero `formatUploadedAt`
+imprimía el ISO crudo como si ya fuera hora local. En un equipo UTC−5 una subida a las
+`00:13` (Lima) se mostraba como `05:13` tanto en el visor como en la Biblioteca.
+
+## B2. Causa raíz
+
+`formatUploadedAt` aplicaba una regex y devolvía `YYYY-MM-DD HH:MM` directamente del texto
+ISO, sin construir el instante ni convertirlo de zona. Además aceptaba valores imposibles
+(`2026-13-40T99:99:99Z`) porque solo validaba la forma textual.
+
+## B3. Reproducción
+
+- `"2026-12-04T05:13:33Z"` con `America/Lima` → devolvía `2026-12-04 05:13`; esperado
+  `2026-12-04 00:13`.
+- ISO naive `"2026-12-04T05:13:33"` → mismo error al no asumirse UTC.
+- `"2026-12-04T00:13:33-05:00"` → tampoco convertía al instante.
+- `"2026-13-40T99:99:99Z"` → devolvía texto en vez de `null`.
+- RED real: **8 failed | 6 passed (14)**; el visor y la Biblioteca mostraban la hora UTC
+  cruda en el entorno `America/Lima`.
+
+## B4. Fix
+
+- `formatUploadedAt(value, timeZone?)`:
+  - valida fecha/hora ISO completa (con o sin fracciones y zona);
+  - si el valor **no** trae `Z` ni offset `±hh:mm`, lo interpreta como **UTC**;
+  - construye `Date` y formatea con `Intl.DateTimeFormat("en-CA", { hourCycle: "h23",
+    ... })` + `formatToParts`, usando la zona del navegador por defecto o `timeZone`;
+  - devuelve `null` ante forma inválida, fecha imposible o `timeZone` inválida.
+- El visor mantiene `<time dateTime={detail.created_at}>` con el ISO original como valor
+  legible por máquina; solo cambia el texto visible.
+- Las pruebas de integración calculan el valor esperado con `Intl` y la zona local del
+  entorno (helper `localStamp`), sin asumir UTC, y la unidad fija `America/Lima`.
+
+## B5. Pruebas
+
+- `imp11-t01-upload-date.test.tsx` #9–#13: ISO con `Z`, naive como UTC, offset, zona local
+  por defecto e inválidos (`null`).
+- #3b: `created_at` inválido no renderiza la línea del visor.
+- Ajustadas #1, #2, #4 y #5 para usar la hora local del entorno.
+- **RED real:** 8 failed | 6 passed (14).
+- **GREEN:** 14/14 enfocadas y **60 archivos / 495/495** en la suite completa (dos corridas).
+- Carrera de arnés expuesta por la carga de la suite: `imp6-t02-ui` #6 y
+  `imp7-t02-loop1` #1 asertaban la navegación en la misma microtarea, antes del
+  `nextPaintFrame()`/`onSaved` que la produce. Se sustituyó la lectura inmediata por
+  `waitFor`, manteniendo la misma aserción (no se debilitó ninguna prueba).
+
+## B6. Evidencia
+
+- `evidence/IMP11-T01-designer-loop2-red.txt`
+- `evidence/IMP11-T01-designer-loop2-green.txt`
+- `evidence/IMP11-T01-designer-loop2-static.txt`
+- `evidence/IMP11-T01-designer-loop2-hygiene.txt`
+
+| Check | Resultado |
+|---|---|
+| `pnpm typecheck` | 0 |
+| `pnpm lint` | 0 |
+| `pnpm test` | 60 archivos / **495/495** |
+| `pnpm build` | 0 (aviso de chunk > 500 kB preexistente) |
+| `check-hygiene.py` | **0** (`P4=0`) |
+
+## B7. Residuales
+
+1. **E2E fuera de alcance:** el helper `_format_uploaded_at` de `tests/e2e/battery.py`
+   sigue comparando el texto crudo UTC con el visor. Debe actualizarse en `IMP11-T02`
+   para calcular la hora local del navegador; no se tocó por prohibición expresa.
+2. **Excel:** la columna `Fecha de carga` del Developer formatea `created_at` tal como
+   está en BD (UTC). Si se exige coherencia visual con el navegador, requiere una decisión
+   de contrato/zona en backend; no se modificó en este loop.
+3. La zona por defecto es la del navegador; el parámetro `timeZone` queda disponible para
+   pruebas deterministas y futuros selectores de zona.
+4. Sin cambios de contrato OpenAPI, dependencias, backend ni temas.

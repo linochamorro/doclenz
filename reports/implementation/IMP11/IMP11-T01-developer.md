@@ -137,3 +137,77 @@ Sin cambios en `docs/architecture/`, `docs/decisions/` ni `docs/runbooks/`: el c
 6. **Sin auto-aprobación:** este reporte es autoevaluación del Developer; la validación corresponde al Architect/Auditor/Tester.
 
 - Developer (OpenCode Harness, sesión hija) · `2026-12-03`
+
+---
+
+# §Addendum Loop 2 — conversión UTC → hora local en Excel (`IMP11-T01`, Auditor `A01` MEDIUM)
+
+- **Base Git:** `8c5dcc5` (sin commit ni `git push` en este loop).
+- **Alcance:** `backend/app/modules/receipts/export.py`, `tests/unit/test_imp11_export_upload_date.py` y `tests/integration/ingestion/test_export_xlsx.py`, más este addendum y las evidencias `IMP11-T01-dev-loop2-*`. Sin tocar `frontend/`, `tests/e2e/`, `tests/frontend/`, `STATE.md`, `docs/sdd/tasks.md`, `docs/images/`, `temporary/` ni contratos.
+- **Estado:** `DONE` bajo TDD RED → GREEN.
+
+## B1. Defecto
+
+`documents.created_at` se persiste en UTC (`func.now()`), pero `_timestamp_text` imprimía el valor crudo como si ya fuera hora local. En un equipo UTC−5, una subida a las `00:13` aparecía como `05:13` en la hoja «Comprobantes», en desacuerdo con la hora local que muestra la UI.
+
+## B2. Causa raíz
+
+`_timestamp_text` aplicaba `strftime("%Y-%m-%d %H:%M")` directamente al `datetime` que devuelve la base, sin construir el instante ni convertirlo de zona. En SQLite el valor llega **naive** (UTC almacenado), por lo que el texto exportado era el reloj UTC sin conversión. El defecto era de presentación, no de persistencia.
+
+## B3. Reproducción (RED real)
+
+Comando focalizado (`tests/unit/test_imp11_export_upload_date.py` + `tests/integration/ingestion/test_export_xlsx.py`): **6 failed / 11 passed** (exit 1).
+
+| Caso | Esperado (local) | Obtenido antes |
+|---|---|---|
+| Celda con `created_at = 2026-03-04 15:07:59` naive | `2026-03-04 10:07` | `2026-03-04 15:07` |
+| Fila `B001-00000004` sembrada `2026-06-01 23:59` UTC | `2026-06-01 18:59` | `2026-06-01 23:59` |
+| `_timestamp_text(..., tz=America/Lima)` (naive, aware UTC y offset −05:00) | conversión | `TypeError: unexpected keyword argument 'tz'` |
+| `None` con `tz` | celda vacía | `TypeError` |
+
+Evidencia: `reports/implementation/IMP11/evidence/IMP11-T01-dev-loop2-red.txt`.
+
+## B4. Fix
+
+- `_timestamp_text(value: datetime | None, tz: tzinfo | None = None) -> str | None`:
+  - `None` → `None` (celda vacía);
+  - datetime **naive** → se asume **UTC** (`replace(tzinfo=UTC)`);
+  - `astimezone(tz)` y `strftime("%Y-%m-%d %H:%M")`; con `tz=None` se usa la zona local del servidor, que es la del equipo local-first;
+  - un datetime ya aware (UTC u otro offset) se convierte al instante correcto.
+- `build_workbook` mantiene la llamada `_timestamp_text(receipt.document.created_at)` (local por defecto).
+- **Sin cambios** en la posición/orden de columnas (`Fecha de carga` sigue en la 22), el ancho `18` ni el `selectinload(Receipt.document)`; la guardia anti-N+1 sigue verde.
+
+## B5. Pruebas
+
+- **Unitarias deterministas** (`America/Lima` fijo): naive `2026-12-04 05:13:33` → `"2026-12-04 00:13"`; aware `+00:00` equivalente → mismo resultado; aware `−05:00` `00:13` → `"2026-12-04 00:13"`; `None` → celda vacía y helper `None`.
+- **Celda real**: el valor esperado se calcula con `datetime(..., tzinfo=UTC).astimezone().strftime(...)`, no con el helper.
+- **Integración**: las 4 filas de la hoja se comparan contra `_expected_upload_date()` (naive UTC → `astimezone()` local → `strftime`), calculado de forma independiente del helper. Se sustituyeron las aserciones que asumían UTC crudo.
+- **GREEN:** **17 passed / 0 failed** (exit 0). Evidencia: `IMP11-T01-dev-loop2-green.txt`.
+- **Suites completas:** canónica **726 passed, 3 skipped, 0 failed** (`769.99 s`); invertida **726 passed, 3 skipped, 0 failed** (`485.25 s`). Desglose: 723 de la línea base de `IMP11-T01` + **3 nuevas** (naive UTC, aware UTC, offset extranjero) = 726. Los `3 skipped` son preexistentes.
+
+## B6. Evidencia y verificaciones
+
+| Comprobación | Resultado | Evidencia |
+|---|---|---|
+| Focalizada RED | **6 failed / 11 passed** | `IMP11-T01-dev-loop2-red.txt` |
+| Focalizada GREEN | **17 passed** | `IMP11-T01-dev-loop2-green.txt` |
+| Backend canónico | **726 passed / 3 skipped / 0 failed** | `IMP11-T01-dev-loop2-backend-canonical.txt` |
+| Backend invertido | **726 passed / 3 skipped / 0 failed** | `IMP11-T01-dev-loop2-backend-inverted.txt` |
+| `ruff check .` (backend) | **0** | `IMP11-T01-dev-loop2-static-backend.txt` |
+| `mypy --strict app` | **0** (87 archivos) | `IMP11-T01-dev-loop2-static-backend.txt` |
+| `export-contracts.py --check` | **0 drift** | `IMP11-T01-dev-loop2-contracts-hygiene.txt` |
+| Guardia de contratos | **4/4** | `IMP11-T01-dev-loop2-contracts-hygiene.txt` |
+| `check-hygiene.py` | **0 findings (P4 = 0)** | `IMP11-T01-dev-loop2-contracts-hygiene.txt` |
+
+Sin cambios de contrato OpenAPI ni de `schema.ts`; no se regeneró nada.
+
+## B7. Residuales
+
+1. **Zona de referencia:** el Excel usa la zona local del **servidor**. En el despliegue local-first servidor y usuario son el mismo equipo, por lo que coincide con la UI; un cliente remoto en otra zona requeriría zona por usuario (fuera de `A01`).
+2. **Naive = UTC:** queda documentado en el helper; es coherente con `func.now()` y con la UI, que asume ISO naive como UTC.
+3. **E2E:** el helper `_format_uploaded_at` de `tests/e2e/battery.py` sigue comparando texto UTC crudo (anotado por el Designer); su actualización corresponde a `IMP11-T02` y no se tocó por prohibición expresa.
+4. **DST:** la conversión delega en `zoneinfo`/zona del sistema; no se fija ningún offset manual.
+5. **Sin auto-aprobación:** la re-verificación de `A01` corresponde al Auditor/Architect.
+
+- Developer (OpenCode Harness, sesión hija) · `2026-12-04`
+

@@ -1,0 +1,16 @@
+IMP11-T02 — Contraste de los textos nuevos (evidencia)
+Fecha: 2026-12-04
+Método: cálculo WCAG 2.x de luminancia relativa sobre los tokens reales de frontend/src/styles.css.
+No se añadieron colores nuevos; .view-meta usa --color-muted-foreground y .cell-timestamp hereda el color de celda.
+
+Pares calculados (ratio mínimo AA = 4.5:1 para texto normal):
+- Claro, .view-meta #475569 sobre superficie #FFFFFF: 7.58:1 (AA/AAA)
+- Claro, .view-meta #475569 sobre fondo #F8FAFC: 7.24:1 (AA/AAA)
+- Oscuro, .view-meta #A8B6C8 sobre superficie #111C2E: 8.29:1 (AA/AAA)
+- Oscuro, .view-meta #A8B6C8 sobre fondo #0B1220: 9.09:1 (AA/AAA)
+- Claro, .cell-timestamp #0F172A sobre #FFFFFF: 17.85:1 (AAA)
+- Oscuro, .cell-timestamp #F1F5F9 sobre #111C2E: 15.59:1 (AAA)
+
+Tokens: frontend/src/styles.css:4-9 (claro) y :31-36 (oscuro).
+Reglas nuevas: .view-meta en :338-344; .cell-timestamp en :669-675.
+Resultado: sin regresión de contraste AA en los textos de fecha de carga.

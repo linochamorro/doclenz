@@ -3,17 +3,20 @@
 from __future__ import annotations
 
 import io
-from datetime import datetime
+from datetime import UTC, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import openpyxl
 from app.adapters.db.models import Document, Receipt
 from app.modules.receipts.export import (
     _COMPROBANTES_WIDTHS,
     COMPROBANTES_HEADERS,
+    _timestamp_text,
     build_workbook,
 )
 
 _UPLOAD_DATE_HEADER = "Fecha de carga"
+_LIMA = ZoneInfo("America/Lima")
 
 
 def _transient_receipt(*, created_at: datetime | None) -> Receipt:
@@ -46,10 +49,37 @@ def test_upload_date_formats_document_created_at_as_minutes() -> None:
     header = [cell.value for cell in sheet[1]]
     column = header.index(_UPLOAD_DATE_HEADER) + 1
     cell = sheet.cell(row=2, column=column)
+    expected = (
+        datetime(2026, 3, 4, 15, 7, 59, tzinfo=UTC)
+        .astimezone()
+        .strftime("%Y-%m-%d %H:%M")
+    )
 
-    assert cell.value == "2026-03-04 15:07"
+    assert cell.value == expected
     assert isinstance(cell.value, str)
     assert cell.data_type != "f"
+
+
+def test_upload_date_treats_naive_created_at_as_utc() -> None:
+    assert (
+        _timestamp_text(datetime(2026, 12, 4, 5, 13, 33), tz=_LIMA)
+        == "2026-12-04 00:13"
+    )
+
+
+def test_upload_date_accepts_aware_utc_created_at() -> None:
+    assert (
+        _timestamp_text(datetime(2026, 12, 4, 5, 13, 33, tzinfo=UTC), tz=_LIMA)
+        == "2026-12-04 00:13"
+    )
+
+
+def test_upload_date_converts_foreign_offset_to_target_timezone() -> None:
+    lima_noon = datetime(
+        2026, 12, 4, 0, 13, tzinfo=timezone(timedelta(hours=-5))
+    )
+
+    assert _timestamp_text(lima_noon, tz=_LIMA) == "2026-12-04 00:13"
 
 
 def test_upload_date_is_empty_when_created_at_is_missing() -> None:
@@ -58,3 +88,4 @@ def test_upload_date_is_empty_when_created_at_is_missing() -> None:
     column = header.index(_UPLOAD_DATE_HEADER) + 1
 
     assert sheet.cell(row=2, column=column).value is None
+    assert _timestamp_text(None, tz=_LIMA) is None

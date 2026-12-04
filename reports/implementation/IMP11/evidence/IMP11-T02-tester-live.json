@@ -1,0 +1,419 @@
+{
+  "head": "8c5dcc561b9ed332633ddf775b356e9b66df5b78",
+  "console_errors": [
+    {
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    }
+  ],
+  "page_errors": [],
+  "network_events": [
+    {
+      "status": 401,
+      "method": "GET",
+      "url": "http://127.0.0.1:5173/api/v1/auth/me"
+    }
+  ],
+  "teardown": [
+    "port 8000: 0 listeners",
+    "port 5173: 0 listeners",
+    "workdir removed: yes"
+  ],
+  "fixture_documents": {
+    "duplicate": "b8e44a9d-0569-4a6d-b21e-cd598358a86b",
+    "pan": "54242032-0b58-471a-9621-b7ca9b224484"
+  },
+  "CA-01": {
+    "passed": true,
+    "checks": {
+      "zoom_100": {
+        "zoom": 100,
+        "initial": {
+          "scrollLeft": 0,
+          "scrollTop": 0,
+          "scrollWidth": 550,
+          "clientWidth": 550,
+          "scrollHeight": 664,
+          "clientHeight": 664,
+          "canPan": "false",
+          "dragging": "false",
+          "cursor": "auto",
+          "selection": "",
+          "draggable": "false",
+          "imageLoaded": true
+        },
+        "after_drag": {
+          "scrollLeft": 0,
+          "scrollTop": 0,
+          "scrollWidth": 550,
+          "clientWidth": 550,
+          "scrollHeight": 664,
+          "clientHeight": 664,
+          "canPan": "false",
+          "dragging": "false",
+          "cursor": "auto",
+          "selection": "",
+          "draggable": "false",
+          "imageLoaded": true
+        }
+      },
+      "zoom_200": {
+        "zoom": 200,
+        "state": {
+          "scrollLeft": 0,
+          "scrollTop": 0,
+          "scrollWidth": 1076,
+          "clientWidth": 550,
+          "scrollHeight": 2444,
+          "clientHeight": 638,
+          "canPan": "true",
+          "dragging": "false",
+          "cursor": "grab",
+          "selection": "",
+          "draggable": "false",
+          "imageLoaded": true
+        }
+      },
+      "mid_drag_left_up": {
+        "scrollLeft": 140,
+        "scrollTop": 140,
+        "scrollWidth": 1076,
+        "clientWidth": 550,
+        "scrollHeight": 2444,
+        "clientHeight": 638,
+        "canPan": "true",
+        "dragging": "true",
+        "cursor": "grabbing",
+        "selection": "",
+        "draggable": "false",
+        "imageLoaded": true
+      },
+      "drag_return_partial": {
+        "scrollLeft": 40,
+        "scrollTop": 40,
+        "scrollWidth": 1076,
+        "clientWidth": 550,
+        "scrollHeight": 2444,
+        "clientHeight": 638,
+        "canPan": "true",
+        "dragging": "true",
+        "cursor": "grabbing",
+        "selection": "",
+        "draggable": "false",
+        "imageLoaded": true
+      },
+      "drag_return_origin": {
+        "scrollLeft": 0,
+        "scrollTop": 0,
+        "scrollWidth": 1076,
+        "clientWidth": 550,
+        "scrollHeight": 2444,
+        "clientHeight": 638,
+        "canPan": "true",
+        "dragging": "true",
+        "cursor": "grabbing",
+        "selection": "",
+        "draggable": "false",
+        "imageLoaded": true
+      },
+      "after_pointerup": {
+        "scrollLeft": 0,
+        "scrollTop": 0,
+        "scrollWidth": 1076,
+        "clientWidth": 550,
+        "scrollHeight": 2444,
+        "clientHeight": 638,
+        "canPan": "true",
+        "dragging": "false",
+        "cursor": "grab",
+        "selection": "",
+        "draggable": "false",
+        "imageLoaded": true
+      },
+      "pointercancel": {
+        "before": {
+          "scrollLeft": 60,
+          "scrollTop": 60,
+          "scrollWidth": 1076,
+          "clientWidth": 550,
+          "scrollHeight": 2444,
+          "clientHeight": 638,
+          "canPan": "true",
+          "dragging": "true",
+          "cursor": "grabbing",
+          "selection": "",
+          "draggable": "false",
+          "imageLoaded": true
+        },
+        "after": {
+          "scrollLeft": 60,
+          "scrollTop": 60,
+          "scrollWidth": 1076,
+          "clientWidth": 550,
+          "scrollHeight": 2444,
+          "clientHeight": 638,
+          "canPan": "true",
+          "dragging": "false",
+          "cursor": "grab",
+          "selection": "",
+          "draggable": "false",
+          "imageLoaded": true
+        }
+      },
+      "reset": {
+        "zoom": 100,
+        "state": {
+          "scrollLeft": 0,
+          "scrollTop": 0,
+          "scrollWidth": 550,
+          "clientWidth": 550,
+          "scrollHeight": 664,
+          "clientHeight": 664,
+          "canPan": "false",
+          "dragging": "false",
+          "cursor": "auto",
+          "selection": "",
+          "draggable": "false",
+          "imageLoaded": true
+        }
+      },
+      "limit_min": {
+        "zoom": 50,
+        "disabled": true
+      },
+      "limit_max": {
+        "zoom": 300,
+        "disabled": true
+      },
+      "desktop_dark_200": {
+        "pan": {
+          "scrollLeft": 0,
+          "scrollTop": 0,
+          "scrollWidth": 1076,
+          "clientWidth": 550,
+          "scrollHeight": 2444,
+          "clientHeight": 638,
+          "canPan": "true",
+          "dragging": "false",
+          "cursor": "grab",
+          "selection": "",
+          "draggable": "false",
+          "imageLoaded": true
+        },
+        "overflow": {
+          "scrollWidth": 1440,
+          "innerWidth": 1440,
+          "bodyScrollWidth": 1440
+        }
+      },
+      "mobile_dark_200": {
+        "initial": {
+          "scrollLeft": 0,
+          "scrollTop": 0,
+          "scrollWidth": 628,
+          "clientWidth": 326,
+          "scrollHeight": 1413,
+          "clientHeight": 638,
+          "canPan": "true",
+          "dragging": "false",
+          "cursor": "grab",
+          "selection": "",
+          "draggable": "false",
+          "imageLoaded": true
+        },
+        "mid_drag": {
+          "scrollLeft": 70,
+          "scrollTop": 70,
+          "scrollWidth": 628,
+          "clientWidth": 326,
+          "scrollHeight": 1413,
+          "clientHeight": 638,
+          "canPan": "true",
+          "dragging": "true",
+          "cursor": "grabbing",
+          "selection": "",
+          "draggable": "false",
+          "imageLoaded": true
+        },
+        "after": {
+          "scrollLeft": 70,
+          "scrollTop": 70,
+          "scrollWidth": 628,
+          "clientWidth": 326,
+          "scrollHeight": 1413,
+          "clientHeight": 638,
+          "canPan": "true",
+          "dragging": "false",
+          "cursor": "grab",
+          "selection": "",
+          "draggable": "false",
+          "imageLoaded": true
+        },
+        "overflow": {
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "bodyScrollWidth": 360
+        }
+      },
+      "mobile_light_100": {
+        "overflow": {
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "bodyScrollWidth": 360
+        },
+        "state": {
+          "scrollLeft": 0,
+          "scrollTop": 0,
+          "scrollWidth": 326,
+          "clientWidth": 326,
+          "scrollHeight": 664,
+          "clientHeight": 664,
+          "canPan": "false",
+          "dragging": "false",
+          "cursor": "auto",
+          "selection": "",
+          "draggable": "false",
+          "imageLoaded": true
+        }
+      }
+    }
+  },
+  "CA-02": {
+    "passed": true,
+    "checks": {
+      "import": {
+        "document_id": "ee786c17-a602-4a30-86b8-3687c275ddaf",
+        "imported": 1,
+        "total_found": 1,
+        "duplicate_badge": 0
+      },
+      "viewer_buttons": {
+        "guardar": 1,
+        "guardar_en_lote": 0,
+        "guardar_y_confirmar": 0
+      },
+      "unsaved_dialog": true,
+      "draft_saved": {
+        "review_status": "draft",
+        "issuer_name": "Emisor Independiente Tester S.A.C.",
+        "is_manually_edited": true,
+        "badge": "Editado",
+        "edited_count": "Editados: 1",
+        "url": "http://127.0.0.1:5173/import-review"
+      },
+      "batch_saved": {
+        "review_status": "confirmed",
+        "issuer_name": "Emisor Independiente Tester S.A.C.",
+        "navigated_to": "/library",
+        "batch": {
+          "imported": 0,
+          "total_found": 0,
+          "imported_documents": [],
+          "skipped": [],
+          "failed": [],
+          "imported_items": [],
+          "batch_id": "51035c27abfa40edb4e2bbdb14e131b5",
+          "document_ids": [
+            "ee786c17-a602-4a30-86b8-3687c275ddaf"
+          ]
+        }
+      },
+      "empty_review": {
+        "row_count": 0,
+        "has_import_prompt": true
+      },
+      "individual_save": {
+        "review_status": "confirmed",
+        "url": "http://127.0.0.1:5173/documents/cc60fd63-0193-411d-85e4-b2724addcfb5",
+        "stayed_in_viewer": true
+      },
+      "duplicates": {
+        "badge": "Posible duplicado",
+        "options": {
+          "keep": 1,
+          "replace": 1,
+          "remove": 1
+        },
+        "save_batch_disabled": true,
+        "removed_from_batch": true
+      }
+    },
+    "document_id": "ee786c17-a602-4a30-86b8-3687c275ddaf"
+  },
+  "CA-03": {
+    "passed": true,
+    "checks": {
+      "api_created_at": "2026-12-04T05:26:57",
+      "expected": "2026-12-04 05:26",
+      "viewer_es": {
+        "text": "Cargado el 2026-12-04 05:26",
+        "datetime": "2026-12-04T05:26:57",
+        "tag": "time"
+      },
+      "library_es": {
+        "headers": [
+          "",
+          "Tipo",
+          "Comprobante",
+          "Emisor",
+          "Fecha de emisión",
+          "Fecha de carga",
+          "Moneda y total",
+          "Acciones"
+        ],
+        "issue_date": "2026-06-15",
+        "upload_date": "2026-12-04 05:26",
+        "row": [
+          "",
+          "Boleta",
+          "B013-00099013",
+          "Comercial Independiente S.A.C.\n20123456786",
+          "2026-06-15",
+          "2026-12-04 05:26",
+          "PEN 94.40",
+          "Eliminar"
+        ]
+      },
+      "english": {
+        "headers": [
+          "",
+          "Type",
+          "Receipt",
+          "Issuer",
+          "Issue date",
+          "Uploaded",
+          "Currency and total",
+          "Actions"
+        ],
+        "uploaded": "2026-12-04 05:26",
+        "viewer": "Uploaded on 2026-12-04 05:26"
+      },
+      "mobile_dark": {
+        "overflow": {
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "bodyScrollWidth": 360
+        },
+        "uploaded": "2026-12-04 05:26",
+        "viewer_meta": "Uploaded on 2026-12-04 05:26",
+        "viewer_overflow": {
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "bodyScrollWidth": 360
+        }
+      },
+      "excel": {
+        "status": 200,
+        "bytes": 6712,
+        "sheet": "Comprobantes",
+        "headers_count": 22,
+        "header": "Fecha de carga",
+        "column_index": 21,
+        "value": "2026-12-04 05:26",
+        "rows": 1
+      }
+    },
+    "document_id": "248cf89a-ba6b-4f60-b4b0-2ada89642b46"
+  },
+  "status": "PASSED",
+  "P4_normalized": true
+}

@@ -311,7 +311,7 @@ describe("IMP7-T02 Loop 1 · CA-04 · keep_draft en el PATCH", () => {
     const payload = mocks.updateReceipt.mock.calls[0][0] as Record<string, unknown>;
     expect(payload.keep_draft).toBe(true);
     expect(payload).not.toHaveProperty("review_status");
-    expect(screen.getByTestId("review-placeholder")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("review-placeholder")).toBeInTheDocument());
     expect(screen.getByTestId("location")).toHaveTextContent("/import-review");
   });
 
