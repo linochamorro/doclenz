@@ -167,6 +167,7 @@ def start_environment() -> E2EEnvironment:
             "DOCLENZ_STORAGE_PATH": str(storage),
             "DOCLENZ_STORAGE_QUOTA_MB": "2048",
             "DOCLENZ_IMPORT_ALLOWED_ROOTS": str(imports_dir),
+            "DOCLENZ_DISABLE_NATIVE_PICKER": "1",
             "LLM_ENABLED": "false",
             "LLM_PROVIDER": "disabled",
         }

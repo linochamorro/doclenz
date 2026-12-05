@@ -311,12 +311,17 @@ def _prepare_import_folders(env: E2EEnvironment) -> None:
 # IMP7-T03 (CA-01..CA-04): helpers del lote secuencial, duplicados y regreso
 # ---------------------------------------------------------------------------
 
-_SAVE_BATCH_NAME = re.compile(r"^(Guardar lote|Save batch)$")
+_SAVE_BATCH_NAME = re.compile(r"^(Aceptar y guardar todo el lote|Accept & save all)$")
+_ACCEPT_ALL_TOP = '[data-testid="import-accept-all-top"]'
+_ACCEPT_ALL_BOTTOM = '[data-testid="import-accept-all-bottom"]'
 _DUPLICATE_BADGE = '[data-testid="import-duplicate-badge"]'
 _DUPLICATE_KEEP = re.compile(r"^(Cargar nuevamente|Keep both)$")
 _DUPLICATE_REPLACE = re.compile(r"^(Reemplazar anterior|Replace existing)$")
 _DUPLICATE_REMOVE = re.compile(r"^(Eliminar del lote|Remove from batch)$")
-_VIEW_FULL_NAME = re.compile(r"^Ver completo")
+_VIEW_FULL_NAME = re.compile(r"^(Revisar|Review)$")
+# El botón por fila añade el nombre del archivo a su `aria-label`; este patrón
+# resuelve el nombre accesible completo sin ambigüedad con otros botones.
+_VIEW_FULL_ROW_NAME = re.compile(r"^(Revisar|Review)\b")
 _RELOAD_NAME = re.compile(r"^Volver a cargar")
 _ROW_DELETE_NAME = re.compile(r"^Eliminar ")
 _BACK_TO_BATCH_NAME = re.compile(r"Volver a Revisión de lote")
@@ -407,6 +412,37 @@ def _batch_summary(page: Any) -> dict[str, Any]:
     return json.loads(page.evaluate("() => sessionStorage.getItem('doclenz.importReviewBatch')"))
 
 
+def _accept_all_pair(page: Any) -> tuple[Any, Any]:
+    """Botones superior e inferior de «Aceptar y guardar todo el lote»."""
+
+    return page.locator(_ACCEPT_ALL_TOP), page.locator(_ACCEPT_ALL_BOTTOM)
+
+
+def _assert_accept_all_state(
+    page: Any, *, enabled: bool | None = None, blocked: bool | None = None
+) -> tuple[Any, Any]:
+    """Ambos botones existen, comparten texto y estado, y respetan el bloqueo."""
+
+    top, bottom = _accept_all_pair(page)
+    assert top.count() == 1, top.count()
+    assert bottom.count() == 1, bottom.count()
+    top_text = top.inner_text().strip()
+    bottom_text = bottom.inner_text().strip()
+    assert _SAVE_BATCH_NAME.match(top_text), top_text
+    assert top_text == bottom_text, (top_text, bottom_text)
+    assert top.is_disabled() == bottom.is_disabled(), (
+        top.is_disabled(),
+        bottom.is_disabled(),
+    )
+    if enabled is not None:
+        assert top.is_enabled() is enabled, (top.is_enabled(), bottom.is_enabled())
+        assert bottom.is_enabled() is enabled, (top.is_enabled(), bottom.is_enabled())
+    if blocked is not None:
+        block_notice = page.locator('[data-testid="import-save-blocked"]')
+        assert block_notice.count() == (1 if blocked else 0), block_notice.count()
+    return top, bottom
+
+
 def _wait_duplicate_rows(page: Any, expected: int, timeout_s: float = 90.0) -> list[Any]:
     """Espera a que la consulta real `check-duplicates` pinte las filas duplicadas."""
 
@@ -453,8 +489,9 @@ def _resolve_duplicates_keep_both(page: Any, timeout_s: float = 120.0) -> int:
     """Resuelve con «Cargar nuevamente» todos los duplicados del lote vigente.
 
     Las decisiones no sobreviven a una navegación, así que este helper se llama
-    justo antes de «Guardar lote». Espera a que la consulta real de duplicados
-    termine (badge visible + `Guardar lote` habilitado sin aviso de bloqueo).
+    justo antes de «Aceptar y guardar todo el lote». Espera a que la consulta
+    real de duplicados termine (badge visible + acción superior habilitada sin
+    aviso de bloqueo y con el botón inferior en el mismo estado).
     """
 
     deadline = time.monotonic() + timeout_s
@@ -463,13 +500,14 @@ def _resolve_duplicates_keep_both(page: Any, timeout_s: float = 120.0) -> int:
     assert _duplicate_rows(page).count() >= 1, "no apareció ninguna fila duplicada"
     resolved = 0
     blocked = page.locator('[data-testid="import-save-blocked"]')
-    save_button = page.get_by_role("button", name=_SAVE_BATCH_NAME)
+    save_button = page.locator(_ACCEPT_ALL_TOP)
     while time.monotonic() < deadline:
         if _click_pending_keep_both(page):
             resolved += 1
             page.wait_for_timeout(150)
             continue
         if blocked.count() == 0 and save_button.count() == 1 and save_button.is_enabled():
+            _assert_accept_all_state(page, enabled=True, blocked=False)
             return resolved
         page.wait_for_timeout(200)
     raise AssertionError("no se pudieron resolver los duplicados del lote")
@@ -2031,10 +2069,10 @@ def s38_multi_file_notice_and_batch_limits(ctx: BatteryContext) -> dict[str, Any
 
 @scenario(
     "S39",
-    "IMP3: /import-review: Ver completo, Volver a cargar, Eliminar y Guardar lote",
+    "IMP3: /import-review: Revisar, Volver a cargar, Eliminar y aceptar todo el lote",
 )
 def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
-    """Importar carpeta mixta abre /import-review con miniaturas, acciones por fila y Guardar lote."""
+    """Importar carpeta mixta abre /import-review con miniaturas, acciones por fila y aceptar todo."""
 
     context, page = _ui_context(ctx)
     try:
@@ -2060,19 +2098,19 @@ def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
             assert locator.count() == 1, f"fila no encontrada: {nombre}"
             return locator
 
-        # Correcto: solo Ver completo, Volver a cargar, Eliminar (nunca Aceptar).
+        # Correcto: solo Revisar, Volver a cargar, Eliminar (nunca Aceptar).
         factura = row("factura-valida.pdf")
         assert "factura" in factura.locator(".import-review-status").inner_text().lower() or \
             page.locator(".import-review-row-ok").count() >= 1, factura.inner_text()
         factura_actions = factura.locator(".import-review-actions")
-        assert factura_actions.get_by_role("button", name=_VIEW_FULL_NAME).count() == 1
+        assert factura_actions.get_by_role("button", name=_VIEW_FULL_ROW_NAME).count() == 1
         assert factura_actions.get_by_role("button", name=_RELOAD_NAME).count() == 1
         assert factura_actions.get_by_role("button", name=_ROW_DELETE_NAME).count() == 1
 
-        # Alerta: Ver completo, Volver a cargar, Eliminar.
+        # Alerta: Revisar, Volver a cargar, Eliminar.
         alerta = row("boleta-con-alerta.pdf")
         alerta_actions = alerta.locator(".import-review-actions")
-        assert alerta_actions.get_by_role("button", name=_VIEW_FULL_NAME).count() == 1
+        assert alerta_actions.get_by_role("button", name=_VIEW_FULL_ROW_NAME).count() == 1
         assert alerta_actions.get_by_role("button", name=_RELOAD_NAME).count() == 1
         assert alerta_actions.get_by_role("button", name=_ROW_DELETE_NAME).count() == 1
 
@@ -2173,10 +2211,10 @@ def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
         assert replacement["review_status"] == "draft", replacement["review_status"]
         assert replacement["receipt"]["receipt_number"] == "F009-00088888", replacement["receipt"]
 
-        # Ver completo en el documento de alerta → abre el visor en modo borrador.
+        # Revisar en el documento de alerta → abre el visor en modo borrador.
         viewed_document_id = ""
         alerta_row = row("boleta-con-alerta.pdf")
-        view_link = alerta_row.locator("button:has-text('Ver completo')")
+        view_link = alerta_row.get_by_role("button", name=_VIEW_FULL_ROW_NAME)
         if view_link.count() >= 1:
             view_link.first.click()
             page.wait_for_url("**/documents/*", timeout=20_000)
@@ -2191,8 +2229,10 @@ def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
         # elige «Cargar nuevamente» antes de guardar el lote.
         _resolve_duplicates_keep_both(page)
 
-        # Guardar lote: confirma todos los borradores del lote en Biblioteca.
-        page.locator("button:has-text('Guardar lote')").click()
+        # Aceptar y guardar todo el lote (acción inferior): confirma todos los
+        # borradores del lote en Biblioteca.
+        _, accept_bottom = _assert_accept_all_state(page, enabled=True, blocked=False)
+        accept_bottom.click()
         page.wait_for_url(UI_BASE + "/library", timeout=30_000)
         page.wait_for_selector("table.receipt-table tbody tr", timeout=20_000)
         # Los documentos confirmados ahora aparecen en Biblioteca.
@@ -2357,10 +2397,10 @@ def s41_unreadable_receipt_alert_view(ctx: BatteryContext) -> dict[str, Any]:
 
 @scenario(
     "S42",
-    "Carga por lote: Importar carpeta sin selector de perfil + progreso → /import-review ordenado con miniaturas → Guardar lote",
+    "Carga por lote: Importar carpeta sin selector de perfil + progreso → /import-review ordenado con miniaturas → aceptar todo",
 )
 def s42_batch_import_confirm_all(ctx: BatteryContext) -> dict[str, Any]:
-    """Importar carpeta por lote: sin selector de perfil, progreso, import-review, Guardar lote."""
+    """Importar carpeta por lote: sin selector de perfil, progreso, import-review, aceptar todo."""
 
     before = _total(ctx)
     context, page = _ui_context(ctx)
@@ -2386,7 +2426,7 @@ def s42_batch_import_confirm_all(ctx: BatteryContext) -> dict[str, Any]:
         assert "Omitidos: 1" in summary, summary
 
         # `A03`: el lote nace como borrador; Inicio y Biblioteca siguen ocultos
-        # hasta pulsar «Guardar lote» (los contadores no cambian).
+        # hasta pulsar «aceptar todo el lote» (los contadores no cambian).
         batch = json.loads(
             page.evaluate("() => sessionStorage.getItem('doclenz.importReviewBatch')")
         )
@@ -2418,15 +2458,15 @@ def s42_batch_import_confirm_all(ctx: BatteryContext) -> dict[str, Any]:
         rows = page.locator(".import-review-list .import-review-row").all()
         assert len(rows) >= 3, f"esperadas al menos 3 filas, encontradas {len(rows)}"
 
-        # Acciones por fila: Ver completo, Volver a cargar, Eliminar.
+        # Acciones por fila: Revisar, Volver a cargar, Eliminar.
         first_row = rows[0]
         first_actions = first_row.locator(".import-review-actions")
-        assert first_actions.get_by_role("button", name=_VIEW_FULL_NAME).count() == 1
+        assert first_actions.get_by_role("button", name=_VIEW_FULL_ROW_NAME).count() == 1
         assert first_actions.get_by_role("button", name=_RELOAD_NAME).count() == 1
         assert first_actions.get_by_role("button", name=_ROW_DELETE_NAME).count() == 1
 
-        # Ver completo en el primer documento cargado.
-        first_row.get_by_role("button", name=_VIEW_FULL_NAME).first.click()
+        # Revisar en el primer documento cargado.
+        first_row.get_by_role("button", name=_VIEW_FULL_ROW_NAME).first.click()
         page.wait_for_url("**/documents/*", timeout=20_000)
         page.wait_for_selector(".receipt-editor .items-table tbody tr", timeout=30_000)
         assert "/documents/" in page.url, page.url
@@ -2436,11 +2476,13 @@ def s42_batch_import_confirm_all(ctx: BatteryContext) -> dict[str, Any]:
         page.wait_for_selector(".import-review-summary", timeout=20_000)
 
         # `IMP7-T03` (CA-03): factura F001-00012345 y boleta B002-00000077 ya
-        # están confirmadas; la decisión explícita desbloquea «Guardar lote».
+        # están confirmadas; la decisión explícita desbloquea «aceptar todo el lote».
         _resolve_duplicates_keep_both(page)
 
-        # Guardar lote: confirma todos los borradores del lote en Biblioteca.
-        page.locator("button:has-text('Guardar lote')").click()
+        # Aceptar y guardar todo el lote (acción inferior): confirma todos los
+        # borradores del lote en Biblioteca.
+        _, accept_bottom = _assert_accept_all_state(page, enabled=True, blocked=False)
+        accept_bottom.click()
         page.wait_for_url(UI_BASE + "/library", timeout=30_000)
         page.wait_for_selector("table.receipt-table tbody tr", timeout=20_000)
 
@@ -3197,8 +3239,12 @@ def s56_import_origins(ctx: BatteryContext) -> dict[str, Any]:
 
         dialog = page.locator(".import-folder-dialog")
         # --- origen único: solo «Seleccionar carpeta» -----------------------
-        folder_button = dialog.get_by_role("button", name="Seleccionar carpeta", exact=True)
+        folder_button = dialog.locator('[data-testid="import-folder-select"]')
         assert folder_button.count() == 1 and folder_button.is_visible()
+        assert folder_button.inner_text().strip() == "Seleccionar carpeta"
+        folder_picker = dialog.locator('[data-testid="import-folder-picker"]')
+        assert folder_picker.count() == 1
+        assert folder_picker.get_attribute("data-picker-source") == "none"
         assert dialog.get_by_role("button", name="Seleccionar archivos", exact=True).count() == 0
         assert dialog.locator('[data-testid="import-files-input"]').count() == 0
         assert dialog.locator("#import-files-hint").count() == 0
@@ -3541,15 +3587,14 @@ def s58_duplicates(ctx: BatteryContext) -> dict[str, Any]:
         assert re.search(r"\b1 duplicado sin resolver\b", blocked.inner_text()), (
             blocked.inner_text()
         )
-        save = page.get_by_role("button", name=_SAVE_BATCH_NAME)
-        assert save.is_disabled(), "Guardar lote debe bloquearse con duplicados sin decisión"
+        _assert_accept_all_state(page, enabled=False, blocked=True)
 
         replacement_id = _batch_summary(page)["imported_documents"][0]
         replace.click()
         assert replace.get_attribute("aria-pressed") == "true"
         blocked.wait_for(state="detached", timeout=20_000)
-        assert save.is_enabled()
-        save.click()
+        _, accept_bottom = _assert_accept_all_state(page, enabled=True, blocked=False)
+        accept_bottom.click()
         page.wait_for_url(UI_BASE + "/library", timeout=30_000)
         page.wait_for_selector("table.receipt-table tbody tr", timeout=20_000)
 
@@ -3582,7 +3627,8 @@ def s58_duplicates(ctx: BatteryContext) -> dict[str, Any]:
         assert len(intra_ids) == 2, intra_ids
 
         _resolve_duplicates_keep_both(page)
-        page.get_by_role("button", name=_SAVE_BATCH_NAME).click()
+        _, accept_bottom = _assert_accept_all_state(page, enabled=True, blocked=False)
+        accept_bottom.click()
         page.wait_for_url(UI_BASE + "/library", timeout=30_000)
         page.wait_for_selector("table.receipt-table tbody tr", timeout=20_000)
         for intra_id in intra_ids:
@@ -3655,7 +3701,7 @@ def s58_duplicates(ctx: BatteryContext) -> dict[str, Any]:
 
 @scenario(
     "S59",
-    "IMP8 CA-04: carpeta en el lote — «Ver completo» regresa, Guardar mantiene draft y Eliminar deja el resto intacto",
+    "IMP8 CA-04: carpeta en el lote — «Revisar» regresa, Guardar mantiene draft y Eliminar deja el resto intacto",
 )
 def s59_batch_return(ctx: BatteryContext) -> dict[str, Any]:
     """Regreso al lote con datos reconciliados, borrado desde el visor y diálogo sin guardar."""
@@ -3684,7 +3730,7 @@ def s59_batch_return(ctx: BatteryContext) -> dict[str, Any]:
 
         a4_row = _review_row(page, a4_name)
         assert a4_row.count() == 1
-        a4_row.get_by_role("button", name=_VIEW_FULL_NAME).click()
+        a4_row.get_by_role("button", name=_VIEW_FULL_ROW_NAME).click()
         page.wait_for_url(
             re.compile(r"/documents/[^/]+\?from=import-review$"), timeout=30_000
         )
@@ -3706,7 +3752,7 @@ def s59_batch_return(ctx: BatteryContext) -> dict[str, Any]:
 
         # «Eliminar» en el visor retira solo ese borrador del lote.
         a4_row = _review_row(page, a4_name)
-        a4_row.get_by_role("button", name=_VIEW_FULL_NAME).click()
+        a4_row.get_by_role("button", name=_VIEW_FULL_ROW_NAME).click()
         page.wait_for_url(
             re.compile(r"/documents/[^/]+\?from=import-review$"), timeout=30_000
         )
@@ -3732,7 +3778,7 @@ def s59_batch_return(ctx: BatteryContext) -> dict[str, Any]:
             ctx.admin.request("GET", f"/api/v1/documents/{boleta_id}"), 200
         ).json()["receipt"]["issuer_name"]
         boleta_row = _review_row(page, boleta_name)
-        boleta_row.get_by_role("button", name=_VIEW_FULL_NAME).click()
+        boleta_row.get_by_role("button", name=_VIEW_FULL_ROW_NAME).click()
         page.wait_for_url(
             re.compile(r"/documents/[^/]+\?from=import-review$"), timeout=30_000
         )
@@ -5085,7 +5131,7 @@ def s64_viewer_zoom(ctx: BatteryContext) -> dict[str, Any]:
 
 @scenario(
     "S65",
-    "IMP11 CA-02: «Editado» en el lote, botón único «Guardar» y «Guardar lote» confirmando todo",
+    "IMP11 CA-02: «Editado» en el lote, botón único «Guardar» y aceptar todo el lote confirmando todo",
 )
 def s65_edited_badge_and_confirm(ctx: BatteryContext) -> dict[str, Any]:
     """Edita un borrador del lote, lo guarda y confirma el lote completo."""
@@ -5115,7 +5161,7 @@ def s65_edited_badge_and_confirm(ctx: BatteryContext) -> dict[str, Any]:
         row.get_by_role("button", name=_DUPLICATE_KEEP).click()
         page.wait_for_timeout(200)
 
-        row.get_by_role("button", name=_VIEW_FULL_NAME).click()
+        row.get_by_role("button", name=_VIEW_FULL_ROW_NAME).click()
         page.wait_for_url(
             re.compile(r"/documents/[^/]+\?from=import-review$"), timeout=30_000
         )
@@ -5157,14 +5203,13 @@ def s65_edited_badge_and_confirm(ctx: BatteryContext) -> dict[str, Any]:
         edited_count = page.locator('[data-testid="import-edited-count"]')
         assert edited_count.inner_text().strip() == "Editados: 1", edited_count.inner_text()
 
-        # `Guardar lote` confirma todo el lote pendiente. Las decisiones de
-        # duplicados viven en memoria de la vista: al volver del visor se
-        # resuelven otra vez antes de guardar el lote.
+        # Aceptar y guardar todo el lote confirma el lote pendiente. Las
+        # decisiones de duplicados viven en memoria de la vista: al volver del
+        # visor se resuelven otra vez antes de aceptar todo.
         resolved_duplicates = _resolve_duplicates_keep_both(page)
         assert resolved_duplicates >= 1, resolved_duplicates
-        save_batch = page.get_by_role("button", name=_SAVE_BATCH_NAME)
-        assert save_batch.count() == 1
-        save_batch.click()
+        accept_top, _ = _assert_accept_all_state(page, enabled=True, blocked=False)
+        accept_top.click()
         page.wait_for_url(UI_BASE + "/library", timeout=60_000)
         page.wait_for_selector("table.receipt-table", timeout=20_000)
         _wait_for_review_status(ctx, document_id, "confirmed")
@@ -5206,7 +5251,7 @@ def s65_edited_badge_and_confirm(ctx: BatteryContext) -> dict[str, Any]:
             },
             "confirmed": {
                 "issuer": first_issuer,
-                "path": "Guardar → Editado → Guardar lote",
+                "path": "Guardar → Editado → aceptar todo el lote",
                 "navigated_to": "/library",
                 "removed_from_session_storage": True,
                 "batch_imported": stored["imported"],
@@ -5966,17 +6011,20 @@ def s70_upload_date_visible(ctx: BatteryContext) -> dict[str, Any]:
                 item.strip()
                 for item in page.locator("table.receipt-table thead th").all_inner_texts()
             ]
-            assert "Fecha de emisión" in headers_es, headers_es
-            assert "Fecha de carga" in headers_es, headers_es
-            assert headers_es.index("Fecha de emisión") < headers_es.index("Fecha de carga"), (
-                headers_es
-            )
+            headers_es_fold = [item.casefold() for item in headers_es]
+            assert "fecha de emisión" in headers_es_fold, headers_es
+            assert "fecha de carga" in headers_es_fold, headers_es
+            assert headers_es_fold.index("fecha de emisión") < headers_es_fold.index(
+                "fecha de carga"
+            ), headers_es
             row = _library_row(page, document_id)
             assert row.count() == 1, "el comprobante nuevo debe estar en Biblioteca"
             upload_cell = row.locator("td.cell-timestamp")
             assert upload_cell.count() == 1
             assert upload_cell.inner_text().strip() == expected
-            emission_cell = row.locator("td").nth(headers_es.index("Fecha de emisión"))
+            emission_cell = row.locator("td").nth(
+                headers_es_fold.index("fecha de emisión")
+            )
             assert emission_cell.inner_text().strip() == issue_date
             # Toda celda de carga es un valor formateado o el marcador «—».
             library_cells = [
@@ -6000,8 +6048,9 @@ def s70_upload_date_visible(ctx: BatteryContext) -> dict[str, Any]:
                 item.strip()
                 for item in page.locator("table.receipt-table thead th").all_inner_texts()
             ]
-            assert "Issue date" in headers_en, headers_en
-            assert "Uploaded" in headers_en, headers_en
+            headers_en_fold = [item.casefold() for item in headers_en]
+            assert "issue date" in headers_en_fold, headers_en
+            assert "uploaded" in headers_en_fold, headers_en
             assert _library_row(page, document_id).locator(
                 "td.cell-timestamp"
             ).inner_text().strip() == expected
@@ -6035,7 +6084,7 @@ def s70_upload_date_visible(ctx: BatteryContext) -> dict[str, Any]:
                     "table.receipt-table thead th"
                 ).all_inner_texts()
             ]
-            assert "Uploaded" in mobile_headers, mobile_headers
+            assert "uploaded" in [item.casefold() for item in mobile_headers], mobile_headers
             mobile_row = _library_row(mobile_page, document_id)
             assert mobile_row.count() == 1
             assert mobile_row.locator("td.cell-timestamp").inner_text().strip() == expected
@@ -6097,5 +6146,801 @@ def s70_upload_date_visible(ctx: BatteryContext) -> dict[str, Any]:
     finally:
         if document_id:
             _discard_documents(ctx, [document_id])
+        assert _total(ctx) == before, (_total(ctx), before)
+
+
+# ---------------------------------------------------------------------------
+# IMP12-T03 (CA-01..CA-06): contraste, picker nativo, export/edición en lote
+# y retiro de «Puntuación» de los resultados.
+# ---------------------------------------------------------------------------
+
+_CONTRAST_JS = """(el) => {
+    const parse = (value) => {
+        const match = value.match(/rgba?\\(([^)]+)\\)/);
+        if (!match) return null;
+        const parts = match[1].split(',').map((part) => parseFloat(part.trim()));
+        return { r: parts[0], g: parts[1], b: parts[2], a: parts.length > 3 ? parts[3] : 1 };
+    };
+    const composite = (color) => ({
+        r: color.r * color.a + 255 * (1 - color.a),
+        g: color.g * color.a + 255 * (1 - color.a),
+        b: color.b * color.a + 255 * (1 - color.a),
+    });
+    const luminance = (color) => {
+        const channel = (value) => {
+            const normalized = value / 255;
+            return normalized <= 0.03928
+                ? normalized / 12.92
+                : Math.pow((normalized + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b);
+    };
+    const ratio = (a, b) => {
+        const high = Math.max(luminance(a), luminance(b));
+        const low = Math.min(luminance(a), luminance(b));
+        return (high + 0.05) / (low + 0.05);
+    };
+    const style = getComputedStyle(el);
+    const own = parse(style.backgroundColor);
+    let background = own && own.a > 0 ? composite(own) : null;
+    let node = el.parentElement;
+    while (!background && node) {
+        const color = parse(getComputedStyle(node).backgroundColor);
+        if (color && color.a > 0) background = composite(color);
+        node = node.parentElement;
+    }
+    background = background ?? { r: 255, g: 255, b: 255 };
+    const border = composite(parse(style.borderTopColor) ?? { r: 0, g: 0, b: 0, a: 1 });
+    const text = composite(parse(style.color) ?? { r: 0, g: 0, b: 0, a: 1 });
+    return {
+        borderColor: style.borderTopColor,
+        borderWidth: parseFloat(style.borderTopWidth),
+        backgroundColor: style.backgroundColor,
+        effectiveBackground: 'rgb(' + Math.round(background.r) + ', ' +
+            Math.round(background.g) + ', ' + Math.round(background.b) + ')',
+        borderRatio: Math.round(ratio(border, background) * 100) / 100,
+        textRatio: Math.round(ratio(text, background) * 100) / 100,
+    };
+}"""
+
+
+def _contrast_sample(locator: Any) -> dict[str, Any]:
+    sample = locator.evaluate(_CONTRAST_JS)
+    assert sample["borderWidth"] >= 1, sample
+    return sample
+
+
+def _text_contrast_sample(locator: Any) -> dict[str, Any]:
+    """Contraste de texto sin exigir borde (párrafos y títulos informativos)."""
+
+    return locator.evaluate(_CONTRAST_JS)
+
+
+def _assert_contrast(locator: Any, label: str, minimum: float = 3.0) -> dict[str, Any]:
+    sample = _contrast_sample(locator)
+    assert sample["borderRatio"] >= minimum, (label, sample)
+    return {"label": label, **sample}
+
+
+def _limits_sample(page: Any) -> dict[str, Any]:
+    limits = page.locator(".import-limits")
+    assert limits.count() == 1
+    sample = _contrast_sample(limits)
+    extra = limits.evaluate(
+        """(el) => {
+            const style = getComputedStyle(el);
+            return {
+                borderTopWidth: parseFloat(style.borderTopWidth),
+                borderRightWidth: parseFloat(style.borderRightWidth),
+                borderBottomWidth: parseFloat(style.borderBottomWidth),
+                borderLeftWidth: parseFloat(style.borderLeftWidth),
+                borderTopStyle: style.borderTopStyle,
+                borderLeftStyle: style.borderLeftStyle,
+                borderTopColor: style.borderTopColor,
+                borderLeftColor: style.borderLeftColor,
+                backgroundColor: style.backgroundColor,
+                pageBackground: getComputedStyle(document.body).backgroundColor,
+            };
+        }"""
+    )
+    extra.update(
+        {
+            "borderRatio": sample["borderRatio"],
+            "effectiveBackground": sample["effectiveBackground"],
+        }
+    )
+    paragraph = _text_contrast_sample(limits.locator("p").first)
+    strong = _text_contrast_sample(limits.locator("strong").first)
+    extra["textRatio"] = paragraph["textRatio"]
+    extra["titleRatio"] = strong["textRatio"]
+    return extra
+
+
+def _focus_sample(page: Any, locator: Any) -> dict[str, Any]:
+    page.keyboard.press("Tab")
+    locator.focus()
+    return page.evaluate(
+        """() => {
+            const el = document.activeElement;
+            const style = getComputedStyle(el);
+            return {
+                tag: el.tagName,
+                focusVisible: el.matches(':focus-visible'),
+                outlineStyle: style.outlineStyle,
+                outlineWidth: style.outlineWidth,
+                boxShadow: style.boxShadow,
+            };
+        }"""
+    )
+
+
+def _capture_evidence(page: Any, destination: Path) -> dict[str, Any]:
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    page.screenshot(path=str(destination), full_page=False, animations="disabled")
+    size = destination.stat().st_size
+    assert size >= 2500, (destination.name, size)
+    return {"file": destination.name, "bytes": size}
+
+
+def _workbook_rows(path: Path) -> tuple[list[str], list[tuple[Any, ...]]]:
+    from openpyxl import load_workbook
+
+    # El archivo de `download.path()` no conserva la extensión `.xlsx`; se lee
+    # en memoria para que openpyxl no rechace el formato por el nombre.
+    workbook = load_workbook(io.BytesIO(path.read_bytes()), read_only=True)
+    try:
+        assert workbook.sheetnames == ["Comprobantes", "Ítems"], workbook.sheetnames
+        rows = [tuple(row) for row in workbook["Comprobantes"].iter_rows(values_only=True)]
+    finally:
+        workbook.close()
+    assert rows, "la hoja Comprobantes está vacía"
+    header = [str(value).strip() if value is not None else "" for value in rows[0]]
+    return header, rows[1:]
+
+
+def _download_selected_xlsx(page: Any, trigger: Any) -> Path:
+    with page.expect_download(timeout=90_000) as info:
+        trigger.click()
+    download = info.value
+    path = download.path()
+    assert path is not None, "la descarga no produjo un archivo"
+    return Path(path)
+
+
+@scenario(
+    "S71",
+    "IMP12 CA-01: contraste ≥3:1, «Límites» tintados y foco visible en Claro/Oscuro 1440/360",
+)
+def s71_visual_contrast(ctx: BatteryContext) -> dict[str, Any]:
+    """Mide bordes reales contra su fondo y verifica el pulido en ambos temas."""
+
+    before = _total(ctx)
+    page_errors_before = len(ctx.recorder.page_errors)
+    server_errors_before = [e for e in ctx.recorder.network_events if "HTTP 5" in e]
+    evidence_dir = PROJECT_ROOT / "reports" / "implementation" / "IMP12" / "evidence"
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+    viewer_id = str(ctx.shared.get("a4_id") or _first_document_id(ctx))
+    results: dict[str, Any] = {}
+    screenshots: list[dict[str, Any]] = []
+
+    for viewport, width, height in (
+        (VIEWPORT_DESKTOP, 1440, 900),
+        (VIEWPORT_MOBILE, 360, 800),
+    ):
+        for theme in ("light", "dark"):
+            key = f"{width}x{height}-{theme}-es"
+            folder = _unique_import_folder(
+                ctx,
+                f"s71-{key}",
+                [("boleta-contraste.png", ctx.fixture("boleta_png"))],
+            )
+            context, page = _ui_context(ctx, viewport)
+            imported: list[str] = []
+            try:
+                _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+                _theme(page, theme)
+                _language(page, "Español")
+                samples: list[dict[str, Any]] = []
+                overflows: dict[str, int] = {}
+
+                # --- Biblioteca: secundarios reales + paginación --------------
+                page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+                page.wait_for_selector("table.receipt-table", timeout=30_000)
+                page.wait_for_selector(".drop-zone input[type=file]", state="attached")
+                library_overflow = _measure_overflow(page)
+                assert library_overflow["overflow"] <= 0, library_overflow
+                overflows["library"] = library_overflow["overflow"]
+                samples.append(
+                    _assert_contrast(
+                        page.get_by_role("button", name="Importar carpeta", exact=True),
+                        "Importar carpeta",
+                    )
+                )
+                samples.append(
+                    _assert_contrast(
+                        page.get_by_role("button", name="Exportar a Excel", exact=True),
+                        "Exportar a Excel",
+                    )
+                )
+                pagination = page.locator(".pagination button:not([disabled])").first
+                assert pagination.count() == 1, "la paginación debe ofrecer un control habilitado"
+                samples.append(_assert_contrast(pagination, "paginación"))
+
+                # --- Diálogo de carpeta + «Límites del lote» ------------------
+                _open_import_folder_dialog(page)
+                dialog = page.locator(".import-folder-dialog")
+                folder_select = dialog.locator('[data-testid="import-folder-select"]')
+                samples.append(_assert_contrast(folder_select, "Seleccionar carpeta"))
+                samples.append(
+                    _assert_contrast(
+                        dialog.get_by_role("button", name="Cancelar", exact=True),
+                        "Cancelar",
+                    )
+                )
+                limits = _limits_sample(page)
+                assert limits["backgroundColor"] != limits["pageBackground"], limits
+                assert all(
+                    limits[name] > 0
+                    for name in (
+                        "borderTopWidth",
+                        "borderRightWidth",
+                        "borderBottomWidth",
+                        "borderLeftWidth",
+                    )
+                ), limits
+                assert limits["borderTopStyle"] == "solid", limits
+                assert limits["borderLeftWidth"] == 4, limits
+                assert limits["borderLeftStyle"] == "solid", limits
+                assert limits["borderLeftColor"] != limits["borderTopColor"], limits
+                assert limits["textRatio"] >= 4.5, limits
+                assert limits["titleRatio"] >= 4.5, limits
+                dialog_overflow = _measure_overflow(page)
+                assert dialog_overflow["overflow"] <= 0, dialog_overflow
+                overflows["dialog"] = dialog_overflow["overflow"]
+
+                focus = _focus_sample(page, folder_select)
+                assert focus["focusVisible"] is True, focus
+                assert (
+                    focus["outlineStyle"] != "none" and focus["outlineWidth"] != "0px"
+                ) or focus["boxShadow"] != "none", focus
+
+                screenshot = _capture_evidence(
+                    page, evidence_dir / f"IMP12-T03-e2e-ui-{theme}-{width}.png"
+                )
+                screenshots.append({**screenshot, "theme": theme, "width": width})
+                _cancel_import_folder_dialog(page)
+                dialog.wait_for(state="detached", timeout=10_000)
+
+                # --- Revisión de lote: Revisar / Volver a cargar -------------
+                _open_import_folder_dialog(page)
+                _select_import_folder(page, folder)
+                _submit_import_dialog(page)
+                _wait_import_review(page)
+                review_overflow = _measure_overflow(page)
+                assert review_overflow["overflow"] <= 0, review_overflow
+                overflows["review"] = review_overflow["overflow"]
+                review_row = page.locator(".import-review-list .import-review-row").first
+                samples.append(
+                    _assert_contrast(
+                        review_row.get_by_role("button", name=_VIEW_FULL_ROW_NAME).first,
+                        "Revisar",
+                    )
+                )
+                samples.append(
+                    _assert_contrast(
+                        review_row.get_by_role("button", name=_RELOAD_NAME).first,
+                        "Volver a cargar",
+                    )
+                )
+                back_top = page.locator('[data-testid="import-back-to-library-top"]')
+                samples.append(_assert_contrast(back_top, "Volver a Biblioteca"))
+                _assert_accept_all_state(page)
+                imported = list(_batch_summary(page)["imported_documents"])
+                assert len(imported) == 1, imported
+                _delete_documents(ctx, imported)
+                imported = []
+                assert _total(ctx) == before
+
+                # --- Visor: zoom, Re-extraer, inputs y textarea ---------------
+                page.goto(UI_BASE + f"/documents/{viewer_id}", wait_until="domcontentloaded")
+                page.wait_for_selector('[data-testid="viewer-zoom-controls"]', timeout=30_000)
+                zoom_in = page.locator('[data-testid="viewer-zoom-in"]')
+                zoom_out = page.locator('[data-testid="viewer-zoom-out"]')
+                zoom_reset = page.locator('[data-testid="viewer-zoom-reset"]')
+                samples.append(_assert_contrast(zoom_out, "−"))
+                zoom_in.click()
+                _wait_zoom(page, 125)
+                samples.append(_assert_contrast(zoom_reset, "Restablecer"))
+                samples.append(_assert_contrast(zoom_in, "+"))
+                if page.get_by_role("button", name="Editar", exact=True).count() == 1:
+                    page.get_by_role("button", name="Editar", exact=True).click()
+                page.wait_for_selector("input#receipt-issuer_name", timeout=30_000)
+                samples.append(
+                    _assert_contrast(page.locator(".receipt-reextract > button"), "Re-extraer datos")
+                )
+                samples.append(
+                    _assert_contrast(page.locator("#receipt-issuer_name"), "input de comprobante")
+                )
+                samples.append(
+                    _assert_contrast(
+                        page.locator("#receipt-customer_doc_type"), "segundo input de comprobante"
+                    )
+                )
+                samples.append(
+                    _assert_contrast(
+                        page.locator(".items-table .item-description").first,
+                        "textarea de ítem",
+                    )
+                )
+                viewer_overflow = _measure_overflow(page)
+                assert viewer_overflow["overflow"] <= 0, viewer_overflow
+                overflows["viewer"] = viewer_overflow["overflow"]
+
+                # --- Búsqueda: input y selects --------------------------------
+                page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
+                page.select_option("#search-mode", "lexical")
+                page.fill("#search-query", "B002-00000077")
+                page.locator(".search-form button[type=submit]").click()
+                page.wait_for_selector(".result-list .result-card", timeout=60_000)
+                samples.append(_assert_contrast(page.locator("#search-query"), "input de búsqueda"))
+                samples.append(
+                    _assert_contrast(page.locator("#search-mode"), "select de búsqueda")
+                )
+                samples.append(
+                    _assert_contrast(page.locator("#search-receipt-type"), "select de tipo")
+                )
+                search_overflow = _measure_overflow(page)
+                assert search_overflow["overflow"] <= 0, search_overflow
+                overflows["search"] = search_overflow["overflow"]
+
+                results[key] = {
+                    "samples": samples,
+                    "limits": limits,
+                    "focus": focus,
+                    "overflows": overflows,
+                }
+            finally:
+                context.close()
+                _remove_import_folder(ctx, folder)
+                _discard_documents(ctx, imported)
+
+    assert len(screenshots) == 4, screenshots
+    assert all(item["bytes"] >= 2500 for item in screenshots), screenshots
+    assert len(ctx.recorder.page_errors) == page_errors_before, ctx.recorder.page_errors
+    server_errors_after = [e for e in ctx.recorder.network_events if "HTTP 5" in e]
+    assert server_errors_after == server_errors_before, server_errors_after
+    assert _total(ctx) == before, (_total(ctx), before)
+    return {
+        "themes": results,
+        "screenshots": screenshots,
+        "samples_total": sum(len(item["samples"]) for item in results.values()),
+        "page_errors": len(ctx.recorder.page_errors) - page_errors_before,
+        "http_5xx": len(server_errors_after) - len(server_errors_before),
+    }
+
+
+@scenario(
+    "S72",
+    "IMP12 CA-02: picker nativo no soportado → fallback webkitdirectory, preview ausente y envío real",
+)
+def s72_native_picker_fallback(ctx: BatteryContext) -> dict[str, Any]:
+    """Con `DOCLENZ_DISABLE_NATIVE_PICKER=1` el endpoint degrada y la UI cae al input."""
+
+    before = _total(ctx)
+    folder = _unique_import_folder(
+        ctx,
+        "s72",
+        [
+            ("factura-valida.pdf", ctx.fixture("factura_pdf")),
+            ("boleta-valida.png", ctx.fixture("boleta_png")),
+            ("nota.txt", ctx.fixture("text_txt")),
+        ],
+    )
+    context, page = _ui_context(ctx)
+    requests: list[str] = []
+    page.on(
+        "request",
+        lambda request: requests.append(request.url)
+        if re.search(
+            r"/api/v1/(system/pick-folder|documents/import-batch|documents/import-folder)$",
+            request.url,
+        )
+        else None,
+    )
+    imported: list[str] = []
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector(".drop-zone input[type=file]", state="attached")
+        _open_import_folder_dialog(page)
+        dialog = page.locator(".import-folder-dialog")
+        picker = dialog.locator('[data-testid="import-folder-picker"]')
+        assert picker.count() == 1
+        assert picker.get_attribute("data-picker-source") == "none"
+        select = dialog.locator('[data-testid="import-folder-select"]')
+        assert select.count() == 1
+
+        with page.expect_response(
+            lambda response: "/api/v1/system/pick-folder" in response.url
+            and response.request.method == "POST",
+            timeout=30_000,
+        ) as response_info:
+            select.click()
+        response = response_info.value
+        assert response.status == 200, response.status
+        payload = response.json()
+        assert payload["supported"] is False, payload
+        assert payload["cancelled"] is False, payload
+        assert payload["folder_path"] is None, payload
+
+        page.wait_for_function(
+            """() => {
+                const node = document.querySelector(
+                    '[data-testid="import-folder-picker"]',
+                );
+                return !!node && node.getAttribute('data-picker-source') === 'input';
+            }""",
+            timeout=20_000,
+        )
+        assert dialog.locator('[data-testid="import-native-preview"]').count() == 0
+        assert dialog.locator('[data-testid="import-native-error"]').count() == 0
+        dialog_text = dialog.inner_text()
+        assert not re.search(r"[A-Za-z]:[\\/]", dialog_text), dialog_text
+        assert "\\\\" not in dialog_text, dialog_text
+        folder_input = dialog.locator('[data-testid="import-folder-input"]')
+        assert folder_input.evaluate("(el) => el.hasAttribute('webkitdirectory')")
+
+        _select_import_folder(page, folder)
+        selection = _folder_selection(page)
+        selection.wait_for(state="visible", timeout=15_000)
+        selection_text = selection.inner_text()
+        assert f"Carpeta: {folder.name}" in selection_text, selection_text
+        assert "Archivos soportados: 2" in selection_text, selection_text
+        assert "Archivos ignorados: 1" in selection_text, selection_text
+
+        _submit_import_dialog(page)
+        _wait_import_review(page)
+        summary = page.locator(".import-review-summary").inner_text()
+        assert "Archivos encontrados: 3" in summary, summary
+        assert "Importados: 2" in summary, summary
+        assert "Omitidos: 1" in summary, summary
+        batch = _batch_summary(page)
+        assert batch["total_found"] == 3 and batch["imported"] == 2, batch
+        imported = list(batch["imported_documents"])
+        assert len(imported) == 2
+        batch_requests = [url for url in requests if url.endswith("/import-batch")]
+        assert len(batch_requests) == 2, requests
+        pick_requests = [
+            url for url in requests if url.endswith("/api/v1/system/pick-folder")
+        ]
+        assert len(pick_requests) == 1, requests
+        _delete_documents(ctx, imported)
+        imported = []
+        assert _total(ctx) == before
+
+        # Segunda apertura: cancelar no envía peticiones ni altera el total.
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector(".drop-zone input[type=file]", state="attached")
+        _open_import_folder_dialog(page)
+        dialog = page.locator(".import-folder-dialog")
+        requests_before_cancel = len(requests)
+        _cancel_import_folder_dialog(page)
+        dialog.wait_for(state="detached", timeout=10_000)
+        page.wait_for_timeout(400)
+        assert len(requests) == requests_before_cancel, requests
+        assert _total(ctx) == before
+
+        return {
+            "picker": {
+                "initial_source": "none",
+                "fallback_source": "input",
+                "supported": payload["supported"],
+                "status": response.status,
+                "native_preview": 0,
+                "native_error": 0,
+                "full_path_in_dom": False,
+                "pick_requests": len(pick_requests),
+            },
+            "fallback_input": {"webkitdirectory": True},
+            "folder": {"folder": folder.name, "supported": 2, "ignored": 1},
+            "batch": {"requests": len(batch_requests), "imported": 2, "found": 3, "skipped": 1},
+            "cancel": {"requests": 0, "total_unchanged": True},
+            "cleanup": {"total_restored": _total(ctx) == before},
+        }
+    finally:
+        context.close()
+        _remove_import_folder(ctx, folder)
+        _discard_documents(ctx, imported)
+
+
+@scenario(
+    "S73",
+    "IMP12 CA-04: exportar seleccionados a Excel desde Búsqueda y Biblioteca (solo las filas marcadas)",
+)
+def s73_export_selected(ctx: BatteryContext) -> dict[str, Any]:
+    """Descarga real por selección y verifica el .xlsx con openpyxl."""
+
+    before = _total(ctx)
+    ids = _create_temp_documents(
+        ctx, ctx.admin, ("bulk_search_a_pdf", "bulk_search_b_pdf"), "imp12-export"
+    )
+    numbers: list[str] = []
+    for document_id in ids:
+        detail = expect(
+            ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200
+        ).json()
+        numbers.append(str(detail["receipt"]["receipt_number"]))
+    assert len(set(numbers)) == 2, numbers
+
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
+        page.select_option("#search-mode", "lexical")
+        _submit_search(page, _IMP10_SEARCH_TOKEN)
+        for document_id in ids:
+            card = _search_card(page, document_id)
+            assert card.count() == 1, document_id
+            card.locator('[data-testid="search-card-select"]').check()
+        assert (
+            page.locator('[data-testid="search-selection-count"]').inner_text().strip()
+            == "2 seleccionados"
+        )
+        search_path = _download_selected_xlsx(
+            page, page.locator('[data-testid="search-selection-export"]')
+        )
+        header, rows = _workbook_rows(search_path)
+        assert "Fecha de carga" in header, header
+        number_index = header.index("N.º Comprobante")
+        exported_numbers = [str(row[number_index]) for row in rows]
+        assert len(exported_numbers) == 2, exported_numbers
+        assert set(exported_numbers) == set(numbers), (exported_numbers, numbers)
+
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector("table.receipt-table tbody tr", timeout=20_000)
+        for document_id in ids:
+            row = _library_row(page, document_id)
+            assert row.count() == 1, document_id
+            row.locator('[data-testid="library-row-select"]').check()
+        assert (
+            page.locator('[data-testid="selection-count"]').inner_text().strip()
+            == "2 seleccionados"
+        )
+        library_path = _download_selected_xlsx(
+            page, page.locator('[data-testid="selection-export"]')
+        )
+        library_header, library_rows = _workbook_rows(library_path)
+        assert "Fecha de carga" in library_header, library_header
+        library_index = library_header.index("N.º Comprobante")
+        library_numbers = [str(row[library_index]) for row in library_rows]
+        assert len(library_numbers) == 2, library_numbers
+        assert set(library_numbers) == set(numbers), (library_numbers, numbers)
+
+        return {
+            "search_export": {
+                "rows": len(rows),
+                "numbers": exported_numbers,
+                "sheets": 2,
+                "upload_date_column": True,
+            },
+            "library_export": {
+                "rows": len(library_rows),
+                "numbers": library_numbers,
+                "sheets": 2,
+                "upload_date_column": True,
+            },
+            "excel_downloads": 2,
+            "selected_only": True,
+        }
+    finally:
+        context.close()
+        _discard_documents(ctx, ids)
+
+
+@scenario(
+    "S74",
+    "IMP12 CA-05: edición masiva con checkbox, refresco de la consulta y RBAC de ajenos",
+)
+def s74_bulk_edit(ctx: BatteryContext) -> dict[str, Any]:
+    """Aplica `issuer_name` a 2 seleccionados y comprueba el resultado por API."""
+
+    before = _total(ctx)
+    admin_ids = _create_temp_documents(
+        ctx, ctx.admin, ("bulk_search_a_pdf", "bulk_search_b_pdf"), "imp12-bulk-admin"
+    )
+    admin_me = expect(ctx.admin.request("GET", "/api/v1/auth/me"), 200).json()
+    admin_id = str(admin_me["id"])
+    new_admin_issuer = "Emisor Masivo IMP12 Admin S.A.C."
+    user_doc_id = ""
+    foreign_doc_id = ""
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
+        page.select_option("#search-mode", "lexical")
+        _submit_search(page, _IMP10_SEARCH_TOKEN)
+        for document_id in admin_ids:
+            _search_card(page, document_id).locator(
+                '[data-testid="search-card-select"]'
+            ).check()
+        assert (
+            page.locator('[data-testid="search-selection-count"]').inner_text().strip()
+            == "2 seleccionados"
+        )
+        page.locator('[data-testid="search-bulk-edit"]').click()
+        dialog = page.locator(".bulk-edit-dialog")
+        dialog.wait_for(state="visible", timeout=20_000)
+        assert dialog.locator('[data-testid="bulk-count"]').inner_text().strip() == (
+            "2 comprobantes seleccionados"
+        )
+        checkboxes = dialog.locator('input[id^="bulk-apply-"]')
+        assert checkboxes.count() == 9, checkboxes.count()
+        assert all(not checkboxes.nth(index).is_checked() for index in range(9))
+        reference = dialog.locator("#bulk-field-issuer_name").input_value()
+        assert reference.strip() != "", reference
+        dialog.locator("#bulk-apply-issuer_name").check()
+        dialog.locator("#bulk-field-issuer_name").fill(new_admin_issuer)
+        dialog.locator('[data-testid="bulk-apply"]').click()
+        result = dialog.locator('[data-testid="bulk-result"]')
+        result.wait_for(state="visible", timeout=60_000)
+        result_text = result.inner_text()
+        assert "2 comprobantes actualizados." in result_text, result_text
+        for document_id in admin_ids:
+            detail = expect(
+                ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200
+            ).json()
+            receipt = detail["receipt"]
+            assert receipt["issuer_name"] == new_admin_issuer, receipt["issuer_name"]
+            assert receipt["is_manually_edited"] is True, receipt
+            assert receipt["updated_by"] == admin_id, receipt.get("updated_by")
+        dialog.locator('[data-testid="bulk-close"]').click()
+        dialog.wait_for(state="detached", timeout=10_000)
+        page.wait_for_function(
+            """(name) => Array.from(document.querySelectorAll('.result-card')).some(
+                (card) => card.textContent.includes(name),
+            )""",
+            arg=new_admin_issuer,
+            timeout=60_000,
+        )
+        assert page.locator("#search-query").input_value() == _IMP10_SEARCH_TOKEN
+        assert page.locator('[data-testid="search-selection-bar"]').count() == 0
+
+        # --- RBAC: `user` intenta actualizar un comprobante propio y uno ajeno.
+        foreign_doc_id = str(
+            expect(
+                _upload(
+                    ctx.admin,
+                    ctx.fixture("bulk_search_a_pdf"),
+                    filename="imp12-bulk-ajena.pdf",
+                ),
+                201,
+            ).json()["id"]
+        )
+        user_doc_id = str(
+            expect(
+                _upload(
+                    ctx.user,
+                    ctx.fixture("bulk_search_b_pdf"),
+                    filename="imp12-bulk-propia.pdf",
+                ),
+                201,
+            ).json()["id"]
+        )
+        user_me = expect(ctx.user.request("GET", "/api/v1/auth/me"), 200).json()
+        user_id = str(user_me["id"])
+        new_user_issuer = "Emisor Masivo IMP12 User S.A.C."
+        user_context, user_page = _ui_context(ctx)
+        try:
+            _login(user_page, USER_USERNAME, USER_PASSWORD)
+            user_page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
+            user_page.select_option("#search-mode", "lexical")
+            _submit_search(user_page, _IMP10_SEARCH_TOKEN)
+            for document_id in (foreign_doc_id, user_doc_id):
+                card = _search_card(user_page, document_id)
+                assert card.count() == 1, document_id
+                card.locator('[data-testid="search-card-select"]').check()
+            user_page.locator('[data-testid="search-bulk-edit"]').click()
+            user_dialog = user_page.locator(".bulk-edit-dialog")
+            user_dialog.wait_for(state="visible", timeout=20_000)
+            warning = user_dialog.locator('[data-testid="bulk-forbidden-warning"]')
+            warning.wait_for(state="visible", timeout=20_000)
+            assert "1 seleccionados no se modificarán por permisos." in warning.inner_text()
+            user_dialog.locator("#bulk-apply-issuer_name").check()
+            user_dialog.locator("#bulk-field-issuer_name").fill(new_user_issuer)
+            user_dialog.locator('[data-testid="bulk-apply"]').click()
+            user_result = user_dialog.locator('[data-testid="bulk-result"]')
+            user_result.wait_for(state="visible", timeout=60_000)
+            user_text = user_result.inner_text()
+            assert "1 comprobantes actualizados." in user_text, user_text
+            assert "1 no se modificaron por permisos." in user_text, user_text
+            own = expect(
+                ctx.user.request("GET", f"/api/v1/documents/{user_doc_id}"), 200
+            ).json()["receipt"]
+            assert own["issuer_name"] == new_user_issuer, own["issuer_name"]
+            assert own["updated_by"] == user_id, own.get("updated_by")
+            foreign = expect(
+                ctx.admin.request("GET", f"/api/v1/documents/{foreign_doc_id}"), 200
+            ).json()["receipt"]
+            assert foreign["issuer_name"] != new_user_issuer, foreign["issuer_name"]
+            user_dialog.locator('[data-testid="bulk-close"]').click()
+            user_dialog.wait_for(state="detached", timeout=10_000)
+        finally:
+            user_context.close()
+
+        return {
+            "admin": {
+                "selected": 2,
+                "reference_preloaded": True,
+                "field_checkboxes": 9,
+                "updated": 2,
+                "issuer": new_admin_issuer,
+                "updated_by_admin": True,
+                "selection_cleared": True,
+                "query_preserved": True,
+                "cards_refreshed": True,
+            },
+            "user": {
+                "selected": 2,
+                "foreign_warning": True,
+                "updated": 1,
+                "forbidden": 1,
+                "own_updated": True,
+                "foreign_untouched": True,
+            },
+            "cleanup": {"total_restored": _total(ctx) == before + 4},
+        }
+    finally:
+        context.close()
+        _discard_documents(
+            ctx, [*admin_ids, user_doc_id, foreign_doc_id]
+        )
+
+
+@scenario(
+    "S75",
+    "IMP12 CA-06: sin «Puntuación»/«Score» en tarjetas y `score` intacto en la API",
+)
+def s75_no_score_in_cards(ctx: BatteryContext) -> dict[str, Any]:
+    """Verifica la UI sin puntuación y el DTO real de `/api/v1/search`."""
+
+    before = _total(ctx)
+    ids = _create_temp_documents(
+        ctx, ctx.admin, ("bulk_search_a_pdf", "bulk_search_b_pdf"), "imp12-score"
+    )
+    api_payload = _search(ctx, {"query": _IMP10_SEARCH_TOKEN, "page_size": 50})
+    assert api_payload["items"], api_payload
+    assert all("score" in item for item in api_payload["items"]), api_payload["items"][:2]
+    assert all(
+        isinstance(item["score"], (int, float)) for item in api_payload["items"]
+    ), api_payload["items"][:2]
+
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
+        page.select_option("#search-mode", "lexical")
+        _submit_search(page, _IMP10_SEARCH_TOKEN)
+        cards = page.locator(".result-list .result-card")
+        assert cards.count() >= 2, cards.count()
+        es_text = page.locator(".result-list").inner_text()
+        assert "Puntuación:" not in es_text, es_text
+        _language(page, "English")
+        page.wait_for_function(
+            "() => document.documentElement.getAttribute('lang') === 'en'",
+            timeout=20_000,
+        )
+        en_text = page.locator(".result-list").inner_text()
+        assert "Score:" not in en_text, en_text
+
+        return {
+            "cards_without_score_es": True,
+            "cards_without_score_en": True,
+            "api_items": len(api_payload["items"]),
+            "api_score_present": True,
+            "cleanup": {"total_restored": True},
+        }
+    finally:
+        context.close()
+        _discard_documents(ctx, ids)
         assert _total(ctx) == before, (_total(ctx), before)
 
