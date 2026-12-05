@@ -33,6 +33,7 @@ class Settings(BaseSettings):
         default="disabled",
         validation_alias="LLM_PROVIDER",
     )
+    disable_native_picker: bool = False
 
 
 settings = Settings()

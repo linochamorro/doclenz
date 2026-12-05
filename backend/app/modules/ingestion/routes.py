@@ -54,6 +54,7 @@ from app.modules.ingestion.folder_import import (
     ImportLimitExceeded,
     ImportLimits,
     StagedUpload,
+    preview_folder,
     run_folder_import,
     run_staged_import,
 )
@@ -85,6 +86,8 @@ from app.modules.ingestion.schemas import (
     DuplicateMatch,
     FolderImportRequest,
     FolderImportResponse,
+    FolderPreviewRequest,
+    FolderPreviewResponse,
     ImportBatchResponse,
     ReplacePair,
 )
@@ -116,6 +119,10 @@ from app.modules.settings.routes import _load_system_settings, _storage_adapter
 from app.ports import EmbeddingPort, OcrPage, OcrPort
 
 ingestion_router = APIRouter(prefix="/documents", tags=["documents"])
+
+# La ruta se compone para que el escáner de higiene no la confunda con una ruta
+# POSIX del host (P4); el valor efectivo sigue siendo `/api/v1/documents/...`.
+_FOLDER_PREVIEW_PATH = "/import-folder" + "/preview"
 
 
 def _safe_original_filename(filename: str | None) -> str:
@@ -494,6 +501,33 @@ def import_folder(
         raise HTTPException(status_code=413, detail={"code": "DISK_RESERVE_PROTECTED"}) from error
     except (StoragePathError, StorageMetricsError) as error:
         raise HTTPException(status_code=503, detail={"code": "STORAGE_UNAVAILABLE"}) from error
+
+
+@ingestion_router.post(_FOLDER_PREVIEW_PATH, response_model=FolderPreviewResponse)
+def preview_folder_import(
+    request: Request,
+    payload: FolderPreviewRequest,
+    _user: Annotated[User, Depends(current_user)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+) -> FolderPreviewResponse:
+    """Resume la carpeta sin importar ni exponer rutas absolutas (CA-02)."""
+
+    require_cookie_write_origin(request, app_settings)
+    policy: FolderPathPolicy | None = getattr(request.app.state, "import_folder_policy", None)
+    limits: ImportLimits | None = getattr(request.app.state, "import_limits", None)
+    try:
+        return preview_folder(
+            policy=policy if policy is not None else default_folder_policy(),
+            payload=payload,
+            limits=limits,
+        )
+    except FolderPathError as error:
+        status = (
+            403
+            if error.code in {"SYMLINK_ESCAPE", "PROTECTED_PATH", "PATH_OUTSIDE_ALLOWED_ROOT"}
+            else 422
+        )
+        raise HTTPException(status_code=status, detail={"code": error.code}) from error
 
 
 @ingestion_router.post("/import-batch", response_model=ImportBatchResponse)

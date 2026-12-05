@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ReceiptType = Literal["boleta", "factura"]
 CustomerDocType = Literal["RUC", "DNI", "CE", "PASAPORTE", "SIN_DOC"]
@@ -99,6 +99,45 @@ class ReceiptPatchRequest(BaseModel):
     keep_draft: bool = False
 
 
+class BulkUpdateFields(BaseModel):
+    """Campos comunes seguros para propagar; nunca montos, ítems ni identidad."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    issuer_ruc: str | None = Field(default=None, max_length=16)
+    issuer_name: str | None = Field(default=None, max_length=300)
+    issuer_address: str | None = None
+    payment_method: str | None = Field(default=None, max_length=64)
+    currency: str | None = Field(default=None, max_length=8)
+    customer_doc_type: CustomerDocType | None = None
+    customer_doc_number: str | None = Field(default=None, max_length=32)
+    customer_name: str | None = Field(default=None, max_length=300)
+    customer_address: str | None = None
+
+    @model_validator(mode="after")
+    def _require_at_least_one_field(self) -> Self:
+        if not self.model_fields_set:
+            raise ValueError("fields must include at least one common field")
+        return self
+
+
+class BulkUpdateRequest(BaseModel):
+    """Ids 1..200 y campos explícitos; el servidor aplica RBAC por documento."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    document_ids: list[str] = Field(min_length=1, max_length=200)
+    fields: BulkUpdateFields
+
+
+class BulkUpdateResponse(BaseModel):
+    """Resultado ordenado por entrada, separando actualizados, ajenos e inexistentes."""
+
+    updated_ids: list[str] = Field(default_factory=list)
+    forbidden_ids: list[str] = Field(default_factory=list)
+    not_found_ids: list[str] = Field(default_factory=list)
+
+
 class RecentReceipt(BaseModel):
     id: str
     document_id: str
@@ -126,6 +165,9 @@ class ReceiptSummaryResponse(BaseModel):
 
 
 __all__ = [
+    "BulkUpdateFields",
+    "BulkUpdateRequest",
+    "BulkUpdateResponse",
     "CurrencyTotal",
     "ReceiptItemInput",
     "ReceiptItemResponse",

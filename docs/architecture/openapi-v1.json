@@ -113,6 +113,178 @@
         "title": "BulkDeleteResponse",
         "type": "object"
       },
+      "BulkUpdateFields": {
+        "additionalProperties": false,
+        "description": "Campos comunes seguros para propagar; nunca montos, ítems ni identidad.",
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "maxLength": 8,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "customer_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Address"
+          },
+          "customer_doc_number": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Doc Number"
+          },
+          "customer_doc_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "RUC",
+                  "DNI",
+                  "CE",
+                  "PASAPORTE",
+                  "SIN_DOC"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Doc Type"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "issuer_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer Address"
+          },
+          "issuer_name": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer Name"
+          },
+          "issuer_ruc": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer Ruc"
+          },
+          "payment_method": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Method"
+          }
+        },
+        "title": "BulkUpdateFields",
+        "type": "object"
+      },
+      "BulkUpdateRequest": {
+        "additionalProperties": false,
+        "description": "Ids 1..200 y campos explícitos; el servidor aplica RBAC por documento.",
+        "properties": {
+          "document_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Document Ids",
+            "type": "array"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/BulkUpdateFields"
+          }
+        },
+        "required": [
+          "document_ids",
+          "fields"
+        ],
+        "title": "BulkUpdateRequest",
+        "type": "object"
+      },
+      "BulkUpdateResponse": {
+        "description": "Resultado ordenado por entrada, separando actualizados, ajenos e inexistentes.",
+        "properties": {
+          "forbidden_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Forbidden Ids",
+            "type": "array"
+          },
+          "not_found_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Not Found Ids",
+            "type": "array"
+          },
+          "updated_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Updated Ids",
+            "type": "array"
+          }
+        },
+        "title": "BulkUpdateResponse",
+        "type": "object"
+      },
       "Citation": {
         "properties": {
           "chunk_index": {
@@ -1150,6 +1322,84 @@
         "title": "FolderImportSuccessItem",
         "type": "object"
       },
+      "FolderPreviewIssue": {
+        "description": "Archivo o carpeta ignorada, solo con basename saneado y código estable.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/FolderImportReason"
+          }
+        },
+        "required": [
+          "name",
+          "reason"
+        ],
+        "title": "FolderPreviewIssue",
+        "type": "object"
+      },
+      "FolderPreviewRequest": {
+        "additionalProperties": false,
+        "description": "Inspección previa de carpeta: mismas reglas que ``import-folder``.",
+        "properties": {
+          "folder_path": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Folder Path",
+            "type": "string"
+          },
+          "recursive": {
+            "default": false,
+            "title": "Recursive",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "folder_path"
+        ],
+        "title": "FolderPreviewRequest",
+        "type": "object"
+      },
+      "FolderPreviewResponse": {
+        "description": "Resumen sin rutas absolutas ni contenido OCR.",
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "folder_name": {
+            "title": "Folder Name",
+            "type": "string"
+          },
+          "ignored_count": {
+            "title": "Ignored Count",
+            "type": "integer"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/FolderPreviewIssue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "supported_count": {
+            "title": "Supported Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "folder_name",
+          "supported_count",
+          "ignored_count"
+        ],
+        "title": "FolderPreviewResponse",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1296,6 +1546,36 @@
           "expires_in"
         ],
         "title": "LoginResponse",
+        "type": "object"
+      },
+      "PickFolderResponse": {
+        "description": "Resultado del selector nativo; ``folder_path`` solo si se eligió carpeta.",
+        "properties": {
+          "cancelled": {
+            "title": "Cancelled",
+            "type": "boolean"
+          },
+          "folder_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folder Path"
+          },
+          "supported": {
+            "title": "Supported",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "supported",
+          "cancelled"
+        ],
+        "title": "PickFolderResponse",
         "type": "object"
       },
       "PreferencesUpdate": {
@@ -4089,6 +4369,86 @@
         ]
       }
     },
+    "/api/v1/documents/import-folder/preview": {
+      "post": {
+        "description": "Resume la carpeta sin importar ni exponer rutas absolutas (CA-02).",
+        "operationId": "preview_folder_import_api_v1_documents_import_folder_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FolderPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderPreviewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Origen no permitido o permisos insuficientes para la operación."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Preview Folder Import",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
     "/api/v1/documents/{document_id}": {
       "delete": {
         "operationId": "delete_document_api_v1_documents__document_id__delete",
@@ -5140,6 +5500,86 @@
         ]
       }
     },
+    "/api/v1/receipts/bulk-update": {
+      "post": {
+        "description": "Propaga campos comunes con RBAC estricto y re-indexado por comprobante.",
+        "operationId": "bulk_update_api_v1_receipts_bulk_update_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkUpdateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Origen no permitido o permisos insuficientes para la operación."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Bulk Update",
+        "tags": [
+          "receipts"
+        ]
+      }
+    },
     "/api/v1/receipts/export.xlsx": {
       "get": {
         "description": "Exporta comprobantes confirmados a `.xlsx` con filtros opcionales.",
@@ -5248,6 +5688,25 @@
                 }
               ],
               "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "document_ids",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Document Ids"
             }
           }
         ],
@@ -5710,6 +6169,66 @@
         "summary": "Patch System Settings",
         "tags": [
           "settings"
+        ]
+      }
+    },
+    "/api/v1/system/pick-folder": {
+      "post": {
+        "description": "Abre el selector solo en local con escritorio; degrada sin error 500.",
+        "operationId": "pick_folder_api_v1_system_pick_folder_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickFolderResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Origen no permitido o permisos insuficientes para la operación."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Pick Folder",
+        "tags": [
+          "system"
         ]
       }
     },

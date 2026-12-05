@@ -6,18 +6,33 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import current_user, database_session
+from app.adapters.db.models import User
+from app.core.config import Settings
+from app.core.dependencies import (
+    current_user,
+    database_session,
+    request_settings,
+    require_cookie_write_origin,
+)
 from app.modules.receipts.export import (
     XLSX_MEDIA_TYPE,
+    DocumentIdSelectionError,
     build_workbook,
+    normalize_document_ids,
     query_receipts,
 )
-from app.modules.receipts.schemas import ReceiptSummaryResponse
-from app.modules.receipts.service import build_summary
+from app.modules.receipts.schemas import (
+    BulkUpdateRequest,
+    BulkUpdateResponse,
+    ReceiptSummaryResponse,
+)
+from app.modules.receipts.service import build_summary, bulk_update_receipts
+from app.modules.search.embedding_index import adapter_for_request
+from app.modules.settings.routes import _load_system_settings
 
 receipts_router = APIRouter(prefix="/receipts", tags=["receipts"])
 
@@ -79,6 +94,7 @@ def export_receipts_xlsx(
     amount_min: Annotated[str | None, Query(max_length=32)] = None,
     amount_max: Annotated[str | None, Query(max_length=32)] = None,
     q: Annotated[str | None, Query(max_length=200)] = None,
+    document_ids: Annotated[list[str] | None, Query()] = None,
 ) -> Response:
     """Exporta comprobantes confirmados a `.xlsx` con filtros opcionales."""
 
@@ -90,6 +106,10 @@ def export_receipts_xlsx(
     maximum = _parse_amount(amount_max)
     if minimum is not None and maximum is not None and minimum > maximum:
         raise HTTPException(status_code=422, detail={"code": "INVALID_AMOUNT_RANGE"})
+    try:
+        selected_ids = normalize_document_ids(document_ids)
+    except DocumentIdSelectionError as error:
+        raise HTTPException(status_code=422, detail={"code": error.code}) from error
 
     receipts = query_receipts(
         session,
@@ -99,6 +119,7 @@ def export_receipts_xlsx(
         amount_min=minimum,
         amount_max=maximum,
         q=q,
+        document_ids=selected_ids,
     )
     payload = build_workbook(receipts)
     filename = f"doclenz-comprobantes-{date.today().isoformat()}.xlsx"
@@ -109,6 +130,28 @@ def export_receipts_xlsx(
             "Content-Disposition": f'attachment; filename="{filename}"',
             "X-Content-Type-Options": "nosniff",
         },
+    )
+
+
+@receipts_router.post("/bulk-update", response_model=BulkUpdateResponse)
+def bulk_update(
+    request: Request,
+    payload: BulkUpdateRequest,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+) -> BulkUpdateResponse:
+    """Propaga campos comunes con RBAC estricto y re-indexado por comprobante."""
+
+    require_cookie_write_origin(request, app_settings)
+    row = _load_system_settings(session, app_settings)
+    return bulk_update_receipts(
+        session,
+        user=user,
+        payload=payload,
+        embedding_adapter=adapter_for_request(
+            request, semantic_enabled=row.semantic_enabled
+        ),
     )
 
 

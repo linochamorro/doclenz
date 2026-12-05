@@ -1,0 +1,31 @@
+IMP12-T01 — Loop 1 calidad estática y contratos
+Fecha: 2026-12-05 · HEAD: e1bfcd3 · P4=0
+
+Ruff (desde backend/, config canónica):
+  uv run ruff check .
+  -> All checks passed!
+
+Ruff focalizado sobre la prueba modificada:
+  uv run --project backend ruff check --config backend/pyproject.toml \
+    tests/integration/ingestion/test_imp12_bulk_update.py
+  -> All checks passed!
+
+Mypy strict:
+  uv run mypy --strict app
+  -> Success: no issues found in 91 source files
+
+Contratos:
+  uv run --project backend python tools/scripts/export-contracts.py --check
+  -> Contratos sincronizados y hashes válidos (0 drift)
+
+Guardia de contratos:
+  uv run --project backend python -m pytest -c backend/pyproject.toml \
+    tests/unit/test_contract_guard.py -q \
+    --basetemp tests/.tmp/IMP12-T01-loop1-guard
+  -> 4 passed (guardia 4/4)
+
+Higiene:
+  uv run --project backend python tools/scripts/check-hygiene.py
+  -> check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+
+Sin rutas absolutas del host, secretos ni archivos prohibidos en esta evidencia.

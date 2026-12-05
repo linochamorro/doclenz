@@ -1,0 +1,31 @@
+IMP12-T01 — Contratos OpenAPI/TypeScript y guardia
+Fecha: 2026-12-05 · Base: e1bfcd3 · P4=0
+
+Generación:
+  uv run --project backend python tools/scripts/export-contracts.py
+  -> Contratos exportados y hashes validados
+
+Verificación de drift:
+  uv run --project backend python tools/scripts/export-contracts.py --check
+  -> Contratos sincronizados y hashes válidos
+
+Guardia y consistencia:
+  uv run --project backend python -m pytest -c backend/pyproject.toml \
+    tests/unit/test_contract_guard.py tests/unit/test_imp12_contracts.py \
+    tests/unit/test_route_consistency.py tests/unit/test_imp6_contracts.py -q
+  -> 19 passed, 0 failed
+  -> guardia de contratos: 4/4
+  -> operationId únicos en toda la API v1
+
+Artefactos regenerados:
+  - docs/architecture/openapi-v1.json
+  - frontend/src/shared/api/schema.ts (solo artefacto generado)
+  - docs/architecture/contracts-manifest.json
+
+Operaciones nuevas documentadas:
+  - POST /api/v1/system/pick-folder
+  - POST /api/v1/documents/import-folder/preview
+  - POST /api/v1/receipts/bulk-update
+  - GET /api/v1/receipts/export.xlsx (parámetro document_ids)
+
+Sin rutas absolutas del host en esta evidencia.

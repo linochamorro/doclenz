@@ -9,17 +9,20 @@ from uuid import uuid4
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.adapters.db.models import (
     Document,
     DocumentChunk,
     Receipt,
     ReceiptItem,
+    User,
 )
 from app.domain.chunks import SUMMARY_CHUNK_INDEX
 from app.domain.receipts import ReceiptData, ReceiptItemData, recompute_warnings
 from app.modules.receipts.schemas import (
+    BulkUpdateRequest,
+    BulkUpdateResponse,
     CurrencyTotal,
     ReceiptItemInput,
     ReceiptItemResponse,
@@ -105,27 +108,16 @@ def summary_content(data: ReceiptData) -> str:
     return _summary_content(data)
 
 
-def _upsert_summary_chunk(
+def _index_summary_chunk(
     session: Session,
     document_id: str,
-    data: ReceiptData,
+    content: str,
+    existing: DocumentChunk | None,
     embedding_adapter: EmbeddingPort | None = None,
     summary_embedding: list[float] | None = None,
 ) -> None:
-    """Indexa el resumen en un chunk real con offsets revalidables (PRE-08).
+    """Escribe el chunk resumen en un registro ya resuelto (evita consultas N+1)."""
 
-    ``IMP6/CA-03``: el resumen también se vectoriza y se re-vectoriza al editar
-    la cabecera para que léxico, semántico e híbrido encuentren los datos
-    confirmados/editados. La cita sigue apuntando a un chunk OCR real.
-    """
-
-    content = _summary_content(data)
-    existing = session.scalar(
-        select(DocumentChunk).where(
-            DocumentChunk.document_id == document_id,
-            DocumentChunk.chunk_index == _SUMMARY_CHUNK_INDEX,
-        )
-    )
     if existing is not None:
         existing.content = content
         existing.char_start = 0
@@ -149,6 +141,37 @@ def _upsert_summary_chunk(
     elif embedding_adapter is not None:
         assign_embeddings([chunk], embedding_adapter)
     session.add(chunk)
+
+
+def _upsert_summary_chunk(
+    session: Session,
+    document_id: str,
+    data: ReceiptData,
+    embedding_adapter: EmbeddingPort | None = None,
+    summary_embedding: list[float] | None = None,
+) -> None:
+    """Indexa el resumen en un chunk real con offsets revalidables (PRE-08).
+
+    ``IMP6/CA-03``: el resumen también se vectoriza y se re-vectoriza al editar
+    la cabecera para que léxico, semántico e híbrido encuentren los datos
+    confirmados/editados. La cita sigue apuntando a un chunk OCR real.
+    """
+
+    content = _summary_content(data)
+    existing = session.scalar(
+        select(DocumentChunk).where(
+            DocumentChunk.document_id == document_id,
+            DocumentChunk.chunk_index == _SUMMARY_CHUNK_INDEX,
+        )
+    )
+    _index_summary_chunk(
+        session,
+        document_id,
+        content,
+        existing,
+        embedding_adapter,
+        summary_embedding,
+    )
 
 
 def persist_receipt(
@@ -316,6 +339,47 @@ def _as_receipt_data(receipt: Receipt, items: Sequence[ReceiptItemInput]) -> Rec
     )
 
 
+def _receipt_data_from_receipt(receipt: Receipt) -> ReceiptData:
+    """Reconstruye el DTO de dominio desde la fila persistida actual."""
+
+    return ReceiptData(
+        receipt_type=receipt.receipt_type,  # type: ignore[arg-type]
+        series=receipt.series,
+        correlative=receipt.correlative,
+        receipt_number=receipt.receipt_number,
+        issue_date=receipt.issue_date,
+        issue_time=receipt.issue_time,
+        due_date=receipt.due_date,
+        currency=receipt.currency,
+        payment_method=receipt.payment_method,
+        issuer_ruc=receipt.issuer_ruc,
+        issuer_name=receipt.issuer_name,
+        issuer_address=receipt.issuer_address,
+        customer_doc_type=receipt.customer_doc_type,
+        customer_doc_number=receipt.customer_doc_number,
+        customer_name=receipt.customer_name,
+        customer_address=receipt.customer_address,
+        subtotal=receipt.subtotal,
+        tax_igv=receipt.tax_igv,
+        discount_amount=receipt.discount_amount,
+        other_charges=receipt.other_charges,
+        total_amount=receipt.total_amount,
+        items=tuple(
+            ReceiptItemData(
+                line_number=item.line_number,
+                quantity=item.quantity,
+                unit=item.unit,
+                description=item.description,
+                unit_price=item.unit_price,
+                line_total=item.line_total,
+            )
+            for item in receipt.items
+        ),
+        extraction_confidence=receipt.extraction_confidence or 0.0,
+        validation_warnings_json=tuple(receipt.validation_warnings_json or ()),
+    )
+
+
 def apply_receipt_patch(
     session: Session,
     receipt: Receipt,
@@ -386,6 +450,100 @@ def apply_receipt_patch(
     return receipt
 
 
+def bulk_update_receipts(
+    session: Session,
+    *,
+    user: User,
+    payload: BulkUpdateRequest,
+    embedding_adapter: EmbeddingPort | None = None,
+) -> BulkUpdateResponse:
+    """Propaga campos comunes con RBAC por documento y un único commit.
+
+    Solo se actualizan los campos explícitamente presentes en ``fields``. Se
+    excluyen montos, ítems, serie, correlativo, tipo y fechas por contrato. Ante
+    cualquier error de persistencia se revierte todo el lote.
+    """
+
+    unique_ids = list(dict.fromkeys(payload.document_ids))
+    rows = (
+        session.scalars(
+            select(Document)
+            .join(Receipt, Receipt.document_id == Document.id)
+            .where(Document.id.in_(unique_ids))
+            .options(
+                selectinload(Document.receipt).selectinload(Receipt.items)
+            )
+        ).all()
+        if unique_ids
+        else []
+    )
+    by_id = {row.id: row for row in rows}
+    summary_chunks = (
+        session.scalars(
+            select(DocumentChunk).where(
+                DocumentChunk.document_id.in_(unique_ids),
+                DocumentChunk.chunk_index == _SUMMARY_CHUNK_INDEX,
+            )
+        ).all()
+        if unique_ids
+        else []
+    )
+    summary_chunk_by_document = {
+        chunk.document_id: chunk for chunk in summary_chunks
+    }
+    fields = payload.fields.model_dump(exclude_unset=True)
+
+    updated_ids: list[str] = []
+    forbidden_ids: list[str] = []
+    not_found_ids: list[str] = []
+    try:
+        for document_id in unique_ids:
+            document = by_id.get(document_id)
+            if document is None:
+                not_found_ids.append(document_id)
+                continue
+            if user.role != "admin" and document.uploaded_by != user.id:
+                forbidden_ids.append(document_id)
+                continue
+            receipt = document.receipt
+            if receipt is None:  # pragma: no cover -- el JOIN garantiza Receipt
+                not_found_ids.append(document_id)
+                continue
+
+            for field, value in fields.items():
+                setattr(receipt, field, value)
+            receipt.is_manually_edited = True
+            receipt.updated_by = user.id
+            receipt.updated_at = func.now()
+
+            updated_data = _receipt_data_from_receipt(receipt)
+            receipt.validation_warnings_json = list(recompute_warnings(updated_data))
+            kind = "Factura" if receipt.receipt_type == "factura" else "Boleta"
+            number = receipt.receipt_number or ""
+            issuer = receipt.issuer_name or "Emisor no identificado"
+            document.title = f"{kind} {number} — {issuer}"[:300]
+            document.updated_at = func.now()
+            _index_summary_chunk(
+                session,
+                document.id,
+                _summary_content(updated_data),
+                summary_chunk_by_document.get(document.id),
+                embedding_adapter,
+            )
+            updated_ids.append(document_id)
+        session.commit()
+    except Exception as error:
+        session.rollback()
+        raise HTTPException(
+            status_code=500, detail={"code": "BULK_UPDATE_FAILED"}
+        ) from error
+    return BulkUpdateResponse(
+        updated_ids=updated_ids,
+        forbidden_ids=forbidden_ids,
+        not_found_ids=not_found_ids,
+    )
+
+
 def build_summary(session: Session) -> ReceiptSummaryResponse:
     """Agregados acotados para la vista de Inicio (sin OCR, chunks ni ítems)."""
 
@@ -440,6 +598,7 @@ __all__ = [
     "_SUMMARY_CHUNK_INDEX",
     "apply_receipt_patch",
     "build_summary",
+    "bulk_update_receipts",
     "overwrite_receipt",
     "persist_receipt",
     "receipt_response",

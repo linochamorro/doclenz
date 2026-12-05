@@ -24,6 +24,26 @@ export interface components {
       "forbidden_ids"?: Array<string>;
       "not_found_ids"?: Array<string>;
     };
+    "BulkUpdateFields":     {
+      "currency"?: string | null;
+      "customer_address"?: string | null;
+      "customer_doc_number"?: string | null;
+      "customer_doc_type"?: "RUC" | "DNI" | "CE" | "PASAPORTE" | "SIN_DOC" | null;
+      "customer_name"?: string | null;
+      "issuer_address"?: string | null;
+      "issuer_name"?: string | null;
+      "issuer_ruc"?: string | null;
+      "payment_method"?: string | null;
+    };
+    "BulkUpdateRequest":     {
+      "document_ids": Array<string>;
+      "fields": components["schemas"]["BulkUpdateFields"];
+    };
+    "BulkUpdateResponse":     {
+      "forbidden_ids"?: Array<string>;
+      "not_found_ids"?: Array<string>;
+      "updated_ids"?: Array<string>;
+    };
     "Citation":     {
       "chunk_index": number;
       "citation": string;
@@ -186,6 +206,21 @@ export interface components {
       "receipt_type": "boleta" | "factura";
       "validation_warnings"?: Array<string>;
     };
+    "FolderPreviewIssue":     {
+      "name": string;
+      "reason": components["schemas"]["FolderImportReason"];
+    };
+    "FolderPreviewRequest":     {
+      "folder_path": string;
+      "recursive"?: boolean;
+    };
+    "FolderPreviewResponse":     {
+      "files"?: Array<string>;
+      "folder_name": string;
+      "ignored_count": number;
+      "issues"?: Array<components["schemas"]["FolderPreviewIssue"]>;
+      "supported_count": number;
+    };
     "HTTPValidationError":     {
       "detail"?: Array<components["schemas"]["ValidationError"]>;
     };
@@ -212,6 +247,11 @@ export interface components {
       "access_token": string;
       "expires_in": number;
       "token_type"?: string;
+    };
+    "PickFolderResponse":     {
+      "cancelled": boolean;
+      "folder_path"?: string | null;
+      "supported": boolean;
     };
     "PreferencesUpdate":     {
       "current_password"?: string | null;

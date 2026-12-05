@@ -1,0 +1,22 @@
+IMP12-T01 — Calidad estática e higiene
+Fecha: 2026-12-05 · Base: e1bfcd3 · P4=0
+
+Ruff (desde backend/, config canónica backend/pyproject.toml):
+  uv run ruff check .
+  -> All checks passed!
+
+Mypy strict:
+  uv run mypy --strict app
+  -> Success: no issues found in 91 source files
+
+Ruff focalizado sobre las 6 pruebas nuevas (config del proyecto):
+  uv run --project backend ruff check --config backend/pyproject.toml \
+    tests/unit/test_imp12_native_picker.py tests/unit/test_imp12_contracts.py \
+    tests/integration/ingestion/test_imp12_*.py
+  -> All checks passed!
+
+Higiene (raíz del proyecto, tras escribir reporte y evidencias):
+  uv run --project backend python tools/scripts/check-hygiene.py
+  -> check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+
+Sin rutas absolutas del host, secretos ni archivos prohibidos en esta evidencia.

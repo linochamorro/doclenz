@@ -43,6 +43,9 @@ from app.modules.ingestion.schemas import (
     FolderImportRequest,
     FolderImportResponse,
     FolderImportSuccessItem,
+    FolderPreviewIssue,
+    FolderPreviewRequest,
+    FolderPreviewResponse,
 )
 from app.modules.ingestion.validation import (
     MAX_DOCUMENT_BYTES,
@@ -432,6 +435,52 @@ def _read_path(path: Path) -> Iterator[bytes]:
             yield chunk
 
 
+def preview_folder(
+    *,
+    policy: FolderPathPolicy,
+    payload: FolderPreviewRequest,
+    limits: ImportLimits | None = None,
+    now: Callable[[], float] | None = None,
+) -> FolderPreviewResponse:
+    """Resume una carpeta con la misma política y presupuesto que la importación.
+
+    No lee archivos ni ejecuta OCR: solo enumera el árbol confinado y devuelve
+    nombres saneados. Las rutas reales nunca salen de este módulo.
+    """
+
+    root = resolve_import_root(payload.folder_path, policy)
+    response = FolderImportResponse(
+        imported=0,
+        total_found=0,
+        imported_documents=[],
+        skipped=[],
+        failed=[],
+    )
+    active_limits = limits or ImportLimits()
+    budget = BatchBudget(active_limits, now=now or time.monotonic)
+    files = [
+        candidate.name
+        for candidate in enumerate_candidates(
+            root=root,
+            recursive=payload.recursive,
+            response=response,
+            budget=budget,
+            limits=active_limits,
+        )
+    ]
+    issues = [
+        FolderPreviewIssue(name=item.name, reason=item.reason)
+        for item in (*response.skipped, *response.failed)
+    ]
+    return FolderPreviewResponse(
+        folder_name=_safe_name(root.name or "folder"),
+        supported_count=len(files),
+        ignored_count=len(issues),
+        files=files,
+        issues=issues,
+    )
+
+
 def run_folder_import(
     *,
     session: Session,
@@ -571,6 +620,7 @@ __all__ = [
     "ImportLimitExceeded",
     "StagedUpload",
     "enumerate_candidates",
+    "preview_folder",
     "run_folder_import",
     "run_staged_import",
 ]

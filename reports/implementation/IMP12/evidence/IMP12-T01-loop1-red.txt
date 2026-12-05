@@ -1,0 +1,23 @@
+IMP12-T01 — Loop 1 RED (N+1 en bulk-update)
+Fecha: 2026-12-05 · HEAD: e1bfcd3 · P4=0
+
+Prueba añadida primero:
+  tests/integration/ingestion/test_imp12_bulk_update.py
+  ::test_bulk_update_select_count_does_not_grow_with_document_count
+
+Comando:
+  uv run --project backend python -m pytest -c backend/pyproject.toml \
+    tests/integration/ingestion/test_imp12_bulk_update.py::test_bulk_update_select_count_does_not_grow_with_document_count \
+    -q --basetemp tests/.tmp/IMP12-T01-loop1-red
+
+Resultado RED:
+  1 failed
+  AssertionError: SELECTs 1 doc=6, 4 docs=15
+  assert 15 == 6
+
+Lectura:
+  Con 1 documento se emitían 6 SELECT; con 4 documentos, 15.
+  El crecimiento era de 3 SELECT por documento: carga lazy de receipts,
+  carga lazy de receipt_items y búsqueda individual del chunk resumen.
+
+Sin rutas absolutas del host en esta evidencia.

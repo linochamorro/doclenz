@@ -1,0 +1,27 @@
+IMP12-T02 · CA-01 — contraste de tokens (WCAG 2.1, ratio = (L1+0.05)/(L2+0.05))
+Fuente: frontend/src/styles.css (bloques :root y [data-theme="dark"])
+Reproducible con tests/frontend/imp12-t02-contrast.test.ts
+
+Tema   | Par                                   | Hex       | Hex       | Ratio  | Mínimo | Resultado
+-------|---------------------------------------|-----------|-----------|--------|--------|----------
+claro  | control-border / surface              | #64748B | #FFFFFF |   4.76 |      3 | PASS
+claro  | control-border / background           | #64748B | #F8FAFC |   4.55 |      3 | PASS
+claro  | control-border-hover / surface        | #475569 | #FFFFFF |   7.58 |    4.5 | PASS
+claro  | focus-ring / surface                  | #0369A1 | #FFFFFF |   5.93 |      3 | PASS
+claro  | border-strong / surface (superficies) | #94A3B8 | #FFFFFF |   2.56 |      1 | PASS
+claro  | foreground / tint (Límites)           | #0F172A | #F1F5F9 |  16.30 |    4.5 | PASS
+claro  | muted-foreground / tint (Límites)     | #475569 | #F1F5F9 |   6.92 |    4.5 | PASS
+claro  | muted-foreground / surface (texto)    | #475569 | #FFFFFF |   7.58 |    4.5 | PASS
+claro  | accent / surface (regreso)            | #0369A1 | #FFFFFF |   5.93 |      3 | PASS
+oscuro | control-border / surface              | #64748B | #111C2E |   3.59 |      3 | PASS
+oscuro | control-border / background           | #64748B | #0B1220 |   3.93 |      3 | PASS
+oscuro | control-border-hover / surface        | #94A3B8 | #111C2E |   6.66 |    4.5 | PASS
+oscuro | focus-ring / surface                  | #38BDF8 | #111C2E |   7.97 |      3 | PASS
+oscuro | border-strong / surface (superficies) | #3E5575 | #111C2E |   2.25 |      1 | PASS
+oscuro | foreground / tint (Límites)           | #F1F5F9 | #16233A |  14.35 |    4.5 | PASS
+oscuro | muted-foreground / tint (Límites)     | #A8B6C8 | #16233A |   7.63 |    4.5 | PASS
+oscuro | muted-foreground / surface (texto)    | #A8B6C8 | #111C2E |   8.29 |    4.5 | PASS
+oscuro | accent / surface (regreso)            | #38BDF8 | #111C2E |   7.97 |      3 | PASS
+
+Pares obligatorios (≥3:1 y ≥4.5:1) incumplidos: 0
+Nota: --color-border-strong separa superficies (no es control interactivo); su mínimo es informativo (1:1).

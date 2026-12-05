@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, tzinfo
 from decimal import Decimal
 from typing import Any, Literal
@@ -18,7 +19,41 @@ from app.adapters.db.models import Document, Receipt, ReceiptItem
 XLSX_MEDIA_TYPE = (
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 )
+MAX_EXPORT_DOCUMENT_IDS = 200
+MAX_DOCUMENT_ID_LENGTH = 64
 _DANGEROUS_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+class DocumentIdSelectionError(ValueError):
+    """Selección de ids no válida para exportar, con código estable."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+def normalize_document_ids(values: Sequence[str] | None) -> list[str] | None:
+    """Acepta parámetros repetidos y/o separados por comas, deduplicando."""
+
+    if values is None:
+        return None
+    normalized: list[str] = []
+    seen: set[str] = set()
+    for value in values:
+        for part in value.split(","):
+            candidate = part.strip()
+            if not candidate:
+                continue
+            if len(candidate) > MAX_DOCUMENT_ID_LENGTH:
+                raise DocumentIdSelectionError("INVALID_DOCUMENT_IDS")
+            if candidate not in seen:
+                seen.add(candidate)
+                normalized.append(candidate)
+    if not normalized:
+        raise DocumentIdSelectionError("INVALID_DOCUMENT_IDS")
+    if len(normalized) > MAX_EXPORT_DOCUMENT_IDS:
+        raise DocumentIdSelectionError("TOO_MANY_DOCUMENT_IDS")
+    return normalized
 
 COMPROBANTES_HEADERS = (
     "Tipo",
@@ -139,6 +174,7 @@ def query_receipts(
     amount_min: Decimal | None = None,
     amount_max: Decimal | None = None,
     q: str | None = None,
+    document_ids: Sequence[str] | None = None,
 ) -> list[Receipt]:
     """Comprobantes confirmados con `JOIN receipts` y orden determinista."""
 
@@ -148,6 +184,8 @@ def query_receipts(
         .where(Document.review_status == "confirmed")
         .options(selectinload(Receipt.items), selectinload(Receipt.document))
     )
+    if document_ids is not None:
+        statement = statement.where(Document.id.in_(document_ids))
     if receipt_type is not None:
         statement = statement.where(Receipt.receipt_type == receipt_type)
     if date_from is not None:
@@ -300,8 +338,10 @@ def build_workbook(receipts: list[Receipt]) -> bytes:
 __all__ = [
     "COMPROBANTES_HEADERS",
     "ITEMS_HEADERS",
+    "MAX_EXPORT_DOCUMENT_IDS",
     "XLSX_MEDIA_TYPE",
     "build_workbook",
+    "normalize_document_ids",
     "query_receipts",
     "sanitize_text",
 ]

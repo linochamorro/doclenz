@@ -214,3 +214,29 @@ class BulkDeleteResponse(BaseModel):
     forbidden_ids: list[str] = Field(default_factory=list)
     not_found_ids: list[str] = Field(default_factory=list)
 
+
+class FolderPreviewRequest(BaseModel):
+    """Inspección previa de carpeta: mismas reglas que ``import-folder``."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    folder_path: str = Field(min_length=1, max_length=MAX_FOLDER_PATH_LENGTH)
+    recursive: bool = False
+
+
+class FolderPreviewIssue(BaseModel):
+    """Archivo o carpeta ignorada, solo con basename saneado y código estable."""
+
+    name: str
+    reason: FolderImportReason
+
+
+class FolderPreviewResponse(BaseModel):
+    """Resumen sin rutas absolutas ni contenido OCR."""
+
+    folder_name: str
+    supported_count: int
+    ignored_count: int
+    files: list[str] = Field(default_factory=list)
+    issues: list[FolderPreviewIssue] = Field(default_factory=list)
+

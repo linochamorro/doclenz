@@ -9,6 +9,7 @@ from app.modules.ingestion.routes import ingestion_router
 from app.modules.profiles.routes import profiles_router
 from app.modules.receipts import receipts_router
 from app.modules.settings import settings_router
+from app.modules.system import system_router
 
 
 def create_f02_app(
@@ -24,4 +25,5 @@ def create_f02_app(
     application.include_router(profiles_router, prefix="/api/v1")
     application.include_router(receipts_router, prefix="/api/v1")
     application.include_router(settings_router, prefix="/api/v1")
+    application.include_router(system_router, prefix="/api/v1")
     return application

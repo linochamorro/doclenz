@@ -1,0 +1,36 @@
+IMP12-T01 — Loop 1 GREEN (N+1 corregido)
+Fecha: 2026-12-05 · HEAD: e1bfcd3 · P4=0
+
+Corrección:
+  - selectinload(Document.receipt).selectinload(Receipt.items) en la consulta
+    única de documentos del lote.
+  - Precarga por lote de los chunks resumen (document_ids + chunk_index).
+  - _index_summary_chunk() reutiliza el chunk ya resuelto sin SELECT por fila.
+
+Prueba anti-N+1:
+  uv run --project backend python -m pytest -c backend/pyproject.toml \
+    tests/integration/ingestion/test_imp12_bulk_update.py::test_bulk_update_select_count_does_not_grow_with_document_count \
+    -q --basetemp tests/.tmp/IMP12-T01-loop1-green
+  -> 1 passed
+  -> SELECT count: 1 doc=6, 4 docs=6 (constante; antes 6 vs 15)
+
+Suite focalizada IMP12:
+  uv run --project backend python -m pytest -c backend/pyproject.toml \
+    tests/unit/test_imp12_native_picker.py tests/unit/test_imp12_contracts.py \
+    tests/integration/ingestion/test_imp12_pick_folder_api.py \
+    tests/integration/ingestion/test_imp12_folder_preview_api.py \
+    tests/integration/ingestion/test_imp12_export_document_ids.py \
+    tests/integration/ingestion/test_imp12_bulk_update.py \
+    -q --basetemp tests/.tmp/IMP12-T01-loop1-focused
+  -> 40 passed, 0 failed
+
+Suite backend canónica completa:
+  uv run --project backend python -m pytest -c backend/pyproject.toml \
+    tests/unit tests/integration tests/evals -q \
+    --basetemp tests/.tmp/IMP12-T01-loop1-canonical
+  -> 766 passed, 3 skipped, 0 failed in 410.78s
+
+Aritmética: 726 previas + 40 pruebas IMP12-T01 (39 de Loop 0 + 1 de Loop 1) = 766.
+Los 3 skipped son preexistentes.
+
+Sin rutas absolutas del host en esta evidencia.
