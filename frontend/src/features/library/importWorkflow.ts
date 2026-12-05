@@ -86,7 +86,7 @@ export function useFolderImportWorkflow(): FolderImportWorkflow {
           ...payload,
           profile_id: selectedProfile,
           // IMP5-T03 (`A03`): el lote nace como borrador y no aparece en
-          // Inicio/Biblioteca hasta confirmar con «Guardar lote».
+          // Inicio/Biblioteca hasta confirmar con «Aceptar y guardar todo el lote».
           as_draft: true,
         } as ImportFolderRequest);
         sessionStorage.setItem(IMPORT_REVIEW_STORAGE_KEY, JSON.stringify(summary));

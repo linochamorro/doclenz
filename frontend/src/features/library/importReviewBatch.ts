@@ -4,7 +4,7 @@
  * `/import-review` guarda el resumen del lote en `doclenz.importReviewBatch`
  * para sobrevivir a recargas y a la ida/vuelta al visor. Este módulo concentra
  * la lectura/escritura y las mutaciones del lote: el visor marca el borrador
- * como `is_manually_edited`; «Guardar lote» retira los comprobantes ya
+ * como `is_manually_edited`; «Aceptar y guardar todo el lote» retira los comprobantes ya
  * confirmados para que una vuelta a `/import-review` no los reenvíe.
  *
  * El flag `is_manually_edited` viaja solo en el resumen local (no es parte del

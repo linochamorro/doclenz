@@ -260,7 +260,7 @@ describe("IMP7-T03 · Loop 2 · A02 · objetivo de reemplazo reservado", () => {
     expect(replaceButtonOf("factura.pdf")).toBeDisabled();
 
     await user.click(keepButtonOf("factura.pdf"));
-    const save = screen.getByRole("button", { name: "Guardar lote" });
+    const save = screen.getByTestId("import-accept-all-bottom");
     await waitFor(() => expect(save).toBeEnabled());
     await user.click(save);
 
@@ -354,7 +354,7 @@ describe("IMP7-T03 · Loop 2 · A11 · error específico del guardado", () => {
     await waitFor(() => expect(screen.getByTestId("import-duplicate-badge")).toBeInTheDocument());
 
     await user.click(replaceButtonOf("factura.pdf"));
-    await user.click(screen.getByRole("button", { name: "Guardar lote" }));
+    await user.click(screen.getByTestId("import-accept-all-bottom"));
 
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(

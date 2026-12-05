@@ -273,17 +273,19 @@ describe("IMP4-T03 · CA-07 · ImportReviewView ordenado", () => {
     unmount();
   });
 
-  it("14. fila cargada correctamente muestra botón Ver completo", () => {
+  it("14. fila cargada correctamente muestra botón Revisar", () => {
     const { unmount } = renderReview("es", SUMMARY);
     expect(
-      screen.getByRole("button", { name: /Ver completo factura\.pdf/ }),
+      screen.getByRole("button", { name: /Revisar factura\.pdf/ }),
     ).toBeInTheDocument();
     unmount();
   });
 
-  it("15. botón Guardar lote visible", () => {
+  it("15. acción de aceptar todo el lote visible arriba y abajo", () => {
     const { unmount } = renderReview("es", SUMMARY);
-    expect(screen.getByRole("button", { name: "Guardar lote" })).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button", { name: "Aceptar y guardar todo el lote" }),
+    ).toHaveLength(2);
     unmount();
   });
 
@@ -302,7 +304,9 @@ describe("IMP4-T03 · CA-07 · ImportReviewView ordenado", () => {
     expect(screen.getByRole("heading", { name: "Batch review" })).toBeInTheDocument();
     expect(screen.getByText("Files found: 4")).toBeInTheDocument();
     expect(screen.getByText("With warnings: 1")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Save batch/ })).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button", { name: "Accept & save all" }),
+    ).toHaveLength(2);
     unmount();
   });
 
@@ -314,7 +318,7 @@ describe("IMP4-T03 · CA-07 · ImportReviewView ordenado", () => {
       document.documentElement.setAttribute("data-theme", theme);
       const view = renderReview("es", SUMMARY);
       const rows = screen.getAllByRole("button", {
-        name: /Ver completo|Volver a cargar|Eliminar/,
+        name: /Revisar|Volver a cargar|Eliminar/,
       });
       expect(rows.length).toBeGreaterThan(0);
       view.unmount();

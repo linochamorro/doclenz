@@ -235,7 +235,7 @@ describe("IMP4-T05-fix · FIX-01 (D01) · «Volver a cargar» sube el archivo el
     expect(within(newRow).getByText("Bodega Sintética")).toBeInTheDocument();
     expect(newRow.querySelector(".import-review-thumb")).not.toBeNull();
     expect(
-      within(newRow).getByRole("button", { name: /Ver completo boleta-sunat\.png/ }),
+      within(newRow).getByRole("button", { name: /Revisar boleta-sunat\.png/ }),
     ).toBeInTheDocument();
     expect(
       within(newRow).getByRole("button", { name: /Eliminar boleta-sunat\.png/ }),
@@ -249,8 +249,8 @@ describe("IMP4-T05-fix · FIX-01 (D01) · «Volver a cargar» sube el archivo el
     expect(screen.getByText("Fallidos: 0")).toBeInTheDocument();
     expect(screen.queryByText("Fallidos: 1")).toBeNull();
 
-    // «Guardar lote» incluye el documento recién creado.
-    fireEvent.click(screen.getByRole("button", { name: "Guardar lote" }));
+    // Aceptar todo el lote incluye el documento recién creado (IMP12-T02).
+    fireEvent.click(screen.getByTestId("import-accept-all-bottom"));
     await waitFor(() =>
       expect(requestMock).toHaveBeenCalledWith("POST", endpoints.confirmBatch(), {
         document_ids: expect.arrayContaining(["doc-1", "doc-new"]),

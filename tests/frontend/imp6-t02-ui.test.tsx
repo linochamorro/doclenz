@@ -360,9 +360,13 @@ describe("IMP6-T02 · CA-01 · Volver a Biblioteca desde el visor", () => {
     const user = userEvent.setup();
     withProviders(<DocumentView documentId="doc-1" />, [DOC_PATH]);
 
-    const header = screen.getByRole("button", { name: "← Volver a Biblioteca" });
-    expect(screen.getByRole("button", { name: "Volver a Biblioteca" })).toBeInTheDocument();
+    const backButtons = screen.getAllByRole("button", { name: "← Volver a Biblioteca" });
+    expect(backButtons).toHaveLength(2);
+    const header = backButtons[0];
     expect(header).toHaveClass("button-secondary");
+    // IMP12-T02 (`CA-03`): el regreso queda remarcado en cabecera y pie.
+    expect(backButtons[0]).toHaveClass("button-back");
+    expect(backButtons[1]).toHaveClass("button-back");
 
     await user.click(header);
     expect(screen.getByTestId("location")).toHaveTextContent("/library");
@@ -373,7 +377,7 @@ describe("IMP6-T02 · CA-01 · Volver a Biblioteca desde el visor", () => {
     withProviders(<DocumentView documentId="doc-1" />, [DOC_PATH]);
 
     const panel = screen.getByRole("region", { name: "Datos del comprobante" });
-    await user.click(within(panel).getByRole("button", { name: "Volver a Biblioteca" }));
+    await user.click(within(panel).getByRole("button", { name: "← Volver a Biblioteca" }));
     expect(screen.getByTestId("location")).toHaveTextContent("/library");
   });
 
@@ -382,7 +386,7 @@ describe("IMP6-T02 · CA-01 · Volver a Biblioteca desde el visor", () => {
     withProviders(<DocumentView documentId="doc-1" />, [DOC_PATH]);
 
     await user.click(screen.getByRole("button", { name: "Editar" }));
-    await user.click(screen.getByRole("button", { name: "← Volver a Biblioteca" }));
+    await user.click(screen.getAllByRole("button", { name: "← Volver a Biblioteca" })[0]);
 
     const dialog = screen.getByRole("alertdialog", { name: "Cambios sin guardar" });
     expect(dialog).toHaveAttribute("aria-modal", "true");
@@ -392,7 +396,7 @@ describe("IMP6-T02 · CA-01 · Volver a Biblioteca desde el visor", () => {
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(screen.getByTestId("location")).toHaveTextContent(DOC_PATH);
 
-    await user.click(screen.getByRole("button", { name: "← Volver a Biblioteca" }));
+    await user.click(screen.getAllByRole("button", { name: "← Volver a Biblioteca" })[0]);
     await user.click(
       within(screen.getByRole("alertdialog")).getByRole("button", {
         name: "Salir sin guardar",
@@ -405,8 +409,7 @@ describe("IMP6-T02 · CA-01 · Volver a Biblioteca desde el visor", () => {
     window.localStorage.setItem("doclenz.locale", "en");
     const view = withProviders(<DocumentView documentId="doc-1" />, [DOC_PATH]);
 
-    expect(screen.getByRole("button", { name: "← Back to Library" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Back to Library" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "← Back to Library" })).toHaveLength(2);
     expect(screen.queryByText("← Volver a Biblioteca")).not.toBeInTheDocument();
     view.unmount();
   });

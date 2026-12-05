@@ -90,7 +90,6 @@ export function ResultCard({
       page={result.page}
       citation={result.citation}
       chunkIndex={chunkIndex}
-      score={result.score}
       matchType={matchType}
     />
   );

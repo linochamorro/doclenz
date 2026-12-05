@@ -447,14 +447,14 @@ describe("IMP5-T03 · M08 · errores explícitos y rollback de fila", () => {
     expect(screen.getByText("Importados: 1")).toBeInTheDocument();
   });
 
-  it("6. si falla «Guardar lote» avisa y no navega fuera de la revisión", async () => {
+  it("6. si falla «Aceptar y guardar todo el lote» avisa y no navega fuera de la revisión", async () => {
     storeBatch(batch);
     mockReview(false, true);
 
     render(wrap(<ImportReviewView />));
     await waitFor(() => expect(screen.getByText("boleta.pdf")).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole("button", { name: "Guardar lote" }));
+    fireEvent.click(screen.getByTestId("import-accept-all-bottom"));
 
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(

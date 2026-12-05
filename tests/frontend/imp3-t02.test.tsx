@@ -177,11 +177,11 @@ describe("IMP3-T02 · CA-05 · ImportReviewView (/import-review)", () => {
     expect(screen.getByText("Omitidos: 1")).toBeInTheDocument();
     expect(screen.getByText("Fallidos: 1")).toBeInTheDocument();
 
-    // Correcto: badge positivo y botón Ver completo.
+    // Correcto: badge positivo y acción «Revisar» (IMP12-T02).
     expect(screen.getByText("Cargado correctamente")).toBeInTheDocument();
     const facturaRow = screen.getByText("factura.pdf").closest(".import-review-row")!;
     expect(
-      within(facturaRow).getByRole("button", { name: /Ver completo factura\.pdf/ }),
+      within(facturaRow).getByRole("button", { name: /Revisar factura\.pdf/ }),
     ).toBeInTheDocument();
 
     // Con alertas: badge de advertencia, texto de la alerta, botón Volver a cargar.
@@ -191,7 +191,7 @@ describe("IMP3-T02 · CA-05 · ImportReviewView (/import-review)", () => {
       screen.getByRole("button", { name: /Volver a cargar boleta-alerta\.pdf/ }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Ver completo boleta-alerta\.pdf/ }),
+      screen.getByRole("button", { name: /Revisar boleta-alerta\.pdf/ }),
     ).toBeInTheDocument();
   });
 
@@ -222,7 +222,7 @@ describe("IMP3-T02 · CA-05 · ImportReviewView (/import-review)", () => {
     ).toBeInTheDocument();
   });
 
-  it("11. Ver completo enlaza al visor del documento (/documents/:id)", () => {
+  it("11. Revisar enlaza al visor del documento (/documents/:id)", () => {
     sessionStorage.setItem("doclenz.importReviewBatch", JSON.stringify(BATCH));
     renderWithLocale(
       <MemoryRouter>
@@ -231,10 +231,10 @@ describe("IMP3-T02 · CA-05 · ImportReviewView (/import-review)", () => {
       "es",
     );
     expect(
-      screen.getByRole("button", { name: /Ver completo factura\.pdf/ }),
+      screen.getByRole("button", { name: /Revisar factura\.pdf/ }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Ver completo boleta-alerta\.pdf/ }),
+      screen.getByRole("button", { name: /Revisar boleta-alerta\.pdf/ }),
     ).toBeInTheDocument();
   });
 
@@ -252,7 +252,8 @@ describe("IMP3-T02 · CA-05 · ImportReviewView (/import-review)", () => {
       </MemoryRouter>,
       "es",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Volver a Biblioteca" }));
+    // IMP12-T02 (`CA-03`): el regreso aparece arriba y abajo con la flecha.
+    fireEvent.click(screen.getAllByRole("button", { name: "← Volver a Biblioteca" })[0]);
     expect(screen.getByTestId("library-placeholder")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Revisión de lote" })).not.toBeInTheDocument();
   });
@@ -276,7 +277,9 @@ describe("IMP3-T02 · CA-05 · ImportReviewView (/import-review)", () => {
     expect(screen.getByRole("heading", { name: "Batch review" })).toBeInTheDocument();
     expect(screen.getByText("Files found: 4")).toBeInTheDocument();
     expect(screen.getByText("With warnings: 1")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /View full boleta-alerta\.pdf/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Save batch/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Review boleta-alerta\.pdf/ })).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button", { name: "Accept & save all" }),
+    ).toHaveLength(2);
   });
 });

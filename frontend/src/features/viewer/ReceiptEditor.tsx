@@ -59,7 +59,7 @@ export interface ReceiptEditorProps {
    * `IMP10-T02` (`CA-02`) + `IMP11-T01` (`CA-02`): modo de acciones del lote.
    * El único botón primario `Guardar` guarda el borrador con
    * `keep_draft=true`; la confirmación del lote completo se hace en
-   * `/import-review` con «Guardar lote». Fuera del lote el guardado confirma.
+   * `/import-review` con «Aceptar y guardar todo el lote». Fuera del lote el guardado confirma.
    */
   batchActions?: boolean;
 }
@@ -827,15 +827,19 @@ export function ReceiptEditor({
                 onClick={() => {
                   // `CA-02` (`IMP11`): desde el lote el único «Guardar»
                   // conserva el borrador (`keep_draft=true`); confirmar el
-                  // lote completo es responsabilidad de «Guardar lote».
+                  // lote completo es responsabilidad de «Aceptar y guardar todo el lote».
                   void (batchActions ? save("draft") : save());
                 }}
               >
                 {updateBusy ? t("viewer.receipt.saving") : t("common.save")}
               </button>
-              {onBackToLibrary && backToLibraryKey ? (
-                <button type="button" className="button-secondary" onClick={onBackToLibrary}>
-                  {t(backToLibraryKey)}
+              {onBackToLibrary ? (
+                <button
+                  type="button"
+                  className="button-secondary button-back"
+                  onClick={onBackToLibrary}
+                >
+                  {t(backToLibraryKey ?? "viewer.backToLibraryArrow")}
                 </button>
               ) : null}
             </>
@@ -859,10 +863,10 @@ export function ReceiptEditor({
               {onBackToLibrary ? (
                 <button
                   type="button"
-                  className="button-secondary"
+                  className="button-secondary button-back"
                   onClick={onBackToLibrary}
                 >
-                  {t(backToLibraryKey ?? "viewer.backToLibrary")}
+                  {t(backToLibraryKey ?? "viewer.backToLibraryArrow")}
                 </button>
               ) : null}
             </>

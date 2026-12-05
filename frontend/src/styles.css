@@ -7,7 +7,18 @@
   --color-surface-foreground: #0F172A;
   --color-muted: #E8ECF1;
   --color-muted-foreground: #475569;
-  --color-border: #E2E8F0;
+  /* IMP12-T02 (`CA-01`): tres niveles de borde con propósito explícito.
+     `--color-border` separa superficies; `--color-border-strong` remarca
+     contenedores; `--color-control-border` es el borde de todo control
+     interactivo y supera 3:1 contra blanco y fondo de página. */
+  --color-border: #CBD5E1;
+  --color-border-strong: #94A3B8;
+  --color-control-border: #64748B;
+  --color-control-border-hover: #475569;
+  --color-control-surface: #FFFFFF;
+  --color-focus-ring: #0369A1;
+  --color-tint: #F1F5F9;
+  --shadow-raised: 0 1px 2px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(15, 23, 42, 0.05);
   --color-primary: #0F172A;
   --color-primary-foreground: #FFFFFF;
   --color-accent: #0369A1;
@@ -34,7 +45,14 @@
   --color-surface-foreground: #F1F5F9;
   --color-muted: #1A2940;
   --color-muted-foreground: #A8B6C8;
-  --color-border: #253449;
+  --color-border: #33465F;
+  --color-border-strong: #3E5575;
+  --color-control-border: #64748B;
+  --color-control-border-hover: #94A3B8;
+  --color-control-surface: #0E1828;
+  --color-focus-ring: #38BDF8;
+  --color-tint: #16233A;
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.35);
   --color-primary: #38BDF8;
   --color-primary-foreground: #08111F;
   --color-accent: #38BDF8;
@@ -195,11 +213,17 @@ mark {
   width: 36px;
   height: 36px;
   padding: 0;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-foreground);
   cursor: pointer;
+}
+
+.menu-button:hover,
+.theme-switch:hover {
+  border-color: var(--color-control-border-hover);
+  background: var(--color-muted);
 }
 
 .topbar-actions {
@@ -212,7 +236,7 @@ mark {
 
 .language-switch {
   display: flex;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius);
   overflow: hidden;
 }
@@ -327,9 +351,12 @@ mark {
 .view-header h1 {
   font-size: 28px;
   overflow-wrap: anywhere;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 .view-subtitle {
+  max-width: 72ch;
   margin: 6px 0 0;
   color: var(--color-muted-foreground);
 }
@@ -344,7 +371,7 @@ mark {
 
 .empty-state {
   padding: 40px 24px;
-  border: 1px dashed var(--color-border);
+  border: 1px dashed var(--color-border-strong);
   border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-surface-foreground);
@@ -453,10 +480,13 @@ mark {
 .panel {
   min-width: 0;
   padding: 20px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-surface-foreground);
+  /* Elevación plana (sin gradientes) para que la tarjeta no se funda con el
+     fondo de página en Modo Claro. */
+  box-shadow: var(--shadow-raised);
 }
 
 .state-loading {
@@ -515,12 +545,23 @@ mark {
 .field textarea {
   width: 100%;
   padding: 9px 11px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: var(--color-control-surface);
   color: var(--color-surface-foreground);
   font-family: inherit;
   font-size: inherit;
+}
+
+/* IMP12-T02 (`CA-01`): anillo de foco nítido y borde reforzado al enfocar. */
+.field input:focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible,
+.items-table input:focus-visible,
+.items-table textarea:focus-visible {
+  border-color: var(--color-focus-ring);
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
 }
 
 .field textarea {
@@ -549,15 +590,42 @@ mark {
 }
 
 .button-secondary {
-  border-color: var(--color-border);
+  border-color: var(--color-control-border);
   background: var(--color-surface);
   color: var(--color-foreground);
+}
+
+.button-secondary:hover:not(:disabled) {
+  border-color: var(--color-control-border-hover);
+  background: var(--color-muted);
+}
+
+.button-secondary:active:not(:disabled) {
+  background: var(--color-tint);
+}
+
+/* IMP12-T02 (`CA-01`/`CA-03`): regreso a Biblioteca/lote siempre reconocible. */
+.button-back {
+  border-color: var(--color-accent);
+  background: var(--color-surface);
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.button-back:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-foreground);
 }
 
 .button-danger {
   border-color: var(--color-destructive);
   background: var(--color-surface);
   color: var(--color-destructive);
+}
+
+.button-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-destructive) 8%, var(--color-surface));
 }
 
 .button-primary:disabled,
@@ -628,7 +696,7 @@ mark {
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius);
   background: var(--color-surface);
 }
@@ -651,7 +719,13 @@ mark {
   background: var(--color-muted);
   color: var(--color-foreground);
   font-family: var(--font-heading);
-  font-size: 14px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.data-table tbody tr:hover {
+  background: var(--color-tint);
 }
 
 .data-table tbody tr:last-child td {
@@ -833,7 +907,7 @@ mark {
   gap: 8px;
   margin-top: 8px;
   padding: 22px 16px;
-  border: 1px dashed var(--color-border);
+  border: 1px dashed var(--color-control-border);
   border-radius: var(--radius);
   background: var(--color-background);
   text-align: center;
@@ -950,11 +1024,16 @@ mark {
 
 .pagination button {
   padding: 7px 12px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-foreground);
   cursor: pointer;
+}
+
+.pagination button:hover:not(:disabled) {
+  border-color: var(--color-control-border-hover);
+  background: var(--color-muted);
 }
 
 .pagination button:disabled {
@@ -1070,10 +1149,11 @@ mark {
 .alertdialog {
   width: min(100%, 420px);
   padding: 20px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-surface-foreground);
+  box-shadow: var(--shadow-raised);
 }
 
 .alertdialog h2 {
@@ -1098,9 +1178,9 @@ mark {
   width: 100%;
   min-height: 72px;
   padding: 9px 11px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: var(--color-control-surface);
   color: var(--color-surface-foreground);
   resize: vertical;
 }
@@ -1509,7 +1589,7 @@ mark {
 }
 
 .settings-tabs [role="tab"][aria-selected="true"] {
-  border-color: var(--color-border);
+  border-color: var(--color-control-border);
   background: var(--color-surface);
   color: var(--color-foreground);
 }
@@ -1611,10 +1691,11 @@ mark {
   width: 100%;
   max-width: 420px;
   padding: 20px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-surface-foreground);
+  box-shadow: var(--shadow-raised);
 }
 
 .dialog h3 {
@@ -1704,6 +1785,32 @@ mark {
   background: var(--color-background);
 }
 
+/* IMP12-T02 (`CA-01`): «Límites del lote» como bloque informativo propio:
+   fondo tintado, borde completo y acento lateral Navy/Slate. */
+.import-limits {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-left: 4px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-tint);
+  color: var(--color-foreground);
+}
+
+.import-limits strong {
+  display: block;
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.import-limits p {
+  margin: 4px 0 0;
+  color: var(--color-muted-foreground);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 /* IMP11-T03: el diálogo tiene un único origen (carpeta) · plano, 0 gradientes */
 .import-origin {
   display: flex;
@@ -1753,9 +1860,25 @@ mark {
 .import-review-summary {
   margin: 16px 0 24px;
   padding: 14px 16px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius);
   background: var(--color-background);
+}
+
+/* IMP12-T02 (`CA-03`): acciones de lote visibles en la barra superior. */
+.import-review-summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* Pie de la revisión: misma acción que arriba, separada del listado. */
+.import-review-footer-actions {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
 }
 
 .import-review-summary h2 {
@@ -1938,7 +2061,7 @@ mark {
   gap: 8px;
   min-height: 36px;
   padding: 6px 10px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-foreground);
@@ -2113,7 +2236,7 @@ mark {
   align-items: center;
   gap: 10px;
   padding: 12px 14px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius);
   background: var(--color-background);
   color: var(--color-accent);
@@ -2165,7 +2288,7 @@ button.quick-link:disabled {
 
 .segmented {
   display: inline-flex;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius);
   overflow: hidden;
 }
@@ -2304,9 +2427,9 @@ button.quick-link:disabled {
   width: 100%;
   min-width: 72px;
   padding: 6px 8px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: var(--color-control-surface);
   color: var(--color-surface-foreground);
   font-size: 14px;
 }
@@ -2317,9 +2440,9 @@ button.quick-link:disabled {
   width: 100%;
   min-width: 72px;
   padding: 6px 8px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: var(--color-control-surface);
   color: var(--color-surface-foreground);
   font-family: inherit;
   font-size: 14px;
@@ -2395,7 +2518,7 @@ button.quick-link:disabled {
 /* Tabs secundarios: Imagen | Texto OCR */
 .viewer-tabs {
   display: flex;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius);
   overflow: hidden;
   margin-bottom: 12px;
@@ -2524,12 +2647,17 @@ button.quick-link:disabled {
 
 .page-selector button {
   padding: 6px 10px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-foreground);
   font-size: 13px;
   cursor: pointer;
+}
+
+.page-selector button:hover {
+  border-color: var(--color-control-border-hover);
+  background: var(--color-muted);
 }
 
 .page-selector button[aria-current="page"] {
@@ -2685,7 +2813,7 @@ button.quick-link:disabled {
   gap: 10px;
   max-height: 60vh;
   overflow-y: auto;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius);
   background: var(--color-surface);
   padding: 8px;

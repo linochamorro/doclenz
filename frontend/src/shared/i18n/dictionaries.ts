@@ -392,6 +392,8 @@ export const es = {
   "view.importReview.summary.edited": "Editados: {count}",
   "view.importReview.edited.badge": "Editado",
   "view.importReview.backToLibrary": "Volver a Biblioteca",
+  "view.importReview.backToLibraryArrow": "← Volver a Biblioteca",
+  "view.importReview.actions": "Acciones del lote",
   "view.importReview.table.file": "Archivo",
   "view.importReview.table.type": "Tipo",
   "view.importReview.table.number": "Comprobante",
@@ -406,10 +408,10 @@ export const es = {
   "view.importReview.status.failed": "Fallido",
   "view.importReview.button.accept": "Aceptar",
   "view.importReview.button.edit": "Editar",
-  "view.importReview.button.viewFull": "Ver completo",
+  "view.importReview.button.viewFull": "Revisar",
   "view.importReview.button.reload": "Volver a cargar",
   "view.importReview.button.delete": "Eliminar",
-  "view.importReview.button.saveBatch": "Guardar lote",
+  "view.importReview.button.saveBatch": "Aceptar y guardar todo el lote",
   "view.importReview.button.saving": "Guardando lote…",
   "view.importReview.empty.title": "No hay nada que revisar",
   "view.importReview.empty.description": "Importa una carpeta para revisar el resultado del lote aquí.",
@@ -481,7 +483,7 @@ export const es = {
   /* IMP6-T02 (CA-01): regreso explícito a la biblioteca. */
   "viewer.backToLibrary": "Volver a Biblioteca",
   "viewer.backToLibraryArrow": "← Volver a Biblioteca",
-  /* IMP7-T02 (CA-04): regreso al lote desde «Ver completo». */
+  /* IMP7-T02 (CA-04): regreso al lote desde «Revisar». */
   "viewer.backToBatchReview": "Volver a Revisión de lote",
   "viewer.backToBatchReviewArrow": "← Volver a Revisión de lote",
   "viewer.unsaved.title": "Cambios sin guardar",
@@ -1064,6 +1066,8 @@ export const en: Record<TranslationKey, string> = {
   "view.importReview.summary.edited": "Edited: {count}",
   "view.importReview.edited.badge": "Edited",
   "view.importReview.backToLibrary": "Back to Library",
+  "view.importReview.backToLibraryArrow": "← Back to Library",
+  "view.importReview.actions": "Batch actions",
   "view.importReview.table.file": "File",
   "view.importReview.table.type": "Type",
   "view.importReview.table.number": "Receipt",
@@ -1078,10 +1082,10 @@ export const en: Record<TranslationKey, string> = {
   "view.importReview.status.failed": "Failed",
   "view.importReview.button.accept": "Accept",
   "view.importReview.button.edit": "Edit",
-  "view.importReview.button.viewFull": "View full",
+  "view.importReview.button.viewFull": "Review",
   "view.importReview.button.reload": "Upload again",
   "view.importReview.button.delete": "Delete",
-  "view.importReview.button.saveBatch": "Save batch",
+  "view.importReview.button.saveBatch": "Accept & save all",
   "view.importReview.button.saving": "Saving batch…",
   "view.importReview.empty.title": "Nothing to review",
   "view.importReview.empty.description": "Import a folder to see the batch result here.",
@@ -1153,7 +1157,7 @@ export const en: Record<TranslationKey, string> = {
   /* IMP6-T02 (CA-01): explicit return to the library. */
   "viewer.backToLibrary": "Back to Library",
   "viewer.backToLibraryArrow": "← Back to Library",
-  /* IMP7-T02 (CA-04): return to the batch from "View full". */
+  /* IMP7-T02 (CA-04): return to the batch from "Review". */
   "viewer.backToBatchReview": "Back to Batch Review",
   "viewer.backToBatchReviewArrow": "← Back to Batch Review",
   "viewer.unsaved.title": "Unsaved changes",

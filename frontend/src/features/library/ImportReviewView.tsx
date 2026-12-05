@@ -4,13 +4,18 @@
  * Diseño CA-07: resumen superior, listado ordenado (primero cargados bien,
  * luego alertas, al final ilegibles/fallidos/omitidos), miniaturas de cada
  * documento, vista abreviada (tipo, número, emisor, fecha, total), acciones
- * «Ver completo», «Volver a cargar», «Eliminar» por fila y botón final
- * «Guardar lote». Paridad ES/EN, WCAG AA Claro/Oscuro, 0 gradientes.
+ * «Revisar», «Volver a cargar», «Eliminar» por fila y «Aceptar y guardar todo
+ * el lote» arriba y abajo (IMP12-T02 · `CA-03`). Paridad ES/EN, WCAG AA
+ * Claro/Oscuro, 0 gradientes.
  *
  * IMP5-T03 (`A04`/`M08`/`B01`/`B06`): «Volver a cargar» sube el archivo nuevo
  * como borrador y sustituye la fila; el documento anterior solo se elimina si
  * la subida tuvo éxito. Los errores de eliminar/guardar son visibles (con
  * rollback de fila) y los `ObjectURL` de las miniaturas se revocan.
+ *
+ * IMP12-T02 (`CA-03`): «Revisar» sustituye a «Ver completo»; aceptar todo el
+ * lote vive en la barra del resumen y en el pie con la misma acción, y
+ * «← Volver a Biblioteca» queda remarcado en ambos extremos.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -837,6 +842,46 @@ export function ImportReviewView() {
     }
   }
 
+  // IMP12-T02 (`CA-03`): una sola acción de aceptación para todo el lote,
+  // replicada arriba (resumen) y abajo (pie) con el mismo handler y el mismo
+  // bloqueo por duplicados sin decisión.
+  const acceptAllDisabled =
+    rows.length === 0 ||
+    confirmBatch.isPending ||
+    duplicatesChecking ||
+    unresolvedDuplicates > 0 ||
+    documentIdsCount(rows) === 0;
+
+  function renderAcceptAll(testId: string) {
+    return (
+      <button
+        type="button"
+        className="button-primary"
+        data-testid={testId}
+        disabled={acceptAllDisabled}
+        onClick={handleSaveBatch}
+        aria-busy={confirmBatch.isPending || duplicatesChecking}
+      >
+        {confirmBatch.isPending
+          ? t("view.importReview.button.saving")
+          : t("view.importReview.button.saveBatch")}
+      </button>
+    );
+  }
+
+  function renderBackToLibrary(testId: string) {
+    return (
+      <button
+        type="button"
+        className="button-secondary button-back"
+        data-testid={testId}
+        onClick={goToLibrary}
+      >
+        {t("view.importReview.backToLibraryArrow")}
+      </button>
+    );
+  }
+
   function renderDuplicateResolution(row: ReviewRow) {
     const documentId = row.documentId;
     if (!documentId) {
@@ -915,6 +960,10 @@ export function ImportReviewView() {
             >
               {t("view.importReview.summary.edited", { count: editedCount })}
             </p>
+            <div className="import-review-summary-actions">
+              {renderAcceptAll("import-accept-all-top")}
+              {renderBackToLibrary("import-back-to-library-top")}
+            </div>
           </div>
 
           {reloadErrorKey ? (
@@ -1105,27 +1154,12 @@ export function ImportReviewView() {
             </p>
           ) : null}
 
-          <nav className="import-review-actions">
-            <button
-              type="button"
-              className="button-primary"
-              disabled={
-                rows.length === 0 ||
-                confirmBatch.isPending ||
-                duplicatesChecking ||
-                unresolvedDuplicates > 0 ||
-                documentIdsCount(rows) === 0
-              }
-              onClick={handleSaveBatch}
-              aria-busy={confirmBatch.isPending || duplicatesChecking}
-            >
-              {confirmBatch.isPending
-                ? t("view.importReview.button.saving")
-                : t("view.importReview.button.saveBatch")}
-            </button>
-            <button type="button" className="button-secondary" onClick={goToLibrary}>
-              {t("view.importReview.backToLibrary")}
-            </button>
+          <nav
+            className="import-review-actions import-review-footer-actions"
+            aria-label={t("view.importReview.actions")}
+          >
+            {renderAcceptAll("import-accept-all-bottom")}
+            {renderBackToLibrary("import-back-to-library-bottom")}
           </nav>
         </>
       )}

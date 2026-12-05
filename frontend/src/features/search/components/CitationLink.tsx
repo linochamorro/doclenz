@@ -14,7 +14,6 @@ export interface CitationLinkProps {
   citation: string;
   /** Índice real del chunk en el backend; si falta, se enlaza solo la página. */
   chunkIndex?: number;
-  score?: number;
   matchType?: string;
 }
 
@@ -24,7 +23,6 @@ export function CitationLink({
   page,
   citation,
   chunkIndex,
-  score,
   matchType,
 }: CitationLinkProps) {
   const { t } = useI18n();
@@ -40,9 +38,6 @@ export function CitationLink({
         [{title}, {t("citation.page")} {page}
         {chunkLabel}]
       </a>
-      {score !== undefined ? (
-        <span className="citation-meta">{t("search.score")}: {score}</span>
-      ) : null}
       {matchType ? (
         <span className="citation-meta">{t("search.matchType")}: {matchType}</span>
       ) : null}

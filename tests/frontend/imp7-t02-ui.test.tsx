@@ -497,7 +497,7 @@ describe("IMP7-T02 · CA-03 · duplicados y decisión explícita", () => {
     batch_duplicate_ids: ["draft-2"],
   });
 
-  it("3. badge, 3 acciones, reemplazo bloqueado sin permiso y Guardar lote bloqueado", async () => {
+  it("3. badge, 3 acciones, reemplazo bloqueado sin permiso y aceptar todo bloqueado", async () => {
     storeBatch(["draft-1", "draft-2"]);
     mocks.checkDuplicates.mockResolvedValue({ items: [duplicateItem(false)] });
 
@@ -522,8 +522,10 @@ describe("IMP7-T02 · CA-03 · duplicados y decisión explícita", () => {
       within(actions).getByRole("button", { name: "Eliminar del lote" }),
     ).toBeInTheDocument();
 
-    const save = screen.getByRole("button", { name: "Guardar lote" });
+    // IMP12-T02 (`CA-03`): ambas acciones de aceptar todo el lote se bloquean.
+    const save = screen.getByTestId("import-accept-all-bottom");
     expect(save).toBeDisabled();
+    expect(screen.getByTestId("import-accept-all-top")).toBeDisabled();
     expect(screen.getByTestId("import-save-blocked")).toHaveTextContent(
       "Queda 1 duplicado sin resolver",
     );
@@ -531,9 +533,10 @@ describe("IMP7-T02 · CA-03 · duplicados y decisión explícita", () => {
     const keep = within(actions).getByRole("button", { name: "Cargar nuevamente" });
     await userEvent.setup().click(keep);
     expect(keep).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Guardar lote" })).toBeEnabled();
+    expect(screen.getByTestId("import-accept-all-bottom")).toBeEnabled();
+    expect(screen.getByTestId("import-accept-all-top")).toBeEnabled();
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "Guardar lote" }));
+    await userEvent.setup().click(screen.getByTestId("import-accept-all-bottom"));
     await waitFor(() => expect(mocks.confirmBatch).toHaveBeenCalledTimes(1));
     expect(mocks.confirmBatch.mock.calls[0][0]).toMatchObject({
       document_ids: expect.arrayContaining(["draft-1", "draft-2"]),
@@ -554,7 +557,7 @@ describe("IMP7-T02 · CA-03 · duplicados y decisión explícita", () => {
     await userEvent.setup().click(replace);
     expect(replace).toHaveAttribute("aria-pressed", "true");
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "Guardar lote" }));
+    await userEvent.setup().click(screen.getByTestId("import-accept-all-bottom"));
     await waitFor(() => expect(mocks.confirmBatch).toHaveBeenCalledTimes(1));
     expect(mocks.confirmBatch.mock.calls[0][0]).toMatchObject({
       document_ids: ["draft-1"],
@@ -623,17 +626,18 @@ describe("IMP7-T02 · CA-04 · regreso a Revisión de lote", () => {
     const user = userEvent.setup();
     renderViewer(`${DOC_PATH}?from=import-review`, makeDetail());
 
-    expect(
-      screen.getByRole("button", { name: "← Volver a Revisión de lote" }),
-    ).toBeInTheDocument();
+    const backButtons = screen.getAllByRole("button", {
+      name: "← Volver a Revisión de lote",
+    });
+    expect(backButtons).toHaveLength(2);
     const panel = screen.getByRole("region", { name: "Datos del comprobante" });
     expect(
-      within(panel).getByRole("button", { name: "Volver a Revisión de lote" }),
-    ).toBeInTheDocument();
+      within(panel).getByRole("button", { name: "← Volver a Revisión de lote" }),
+    ).toHaveClass("button-back");
     expect(screen.queryByText("← Volver a Biblioteca")).not.toBeInTheDocument();
 
     // El borrador está en edición: volver pide confirmación explícita.
-    await user.click(screen.getByRole("button", { name: "← Volver a Revisión de lote" }));
+    await user.click(backButtons[0]);
     const dialog = screen.getByRole("alertdialog", { name: "Cambios sin guardar" });
     await user.click(within(dialog).getByRole("button", { name: "Salir sin guardar" }));
     expect(screen.getByTestId("review-placeholder")).toBeInTheDocument();
@@ -668,7 +672,7 @@ describe("IMP7-T02 · CA-04 · regreso a Revisión de lote", () => {
     const user = userEvent.setup();
     renderViewer(`${DOC_PATH}?from=import-review`, makeDetail());
 
-    await user.click(screen.getByRole("button", { name: "← Volver a Revisión de lote" }));
+    await user.click(screen.getAllByRole("button", { name: "← Volver a Revisión de lote" })[0]);
     const dialog = screen.getByRole("alertdialog", { name: "Cambios sin guardar" });
     expect(dialog).toBeInTheDocument();
 
@@ -680,7 +684,7 @@ describe("IMP7-T02 · CA-04 · regreso a Revisión de lote", () => {
     const user = userEvent.setup();
     renderViewer(DOC_PATH, makeDetail({ review_status: "confirmed" }));
 
-    await user.click(screen.getByRole("button", { name: "← Volver a Biblioteca" }));
+    await user.click(screen.getAllByRole("button", { name: "← Volver a Biblioteca" })[0]);
     expect(screen.getByTestId("library-placeholder")).toBeInTheDocument();
   });
 });

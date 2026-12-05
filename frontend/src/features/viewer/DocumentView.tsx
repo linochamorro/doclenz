@@ -132,15 +132,12 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   /** `A05`: la cita enlaza `?page` (1-based) y `?chunk` (índice 0-based del backend). */
   const requestedPage = parsePositiveInt(searchParams.get("page"));
   const requestedChunk = parseNonNegativeInt(searchParams.get("chunk"));
-  /** `CA-04`: «Ver completo» desde `/import-review` conserva el lote vivo. */
+  /** `CA-04`: «Revisar» desde `/import-review` conserva el lote vivo. */
   const fromImportReview = searchParams.get("from") === "import-review";
   const backTarget = fromImportReview ? "/import-review" : "/library";
   const backArrowKey: TranslationKey = fromImportReview
     ? "viewer.backToBatchReviewArrow"
     : "viewer.backToLibraryArrow";
-  const backTextKey: TranslationKey = fromImportReview
-    ? "viewer.backToBatchReview"
-    : "viewer.backToLibrary";
 
   const [selectedPage, setSelectedPage] = useState(requestedPage ?? 1);
   // `CA-01`: nivel de zoom vigente de la imagen (50..300, pasos de 25).
@@ -554,7 +551,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
         </div>
         <div className="document-actions">
           <button
-            className="button-secondary"
+            className="button-secondary button-back"
             type="button"
             onClick={handleBackToLibrary}
           >
@@ -776,14 +773,14 @@ export function DocumentView({ documentId }: DocumentViewProps) {
             onCancel={() => setEditMode(false)}
             onDelete={handleDelete}
             onBackToLibrary={handleBackToLibrary}
-            backToLibraryKey={fromImportReview ? backTextKey : undefined}
+            backToLibraryKey={fromImportReview ? backArrowKey : undefined}
             batchActions={fromImportReview}
             onSaved={() => {
               void queryClient.invalidateQueries({ queryKey: keys.document(id) });
               setEditMode(false);
               // `CA-02` (`IMP11`): desde el lote el único «Guardar» conserva el
               // borrador, marca la fila como Editado y vuelve a la revisión;
-              // la confirmación del lote pasa siempre por «Guardar lote».
+              // la confirmación del lote pasa siempre por «Aceptar y guardar todo el lote».
               if (!fromImportReview) {
                 return;
               }
