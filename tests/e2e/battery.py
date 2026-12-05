@@ -353,19 +353,6 @@ def _select_import_folder(page: Any, folder: Path) -> None:
     page.locator('[data-testid="import-folder-input"]').set_input_files(str(folder))
 
 
-def _select_import_files(page: Any, paths: list[Path]) -> None:
-    """Asigna archivos sueltos al input múltiple (sin `webkitdirectory`, sin `force`).
-
-    `IMP9-T01`: el origen «archivos» restaurado evita el aviso nativo de Chrome
-    que aparece al enviar una carpeta completa; por eso se ejercita por separado
-    del input de carpeta y con varios archivos reales.
-    """
-
-    page.locator('[data-testid="import-files-input"]').set_input_files(
-        [str(path) for path in paths]
-    )
-
-
 def _parse_set_cookie(header: str) -> tuple[str, dict[str, str]]:
     """Separa nombre y atributos de `Set-Cookie` **sin devolver el valor**.
 
@@ -3169,20 +3156,20 @@ def s55_health(ctx: BatteryContext) -> dict[str, Any]:
 
 @scenario(
     "S56",
-    "IMP9 CA-04: dos orígenes — archivos sueltos (sin aviso de carpeta) y carpeta (webkitdirectory)",
+    "IMP11-T03: «Importar carpeta» con origen único de carpeta (sin «Seleccionar archivos»)",
 )
 def s56_import_origins(ctx: BatteryContext) -> dict[str, Any]:
-    """Conviven «Seleccionar archivos» y «Seleccionar carpeta» con resúmenes propios.
+    """El modal solo ofrece carpeta: estructura, selección 2+1, envío real y cancelación.
 
-    El origen «archivos» evita el aviso nativo de Chrome que sí aparece con
-    `webkitdirectory`; la UI lo explica bajo cada botón. La selección de
-    archivos se **envía** de verdad (2 POST `import-batch`) y aterriza en
-    `/import-review` con 3 encontrados / 2 importados / 1 omitido. El origen
-    carpeta se valida y se cancela sin peticiones.
+    Comprueba la ausencia total del origen «archivos» (botón, input y hint), el
+    único input `webkitdirectory` con su nota de confirmación local, la selección
+    real de una carpeta (2 soportados + 1 ignorado), los límites con 5 niveles, la
+    ruta manual vacía, el envío real del lote (2 POST `import-batch`, 3 encontrados
+    / 2 importados / 1 omitido), la limpieza de los borradores y una segunda
+    apertura cancelada sin peticiones. La DropZone individual sigue fuera del modal.
     """
 
     before = _total(ctx)
-    files = [ctx.fixture("factura_pdf"), ctx.fixture("boleta_png"), ctx.fixture("text_txt")]
     folder = _unique_import_folder(
         ctx,
         "s56",
@@ -3204,103 +3191,47 @@ def s56_import_origins(ctx: BatteryContext) -> dict[str, Any]:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
         page.wait_for_selector(".drop-zone input[type=file]", state="attached", timeout=20_000)
+        # La carga individual conserva su propia DropZone, fuera del modal.
+        assert page.locator(".drop-zone input[type=file]").count() == 1
         _open_import_folder_dialog(page)
 
         dialog = page.locator(".import-folder-dialog")
+        # --- origen único: solo «Seleccionar carpeta» -----------------------
         folder_button = dialog.get_by_role("button", name="Seleccionar carpeta", exact=True)
-        files_button = dialog.get_by_role("button", name="Seleccionar archivos", exact=True)
         assert folder_button.count() == 1 and folder_button.is_visible()
-        assert files_button.count() == 1 and files_button.is_visible()
+        assert dialog.get_by_role("button", name="Seleccionar archivos", exact=True).count() == 0
+        assert dialog.locator('[data-testid="import-files-input"]').count() == 0
+        assert dialog.locator("#import-files-hint").count() == 0
+        dialog_text = dialog.inner_text()
+        assert "Seleccionar archivos" not in dialog_text, dialog_text
+        assert "Evita la confirmación del navegador" not in dialog_text, dialog_text
+        assert "comprobantes sueltos" not in dialog_text, dialog_text
 
         folder_input = dialog.locator('[data-testid="import-folder-input"]')
-        files_input = dialog.locator('[data-testid="import-files-input"]')
-        assert folder_input.count() == 1 and files_input.count() == 1
-
-        # --- origen carpeta: `webkitdirectory` con nota de confirmación ---
+        assert folder_input.count() == 1
+        assert dialog.locator("input[type=file]").count() == 1
         assert folder_input.evaluate("(el) => el.type === 'file'")
         assert folder_input.evaluate("(el) => el.multiple === true")
         assert folder_input.evaluate("(el) => el.hasAttribute('webkitdirectory')")
-        # --- origen archivos: múltiple sin `webkitdirectory`, extensiones aceptadas ---
-        assert files_input.evaluate("(el) => el.type === 'file'")
-        assert files_input.evaluate("(el) => el.multiple === true")
-        assert files_input.evaluate("(el) => !el.hasAttribute('webkitdirectory')")
-        files_accept = files_input.get_attribute("accept")
-        assert files_accept == ".pdf,.png,.jpg,.jpeg,.webp", files_accept
+        assert folder_input.evaluate("(el) => !el.hasAttribute('accept')")
+        assert folder_button.get_attribute("aria-describedby") == "import-folder-hint"
 
         notes = dialog.locator(".import-origin-note")
-        assert notes.count() == 2, notes.count()
+        assert notes.count() == 1, notes.count()
         folder_note = dialog.locator("#import-folder-hint")
-        files_hint = dialog.locator("#import-files-hint")
-        assert folder_note.is_visible() and files_hint.is_visible()
+        assert folder_note.is_visible()
         folder_note_text = folder_note.inner_text()
-        files_hint_text = files_hint.inner_text()
         assert "confirmación local" in folder_note_text, folder_note_text
-        assert "Evita la confirmación del navegador" in files_hint_text, files_hint_text
-        assert folder_button.get_attribute("aria-describedby") == "import-folder-hint"
-        assert files_button.get_attribute("aria-describedby") == "import-files-hint"
+        assert "carpeta" in folder_note_text.lower(), folder_note_text
 
-        # --- archivos sueltos: 2 soportados + 1 ignorado, sin jerarquía ---
-        _select_import_files(page, files)
-        files_selection = dialog.get_by_role("group", name="Archivos seleccionados", exact=True)
-        files_selection.wait_for(state="visible", timeout=15_000)
-        files_text = files_selection.inner_text()
-        assert "Archivos soportados: 2" in files_text, files_text
-        assert "Archivos ignorados: 1" in files_text, files_text
-        assert "Carpeta:" not in files_text, files_text
-        assert "Archivos seleccionados" in files_text, files_text
-        assert dialog.locator(".form-error[role=alert]").count() == 0
-        assert "no corresponde a una carpeta válida" not in dialog.inner_text()
-        # El checkbox de subcarpetas solo aplica a carpetas.
-        assert dialog.locator("#import-folder-recursive").count() == 0
-        files_limits = dialog.locator(".import-limits").inner_text()
-        assert "200 archivos" in files_limits, files_limits
-        assert "50 MB" in files_limits, files_limits
-        assert "512 MB" in files_limits, files_limits
-        assert "5 niveles" not in files_limits, files_limits
+        # Límites del único origen: siempre carpeta, con 5 niveles.
+        limits = dialog.locator(".import-limits").inner_text()
+        assert "200 archivos" in limits, limits
+        assert "50 MB" in limits, limits
+        assert "512 MB" in limits, limits
+        assert "5 niveles" in limits, limits
 
-        # --- envío real del origen «archivos»: 2 POST y revisión del lote ---
-        _submit_import_dialog(page)
-        _wait_import_review(page)
-        review_summary = page.locator(".import-review-summary").inner_text()
-        assert "Archivos encontrados: 3" in review_summary, review_summary
-        assert "Importados: 2" in review_summary, review_summary
-        assert "Omitidos: 1" in review_summary, review_summary
-        assert "Fallidos: 0" in review_summary, review_summary
-
-        files_batch = _batch_summary(page)
-        assert files_batch["total_found"] == 3, files_batch
-        assert files_batch["imported"] == 2, files_batch
-        assert [issue["reason"] for issue in files_batch["skipped"]] == [
-            "UNSUPPORTED_EXTENSION"
-        ], files_batch
-        assert files_batch["failed"] == [], files_batch
-
-        imported_rows = [
-            _review_row(page, name) for name in ("factura-sunat.pdf", "boleta-sunat.png")
-        ]
-        for row in imported_rows:
-            assert row.count() == 1, row
-            assert "Cargado correctamente" in row.inner_text(), row.inner_text()
-        skipped_row = _review_row(page, "nota.txt")
-        assert skipped_row.count() == 1, skipped_row
-        assert "Omitido" in skipped_row.inner_text(), skipped_row.inner_text()
-
-        file_requests = list(import_requests)
-        assert len(file_requests) == 2, file_requests
-        assert all(
-            url.endswith("/api/v1/documents/import-batch") for url in file_requests
-        ), file_requests
-
-        files_imported_ids = list(files_batch["imported_documents"])
-        assert len(files_imported_ids) == 2, files_batch
-        _delete_documents(ctx, files_imported_ids)
-        assert _total(ctx) == before
-
-        # --- carpeta: nombre, conteos, checkbox y profundidad de 5 niveles ---
-        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
-        page.wait_for_selector(".drop-zone input[type=file]", state="attached", timeout=20_000)
-        _open_import_folder_dialog(page)
-        dialog = page.locator(".import-folder-dialog")
+        # --- selección real de carpeta: 2 soportados + 1 ignorado ----------
         _select_import_folder(page, folder)
         selection = _folder_selection(page)
         selection.wait_for(state="visible", timeout=15_000)
@@ -3308,19 +3239,21 @@ def s56_import_origins(ctx: BatteryContext) -> dict[str, Any]:
         assert f"Carpeta: {folder.name}" in selection_text, selection_text
         assert "Archivos soportados: 2" in selection_text, selection_text
         assert "Archivos ignorados: 1" in selection_text, selection_text
+        assert "Archivos seleccionados" not in selection_text, selection_text
         assert dialog.locator(".form-error[role=alert]").count() == 0
 
         recursive = dialog.locator("#import-folder-recursive")
         assert recursive.count() == 1
         assert recursive.evaluate("(el) => el.type === 'checkbox'")
+        assert recursive.is_checked() is False
+        recursive.check()
+        assert recursive.is_checked() is True
+        assert "Archivos soportados: 2" in selection.inner_text()
+        recursive.uncheck()
+        assert recursive.is_checked() is False
         assert "subcarpetas" in dialog.locator("label[for='import-folder-recursive']").inner_text()
 
-        limits = dialog.locator(".import-limits").inner_text()
-        assert "200 archivos" in limits, limits
-        assert "50 MB" in limits, limits
-        assert "512 MB" in limits, limits
-        assert "5 niveles" in limits, limits
-
+        # Ruta manual plegable y vacía (no se usa en este escenario).
         manual = dialog.locator("details.import-folder-manual")
         if not manual.evaluate("(node) => node.open"):
             manual.locator("summary").click()
@@ -3329,50 +3262,96 @@ def s56_import_origins(ctx: BatteryContext) -> dict[str, Any]:
         assert path_input.get_attribute("type") == "text"
         assert path_input.input_value() == ""
 
-        # Cancelar el diálogo de carpeta no envía nada y no altera el total.
+        # --- envío real de la carpeta: 2 POST import-batch ------------------
+        assert import_requests == [], import_requests
+        _submit_import_dialog(page)
+        _wait_import_review(page)
+        review_summary = page.locator(".import-review-summary").inner_text()
+        assert "Archivos encontrados: 3" in review_summary, review_summary
+        assert "Importados: 2" in review_summary, review_summary
+        assert "Omitidos: 1" in review_summary, review_summary
+        assert "Fallidos: 0" in review_summary, review_summary
+
+        batch = _batch_summary(page)
+        assert batch["total_found"] == 3, batch
+        assert batch["imported"] == 2, batch
+        assert [issue["reason"] for issue in batch["skipped"]] == [
+            "UNSUPPORTED_EXTENSION"
+        ], batch
+        assert batch["failed"] == [], batch
+
+        imported_rows = [
+            _review_row(page, name)
+            for name in ("factura-valida.pdf", "boleta-valida.png")
+        ]
+        for row in imported_rows:
+            assert row.count() == 1, row
+            assert "Cargado correctamente" in row.inner_text(), row.inner_text()
+        skipped_row = _review_row(page, "nota.txt")
+        assert skipped_row.count() == 1, skipped_row
+        assert "Omitido" in skipped_row.inner_text(), skipped_row.inner_text()
+
+        batch_requests = list(import_requests)
+        assert len(batch_requests) == 2, batch_requests
+        assert all(
+            url.endswith("/api/v1/documents/import-batch") for url in batch_requests
+        ), batch_requests
+
+        imported_ids = list(batch["imported_documents"])
+        assert len(imported_ids) == 2, batch
+        _delete_documents(ctx, imported_ids)
+        assert _total(ctx) == before
+
+        # --- segunda apertura: cancelar sin peticiones ni cambios ----------
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector(".drop-zone input[type=file]", state="attached", timeout=20_000)
+        _open_import_folder_dialog(page)
+        dialog = page.locator(".import-folder-dialog")
+        _select_import_folder(page, folder)
+        _folder_selection(page).wait_for(state="visible", timeout=15_000)
         requests_before_cancel = len(import_requests)
         _cancel_import_folder_dialog(page)
         dialog.wait_for(state="detached", timeout=10_000)
         page.wait_for_timeout(400)
         assert len(import_requests) == requests_before_cancel, import_requests
-        assert requests_before_cancel == len(file_requests), import_requests
+        assert requests_before_cancel == len(batch_requests), import_requests
         assert _total(ctx) == before, (_total(ctx), before)
 
         return {
-            "file_origin": {
-                "requests": len(file_requests),
+            "single_origin": {
+                "folder_buttons": 1,
+                "file_buttons": 0,
+                "folder_inputs": 1,
+                "file_inputs": 0,
+                "files_hint": 0,
+                "webkitdirectory": True,
+                "multiple": True,
+                "accept": None,
+                "aria_describedby": "import-folder-hint",
+                "folder_note": folder_note_text,
+            },
+            "folder_selection": {
+                "folder": folder.name,
+                "supported": 2,
+                "ignored": 1,
+                "recursive_checkbox": True,
+                "recursive_toggle": "off→on→off",
+                "depth_limit_shown": True,
+                "manual_path_empty": True,
+            },
+            "batch": {
+                "requests": len(batch_requests),
                 "summary": {"found": 3, "imported": 2, "skipped": 1, "failed": 0},
-                "rows": ["factura-sunat.pdf", "boleta-sunat.png", "nota.txt"],
-                "recursive_checkbox": False,
-                "cleaned": len(files_imported_ids),
+                "rows": ["factura-valida.pdf", "boleta-valida.png", "nota.txt"],
+                "cleaned": len(imported_ids),
             },
-            "origins": {
-                "files": {
-                    "multiple": True,
-                    "webkitdirectory": False,
-                    "accept": files_accept,
-                    "summary": "Archivos seleccionados",
-                    "supported": 2,
-                    "ignored": 1,
-                    "recursive_checkbox": False,
-                    "depth_limit_shown": False,
-                    "folder_error": False,
-                },
-                "folder": {
-                    "multiple": True,
-                    "webkitdirectory": True,
-                    "folder": folder.name,
-                    "supported": 2,
-                    "ignored": 1,
-                    "recursive_checkbox": True,
-                    "depth_limit_shown": True,
-                },
-            },
-            "notes": {"folder": folder_note_text, "files": files_hint_text},
             "limits": {"files": 200, "per_file_mb": 50, "batch_mb": 512, "depth": 5},
-            "manual_path_available": True,
-            "cancelled_without_requests": len(import_requests) == len(file_requests),
-            "imported_nothing": _total(ctx) == before,
+            "cancel": {
+                "requests": len(import_requests) - len(batch_requests),
+                "total_unchanged": _total(ctx) == before,
+            },
+            "dropzone_individual_intact": True,
+            "imported_nothing_after_cleanup": _total(ctx) == before,
         }
     finally:
         context.close()
