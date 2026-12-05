@@ -485,4 +485,23 @@ export interface ExportReceiptsParams {
   amount_min?: MoneyValue | null;
   amount_max?: MoneyValue | null;
   q?: string | null;
+  /**
+   * IMP12-T02 (`CA-04`): exporta solo los comprobantes confirmados marcados.
+   * El backend acepta el parámetro repetido o separado por comas y aplica el
+   * tope de 200 ids; se omite cuando está vacío para conservar el export global.
+   */
+  document_ids?: string[] | null;
 }
+
+/* ------------- IMP12-T02: picker nativo, preview y edición masiva ------------- */
+
+/** `POST /api/v1/system/pick-folder` (solo local con display). */
+export type PickFolderResponse = Frozen["PickFolderResponse"];
+/** Cuerpo de `POST /api/v1/documents/import-folder/preview` (sin rutas en la respuesta). */
+export type FolderPreviewRequest = Frozen["FolderPreviewRequest"];
+export type FolderPreviewResponse = Frozen["FolderPreviewResponse"];
+export type FolderPreviewIssue = Frozen["FolderPreviewIssue"];
+/** `POST /api/v1/receipts/bulk-update`: campos comunes seguros para propagar. */
+export type BulkUpdateFields = Frozen["BulkUpdateFields"];
+export type BulkUpdateRequest = Frozen["BulkUpdateRequest"];
+export type BulkUpdateResponse = Frozen["BulkUpdateResponse"];

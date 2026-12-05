@@ -10,10 +10,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { useExportReceiptsXlsx, useSearch } from "../../shared/api/hooks";
+import { useExportReceiptsXlsx, useBulkUpdateReceipts, useSearch } from "../../shared/api/hooks";
 import type {
   BulkDeleteResponse,
+  BulkUpdateFields,
+  BulkUpdateResponse,
   ExportReceiptsParams,
+  SearchReceipt,
   SearchRequest,
   SearchResult,
 } from "../../shared/api/v1-planned-types";
@@ -22,6 +25,7 @@ import { useI18n } from "../../shared/i18n/I18nProvider";
 import { SelectionBar } from "../../shared/ui/SelectionBar";
 import { BulkDeleteDialog } from "../receipts/components/BulkDeleteDialog";
 import { QueryPanel } from "../query/QueryPanel";
+import { BulkEditDialog } from "./components/BulkEditDialog";
 import { ResultCard } from "./components/ResultCard";
 import { SelectionQueue } from "./components/SelectionQueue";
 import {
@@ -104,6 +108,19 @@ function SearchResults({ baseRequest, terms }: SearchResultsProps) {
     [baseRequest, page, pageSize],
   );
   const searchQuery = useSearch(request);
+  const exportSelected = useExportReceiptsXlsx();
+  const bulkUpdate = useBulkUpdateReceipts();
+  // `CA-04`: descarga del subconjunto marcado, independiente del export global.
+  const [selectedExportState, setSelectedExportState] = useState<ExportState>({ kind: "idle" });
+  // `CA-05`: contexto del modal (estable aunque la selección se limpie al aplicar).
+  const [bulkContext, setBulkContext] = useState<{ count: number; forbidden: number }>({
+    count: 0,
+    forbidden: 0,
+  });
+  const [bulkReference, setBulkReference] = useState<SearchReceipt | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkResult, setBulkResult] = useState<BulkUpdateResponse | null>(null);
+  const [bulkError, setBulkError] = useState(false);
 
   // El backend comunica el tamaño de página efectivo; se adopta para paginar.
   const reportedSize = searchQuery.data?.page_size;
@@ -172,6 +189,64 @@ function SearchResults({ baseRequest, terms }: SearchResultsProps) {
     clearSelection();
   }
 
+  /** `CA-04`: solo se exportan resultados con comprobante confirmado. */
+  const confirmedSelectedIds = selectedResults
+    .filter((result) => result.receipt != null)
+    .map((result) => result.document_id);
+
+  async function handleExportSelected() {
+    if (confirmedSelectedIds.length === 0) {
+      return;
+    }
+    setSelectedExportState({ kind: "idle" });
+    try {
+      const exported = await exportSelected.mutateAsync({
+        document_ids: confirmedSelectedIds,
+      });
+      setSelectedExportState({ kind: "success", filename: exported.filename });
+    } catch {
+      setSelectedExportState({ kind: "error" });
+    }
+  }
+
+  /**
+   * `CA-05`: el modal usa el primer seleccionado como referencia y conserva el
+   * conteo/RBAC del momento de apertura.
+   */
+  function openBulkEdit() {
+    setBulkContext({ count: selectedIds.length, forbidden: foreignCount });
+    setBulkReference(selectedResults[0]?.receipt ?? null);
+    setBulkResult(null);
+    setBulkError(false);
+    setBulkOpen(true);
+  }
+
+  async function handleBulkApply(fields: BulkUpdateFields) {
+    setBulkError(false);
+    try {
+      const response = await bulkUpdate.mutateAsync({
+        document_ids: selectedIds,
+        fields,
+      });
+      setBulkResult({
+        updated_ids: response.updated_ids ?? [],
+        forbidden_ids: response.forbidden_ids ?? [],
+        not_found_ids: response.not_found_ids ?? [],
+      });
+      // La mutación invalida las búsquedas activas: el refresco conserva los
+      // filtros enviados. Se limpia la selección para no reaplicar ids viejos.
+      clearSelection();
+    } catch {
+      setBulkError(true);
+    }
+  }
+
+  function closeBulkEdit() {
+    setBulkOpen(false);
+    setBulkResult(null);
+    setBulkError(false);
+  }
+
   function goToPage(next: number) {
     // IMP10-T02 (`CA-05`): cambiar de página invalida la selección; nunca se
     // actúa sobre resultados que ya no están visibles.
@@ -222,6 +297,28 @@ function SearchResults({ baseRequest, terms }: SearchResultsProps) {
             </button>
             <button
               type="button"
+              className="button-secondary"
+              data-testid="search-bulk-edit"
+              onClick={openBulkEdit}
+            >
+              {t("bulk.action")}
+            </button>
+            <button
+              type="button"
+              className="button-secondary"
+              data-testid="search-selection-export"
+              disabled={confirmedSelectedIds.length === 0 || exportSelected.isPending}
+              aria-busy={exportSelected.isPending}
+              onClick={() => {
+                void handleExportSelected();
+              }}
+            >
+              {exportSelected.isPending
+                ? t("export.selectedDownloading")
+                : t("export.selectedAction")}
+            </button>
+            <button
+              type="button"
               className="button-danger"
               data-testid="search-selection-delete"
               disabled={deletableIds.length === 0}
@@ -256,6 +353,17 @@ function SearchResults({ baseRequest, terms }: SearchResultsProps) {
             <p>{t("selection.notFoundNotice", { count: bulkNotice.notFound })}</p>
           ) : null}
         </div>
+      ) : null}
+
+      {selectedExportState.kind === "error" ? (
+        <p className="form-error" role="alert">
+          {t("export.selectedError")}
+        </p>
+      ) : null}
+      {selectedExportState.kind === "success" ? (
+        <p className="form-success" role="status">
+          {t("export.success", { filename: selectedExportState.filename })}
+        </p>
       ) : null}
 
       {searchQuery.isPending ? (
@@ -312,6 +420,21 @@ function SearchResults({ baseRequest, terms }: SearchResultsProps) {
           confirmTestId="selection-confirm"
           onCancel={() => setConfirmOpen(false)}
           onDeleted={handleBulkDeleted}
+        />
+      ) : null}
+
+      {bulkOpen ? (
+        <BulkEditDialog
+          count={bulkContext.count}
+          forbiddenCount={bulkContext.forbidden}
+          reference={bulkReference}
+          busy={bulkUpdate.isPending}
+          error={bulkError}
+          result={bulkResult}
+          onClose={closeBulkEdit}
+          onApply={(fields) => {
+            void handleBulkApply(fields);
+          }}
         />
       ) : null}
 

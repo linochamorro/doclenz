@@ -1,0 +1,29 @@
+IMP12-T02 · Pase B — comandos exigidos (estado final)
+
+=== pnpm typecheck ===
+$ tsc --noEmit
+typecheck exit=0
+
+=== pnpm lint ===
+$ eslint src
+lint exit=0
+
+=== pnpm test === 66 archivos / 539 PASSED (detalle en IMP12-T02-paseb-green-suite.txt)
+
+=== pnpm build ===
+$ tsc --noEmit && vite build
+vite v7.3.8 building client environment for production...
+transforming...
+Ô£ô 2254 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.51 kB Ôöé gzip:   0.31 kB
+dist/assets/index-BScjrFtV.css   48.37 kB Ôöé gzip:   7.97 kB
+dist/assets/index-BAhm3AlT.js   531.95 kB Ôöé gzip: 153.19 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+Ô£ô built in 6.49s
+build exit=0

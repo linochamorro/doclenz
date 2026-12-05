@@ -73,6 +73,9 @@ vi.mock("../../frontend/src/shared/api/hooks", async (importOriginal) => {
     await importOriginal<typeof import("../../frontend/src/shared/api/hooks")>();
   return {
     ...actual,
+    usePickFolder: () => ({ mutateAsync: async () => ({ supported: false, cancelled: false, folder_path: null }), isPending: false }),
+    useFolderPreview: () => ({ mutateAsync: async () => ({ folder_name: "", supported_count: 0, ignored_count: 0, files: [], issues: [] }), isPending: false }),
+    useBulkUpdateReceipts: () => ({ mutateAsync: async () => ({ updated_ids: [], forbidden_ids: [], not_found_ids: [] }), isPending: false }),
     useDocuments: () => ({
       data: mocks.docs,
       isPending: false,

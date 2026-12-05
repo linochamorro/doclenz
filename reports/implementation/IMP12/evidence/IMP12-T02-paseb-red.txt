@@ -1,0 +1,62 @@
+IMP12-T02 · Pase B — TDD RED (transcripción de la primera corrida)
+
+Contexto: HEAD faad639 + las cuatro pruebas nuevas
+(`tests/frontend/imp12-t02-paseb-{picker,api,export,bulk-edit}.test.tsx`),
+SIN cambios de producto todavía.
+Comando: `cd frontend && npx vitest run ../tests/frontend/imp12-t02-paseb-picker.test.tsx ../tests/frontend/imp12-t02-paseb-api.test.tsx ../tests/frontend/imp12-t02-paseb-export.test.tsx ../tests/frontend/imp12-t02-paseb-bulk-edit.test.tsx`
+
+Resultado: Test Files 4 failed (4) · Tests 21 failed | 1 passed (22)
+
+Fallos reales (extracto literal; se omite el volcado de DOM por tamaño):
+
+[api]
+1. expone pick-folder, preview de carpeta y bulk-update
+   TypeError: endpoints.systemPickFolder is not a function
+2. el export envía `document_ids` repetidos y conserva los filtros
+   AssertionError: expected false to be true
+3. `usePickFolder` hace POST y devuelve {supported,cancelled,folder_path}
+   TypeError: usePickFolder is not a function
+4. `useFolderPreview` envía {folder_path, recursive} sin exponer nada más
+   TypeError: useFolderPreview is not a function
+5. `useBulkUpdateReceipts` envía solo el lote y los campos indicados
+   TypeError: useBulkUpdateReceipts is not a function
+6. tras aplicar, la búsqueda activa se vuelve a pedir (mismos filtros)
+   TypeError: useBulkUpdateReceipts is not a function
+
+[picker]
+1–6. TestingLibraryElementError: Unable to find an element by:
+     [data-testid="import-folder-select"]
+     (sin botón/testids de picker nativo ni preview; el diálogo solo abría el input)
+7. el input sigue disponible para la ruta manual (regresión)
+   TestingLibraryElementError: Unable to find an element by:
+   [data-testid="import-folder-select"]
+
+[export]
+1. aparece con selección, envía solo los ids y muestra el archivo
+   TestingLibraryElementError: Unable to find an element by: [data-testid="selection-export"]
+2. el export global conserva su contrato sin `document_ids`
+   Error: No QueryClient set, use QueryClientProvider to set one
+   (el arnés de la Biblioteca aún no envolvía QueryProvider para los hooks reales)
+3. exporta solo ids con comprobante confirmado
+   TestingLibraryElementError: Unable to find an element by:
+   [data-testid="search-selection-export"]
+
+[bulk-edit]
+1–4 y 6. TestingLibraryElementError: Unable to find an element by:
+        [data-testid="search-bulk-edit"]
+        (no existía la acción ni el modal de edición masiva)
+5. el modal no se abre sin selección — pasó trivialmente (no había botón).
+
+Causas raíz confirmadas (antes del fix):
+- `endpoints` no exponía pick-folder, preview ni bulk-update; el export ignoraba
+  `document_ids`; no existían `usePickFolder`, `useFolderPreview` ni
+  `useBulkUpdateReceipts`.
+- `ImportFolderDialog` no tenía ruta nativa ni preview: el botón siempre abría
+  `webkitdirectory`.
+- La barra de selección no ofrecía export del subconjunto ni edición masiva.
+- Los hooks nuevos obligaban a completar los mocks legacy que sustituyen
+  `shared/api/hooks` en las vistas.
+
+Después de implementar:
+- `IMP12-T02-paseb-green-focused.txt` → 4 archivos / 22/22 PASSED.
+- `IMP12-T02-paseb-green-suite.txt` → 66 archivos / 539/539 PASSED.

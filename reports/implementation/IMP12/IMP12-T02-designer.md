@@ -189,3 +189,97 @@ Claves nuevas: `view.importReview.backToLibraryArrow`, `view.importReview.action
 5. **Motor `impeccable` no disponible:** la verificación visual es manual + pruebas deterministas de tokens; no se instaló el binario (requiere autorización explícita).
 6. **Capturas con API mockeada sintética:** demuestran el aspecto real de la UI (CSS y componentes reales) sin backend vivo ni datos reales; la captura con datos reales y el barrido E2E corresponden a `IMP12-T03`.
 7. **No me auto-apruebo:** la conformidad de `CA-01`/`CA-03`(UI)/`CA-06` queda a cargo del Tester independiente y del Auditor.
+
+---
+
+# §Pase B — `CA-02`, `CA-04` y `CA-05` (picker nativo, export y edición masiva)
+
+- **Base:** `faad639` (backend `IMP12-T01` cerrado, `aef8a8e`, con contratos generados). Sin commit ni push.
+- **Alcance:** `frontend/src` + `tests/frontend/` (+ `docs/architecture/04-api-and-component-contract.md` §15). `backend/`, contratos generados, `tests/e2e/`, `STATE.md`, `docs/sdd/tasks.md` y `docs/images/` intactos.
+- **Estado:** `DONE`. Pase A se conserva íntegro (impeccable, «Revisar», sin puntuación).
+- **Skill `impeccable`:** mismo resultado de `engine-probe` (**no disponible**, `0.1.5`, sin instalación); verificación manual + pruebas deterministas.
+
+## B1. TDD RED → GREEN
+
+- **RED real** (pruebas escritas antes del código): **4 archivos · 21 failed | 1 passed (22)**.
+  - `endpoints.systemPickFolder is not a function`, `usePickFolder/useFolderPreview/useBulkUpdateReceipts is not a function`.
+  - `[data-testid="import-folder-select"]` y `[data-testid="search-bulk-edit"]` inexistentes; falta `selection-export`/`search-selection-export`.
+  - Evidencia: `evidence/IMP12-T02-paseb-red.txt`.
+- **GREEN focalizado:** **4 archivos / 22/22 PASSED** (`evidence/IMP12-T02-paseb-green-focused.txt`).
+- **Suite completa:** **66 archivos / 539/539 PASSED** (`evidence/IMP12-T02-paseb-green-suite.txt`); línea base del Pase A: 62/517 (+4 archivos, +22 pruebas).
+- **Regresión detectada y corregida:** `imp6-t02-ui` #20 exigía deshabilitar el export global mientras `exportReceipts.isPending`; se conservó ese contrato sumando el estado local (`exportBusy = exporting !== null || exportReceipts.isPending`), sin debilitar la aserción.
+- **Mocks legacy actualizados (sin debilitar aserciones):** 15 archivos que sustituyen el módulo de hooks añadieron `usePickFolder`, `useFolderPreview` y `useBulkUpdateReceipts` con stubs inofensivos; sus aserciones de producto no cambiaron.
+
+## B2. CA-02 — Picker nativo con fallback
+
+- **API/tipos:** `usePickFolder` (`POST system/pick-folder` → `PickFolderResponse`), `useFolderPreview` (`POST documents/import-folder/preview` → `FolderPreviewResponse`), `endpoints.systemPickFolder`, `endpoints.folderPreview`. Tipos reexportados desde el `schema.ts` generado sin tocarlo.
+- **Flujo (`ImportFolderDialog`):** `Seleccionar carpeta` intenta primero el picker nativo.
+  - `supported:true` + `folder_path`: **no** abre `webkitdirectory`; guarda la ruta en una `ref` y pide preview.
+  - `supported:false`, error o excepción: fallback **transparente** al input actual, un solo gesto.
+  - **Cancelar:** no cambia nada (ni input ni preview).
+- **Preview:** `Carpeta: {nombre}`, soportados/ignorados e issues traducidos; `data-testid="import-native-preview"`, `-name`, `-supported`, `-ignored`; error estable `[data-testid="import-native-error"]` (sin rutas ni `str(exc)`).
+- **E2E:** `[data-testid="import-folder-select"]`, `[data-testid="import-folder-picker"]` con `data-picker-source="none|native|input"` e `import-folder-input` permiten forzar/observar el fallback.
+- **Recursivo:** con ruta nativa, «Incluir subcarpetas» recalcula el preview (misma `folder_path`, distinto `recursive`).
+- **Envío:** «Importar» usa la importación por ruta existente (`onImport`), nunca `import-batch`.
+- **Privacidad:** la ruta completa no aparece en el DOM (`expect(document.body.textContent).not.toContain(ruta)`).
+
+## B3. CA-04 — Exportar seleccionados a Excel
+
+- `ExportReceiptsParams.document_ids` + `endpoints.exportReceiptsXlsx` con parámetro **repetido** (`document_ids=a&document_ids=b`); vacío se omite.
+- Biblioteca: `[data-testid="selection-export"]` en la barra de selección; envía solo los ids marcados y muestra `Excel descargado: {filename}`.
+- Búsqueda: `[data-testid="search-selection-export"]`; envía **solo** resultados con comprobante confirmado (`receipt != null`).
+- Estado de descarga (`Exportando seleccionados…`, `aria-busy`) y deshabilitado sin selección o con otra descarga en curso. El export global mantiene su payload sin `document_ids`.
+
+## B4. CA-05 — Edición masiva desde Búsqueda
+
+- `useBulkUpdateReceipts` → `POST receipts/bulk-update`; al confirmar invalida documentos, resumen y **búsquedas activas** (misma consulta y filtros).
+- Botón `[data-testid="search-bulk-edit"]` («Editar en lote»/«Bulk edit»).
+- `BulkEditDialog` (`role="dialog"`, `aria-modal`, `aria-labelledby`/`describedby`, focus trap, Escape, `tabIndex=-1`):
+  - Conteo de seleccionados (`bulk.count`) y aviso RBAC (`bulk.foreignWarning`) cuando hay ajenos.
+  - Precarga del **primer** comprobante seleccionado (RUC, razón social, moneda, tipo/doc/nombre del cliente).
+  - 9 campos con checkbox `bulk-apply-<campo>` y control `bulk-field-<campo>`; `customer_doc_type` es `select` con los valores del contrato.
+  - «Aplicar a seleccionados» (`bulk-apply`) envía **solo** los campos marcados (`issuer_name` + `currency` en la prueba: el resto no viaja).
+  - Confirmación `bulk-result` con `updated/forbidden/not_found` y limpieza de la selección; error `bulk-error` deja el modal abierto; `bulk.applying` bloquea los botones.
+  - Los campos sin dato en `SearchReceipt` (dirección y forma de pago) quedan vacíos para escribirlos al marcarlos; nunca se inventan valores.
+
+## B5. A11y, i18n, temas y responsive
+
+- Paridad ES/EN tipada para `bulk.*`, `export.selected*` y `library.importFolder.native.*`; el test #6 del modal verifica el idioma inglés.
+- Etiquetas asociadas (`htmlFor`/`id`), `aria-label` por checkbox (`Aplicar {campo}`), `role="alert"`/`role="status"` en error/confirmación y foco atrapado (el test comprueba que el foco inicial queda dentro del diálogo).
+- Capturas reales (Chromium + API mockeada sintética) en Claro/Oscuro y 1440×900 / 360×800: `IMP12-T02-paseb-picker-{light,dark}-{1440,360}.png` y `IMP12-T02-paseb-bulk-{light,dark}-{1440,360}.png`. **0 overflow** y **0 `pageerror`** (`evidence/IMP12-T02-paseb-ui-probe.txt`).
+- Ajuste visual tras la primera captura: `.bulk-edit-dialog` acota `max-width: 720px` (antes el `max-width: 420px` de `.dialog` comprimía los campos) y la nota del permiso del navegador se sustituye por `native.hint` cuando la carpeta viene del SO.
+
+## B6. Verificación
+
+| Check | Resultado | Evidencia |
+|---|---|---|
+| `pnpm typecheck` | **0** | `IMP12-T02-paseb-static.txt` |
+| `pnpm lint` | **0** | `IMP12-T02-paseb-static.txt` |
+| `pnpm test` | **66 archivos / 539/539** | `IMP12-T02-paseb-green-suite.txt` |
+| `pnpm build` | **0** (aviso de chunk > 500 kB preexistente) | `IMP12-T02-paseb-static.txt` |
+| `check-hygiene.py` | **0 findings (P4=0)** | `IMP12-T02-paseb-hygiene.txt` |
+
+## B7. Archivos (Pase B)
+
+- `frontend/src/shared/api/endpoints.ts`, `hooks.ts`, `v1-planned-types.ts`
+- `frontend/src/features/library/components/ImportFolderDialog.tsx`
+- `frontend/src/features/library/importWorkflow.ts`
+- `frontend/src/features/library/LibraryView.tsx`
+- `frontend/src/features/home/HomeView.tsx`
+- `frontend/src/features/search/SearchView.tsx`
+- `frontend/src/features/search/components/BulkEditDialog.tsx` (nuevo)
+- `frontend/src/shared/i18n/dictionaries.ts`
+- `frontend/src/styles.css`
+- `docs/architecture/04-api-and-component-contract.md` (§15)
+- `tests/frontend/imp12-t02-paseb-{picker,api,export,bulk-edit}.test.tsx` (nuevos)
+- 15 pruebas legacy con mocks de hooks ampliados (App, shell, i18n, f05-t00, f05-t01-a11y, imp6-t02-ui, imp7-t02-loop1, imp7-t02-ui, imp7-t03-progress, imp5-t03-pagination-backup, t02-library, t03-profiles, imp8-t01-workflow, t03-search, imp10-t02-selection)
+- `reports/implementation/IMP12/IMP12-T02-designer.md` y `evidence/IMP12-T02-paseb-*`
+
+## B8. Residuales
+
+1. **`tests/e2e/battery.py` sigue con «Ver completo»/«Guardar lote» y espera un único botón de guardado**; es zona prohibida para Designer. `IMP12-T03` debe actualizar los selectores (`Revisar`, `Aceptar y guardar todo el lote`, `import-accept-all-*`, `import-folder-select`, `import-native-preview`, `selection-export`, `search-bulk-edit`, `bulk-apply`) antes del Gate E2E.
+2. **Diálogo nativo real:** no se puede abrir en headless; la cobertura de UI usa callbacks inyectados y el contrato `{supported,cancelled,folder_path}`. La apertura real en Windows queda para la validación manual/Tester con `DOCLENZ_DISABLE_NATIVE_PICKER=1` como control del fallback.
+3. **`SearchReceipt` no expone `issuer_address`, `payment_method` ni `customer_address`:** el modal los precarga vacíos (se escriben al marcarlos). Si se quiere precarga completa, requiere ampliar el DTO de búsqueda en un paquete posterior.
+4. **Refresco de `/search`:** se apoya en la invalidación de `keys.searchAll` del hook (probado de extremo a extremo con `fetch` real simulado: la consulta activa se repite con los mismos filtros). No se conserva la selección tras aplicar (se limpia para evitar reaplicar ids ya actualizados).
+5. **Stubs en pruebas legacy:** 15 mocks añaden los tres hooks nuevos; no cambian ninguna aserción de producto, pero conviene consolidarlos si `P-05b` unifica el arnés.
+6. **Motor `impeccable` no disponible** (sin instalación). No me auto-apruebo: la conformidad de `CA-02`/`CA-04`/`CA-05` corresponde al Tester independiente y al Auditor en `IMP12-T03`.

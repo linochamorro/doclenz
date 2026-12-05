@@ -17,8 +17,10 @@ import { flushSync } from "react-dom";
 import { useNavigate } from "react-router-dom";
 
 import {
+  useFolderPreview,
   useImportBatchSequential,
   useImportFolder,
+  usePickFolder,
   useProfiles,
 } from "../../shared/api/hooks";
 import type {
@@ -26,8 +28,15 @@ import type {
   ImportFolderRequest,
 } from "../../shared/api/v1-planned-types";
 import { nextPaintFrame } from "../../shared/ui/paint";
-import type { ImportFolderState } from "./components/ImportFolderDialog";
-import { importRequestErrorKey } from "./importFolder";
+import type {
+  ImportFolderState,
+  NativeFolderPickResult,
+  NativeFolderPreviewResult,
+} from "./components/ImportFolderDialog";
+import {
+  importRequestErrorKey,
+  safeDisplayName,
+} from "./importFolder";
 
 /** Clave de `sessionStorage` compartida con `/import-review` (`RF-02b`). */
 export const IMPORT_REVIEW_STORAGE_KEY = "doclenz.importReviewBatch";
@@ -48,6 +57,13 @@ export interface FolderImportWorkflow {
   importManual: (payload: { folder_path: string; recursive: boolean }) => Promise<void>;
   /** Selección nativa (`import-batch`): progreso real archivo por archivo. */
   importSelection: (payload: { files: File[]; recursive: boolean }) => Promise<void>;
+  /** `CA-02`: diálogo nativo del SO normalizado (sin rutas ni excepciones). */
+  pickNativeFolder: () => Promise<NativeFolderPickResult>;
+  /** `CA-02`: preview sin rutas de la carpeta elegida. */
+  previewNativeFolder: (payload: {
+    folder_path: string;
+    recursive: boolean;
+  }) => Promise<NativeFolderPreviewResult>;
 }
 
 export function useFolderImportWorkflow(): FolderImportWorkflow {
@@ -55,6 +71,8 @@ export function useFolderImportWorkflow(): FolderImportWorkflow {
   const profilesQuery = useProfiles();
   const importFolder = useImportFolder();
   const importBatch = useImportBatchSequential();
+  const pickFolder = usePickFolder();
+  const folderPreview = useFolderPreview();
   const [importOpen, setImportOpen] = useState(false);
   const [importState, setImportState] = useState<ImportFolderState>({ kind: "idle" });
   // Último progreso emitido por el hook secuencial: permite fijar el 100 %
@@ -144,6 +162,54 @@ export function useFolderImportWorkflow(): FolderImportWorkflow {
     [importBatch, navigate],
   );
 
+  /**
+   * `CA-02` (`IMP12-T02`): normaliza el resultado del selector nativo. La ruta
+   * elegida solo se devuelve al diálogo, que la guarda en una ref y la envía al
+   * import existente; nunca se pinta. Cualquier fallo cae al input del navegador.
+   */
+  const pickNativeFolder = useCallback(async (): Promise<NativeFolderPickResult> => {
+    try {
+      const response = await pickFolder.mutateAsync();
+      if (!response.supported) {
+        return { kind: "unsupported" };
+      }
+      if (response.cancelled || !response.folder_path) {
+        return { kind: "cancelled" };
+      }
+      return { kind: "picked", folderPath: response.folder_path };
+    } catch {
+      return { kind: "error" };
+    }
+  }, [pickFolder]);
+
+  /**
+   * `CA-02` (`IMP12-T02`): preview sin rutas. Sanea los nombres por defensa en
+   * profundidad y traduce los códigos estables del backend a claves i18n.
+   */
+  const previewNativeFolder = useCallback(
+    async (payload: {
+      folder_path: string;
+      recursive: boolean;
+    }): Promise<NativeFolderPreviewResult> => {
+      try {
+        const response = await folderPreview.mutateAsync(payload);
+        return {
+          kind: "ready",
+          folderName: safeDisplayName(response.folder_name),
+          supportedCount: response.supported_count,
+          ignoredCount: response.ignored_count,
+          issues: (response.issues ?? []).map((issue) => ({
+            name: safeDisplayName(issue.name),
+            reason: issue.reason,
+          })),
+        };
+      } catch (error) {
+        return { kind: "error", messageKey: importRequestErrorKey(error) };
+      }
+    },
+    [folderPreview],
+  );
+
   return {
     importOpen,
     importState,
@@ -151,5 +217,7 @@ export function useFolderImportWorkflow(): FolderImportWorkflow {
     closeImport,
     importManual,
     importSelection,
+    pickNativeFolder,
+    previewNativeFolder,
   };
 }

@@ -33,6 +33,8 @@ import type {
   BatchProgress,
   BulkDeleteRequest,
   BulkDeleteResponse,
+  BulkUpdateRequest,
+  BulkUpdateResponse,
   ConfirmBatchRequest,
   DocumentDetail,
   DocumentDetailResponse,
@@ -44,6 +46,8 @@ import type {
   EvalsRunCreate,
   EvalsRunList,
   ExportReceiptsParams,
+  FolderPreviewRequest,
+  FolderPreviewResponse,
   ImportBatchSummary,
   ImportFolderIssue,
   ImportFolderRequest,
@@ -51,6 +55,7 @@ import type {
   ImportFolderSuccessItem,
   LoginRequest,
   LoginResponse,
+  PickFolderResponse,
   Profile,
   ProfileCreate,
   ProfileList,
@@ -711,8 +716,55 @@ export function useConfirmBatch(): UseMutationResult<
   });
 }
 
-/* ---------------------- IMP7-T02 (`CA-03`): duplicados ----------------------- */
+/**
+ * IMP12-T02 (`CA-02`): intenta abrir el diálogo nativo de carpeta del SO. El
+ * backend responde `{supported, cancelled, folder_path}` y solo lo intenta en
+ * local con display; en headless/CI devuelve `supported:false` sin error. La
+ * ruta nunca se persiste ni se muestra: la consume `folderPreview`/import.
+ */
+export function usePickFolder(): UseMutationResult<PickFolderResponse, ApiError, void> {
+  return useMutation<PickFolderResponse, ApiError, void>({
+    mutationFn: () => request<PickFolderResponse>("POST", endpoints.systemPickFolder()),
+  });
+}
 
+/**
+ * IMP12-T02 (`CA-02`): preview de la carpeta elegida con las mismas reglas del
+ * import-folder. Devuelve nombre saneado y conteos; nunca rutas del servidor.
+ */
+export function useFolderPreview(): UseMutationResult<
+  FolderPreviewResponse,
+  ApiError,
+  FolderPreviewRequest
+> {
+  return useMutation<FolderPreviewResponse, ApiError, FolderPreviewRequest>({
+    mutationFn: (payload) =>
+      request<FolderPreviewResponse>("POST", endpoints.folderPreview(), payload),
+  });
+}
+
+/**
+ * IMP12-T02 (`CA-05`): propaga campos comunes a los comprobantes indicados. El
+ * backend aplica RBAC por documento y responde `{updated_ids, forbidden_ids,
+ * not_found_ids}`; al confirmarse se refrescan documentos, resumen y búsquedas
+ * activas (mismos filtros, sin reiniciar la vista).
+ */
+export function useBulkUpdateReceipts(): UseMutationResult<
+  BulkUpdateResponse,
+  ApiError,
+  BulkUpdateRequest
+> {
+  const queryClient = useQueryClient();
+  return useMutation<BulkUpdateResponse, ApiError, BulkUpdateRequest>({
+    mutationFn: (payload) =>
+      request<BulkUpdateResponse>("POST", endpoints.bulkUpdateReceipts(), payload),
+    onSuccess: () => {
+      invalidateReceiptViews(queryClient);
+    },
+  });
+}
+
+/* ---------------------- IMP7-T02 (`CA-03`): duplicados ----------------------- */
 /**
  * `CA-03`: consulta duplicados contra la Biblioteca confirmada y dentro del
  * mismo lote para los borradores de `/import-review`. Es de solo lectura (aunque

@@ -115,10 +115,25 @@ export const endpoints = {
     setIfActive(search, "amount_min", params?.amount_min);
     setIfActive(search, "amount_max", params?.amount_max);
     setIfActive(search, "q", params?.q);
+    // IMP12-T02 (`CA-04`): el contrato acepta el parámetro repetido; los ids
+    // vacíos se omiten para que el export global siga intacto.
+    for (const documentId of params?.document_ids ?? []) {
+      const clean = documentId.trim();
+      if (clean !== "") {
+        search.append("document_ids", clean);
+      }
+    }
     const query = search.toString();
     const path = route("receipts", "export.xlsx");
     return query ? `${path}?${query}` : path;
   },
+
+  /** IMP12-T02 (`CA-02`): diálogo nativo de carpeta (solo local con display). */
+  systemPickFolder: () => route("system", "pick-folder"),
+  /** IMP12-T02 (`CA-02`): preview sin rutas de la carpeta elegida en el SO. */
+  folderPreview: () => route("documents", "import-folder", "preview"),
+  /** IMP12-T02 (`CA-05`): propagación de campos comunes a varios comprobantes. */
+  bulkUpdateReceipts: () => route("receipts", "bulk-update"),
 
   systemSettings: () => route("settings", "system"),
   /** IMP5-T02 / `A07`: cuota real disponible para `admin` y `user`. */

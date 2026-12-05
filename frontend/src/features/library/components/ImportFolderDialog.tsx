@@ -44,7 +44,35 @@ export interface ImportFolderDialogProps {
   /** Selección nativa de carpeta; `useImportBatch` filtra la profundidad. */
   onImportBatch?: (payload: { files: File[]; recursive: boolean }) => void;
   onClose: () => void;
+  /**
+   * IMP12-T02 (`CA-02`): intenta el diálogo nativo del SO. `undefined` cuando
+   * el entorno no lo ofrece (el botón conserva el input `webkitdirectory`).
+   */
+  onPickNativeFolder?: () => Promise<NativeFolderPickResult>;
+  /** Preview sin rutas de la carpeta elegida; recalcula con «subcarpetas». */
+  onPreviewNativeFolder?: (payload: {
+    folder_path: string;
+    recursive: boolean;
+  }) => Promise<NativeFolderPreviewResult>;
 }
+
+/** Resultado del selector nativo, ya normalizado y sin exponer excepciones. */
+export type NativeFolderPickResult =
+  | { kind: "picked"; folderPath: string }
+  | { kind: "cancelled" }
+  | { kind: "unsupported" }
+  | { kind: "error" };
+
+/** Preview nativo: nombre saneado y conteos, o clave i18n estable de error. */
+export type NativeFolderPreviewResult =
+  | {
+      kind: "ready";
+      folderName: string;
+      supportedCount: number;
+      ignoredCount: number;
+      issues: ImportFolderIssue[];
+    }
+  | { kind: "error"; messageKey: TranslationKey };
 
 function IssueList({
   issues,
@@ -130,15 +158,33 @@ export function ImportFolderDialog({
   onImport,
   onImportBatch,
   onClose,
+  onPickNativeFolder,
+  onPreviewNativeFolder,
 }: ImportFolderDialogProps) {
   const { t } = useI18n();
   const [folderPath, setFolderPath] = useState("");
   const [recursive, setRecursive] = useState(false);
   const [folderFiles, setFolderFiles] = useState<File[]>([]);
   const [selection, setSelection] = useState<FolderSelectionSummary | null>(null);
+  // `IMP12-T02` (`CA-02`): la ruta nativa vive solo en una ref; nunca se pinta.
+  const nativePathRef = useRef<string | null>(null);
+  const [nativePreview, setNativePreview] = useState<
+    Extract<NativeFolderPreviewResult, { kind: "ready" }> | null
+  >(null);
+  const [nativeErrorKey, setNativeErrorKey] = useState<TranslationKey | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [pickerSource, setPickerSource] = useState<"none" | "native" | "input">("none");
+  const mountedRef = useRef(true);
   const dialogRef = useRef<HTMLDivElement>(null);
   const selectFolderRef = useRef<HTMLButtonElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useFocusTrap({
     active: true,
@@ -149,8 +195,9 @@ export function ImportFolderDialog({
 
   const busy = state.kind === "loading";
   const batchReady = selection !== null && selection.supportedCount > 0 && !selection.errorKey;
+  const nativeReady = nativePreview !== null && nativePreview.supportedCount > 0;
   const manualReady = folderPath.trim() !== "";
-  const canSubmit = !busy && (batchReady || manualReady);
+  const canSubmit = !busy && !picking && (nativeReady || batchReady || manualReady);
 
   /**
    * `IMP6-T03-A02`: se conserva siempre el resumen (también con 0 archivos)
@@ -159,6 +206,90 @@ export function ImportFolderDialog({
   function applySelection(files: File[], nextRecursive: boolean) {
     setFolderFiles(files);
     setSelection(summarizeFolderSelection(files, nextRecursive));
+  }
+
+  /**
+   * `CA-02`: recalcula el preview de la carpeta nativa (también al cambiar
+   * «Incluir subcarpetas»). Un fallo invalida la ruta y muestra una clave i18n
+   * estable, sin rutas ni detalles internos.
+   */
+  async function refreshNativePreview(nextRecursive: boolean): Promise<void> {
+    const path = nativePathRef.current;
+    if (!path || !onPreviewNativeFolder) {
+      return;
+    }
+    try {
+      const result = await onPreviewNativeFolder({ folder_path: path, recursive: nextRecursive });
+      if (!mountedRef.current) {
+        return;
+      }
+      if (result.kind === "ready") {
+        setNativePreview(result);
+        setNativeErrorKey(null);
+        setPickerSource("native");
+      } else {
+        nativePathRef.current = null;
+        setNativePreview(null);
+        setNativeErrorKey(result.messageKey);
+      }
+    } catch {
+      if (!mountedRef.current) {
+        return;
+      }
+      nativePathRef.current = null;
+      setNativePreview(null);
+      setNativeErrorKey("library.importFolder.native.previewError");
+    }
+  }
+
+  /**
+   * `CA-02`: un solo gesto. Picker nativo cuando el entorno lo soporta; si no
+   * (o si falla) cae transparente al input `webkitdirectory`. Cancelar no
+   * cambia nada.
+   */
+  async function handleSelectFolder(): Promise<void> {
+    if (!onPickNativeFolder) {
+      setPickerSource("input");
+      fileInputRef.current?.click();
+      return;
+    }
+    setPicking(true);
+    setNativeErrorKey(null);
+    try {
+      const pick = await onPickNativeFolder();
+      if (!mountedRef.current) {
+        return;
+      }
+      if (pick.kind === "picked") {
+        nativePathRef.current = pick.folderPath;
+        // La selección por archivos y la ruta manual dejan de aplicar.
+        setFolderFiles([]);
+        setSelection(null);
+        setFolderPath("");
+        await refreshNativePreview(recursive);
+        return;
+      }
+      if (pick.kind === "cancelled") {
+        return;
+      }
+      // `unsupported` o `error`: fallback transparente al input actual.
+      nativePathRef.current = null;
+      setNativePreview(null);
+      setPickerSource("input");
+      fileInputRef.current?.click();
+    } catch {
+      if (!mountedRef.current) {
+        return;
+      }
+      nativePathRef.current = null;
+      setNativePreview(null);
+      setPickerSource("input");
+      fileInputRef.current?.click();
+    } finally {
+      if (mountedRef.current) {
+        setPicking(false);
+      }
+    }
   }
 
   // Cancelar el explorador nativo no dispara `change`; el evento `cancel` de
@@ -181,6 +312,10 @@ export function ImportFolderDialog({
 
   function handleRecursiveChange(next: boolean) {
     setRecursive(next);
+    if (nativePathRef.current) {
+      void refreshNativePreview(next);
+      return;
+    }
     if (folderFiles.length > 0) {
       setSelection(summarizeFolderSelection(folderFiles, next));
     }
@@ -189,6 +324,10 @@ export function ImportFolderDialog({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canSubmit) {
+      return;
+    }
+    if (nativePathRef.current && nativeReady) {
+      onImport({ folder_path: nativePathRef.current, recursive });
       return;
     }
     if (batchReady && selection) {
@@ -224,16 +363,25 @@ export function ImportFolderDialog({
 
         <form onSubmit={handleSubmit}>
           <div className="import-origin">
-            <div className="import-folder-picker">
+            <div
+              className="import-folder-picker"
+              data-testid="import-folder-picker"
+              data-picker-source={pickerSource}
+            >
               <button
                 ref={selectFolderRef}
                 type="button"
                 className="button-secondary"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={busy}
+                data-testid="import-folder-select"
+                onClick={() => {
+                  void handleSelectFolder();
+                }}
+                disabled={busy || picking}
                 aria-describedby="import-folder-hint"
               >
-                {t("library.importFolder.selectFolder")}
+                {picking
+                  ? t("library.importFolder.native.picking")
+                  : t("library.importFolder.selectFolder")}
               </button>
               <input
                 ref={fileInputRef}
@@ -249,9 +397,46 @@ export function ImportFolderDialog({
               />
             </div>
             <p className="import-origin-note" id="import-folder-hint">
-              {t("library.importFolder.folderPermissionNote")}
+              {pickerSource === "native"
+                ? t("library.importFolder.native.hint")
+                : t("library.importFolder.folderPermissionNote")}
             </p>
           </div>
+
+          {nativeErrorKey ? (
+            <p className="form-error" role="alert" data-testid="import-native-error">
+              {t(nativeErrorKey)}
+            </p>
+          ) : null}
+
+          {nativePreview ? (
+            <div
+              className="import-folder-selection import-native-preview"
+              role="group"
+              aria-label={t("library.importFolder.selection.label")}
+              data-testid="import-native-preview"
+            >
+              <p className="import-folder-name" data-testid="import-native-preview-name">
+                {t("library.importFolder.selection.folder", {
+                  name: nativePreview.folderName,
+                })}
+              </p>
+              <p className="import-count" data-testid="import-native-preview-supported">
+                {t("library.importFolder.selection.supported", {
+                  count: nativePreview.supportedCount,
+                })}
+              </p>
+              <p className="import-count" data-testid="import-native-preview-ignored">
+                {t("library.importFolder.selection.ignored", {
+                  count: nativePreview.ignoredCount,
+                })}
+              </p>
+              <IssueList
+                issues={nativePreview.issues}
+                labelKey="library.importFolder.native.issues"
+              />
+            </div>
+          ) : null}
 
           {selection ? (
             <div

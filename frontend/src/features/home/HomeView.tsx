@@ -235,6 +235,8 @@ export function HomeView() {
             void folderImport.importSelection(payload);
           }}
           onClose={folderImport.closeImport}
+          onPickNativeFolder={folderImport.pickNativeFolder}
+          onPreviewNativeFolder={folderImport.previewNativeFolder}
         />
       ) : null}
     </section>

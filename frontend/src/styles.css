@@ -3263,3 +3263,90 @@ p.import-duplicate-detail {
     left: 12px;
   }
 }
+
+/* ================= IMP12-T02 (Pase B): picker nativo y edición masiva ================= */
+
+/* `CA-02`: el preview nativo reutiliza la superficie del resumen de carpeta. */
+.import-native-preview {
+  margin: 0 0 12px;
+}
+
+/* `CA-05`: modal «Editar en lote» — plano, legible y sin overflow a 360 px. */
+.bulk-edit-dialog {
+  width: min(100%, 720px);
+  max-width: 720px;
+  max-height: min(90vh, 840px);
+  overflow-y: auto;
+}
+
+.bulk-edit-fields {
+  margin: 12px 0 16px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.bulk-edit-fields legend {
+  padding: 0 6px;
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.bulk-field-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.bulk-field-row:last-child {
+  border-bottom: 0;
+}
+
+.bulk-field-row label {
+  color: var(--color-foreground);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.bulk-field-check {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.bulk-field-row input[type="text"],
+.bulk-field-row select {
+  grid-column: 1 / -1;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-control-surface);
+  color: var(--color-surface-foreground);
+  font-size: 14px;
+}
+
+.bulk-field-row input[type="text"]:focus-visible,
+.bulk-field-row select:focus-visible {
+  border-color: var(--color-focus-ring);
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+@media (min-width: 640px) {
+  .bulk-field-row {
+    grid-template-columns: auto 240px minmax(0, 1fr);
+  }
+
+  .bulk-field-row input[type="text"],
+  .bulk-field-row select {
+    grid-column: 3;
+  }
+}

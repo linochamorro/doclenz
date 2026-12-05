@@ -56,6 +56,8 @@ export function LibraryView() {
   const [exportState, setExportState] = useState<
     { kind: "idle" } | { kind: "success"; filename: string } | { kind: "error" }
   >({ kind: "idle" });
+  // `CA-04`: distingue la descarga global de la del subconjunto marcado.
+  const [exporting, setExporting] = useState<null | "all" | "selected">(null);
   // IMP10-T02 (`CA-05`): selección múltiple acotada a las filas visibles y
   // eliminables; nunca se conserva una selección de otra página/filtro.
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -87,6 +89,10 @@ export function LibraryView() {
   const quotaMb = quota && quota.quota_mb > 0 ? quota.quota_mb : DEFAULT_QUOTA_MB;
   const usedMb = quota ? quota.used_mb : 0;
   const blocked = quota?.blocked ?? false;
+  // `CA-04`: la descarga global y la del subconjunto comparten la misma
+  // mutación; se deshabilitan mientras cualquiera esté en curso.
+  const exportBusy = exporting !== null || exportReceipts.isPending;
+  const exportingAll = exporting === "all" || (exporting === null && exportReceipts.isPending);
 
   const documents = (documentsQuery.data?.items ?? []) as LibraryDocument[];
   const total = documentsQuery.data?.total ?? 0;
@@ -141,6 +147,7 @@ export function LibraryView() {
   /** `CA-05`: descarga el libro Excel con el filtro de tipo vigente. */
   async function handleExport() {
     setExportState({ kind: "idle" });
+    setExporting("all");
     try {
       const result = await exportReceipts.mutateAsync({
         receipt_type: filter === "all" ? null : filter,
@@ -148,6 +155,28 @@ export function LibraryView() {
       setExportState({ kind: "success", filename: result.filename });
     } catch {
       setExportState({ kind: "error" });
+    } finally {
+      setExporting(null);
+    }
+  }
+
+  /**
+   * `CA-04` (`IMP12-T02`): exporta solo los comprobantes marcados. La selección
+   * de la Biblioteca solo admite filas confirmadas y propias (RBAC).
+   */
+  async function handleExportSelected() {
+    if (selectedIds.length === 0) {
+      return;
+    }
+    setExportState({ kind: "idle" });
+    setExporting("selected");
+    try {
+      const result = await exportReceipts.mutateAsync({ document_ids: selectedIds });
+      setExportState({ kind: "success", filename: result.filename });
+    } catch {
+      setExportState({ kind: "error" });
+    } finally {
+      setExporting(null);
     }
   }
 
@@ -194,13 +223,13 @@ export function LibraryView() {
           <button
             type="button"
             className="button-secondary"
-            disabled={exportReceipts.isPending}
-            aria-busy={exportReceipts.isPending}
+            disabled={exportBusy}
+            aria-busy={exportingAll}
             onClick={() => {
               void handleExport();
             }}
           >
-            {exportReceipts.isPending ? t("export.downloading") : t("export.action")}
+            {exportingAll ? t("export.downloading") : t("export.action")}
           </button>
         </div>
       </header>
@@ -278,6 +307,20 @@ export function LibraryView() {
 
       {selectedCount > 0 ? (
         <SelectionBar testId="selection-bar" countTestId="selection-count" count={selectedCount}>
+          <button
+            type="button"
+            className="button-secondary"
+            data-testid="selection-export"
+            disabled={exportBusy}
+            aria-busy={exporting === "selected"}
+            onClick={() => {
+              void handleExportSelected();
+            }}
+          >
+            {exporting === "selected"
+              ? t("export.selectedDownloading")
+              : t("export.selectedAction")}
+          </button>
           <button
             type="button"
             className="button-danger"
@@ -437,6 +480,8 @@ export function LibraryView() {
             void folderImport.importSelection(payload);
           }}
           onClose={folderImport.closeImport}
+          onPickNativeFolder={folderImport.pickNativeFolder}
+          onPreviewNativeFolder={folderImport.previewNativeFolder}
         />
       ) : null}
     </section>

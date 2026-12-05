@@ -50,6 +50,9 @@ vi.mock("../../frontend/src/features/auth/AuthProvider", () => ({
 }));
 
 vi.mock("../../frontend/src/shared/api/hooks", () => ({
+  usePickFolder: () => ({ mutateAsync: async () => ({ supported: false, cancelled: false, folder_path: null }), isPending: false }),
+  useFolderPreview: () => ({ mutateAsync: async () => ({ folder_name: "", supported_count: 0, ignored_count: 0, files: [], issues: [] }), isPending: false }),
+  useBulkUpdateReceipts: () => ({ mutateAsync: async () => ({ updated_ids: [], forbidden_ids: [], not_found_ids: [] }), isPending: false }),
   useDocuments: () => ({
     data: { items: [], total: 0, page: 1, page_size: 10 },
     isPending: false,
