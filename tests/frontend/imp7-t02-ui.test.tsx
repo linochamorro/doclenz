@@ -324,34 +324,34 @@ beforeEach(() => {
   });
 });
 
-describe("IMP7-T02 · CA-01 · dos orígenes de importación (IMP9-T01 los restaura)", () => {
-  it("1. archivos y carpeta disponibles; resumen, límites y recursivo intactos", () => {
+describe("IMP7-T02 · CA-01 · origen único de carpeta (IMP11-T03)", () => {
+  it("1. solo carpeta; resumen, límites con 5 niveles y recursivo intactos", () => {
     renderDialog();
 
-    // IMP9-T01: «Seleccionar archivos» vuelve junto a «Seleccionar carpeta».
-    expect(
-      screen.getByRole("button", { name: "Seleccionar archivos" }),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId("import-files-input")).toHaveAttribute("multiple");
+    // `IMP11-T03`: «Seleccionar archivos» se retiró; los archivos sueltos ya
+    // tienen su DropZone/carga individual.
+    expect(screen.queryByRole("button", { name: "Seleccionar archivos" })).toBeNull();
+    expect(screen.queryByTestId("import-files-input")).toBeNull();
+    expect(screen.queryByText("Evita la confirmación del navegador")).toBeNull();
     expect(screen.getByRole("button", { name: "Seleccionar carpeta" })).toBeInTheDocument();
 
     const folderInput = screen.getByTestId("import-folder-input");
     expect(folderInput).toHaveAttribute("webkitdirectory");
     expect(folderInput).toHaveAttribute("multiple");
+    expect(document.querySelectorAll('input[type="file"]')).toHaveLength(1);
 
-    // La nota del permiso local acompaña al selector de carpeta.
+    // La nota del permiso local acompaña al único selector de carpeta.
     expect(
       screen.getByText("El navegador pedirá confirmación local para acceder a la carpeta."),
     ).toBeInTheDocument();
-    // La pista de archivos explica por qué evita ese aviso.
-    expect(screen.getByText("Evita la confirmación del navegador")).toBeInTheDocument();
 
     selectFolder([
       makeFile("a.pdf", "Datos/a.pdf"),
-      makeFile("b.txt", "Datos/b.txt"),
+      makeFile("b.png", "Datos/b.png"),
+      makeFile("c.txt", "Datos/c.txt"),
     ]);
     expect(screen.getByText("Carpeta: Datos")).toBeInTheDocument();
-    expect(screen.getByText("Archivos soportados: 1")).toBeInTheDocument();
+    expect(screen.getByText("Archivos soportados: 2")).toBeInTheDocument();
     expect(screen.getByText("Archivos ignorados: 1")).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -365,18 +365,18 @@ describe("IMP7-T02 · CA-01 · dos orígenes de importación (IMP9-T01 los resta
     expect(screen.getByLabelText("Ruta de la carpeta")).toBeInTheDocument();
   });
 
-  it("1b. en inglés ambos orígenes, la nota y la pista se traducen completos", () => {
+  it("1b. en inglés queda un solo origen y la nota se traduce completa", () => {
     window.localStorage.setItem("doclenz.locale", "en");
     renderDialog();
 
-    expect(screen.getByRole("button", { name: "Select files" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Select files" })).toBeNull();
     expect(screen.getByRole("button", { name: "Select folder" })).toBeInTheDocument();
     expect(
       screen.getByText(
         "Your browser will ask for local confirmation to access the folder.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText("Skips the browser confirmation")).toBeInTheDocument();
+    expect(screen.queryByText("Skips the browser confirmation")).toBeNull();
   });
 });
 
@@ -757,12 +757,7 @@ describe("IMP7-T02 · i18n, a11y y estilos", () => {
   it("12. claves nuevas completas en ES/EN, sin gradientes y con testids estables", () => {
     const keys: TranslationKey[] = [
       "library.importFolder.folderPermissionNote",
-      "library.importFolder.selectFiles",
-      "library.importFolder.filesHint",
-      "library.importFolder.limits.textFiles",
-      "library.importFolder.selection.files",
-      "library.importFolder.selection.emptyFiles",
-      "library.importFolder.selection.noSupportedFiles",
+      "library.importFolder.limits.text",
       "library.importFolder.progress.live",
       "library.importFolder.progress.done",
       "library.importFolder.progress.preparing",
@@ -792,6 +787,19 @@ describe("IMP7-T02 · i18n, a11y y estilos", () => {
       expect(en[key].trim()).not.toBe("");
       expect(es[key]).not.toBe(en[key]);
     }
+    // `IMP11-T03`: las claves del origen de archivos sueltos ya no existen.
+    for (const removed of [
+      "library.importFolder.selectFiles",
+      "library.importFolder.filesHint",
+      "library.importFolder.limits.textFiles",
+      "library.importFolder.selection.labelFiles",
+      "library.importFolder.selection.files",
+      "library.importFolder.selection.emptyFiles",
+      "library.importFolder.selection.noSupportedFiles",
+    ]) {
+      expect(removed in es).toBe(false);
+      expect(removed in en).toBe(false);
+    }
 
     const css = readFileSync(join(process.cwd(), "src", "styles.css"), "utf8");
     expect(css).not.toMatch(/linear-gradient|radial-gradient/i);
@@ -800,7 +808,8 @@ describe("IMP7-T02 · i18n, a11y y estilos", () => {
       "utf8",
     );
     expect(dialog).not.toMatch(/linear-gradient|radial-gradient/i);
-    expect(dialog).toContain('data-testid="import-files-input"');
+    expect(dialog).not.toContain('data-testid="import-files-input"');
+    expect(dialog).not.toContain("import-files-hint");
     expect(dialog).toContain('data-testid="import-folder-input"');
     const review = readFileSync(
       join(process.cwd(), "src", "features", "library", "ImportReviewView.tsx"),

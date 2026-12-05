@@ -435,16 +435,32 @@ describe("IMP6-T02 · CA-02 · Selector nativo de carpeta", () => {
     const input = screen.getByTestId("import-folder-input");
     expect(input).toHaveAttribute("webkitdirectory");
     expect(input).toHaveAttribute("multiple");
+    // `IMP11-T03`: único origen dentro del diálogo; la DropZone de carga
+    // individual conserva su propio input fuera del modal.
+    const dialog = screen.getByRole("dialog");
+    expect(
+      within(dialog).queryByRole("button", { name: "Seleccionar archivos" }),
+    ).toBeNull();
+    expect(within(dialog).queryByTestId("import-files-input")).toBeNull();
+    expect(dialog.querySelectorAll('input[type="file"]')).toHaveLength(1);
+    expect(
+      screen.getByText("El navegador pedirá confirmación local para acceder a la carpeta."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Hasta 200 archivos · 50 MB por archivo · 512 MB en total por lote · hasta 5 niveles de subcarpetas",
+      ),
+    ).toBeInTheDocument();
 
     selectFolder([
       makeFile("a.pdf", "Datos/a.pdf"),
       makeFile("b.txt", "Datos/b.txt"),
-      makeFile("c.png", "Datos/sub/c.png"),
+      makeFile("c.png", "Datos/c.png"),
     ]);
 
     expect(screen.getByText("Carpeta: Datos")).toBeInTheDocument();
-    expect(screen.getByText("Archivos soportados: 1")).toBeInTheDocument();
-    expect(screen.getByText("Archivos ignorados: 2")).toBeInTheDocument();
+    expect(screen.getByText("Archivos soportados: 2")).toBeInTheDocument();
+    expect(screen.getByText("Archivos ignorados: 1")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Importar" }));
 

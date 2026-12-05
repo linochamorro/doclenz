@@ -173,18 +173,18 @@ describe("IMP8-T01 · CA-01 · accesos rápidos reales en Inicio", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: "Importar carpeta" })).toBeInTheDocument();
-    // `IMP9-T02-A01`: la descripción ya nombra los dos orígenes; el título se
-    // mantiene («Importar carpeta») y su renombrado queda diferido a `P-05b`.
-    const description = within(dialog).getByText(/comprobantes sueltos/);
-    expect(description).toHaveTextContent("carpeta local");
-    // IMP9-T01: ambos orígenes conviven; la carpeta conserva su nota local.
+    // `IMP11-T03`: el diálogo es exclusivo de carpetas; los archivos sueltos
+    // se cargan desde la DropZone de Biblioteca/Inicio.
+    expect(
+      within(dialog).getByText("Importa una carpeta local del equipo con sus comprobantes."),
+    ).toBeInTheDocument();
     expect(within(dialog).getByTestId("import-folder-input")).toHaveAttribute(
       "webkitdirectory",
     );
-    expect(within(dialog).getByTestId("import-files-input")).toHaveAttribute(
-      "accept",
-      ".pdf,.png,.jpg,.jpeg,.webp",
-    );
+    expect(within(dialog).queryByTestId("import-files-input")).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("button", { name: "Seleccionar archivos" }),
+    ).not.toBeInTheDocument();
     expect(
       within(dialog).getByText(
         "El navegador pedirá confirmación local para acceder a la carpeta.",

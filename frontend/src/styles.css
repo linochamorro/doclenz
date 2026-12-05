@@ -1704,18 +1704,12 @@ mark {
   background: var(--color-background);
 }
 
-/* IMP7-T02 (CA-01): dos orígenes claros · superficies planas, 0 gradientes */
+/* IMP11-T03: el diálogo tiene un único origen (carpeta) · plano, 0 gradientes */
 .import-origin {
   display: flex;
   flex-direction: column;
   gap: 10px;
   margin-bottom: 12px;
-}
-
-.import-origin-option {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
 
 .import-origin-note {

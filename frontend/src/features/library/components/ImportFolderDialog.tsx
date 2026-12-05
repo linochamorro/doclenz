@@ -1,12 +1,12 @@
 /**
- * Modal «Importar» (RF-02b, F05-T00 · IMP6-T02 CA-02).
+ * Modal «Importar carpeta» (RF-02b, F05-T00 · IMP6-T02 CA-02).
  *
- * `IMP9-T01`: conviven dos orígenes. «Seleccionar archivos» (múltiple, sin
- * `webkitdirectory`) evita el aviso nativo de Chrome al enviar una carpeta;
- * «Seleccionar carpeta» conserva `webkitdirectory`, su nota de confirmación
- * local y el checkbox de subcarpetas. Cada origen tiene su propio resumen
- * (soportados/ignorados y límites) y el estado `source` decide qué se muestra.
- * Se mantienen el progreso real archivo por archivo y la ruta manual plegable.
+ * `IMP11-T03`: el diálogo tiene un **único origen**, la carpeta elegida con
+ * `webkitdirectory`, con su nota de confirmación local, el checkbox de
+ * subcarpetas, los límites del lote y la ruta manual plegable. «Seleccionar
+ * archivos» se retiró: los archivos sueltos se cargan desde la DropZone.
+ * Se mantienen el progreso real archivo por archivo y los estados
+ * normal/carga/éxito/error.
  *
  * Dirección A · Mesa de trabajo Navy: superficies planas, tokens semánticos,
  * tipografía Lexend/Source Sans 3 y cero gradientes. Muestra únicamente nombres
@@ -26,8 +26,7 @@ import { useI18n } from "../../../shared/i18n/I18nProvider";
 import {
   reasonTranslationKey,
   safeDisplayName,
-  summarizeBatchSelection,
-  type BatchSelectionSource,
+  summarizeFolderSelection,
   type FolderSelectionSummary,
 } from "../importFolder";
 
@@ -135,12 +134,10 @@ export function ImportFolderDialog({
   const { t } = useI18n();
   const [folderPath, setFolderPath] = useState("");
   const [recursive, setRecursive] = useState(false);
-  const [source, setSource] = useState<BatchSelectionSource | null>(null);
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [folderFiles, setFolderFiles] = useState<File[]>([]);
   const [selection, setSelection] = useState<FolderSelectionSummary | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const selectFolderRef = useRef<HTMLButtonElement>(null);
-  const filesInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useFocusTrap({
@@ -158,48 +155,34 @@ export function ImportFolderDialog({
   /**
    * `IMP6-T03-A02`: se conserva siempre el resumen (también con 0 archivos)
    * para que «No se seleccionó ninguna carpeta» sea alcanzable.
-   *
-   * `IMP9-T01`: el origen viaja explícito. `files` no tiene jerarquía, así que
-   * nunca evalúa «no es una carpeta»; `folder` conserva la regla de profundidad
-   * (nivel 0, o hasta 5 con recursivo).
    */
-  function applySelection(
-    files: File[],
-    nextRecursive: boolean,
-    nextSource: BatchSelectionSource,
-  ) {
-    setSource(nextSource);
-    setSelectedFiles(files);
-    setSelection(summarizeBatchSelection(files, nextRecursive, nextSource));
+  function applySelection(files: File[], nextRecursive: boolean) {
+    setFolderFiles(files);
+    setSelection(summarizeFolderSelection(files, nextRecursive));
   }
 
   // Cancelar el explorador nativo no dispara `change`; el evento `cancel` de
   // `<input type="file">` deja el aviso visible y deshabilita «Importar».
-  // Solo aplica a la carpeta: cancelar archivos sueltos no es un error.
   useEffect(() => {
     const input = fileInputRef.current;
     if (!input) {
       return;
     }
     const handleCancel = () => {
-      applySelection([], recursive, "folder");
+      applySelection([], recursive);
     };
     input.addEventListener("cancel", handleCancel);
     return () => input.removeEventListener("cancel", handleCancel);
   }, [recursive]);
 
-  function handleFilesChange(event: ChangeEvent<HTMLInputElement>) {
-    applySelection(Array.from(event.target.files ?? []), recursive, "files");
-  }
-
   function handleFolderChange(event: ChangeEvent<HTMLInputElement>) {
-    applySelection(Array.from(event.target.files ?? []), recursive, "folder");
+    applySelection(Array.from(event.target.files ?? []), recursive);
   }
 
   function handleRecursiveChange(next: boolean) {
     setRecursive(next);
-    if (selectedFiles.length > 0) {
-      setSelection(summarizeBatchSelection(selectedFiles, next, source ?? "folder"));
+    if (folderFiles.length > 0) {
+      setSelection(summarizeFolderSelection(folderFiles, next));
     }
   }
 
@@ -209,7 +192,7 @@ export function ImportFolderDialog({
       return;
     }
     if (batchReady && selection) {
-      onImportBatch?.({ files: selectedFiles, recursive });
+      onImportBatch?.({ files: folderFiles, recursive });
       return;
     }
     onImport({ folder_path: folderPath.trim(), recursive });
@@ -236,92 +219,47 @@ export function ImportFolderDialog({
           aria-label={t("library.importFolder.limits.title")}
         >
           <strong>{t("library.importFolder.limits.title")}</strong>
-          <p>
-            {t(
-              source === "files"
-                ? "library.importFolder.limits.textFiles"
-                : "library.importFolder.limits.text",
-            )}
-          </p>
+          <p>{t("library.importFolder.limits.text")}</p>
         </div>
 
         <form onSubmit={handleSubmit}>
           <div className="import-origin">
-            <div className="import-origin-option">
-              <div className="import-folder-picker">
-                <button
-                  ref={selectFolderRef}
-                  type="button"
-                  className="button-secondary"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={busy}
-                  aria-describedby="import-folder-hint"
-                >
-                  {t("library.importFolder.selectFolder")}
-                </button>
-                <input
-                  ref={fileInputRef}
-                  data-testid="import-folder-input"
-                  className="visually-hidden-file"
-                  type="file"
-                  multiple
-                  aria-hidden="true"
-                  tabIndex={-1}
-                  disabled={busy}
-                  onChange={handleFolderChange}
-                  {...DIRECTORY_INPUT_ATTRIBUTES}
-                />
-              </div>
-              <p className="import-origin-note" id="import-folder-hint">
-                {t("library.importFolder.folderPermissionNote")}
-              </p>
+            <div className="import-folder-picker">
+              <button
+                ref={selectFolderRef}
+                type="button"
+                className="button-secondary"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={busy}
+                aria-describedby="import-folder-hint"
+              >
+                {t("library.importFolder.selectFolder")}
+              </button>
+              <input
+                ref={fileInputRef}
+                data-testid="import-folder-input"
+                className="visually-hidden-file"
+                type="file"
+                multiple
+                aria-hidden="true"
+                tabIndex={-1}
+                disabled={busy}
+                onChange={handleFolderChange}
+                {...DIRECTORY_INPUT_ATTRIBUTES}
+              />
             </div>
-
-            <div className="import-origin-option">
-              <div className="import-folder-picker">
-                <button
-                  type="button"
-                  className="button-secondary"
-                  onClick={() => filesInputRef.current?.click()}
-                  disabled={busy}
-                  aria-describedby="import-files-hint"
-                >
-                  {t("library.importFolder.selectFiles")}
-                </button>
-                <input
-                  ref={filesInputRef}
-                  data-testid="import-files-input"
-                  className="visually-hidden-file"
-                  type="file"
-                  multiple
-                  accept=".pdf,.png,.jpg,.jpeg,.webp"
-                  aria-hidden="true"
-                  tabIndex={-1}
-                  disabled={busy}
-                  onChange={handleFilesChange}
-                />
-              </div>
-              <p className="import-origin-note" id="import-files-hint">
-                {t("library.importFolder.filesHint")}
-              </p>
-            </div>
+            <p className="import-origin-note" id="import-folder-hint">
+              {t("library.importFolder.folderPermissionNote")}
+            </p>
           </div>
 
           {selection ? (
             <div
               className="import-folder-selection"
               role="group"
-              aria-label={t(
-                selection.source === "files"
-                  ? "library.importFolder.selection.labelFiles"
-                  : "library.importFolder.selection.label",
-              )}
+              aria-label={t("library.importFolder.selection.label")}
             >
-              {selection.source === "files" ? (
-                <p className="import-folder-name">
-                  {t("library.importFolder.selection.files")}
-                </p>
-              ) : selection.folderName ? (
+              {selection.folderName ? (
                 <p className="import-folder-name">
                   {t("library.importFolder.selection.folder", {
                     name: selection.folderName,
@@ -346,20 +284,18 @@ export function ImportFolderDialog({
             </div>
           ) : null}
 
-          {source !== "files" ? (
-            <div className="field inline-check">
-              <input
-                id="import-folder-recursive"
-                type="checkbox"
-                checked={recursive}
-                onChange={(event) => handleRecursiveChange(event.target.checked)}
-                disabled={busy}
-              />
-              <label htmlFor="import-folder-recursive">
-                {t("library.importFolder.field.recursive")}
-              </label>
-            </div>
-          ) : null}
+          <div className="field inline-check">
+            <input
+              id="import-folder-recursive"
+              type="checkbox"
+              checked={recursive}
+              onChange={(event) => handleRecursiveChange(event.target.checked)}
+              disabled={busy}
+            />
+            <label htmlFor="import-folder-recursive">
+              {t("library.importFolder.field.recursive")}
+            </label>
+          </div>
 
           <details className="import-folder-manual">
             <summary>{t("library.importFolder.manual.toggle")}</summary>

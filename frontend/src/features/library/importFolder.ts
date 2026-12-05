@@ -135,12 +135,8 @@ export function batchFileDepth(file: File): number | null {
   return Math.max(0, relative.split("/").length - 2);
 }
 
-/** Origen de la selección del modal (`CA-01`): archivos sueltos o carpeta. */
-export type BatchSelectionSource = "files" | "folder";
-
-/** Resumen previo a importar: origen, conteos y error accionable. */
+/** Resumen previo a importar: nombre de carpeta, conteos y error accionable. */
 export interface FolderSelectionSummary {
-  source: BatchSelectionSource;
   folderName: string | null;
   isFolder: boolean;
   supported: File[];
@@ -154,20 +150,15 @@ export interface FolderSelectionSummary {
  * Evalúa la selección nativa **antes** de llamar a `useImportBatchSequential`.
  * El envío real vuelve a filtrar con `selectBatchFiles` (fuente única de la
  * profundidad); aquí solo se anticipa el mismo resultado para informar al
- * usuario y bloquear lotes inválidos.
- *
- * `source: "files"` no tiene jerarquía: todos los archivos están en alcance y
- * nunca se evalúa «no es una carpeta». `source: "folder"` conserva la regla de
- * profundidad (1 nivel, o hasta 5 con recursivo).
+ * usuario y bloquear lotes inválidos. El único origen es una carpeta
+ * (`webkitdirectory`): nivel 0, o hasta 5 niveles con recursivo.
  */
-export function summarizeBatchSelection(
+export function summarizeFolderSelection(
   files: Iterable<File>,
   recursive: boolean,
-  source: BatchSelectionSource,
 ): FolderSelectionSummary {
   const list = Array.from(files);
   const isFolder =
-    source === "folder" &&
     list.length > 0 &&
     list.every(
       (file) => typeof file.webkitRelativePath === "string" && file.webkitRelativePath !== "",
@@ -177,13 +168,10 @@ export function summarizeBatchSelection(
       ? list[0].webkitRelativePath.split("/")[0]
       : null;
 
-  const inScope =
-    source === "files"
-      ? list
-      : list.filter((file) => {
-          const depth = batchFileDepth(file);
-          return depth !== null && depth <= BATCH_MAX_DEPTH && (recursive || depth === 0);
-        });
+  const inScope = list.filter((file) => {
+    const depth = batchFileDepth(file);
+    return depth !== null && depth <= BATCH_MAX_DEPTH && (recursive || depth === 0);
+  });
   const candidates = inScope.filter((file) =>
     SUPPORTED_BATCH_EXTENSIONS.has(batchFileExtension(file.name)),
   );
@@ -192,11 +180,8 @@ export function summarizeBatchSelection(
 
   let errorKey: TranslationKey | null = null;
   if (list.length === 0) {
-    errorKey =
-      source === "files"
-        ? "library.importFolder.selection.emptyFiles"
-        : "library.importFolder.selection.empty";
-  } else if (source === "folder" && !isFolder) {
+    errorKey = "library.importFolder.selection.empty";
+  } else if (!isFolder) {
     errorKey = "library.importFolder.selection.notAFolder";
   } else if (supported.length > BATCH_MAX_FILES) {
     errorKey = "library.importFolder.selection.tooMany";
@@ -205,14 +190,10 @@ export function summarizeBatchSelection(
   } else if (totalBytes > BATCH_MAX_TOTAL_BYTES) {
     errorKey = "library.importFolder.selection.tooLargeTotal";
   } else if (supported.length === 0) {
-    errorKey =
-      source === "files"
-        ? "library.importFolder.selection.noSupportedFiles"
-        : "library.importFolder.selection.noSupported";
+    errorKey = "library.importFolder.selection.noSupported";
   }
 
   return {
-    source,
     folderName,
     isFolder,
     supported,
@@ -221,12 +202,4 @@ export function summarizeBatchSelection(
     totalBytes,
     errorKey,
   };
-}
-
-/** Compatibilidad: la carpeta mantiene exactamente la regla histórica. */
-export function summarizeFolderSelection(
-  files: Iterable<File>,
-  recursive: boolean,
-): FolderSelectionSummary {
-  return summarizeBatchSelection(files, recursive, "folder");
 }

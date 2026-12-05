@@ -288,7 +288,7 @@ export const es = {
   "library.importFolder.action": "Importar carpeta",
   "library.importFolder.title": "Importar carpeta",
   "library.importFolder.description":
-    "Importa comprobantes sueltos o una carpeta local del equipo.",
+    "Importa una carpeta local del equipo con sus comprobantes.",
   "library.importFolder.field.folderPath": "Ruta de la carpeta",
   "library.importFolder.field.folderPathHint": "Introduce la ruta de la carpeta que quieres importar.",
   "library.importFolder.field.profile": "Perfil documental",
@@ -307,13 +307,9 @@ export const es = {
   "library.importFolder.limits.text": "Hasta 200 archivos · 50 MB por archivo · 512 MB en total por lote · hasta 5 niveles de subcarpetas",
   "library.importFolder.progress.label": "Progreso de importación",
   "library.importFolder.progress.text": "Procesando carpeta…",
-  /* IMP7-T02 (CA-01/CA-02): dos orígenes y progreso real archivo por archivo. */
-  "library.importFolder.selectFiles": "Seleccionar archivos",
-  "library.importFolder.filesHint": "Evita la confirmación del navegador",
+  /* IMP7-T02 (CA-01/CA-02): progreso real archivo por archivo. */
   "library.importFolder.folderPermissionNote":
     "El navegador pedirá confirmación local para acceder a la carpeta.",
-  "library.importFolder.limits.textFiles":
-    "Hasta 200 archivos · 50 MB por archivo · 512 MB en total por lote",
   "library.importFolder.progress.preparing": "Preparando el lote…",
   "library.importFolder.progress.live":
     "Procesando {current} de {total} ({percent} %): {name}",
@@ -328,19 +324,14 @@ export const es = {
   "library.importFolder.manual.hint":
     "Opción secundaria para lotes que ya están en una carpeta del equipo.",
   "library.importFolder.selection.label": "Carpeta seleccionada",
-  "library.importFolder.selection.labelFiles": "Archivos seleccionados",
   "library.importFolder.selection.folder": "Carpeta: {name}",
-  "library.importFolder.selection.files": "Archivos seleccionados",
   "library.importFolder.selection.supported": "Archivos soportados: {count}",
   "library.importFolder.selection.ignored": "Archivos ignorados: {count}",
   "library.importFolder.selection.empty": "No se seleccionó ninguna carpeta.",
-  "library.importFolder.selection.emptyFiles": "No se seleccionó ningún archivo.",
   "library.importFolder.selection.notAFolder":
     "La selección no corresponde a una carpeta válida.",
   "library.importFolder.selection.noSupported":
     "La carpeta no contiene archivos soportados (PDF, PNG, JPG/JPEG, WEBP).",
-  "library.importFolder.selection.noSupportedFiles":
-    "La selección no contiene archivos compatibles (PDF, PNG, JPG/JPEG, WEBP).",
   "library.importFolder.selection.tooMany":
     "El lote supera el máximo de 200 archivos.",
   "library.importFolder.selection.tooLargeFile":
@@ -970,7 +961,7 @@ export const en: Record<TranslationKey, string> = {
   "library.importFolder.action": "Import folder",
   "library.importFolder.title": "Import folder",
   "library.importFolder.description":
-    "Import individual documents or a local folder from this machine.",
+    "Import a local folder from this machine with its receipts.",
   "library.importFolder.field.folderPath": "Folder path",
   "library.importFolder.field.folderPathHint": "Enter the path of the folder you want to import.",
   "library.importFolder.field.profile": "Document profile",
@@ -989,13 +980,9 @@ export const en: Record<TranslationKey, string> = {
   "library.importFolder.limits.text": "Up to 200 files · 50 MB per file · 512 MB total per batch · up to 5 subfolder levels",
   "library.importFolder.progress.label": "Import progress",
   "library.importFolder.progress.text": "Processing folder…",
-  /* IMP7-T02 (CA-01/CA-02): two origins and real per-file progress. */
-  "library.importFolder.selectFiles": "Select files",
-  "library.importFolder.filesHint": "Skips the browser confirmation",
+  /* IMP7-T02 (CA-01/CA-02): real per-file progress. */
   "library.importFolder.folderPermissionNote":
     "Your browser will ask for local confirmation to access the folder.",
-  "library.importFolder.limits.textFiles":
-    "Up to 200 files · 50 MB per file · 512 MB total per batch",
   "library.importFolder.progress.preparing": "Preparing the batch…",
   "library.importFolder.progress.live":
     "Processing {current} of {total} ({percent}%): {name}",
@@ -1010,19 +997,14 @@ export const en: Record<TranslationKey, string> = {
   "library.importFolder.manual.hint":
     "Secondary option for batches already stored in a folder on this machine.",
   "library.importFolder.selection.label": "Selected folder",
-  "library.importFolder.selection.labelFiles": "Selected files",
   "library.importFolder.selection.folder": "Folder: {name}",
-  "library.importFolder.selection.files": "Selected files",
   "library.importFolder.selection.supported": "Supported files: {count}",
   "library.importFolder.selection.ignored": "Ignored files: {count}",
   "library.importFolder.selection.empty": "No folder was selected.",
-  "library.importFolder.selection.emptyFiles": "No files were selected.",
   "library.importFolder.selection.notAFolder":
     "The selection is not a valid folder.",
   "library.importFolder.selection.noSupported":
     "The folder has no supported files (PDF, PNG, JPG/JPEG, WEBP).",
-  "library.importFolder.selection.noSupportedFiles":
-    "The selection has no supported files (PDF, PNG, JPG/JPEG, WEBP).",
   "library.importFolder.selection.tooMany":
     "The batch exceeds the maximum of 200 files.",
   "library.importFolder.selection.tooLargeFile":
