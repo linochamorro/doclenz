@@ -1,0 +1,94 @@
+Alcance de la re-verificacion - IMP11-T03 (Tester)
+
+Delta 2666887..9f06ab3 (solo arnes/documentacion):
+M	reports/implementation/IMP11/IMP11-T03-e2e.md
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-console.json
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-console.txt
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-green-live.json
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-green-live.txt
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-green-predicate.txt
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-green.txt
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-pytest.txt
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-red.json
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-red.txt
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-results.json
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-results.txt
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-run1-console.json
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-run1-console.txt
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-run1-green.txt
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-run1-pytest.txt
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-run1-results.json
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-run1-results.txt
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-run2-console.json
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-run2-console.txt
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-run2-green.txt
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-run2-pytest.txt
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-run2-results.json
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-s67fix-run2-results.txt
+M	tests/e2e/battery.py
+
+Delta de producto (frontend/backend) en 2666887..9f06ab3: 0 archivos
+Delta fuera de tests/e2e + reports + docs/architecture: 0
+
+Acumulado 54f0834..9f06ab3: 47 archivos
+Prohibidos en el acumulado: 0
+
+Working tree al cierre del Tester:
+M docs/architecture/04-api-and-component-contract.md
+?? .pi/
+?? reports/audits/IMP11/IMP11-T03-auditor.md
+?? reports/implementation/IMP11/IMP11-T03-tester.md
+?? reports/implementation/IMP11/evidence/IMP11-T03-auditor-a11y-e2e.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-auditor-refs.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-auditor-s67-fix.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-auditor-s67-static.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-auditor-scope.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-auditor-static.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-backend-canonical.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-backend-inverted.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-dialog-360-dark.png
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-dialog-360-light.png
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-dialog-dark.png
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-dialog-en.png
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-dialog-light.png
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-console.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-console.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-pytest.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-results.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-results.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-run1-console.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-run1-pytest.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-run1-results.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-run2-console.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-run2-green.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-run2-pytest.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-run2-results.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-run3-console.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-run3-pytest.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-run3-results.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-summary.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-final-console.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-final-console.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-final-green.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-final-hygiene.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-final-pytest.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-final-results.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-final-results.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-final-s67-predicate.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-final-scope.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-final-summary.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-final-teardown.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-frontend-suite.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-hygiene.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-individual-upload.png
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-library-light.png
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-live-results.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-live.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-reextract-probe.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-reextract-probe.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-scope.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-static.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-teardown.txt
+
+Nota: `docs/architecture/04-api-and-component-contract.md` sigue con un cambio
+sin commit de otro agente (no del Tester); `docs/images/` restaurado tras el Gate.

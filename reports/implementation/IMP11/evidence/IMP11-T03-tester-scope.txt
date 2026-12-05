@@ -1,0 +1,108 @@
+Alcance del commit 54f0834..2666887 (HEAD 2666887)
+
+M	docs/architecture/04-api-and-component-contract.md
+M	frontend/src/features/library/components/ImportFolderDialog.tsx
+M	frontend/src/features/library/importFolder.ts
+M	frontend/src/shared/i18n/dictionaries.ts
+M	frontend/src/styles.css
+A	reports/implementation/IMP11/IMP11-T03-designer.md
+A	reports/implementation/IMP11/IMP11-T03-e2e.md
+A	reports/implementation/IMP11/IMP11-T03-task.md
+A	reports/implementation/IMP11/evidence/IMP11-T03-designer-green.txt
+A	reports/implementation/IMP11/evidence/IMP11-T03-designer-hygiene.txt
+A	reports/implementation/IMP11/evidence/IMP11-T03-designer-red.txt
+A	reports/implementation/IMP11/evidence/IMP11-T03-designer-static.txt
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-console.json
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-console.txt
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-green.txt
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-pytest.txt
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-results.json
+A	reports/implementation/IMP11/evidence/IMP11-T03-e2e-results.txt
+M	tests/e2e/battery.py
+M	tests/frontend/imp6-t02-ui.test.tsx
+M	tests/frontend/imp7-t02-ui.test.tsx
+M	tests/frontend/imp8-t01-home-ui.test.tsx
+M	tests/frontend/imp8-t01-import-dialog.test.tsx
+M	tests/frontend/imp9-t01-import-origins.test.tsx
+
+Archivos: 24
+Prohibidos en el commit: 0
+Fuera de los grupos permitidos: 0
+
+Grupos:
+- frontend producto (dialogo/importFolder/i18n/styles): 4
+  - frontend/src/features/library/components/ImportFolderDialog.tsx
+  - frontend/src/features/library/importFolder.ts
+  - frontend/src/shared/i18n/dictionaries.ts
+  - frontend/src/styles.css
+- tests frontend/e2e: 6
+  - tests/e2e/battery.py
+  - tests/frontend/imp6-t02-ui.test.tsx
+  - tests/frontend/imp7-t02-ui.test.tsx
+  - tests/frontend/imp8-t01-home-ui.test.tsx
+  - tests/frontend/imp8-t01-import-dialog.test.tsx
+  - tests/frontend/imp9-t01-import-origins.test.tsx
+- docs de arquitectura: 1
+  - docs/architecture/04-api-and-component-contract.md
+- reportes/evidencias/paquete: 13
+  - reports/implementation/IMP11/IMP11-T03-designer.md
+  - reports/implementation/IMP11/IMP11-T03-e2e.md
+  - reports/implementation/IMP11/IMP11-T03-task.md
+  - reports/implementation/IMP11/evidence/IMP11-T03-designer-green.txt
+  - reports/implementation/IMP11/evidence/IMP11-T03-designer-hygiene.txt
+  - reports/implementation/IMP11/evidence/IMP11-T03-designer-red.txt
+  - reports/implementation/IMP11/evidence/IMP11-T03-designer-static.txt
+  - reports/implementation/IMP11/evidence/IMP11-T03-e2e-console.json
+  - reports/implementation/IMP11/evidence/IMP11-T03-e2e-console.txt
+  - reports/implementation/IMP11/evidence/IMP11-T03-e2e-green.txt
+  - reports/implementation/IMP11/evidence/IMP11-T03-e2e-pytest.txt
+  - reports/implementation/IMP11/evidence/IMP11-T03-e2e-results.json
+  - reports/implementation/IMP11/evidence/IMP11-T03-e2e-results.txt
+
+Working tree al cierre del Tester (no incluye cambios del Tester en producto):
+M docs/architecture/04-api-and-component-contract.md
+?? .pi/
+?? reports/audits/IMP11/IMP11-T03-auditor.md
+?? reports/implementation/IMP11/IMP11-T03-tester.md
+?? reports/implementation/IMP11/evidence/IMP11-T03-auditor-a11y-e2e.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-auditor-refs.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-auditor-scope.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-auditor-static.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-backend-canonical.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-backend-inverted.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-dialog-360-dark.png
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-dialog-360-light.png
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-dialog-dark.png
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-dialog-en.png
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-dialog-light.png
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-console.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-console.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-pytest.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-results.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-results.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-run1-console.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-run1-pytest.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-run1-results.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-run2-console.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-run2-green.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-run2-pytest.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-run2-results.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-run3-console.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-run3-pytest.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-run3-results.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-e2e-summary.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-frontend-suite.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-hygiene.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-individual-upload.png
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-library-light.png
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-live-results.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-live.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-reextract-probe.json
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-reextract-probe.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-scope.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-static.txt
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-teardown.txt
+
+Nota: `docs/architecture/04-api-and-component-contract.md` presenta un cambio
+sin commitar previo a esta verificacion (mtime 23:30, junto al reporte del Auditor);
+el Tester no lo edito. `docs/images/` quedó restaurado tras el Gate.

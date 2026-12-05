@@ -1,0 +1,38 @@
+IMP11-T03 - Auditor: referencias retiradas y regresion estatica - 2026-12-04
+HEAD 2666887
+
+== referencias muertas en frontend/src (deben ser 0) ==
+(0 coincidencias en producto)
+
+== estado source/selectedFiles/filesInputRef/handleFilesChange en features/library ==
+(0 coincidencias)
+
+== unico consumidor del resumen de carpeta ==
+2666887:frontend/src/features/library/components/ImportFolderDialog.tsx:29:  summarizeFolderSelection,
+2666887:frontend/src/features/library/components/ImportFolderDialog.tsx:30:  type FolderSelectionSummary,
+2666887:frontend/src/features/library/components/ImportFolderDialog.tsx:138:  const [selection, setSelection] = useState<FolderSelectionSummary | null>(null);
+2666887:frontend/src/features/library/components/ImportFolderDialog.tsx:161:    setSelection(summarizeFolderSelection(files, nextRecursive));
+2666887:frontend/src/features/library/components/ImportFolderDialog.tsx:185:      setSelection(summarizeFolderSelection(folderFiles, next));
+2666887:frontend/src/features/library/importFolder.ts:139:export interface FolderSelectionSummary {
+2666887:frontend/src/features/library/importFolder.ts:156:export function summarizeFolderSelection(
+2666887:frontend/src/features/library/importFolder.ts:159:): FolderSelectionSummary {
+
+== claves i18n retiradas (deben ser 0 en frontend) ==
+(0 coincidencias en producto)
+
+== claves i18n sin consumidor en frontend/src (excluye dictionaries.ts) ==
+library.importFolder.field.profile
+
+== ausencia de gradientes en el diff de estilos ==
+
+-/* IMP7-T02 (CA-01): dos or├¡genes claros ┬À superficies planas, 0 gradientes */
++/* IMP11-T03: el di├ílogo tiene un ├║nico origen (carpeta) ┬À plano, 0 gradientes */
+
+== DropZone fuera del diff ==
+(DropZone.tsx no modificado)
+
+== evidencia RED/GREEN del bloque ==
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ» Failed Tests 10 ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+- RED: Test Files 5 failed (5) / Tests 10 failed | 52 passed (62)
+- GREEN focalizado: 5 archivos / 62/62
+- GREEN suite completa: 60 archivos / 497/497

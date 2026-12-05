@@ -1,0 +1,56 @@
+IMP11-T03 - Auditor: alcance y confines - 2026-12-04
+HEAD: 2666887cccf745a685e133d7e9be85007b2eab7e
+Base: 54f0834
+Remotos configurados:
+(ninguno)
+
+== commits 54f0834..HEAD ==
+2666887 test(IMP11-T03): cover folder-only import dialog
+a2ed6c7 feat(IMP11-T03): keep only folder selection in import dialog
+
+== archivos del diff ==
+docs/architecture/04-api-and-component-contract.md
+frontend/src/features/library/components/ImportFolderDialog.tsx
+frontend/src/features/library/importFolder.ts
+frontend/src/shared/i18n/dictionaries.ts
+frontend/src/styles.css
+reports/implementation/IMP11/IMP11-T03-designer.md
+reports/implementation/IMP11/IMP11-T03-e2e.md
+reports/implementation/IMP11/IMP11-T03-task.md
+reports/implementation/IMP11/evidence/IMP11-T03-designer-green.txt
+reports/implementation/IMP11/evidence/IMP11-T03-designer-hygiene.txt
+reports/implementation/IMP11/evidence/IMP11-T03-designer-red.txt
+reports/implementation/IMP11/evidence/IMP11-T03-designer-static.txt
+reports/implementation/IMP11/evidence/IMP11-T03-e2e-console.json
+reports/implementation/IMP11/evidence/IMP11-T03-e2e-console.txt
+reports/implementation/IMP11/evidence/IMP11-T03-e2e-green.txt
+reports/implementation/IMP11/evidence/IMP11-T03-e2e-pytest.txt
+reports/implementation/IMP11/evidence/IMP11-T03-e2e-results.json
+reports/implementation/IMP11/evidence/IMP11-T03-e2e-results.txt
+tests/e2e/battery.py
+tests/frontend/imp6-t02-ui.test.tsx
+tests/frontend/imp7-t02-ui.test.tsx
+tests/frontend/imp8-t01-home-ui.test.tsx
+tests/frontend/imp8-t01-import-dialog.test.tsx
+tests/frontend/imp9-t01-import-origins.test.tsx
+
+== shortstat ==
+ 24 files changed, 3100 insertions(+), 485 deletions(-)
+
+== rutas prohibidas (STATE.md, docs/sdd/tasks.md, docs/images, backend, DropZone, manifests, CI) ==
+(vacio)
+
+== git diff --check ==
+reports/implementation/IMP11/evidence/IMP11-T03-designer-green.txt:130: new blank line at EOF.
+reports/implementation/IMP11/evidence/IMP11-T03-designer-red.txt:406: new blank line at EOF.
+reports/implementation/IMP11/evidence/IMP11-T03-designer-static.txt:24: new blank line at EOF.
+
+== git status --porcelain (arbol de trabajo) ==
+?? .pi/
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-dialog-360-dark.png
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-dialog-360-light.png
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-dialog-dark.png
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-dialog-en.png
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-dialog-light.png
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-individual-upload.png
+?? reports/implementation/IMP11/evidence/IMP11-T03-tester-library-light.png

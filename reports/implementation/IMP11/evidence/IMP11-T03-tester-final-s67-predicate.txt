@@ -1,0 +1,29 @@
+Re-verificacion final de IMP11-T03 - predicado de S67 (D-01)
+
+Fuente verificada: tests/e2e/battery.py (HEAD 9f06ab3)
+Aserción vigente en el codigo:
+  assert all(value == 92 or (value - 10) % 7 == 0 for value in intermediate), values
+  assert all(10 <= value <= 92 for value in intermediate), values
+  if reached_cap: assert values[-2] == 92
+
+Expresion presente en fuente: True
+Comprobacion de cap penultimo presente: True
+
+Matriz de las aserciones completas de S67 (inicio 10, monotonia, fin 100,
+rango 10..92, escalera 10 + 7k o cap 92, y cap penultimo si aparece):
+- cap alcanzado (real S67 en corrida lenta): [10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80, 87, 92, 100] -> new=True (esperado=True) OK | old=False
+- sin cap (real S67 corrida final): [10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80, 100] -> new=True (esperado=True) OK | old=True
+- solo inicio (OCR inmediato): [10, 100] -> new=True (esperado=True) OK | old=True
+- valor inventado 91: [10, 17, 91, 100] -> new=False (esperado=False) OK | old=False
+- valor inventado 94: [10, 17, 94, 100] -> new=False (esperado=False) OK | old=False
+- paso 6 en vez de 7: [10, 16, 23, 100] -> new=False (esperado=False) OK | old=False
+- inicio distinto de 10: [11, 17, 100] -> new=False (esperado=False) OK | old=False
+- cap repetido antes del final: [10, 92, 87, 100] -> new=False (esperado=False) OK | old=False
+- fin distinto de 100: [10, 17, 24, 97] -> new=False (esperado=False) OK | old=False
+- no monotono: [10, 24, 17, 100] -> new=False (esperado=False) OK | old=False
+
+Conclusion: las aserciones aceptan el cap 92 y la escalera 10 + 7k,
+y siguen rechazando 91, 94, paso 6, inicio 11, fin 97, orden no monotono
+y el cap en posicion distinta de la penultima.
+No se debilito nada: inicio 10, fin 100, max 100, monotonia, aria,
+una barra/etiqueta y confirmacion final siguen intactos.

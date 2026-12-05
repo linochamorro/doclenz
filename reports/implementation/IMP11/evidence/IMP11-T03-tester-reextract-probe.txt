@@ -1,0 +1,11 @@
+Reproduccion aislada de IMP10 CA-03 (progreso real de Re-extraer datos)
+Imagen sintetica: tester-reextract-large.png
+Observacion pasiva del <progress> (MutationObserver + rAF + timer 20 ms).
+
+run 1: 3.12 s | values=[10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80, 87, 100] | cap92=False | monotonic=True | aria=True | single_bar=True | single_status=True | single_label=True | harness_modulo_assertion=True | cap_aware_pattern=True
+run 2: 3.2 s | values=[10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80, 87, 92, 100] | cap92=True | monotonic=True | aria=True | single_bar=True | single_status=True | single_label=True | harness_modulo_assertion=False | cap_aware_pattern=True
+run 3: 3.17 s | values=[10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80, 87, 92, 100] | cap92=True | monotonic=True | aria=True | single_bar=True | single_status=True | single_label=True | harness_modulo_assertion=False | cap_aware_pattern=True
+
+pageerror: 0
+HTTP 5xx: 0
+Teardown: port 8000: 0 listeners | port 5173: 0 listeners | workdir removed: yes

@@ -1,0 +1,15 @@
+Gate E2E Human-Like - tres corridas independientes del Tester
+
+Corrida 1: 71 passed / 1 failed (S67) en 399.79 s.
+Corrida 2: 72 passed / 0 failed en 377.41 s.
+Corrida 3: 71 passed / 1 failed (S67) en 373.64 s.
+
+S67 (IMP10 CA-03) falla cuando el progreso real alcanza el tope 92:
+  values = [10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80, 87, 92, 100]
+  battery.py:5352 exige (value - 10) % 7 == 0 sobre los intermedios,
+  pero 92 es el tope declarado por el propio escenario (reached_cap = 92 in values).
+  La secuencia 10 -> +7 -> 92 -> 100 es honesta, monotona y con etiqueta unica.
+  La asercion se introdujo en 4b40c52 (IMP10-T02) y no fue tocada por IMP11-T03.
+
+pageerror: 0 en las tres corridas. HTTP 5xx: 0 en las tres corridas.
+Teardown: 0 listeners en 8000 y 5173; workdir temporal eliminado.

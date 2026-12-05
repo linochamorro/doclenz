@@ -1,0 +1,13 @@
+Teardown y separacion de activos - IMP11-T03 (Tester)
+
+listeners_8000_5173=0
+uvicorn_processes=0
+vite_processes=0
+docs_images_modified=0
+IMP_IMP2_changes=0
+temporary_gitignored=yes
+
+Gate Uvicorn+Vite (tres corridas): workdir temporal eliminado y 0 listeners en 8000/5173.
+Procesos node detectados pertenecen al harness (mcp-remote / chrome-devtools-mcp), no a Vite.
+tests/.tmp conserva directorios preexistentes (p. ej. e2e-* del 2026-12-02) ajenos a esta tarea.
+temporary/ e IMP/ e IMP2/: intactos (solo se escribio en temporary/imp11-t03-tester/).

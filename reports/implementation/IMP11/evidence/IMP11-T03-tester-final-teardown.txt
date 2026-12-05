@@ -1,0 +1,10 @@
+Higiene y teardown - re-verificacion final IMP11-T03 (Tester)
+
+Listeners en 8000/5173: 0
+Uvicorn/Vite del Gate: workdir eliminado (ver console teardown)
+docs_images_modified=0
+IMP_IMP2_changes=0
+temporary/: solo scratch propio `temporary/imp11-t03-tester/`; sin cambios ajenos
+Higiene: ver IMP11-T03-tester-final-hygiene.txt
+
+Procesos node del harness (mcp-remote/chrome-devtools-mcp) no son servidores del proyecto.
