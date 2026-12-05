@@ -1,0 +1,190 @@
+=== Consola del navegador (normalizada) ===
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 415 (Unsupported Media Type)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 415 (Unsupported Media Type)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 404 (Not Found)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 404 (Not Found)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 404 (Not Found)
+Failed to load resource: the server responded with a status of 404 (Not Found)
+Failed to load resource: the server responded with a status of 404 (Not Found)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 404 (Not Found)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Failed to load resource: the server responded with a status of 401 (Unauthorized)
+
+=== Errores de pagina (pageerror) ===
+(sin eventos)
+
+=== Red inesperada (normalizada) ===
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/login
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 415 http://127.0.0.1:5173/api/v1/documents
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 422 http://127.0.0.1:5173/api/v1/documents
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 422 http://127.0.0.1:5173/api/v1/documents
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 415 http://127.0.0.1:5173/api/v1/documents
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 404 http://127.0.0.1:5173/api/v1/documents/0a55c853-ff2e-460d-8528-94cae4f61942
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 422 http://127.0.0.1:5173/api/v1/documents
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 404 http://127.0.0.1:5173/api/v1/documents/28afcf70-c239-48f1-a4a0-a7723966ae7c/preview?thumbnail=true
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 404 http://127.0.0.1:5173/api/v1/documents/29593477-9777-468c-88c9-62c2fb66e013/preview?page=1
+HTTP 404 http://127.0.0.1:5173/api/v1/documents/29593477-9777-468c-88c9-62c2fb66e013
+HTTP 404 http://127.0.0.1:5173/api/v1/documents/29593477-9777-468c-88c9-62c2fb66e013
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 404 http://127.0.0.1:5173/api/v1/documents/5305f16b-d204-492e-8f10-bca7b68e29a5/preview?thumbnail=true
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me
+HTTP 401 http://127.0.0.1:5173/api/v1/auth/me

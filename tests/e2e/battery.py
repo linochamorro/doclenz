@@ -5348,9 +5348,16 @@ def s67_reextract_progress(ctx: BatteryContext) -> dict[str, Any]:
         intermediate = values[:-1]
         # La barra arranca en 10 % y sube de 7 en 7 hasta el tope 92 %; si el OCR
         # responde antes del primer tick, el recorrido honesto es 10 → 100.
+        # `D-01`: el tope 92 no pertenece a la escalera 10 + 7k; se acepta como
+        # valor válido sin relajar la monotonía, el inicio, el fin ni el aria.
         assert all(10 <= value <= 92 for value in intermediate), values
-        assert all((value - 10) % 7 == 0 for value in intermediate), values
+        assert all(
+            value == 92 or (value - 10) % 7 == 0 for value in intermediate
+        ), values
         reached_cap = 92 in values
+        if reached_cap:
+            # El cap es el último intermedio antes del 100 final.
+            assert values[-2] == 92, values
         for sample in samples:
             assert sample["barCount"] == 1, sample
             assert sample["statusCount"] == 1, sample

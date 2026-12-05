@@ -1,0 +1,13 @@
+IMP11-T03 D-01 - GREEN en vivo (asercion corregida sobre re-extracciones reales)
+HEAD: 2666887 + fix del arnes - generado: 2026-12-05 00:23:21
+
+run 1: 3.03 s | values=[10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80, 87, 100] | cap92=False | new_assertion=True | cap_last=True | monotonic=True | aria=True | single_bar=True | single_status=True
+run 2: 2.94 s | values=[10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80, 87, 100] | cap92=False | new_assertion=True | cap_last=True | monotonic=True | aria=True | single_bar=True | single_status=True
+run 3: 3.0 s | values=[10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80, 87, 100] | cap92=False | new_assertion=True | cap_last=True | monotonic=True | aria=True | single_bar=True | single_status=True
+run 4: 2.94 s | values=[10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80, 87, 100] | cap92=False | new_assertion=True | cap_last=True | monotonic=True | aria=True | single_bar=True | single_status=True
+run 5: 3.05 s | values=[10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80, 87, 100] | cap92=False | new_assertion=True | cap_last=True | monotonic=True | aria=True | single_bar=True | single_status=True
+run 6: 3.16 s | values=[10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80, 87, 92, 100] | cap92=True | new_assertion=True | cap_last=True | monotonic=True | aria=True | single_bar=True | single_status=True
+
+pageerror: 0
+HTTP 5xx: 0
+Teardown: port 8000: 0 listeners | port 5173: 0 listeners | workdir removed: yes
