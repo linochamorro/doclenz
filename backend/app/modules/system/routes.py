@@ -14,6 +14,11 @@ from app.core.dependencies import (
     request_settings,
     require_cookie_write_origin,
 )
+from app.modules.ingestion.path_policy import (
+    FolderPathError,
+    FolderPathPolicy,
+    register_picked_root,
+)
 from app.modules.system.native_picker import (
     native_picker_available,
     run_native_folder_picker,
@@ -56,6 +61,17 @@ async def pick_folder(
         return PickFolderResponse(supported=False, cancelled=False, folder_path=None)
     if folder_path is None:
         return PickFolderResponse(supported=True, cancelled=True, folder_path=None)
+    try:
+        resolved = register_picked_root(folder_path)
+    except FolderPathError:
+        # Una selección inválida (raíz de disco, UNC, protegida o enlace) no se
+        # autoriza y nunca produce un 500.
+        return PickFolderResponse(supported=True, cancelled=False, folder_path=None)
+    policy: FolderPathPolicy | None = getattr(request.app.state, "import_folder_policy", None)
+    if policy is not None and not policy.contains(resolved):
+        request.app.state.import_folder_policy = FolderPathPolicy(
+            allowed_roots=(*policy.allowed_roots, resolved)
+        )
     return PickFolderResponse(
         supported=True, cancelled=False, folder_path=folder_path
     )

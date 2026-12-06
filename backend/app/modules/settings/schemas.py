@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -54,3 +55,21 @@ class BackupResponse(StrictSettingsSchema):
     objects_checked: int
     integrity_verified: bool
     retained: Literal[True] = True
+
+
+class BackupArtifact(StrictSettingsSchema):
+    """Entrada pública de ``.backups/``: sin rutas absolutas del host."""
+
+    filename: str
+    created_at: datetime
+    size_bytes: int
+
+
+class BackupListResponse(StrictSettingsSchema):
+    backups: list[BackupArtifact]
+
+
+class RestoreResponse(StrictSettingsSchema):
+    restored_documents: int
+    restored_receipts: int
+    pre_restore_backup: str

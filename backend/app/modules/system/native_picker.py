@@ -1,8 +1,9 @@
-"""Selector nativo de carpeta aislado del event loop (`CA-02`).
+"""Selector nativo de carpeta aislado del event loop (`CA-02`/`CA-06`).
 
 El diálogo se ejecuta en un hilo del *threadpool* de Starlette; este módulo solo
-contiene la pieza síncrona que crea y destruye la raíz de Tk. Cualquier fallo se
-convierte en ``NativePickerError`` con un mensaje fijo y sin detalles internos.
+contiene la pieza síncrona que crea, eleva al primer plano y destruye la raíz de
+Tk. Cualquier fallo se convierte en ``NativePickerError`` con un mensaje fijo y
+sin detalles internos.
 """
 
 from __future__ import annotations
@@ -43,8 +44,47 @@ def native_picker_available(settings: Settings) -> bool:
     return True
 
 
+def _set_foreground_window(root: Any) -> None:
+    """Intenta ``SetForegroundWindow`` sobre el HWND de Tk en Windows.
+
+    Cualquier ausencia de API o fallo del sistema operativo se ignora: el
+    diálogo sigue siendo utilizable aunque Windows no permita robar el foco.
+    """
+
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+
+        windll = getattr(ctypes, "windll", None)
+        user32 = getattr(windll, "user32", None)
+        if user32 is None:
+            return
+        setter = getattr(user32, "SetForegroundWindow", None)
+        if not callable(setter):
+            return
+        setter(int(root.winfo_id()))
+    except Exception:
+        return
+
+
+def _raise_to_front(root: Any) -> None:
+    """Eleva la raíz oculta de Tk sin permitir que un fallo aborte el diálogo."""
+
+    try:
+        root.attributes("-topmost", True)
+    except Exception:
+        pass
+    for action in ("lift", "focus_force", "update"):
+        try:
+            getattr(root, action)()
+        except Exception:
+            continue
+    _set_foreground_window(root)
+
+
 def run_native_folder_picker() -> str | None:
-    """Abre ``askdirectory`` y garantiza ``withdraw``/``destroy`` en ``finally``."""
+    """Abre ``askdirectory`` al frente y garantiza ``destroy`` en ``finally``."""
 
     try:
         import tkinter
@@ -56,6 +96,7 @@ def run_native_folder_picker() -> str | None:
     try:
         root = tkinter.Tk()
         root.withdraw()
+        _raise_to_front(root)
         selection = filedialog.askdirectory(
             parent=root,
             mustexist=True,

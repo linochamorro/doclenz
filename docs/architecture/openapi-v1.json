@@ -20,6 +20,49 @@
         ],
         "type": "object"
       },
+      "BackupArtifact": {
+        "additionalProperties": false,
+        "description": "Entrada pública de ``.backups/``: sin rutas absolutas del host.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "filename",
+          "created_at",
+          "size_bytes"
+        ],
+        "title": "BackupArtifact",
+        "type": "object"
+      },
+      "BackupListResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "backups": {
+            "items": {
+              "$ref": "#/components/schemas/BackupArtifact"
+            },
+            "title": "Backups",
+            "type": "array"
+          }
+        },
+        "required": [
+          "backups"
+        ],
+        "title": "BackupListResponse",
+        "type": "object"
+      },
       "BackupResponse": {
         "additionalProperties": false,
         "properties": {
@@ -63,6 +106,35 @@
           "integrity_verified"
         ],
         "title": "BackupResponse",
+        "type": "object"
+      },
+      "Body_restore_backup_api_v1_settings_restore_post": {
+        "properties": {
+          "backup_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup Name"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File"
+          }
+        },
+        "title": "Body_restore_backup_api_v1_settings_restore_post",
         "type": "object"
       },
       "BulkDeleteRequest": {
@@ -2776,6 +2848,30 @@
           "replace_document_id"
         ],
         "title": "ReplacePair",
+        "type": "object"
+      },
+      "RestoreResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "pre_restore_backup": {
+            "title": "Pre Restore Backup",
+            "type": "string"
+          },
+          "restored_documents": {
+            "title": "Restored Documents",
+            "type": "integer"
+          },
+          "restored_receipts": {
+            "title": "Restored Receipts",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "restored_documents",
+          "restored_receipts",
+          "pre_restore_backup"
+        ],
+        "title": "RestoreResponse",
         "type": "object"
       },
       "SearchReceipt": {
@@ -5976,6 +6072,145 @@
         ]
       }
     },
+    "/api/v1/settings/backups": {
+      "get": {
+        "description": "Lista los respaldos locales retenidos sin exponer rutas del host.",
+        "operationId": "list_backups_api_v1_settings_backups_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Origen no permitido o permisos insuficientes para la operación."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "List Backups",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/backups/{filename}/download": {
+      "get": {
+        "description": "Descarga un respaldo existente validando estrictamente su nombre.",
+        "operationId": "download_backup_api_v1_settings_backups__filename__download_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "filename",
+            "required": true,
+            "schema": {
+              "title": "Filename",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Origen no permitido o permisos insuficientes para la operación."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Download Backup",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
     "/api/v1/settings/quota": {
       "get": {
         "description": "Cuota real de solo lectura para `admin` y `user`, sin config sensible.",
@@ -6031,6 +6266,85 @@
           }
         ],
         "summary": "Get Storage Quota",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/restore": {
+      "post": {
+        "description": "Restaura un respaldo completo con validación previa y respaldo preventivo.",
+        "operationId": "restore_backup_api_v1_settings_restore_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_restore_backup_api_v1_settings_restore_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Origen no permitido o permisos insuficientes para la operación."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Restore Backup",
         "tags": [
           "settings"
         ]

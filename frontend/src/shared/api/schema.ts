@@ -7,6 +7,14 @@ export interface components {
       "code": string;
     };
     };
+    "BackupArtifact":     {
+      "created_at": string;
+      "filename": string;
+      "size_bytes": number;
+    };
+    "BackupListResponse":     {
+      "backups": Array<components["schemas"]["BackupArtifact"]>;
+    };
     "BackupResponse":     {
       "artifact_name": string;
       "backup_id": string;
@@ -15,6 +23,10 @@ export interface components {
       "retained"?: true;
       "sha256": string;
       "size_bytes": number;
+    };
+    "Body_restore_backup_api_v1_settings_restore_post":     {
+      "backup_name"?: string | null;
+      "file"?: string | null;
     };
     "BulkDeleteRequest":     {
       "document_ids": Array<string>;
@@ -396,6 +408,11 @@ export interface components {
     "ReplacePair":     {
       "document_id": string;
       "replace_document_id": string;
+    };
+    "RestoreResponse":     {
+      "pre_restore_backup": string;
+      "restored_documents": number;
+      "restored_receipts": number;
     };
     "SearchReceipt":     {
       "correlative"?: string | null;

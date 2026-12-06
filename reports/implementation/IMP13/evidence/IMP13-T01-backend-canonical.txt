@@ -1,0 +1,22 @@
+IMP13-T01 — Backend canónico
+Fecha: 2026-12-06 · Base: f780c9c · P4=0
+
+Comando (desde backend/):
+  uv run python -m pytest ../tests/unit ../tests/integration ../tests/evals -q
+
+Resultado:
+  791 passed, 3 skipped, 0 failed
+
+Aritmética:
+  766 pruebas previas (P-05-IMP12) + 25 nuevas de IMP13-T01 = 791.
+  Los 3 skipped son preexistentes (PostgreSQL/entorno).
+
+Cobertura de los criterios:
+  - CA-03: backup v2 con receipts/receipt_items/DB/archivos y hashes;
+    restore completo con respaldo preventivo; RBAC 403; zip-slip,
+    zip-bomb, hash corrupto, manifest inválido y v1 sin cambiar estado.
+  - CA-06: picker eleva/focaliza la raíz Tk y destruye en finally.
+  - CA-07: home/Desktop/Escritorio/Documents/Downloads/OneDrive y registro
+    acotado de 32 raíces; rechazo de disco, SystemRoot, UNC y symlink.
+
+Sin rutas absolutas del host en esta evidencia.

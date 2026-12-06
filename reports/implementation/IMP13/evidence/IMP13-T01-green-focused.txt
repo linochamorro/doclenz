@@ -1,0 +1,30 @@
+IMP13-T01 — GREEN focalizado
+Fecha: 2026-12-06 · Base: f780c9c · P4=0
+
+Comando (raíz del proyecto):
+  uv run --project backend python -m pytest -c backend/pyproject.toml \
+    tests/unit/test_imp13_native_picker.py \
+    tests/unit/ingestion/test_imp13_path_policy.py \
+    tests/unit/test_imp13_contracts.py \
+    tests/integration/ingestion/test_imp13_backup_restore.py \
+    tests/integration/ingestion/test_imp13_pick_folder_policy.py \
+    tests/unit/test_imp12_native_picker.py \
+    tests/unit/ingestion/test_folder_path_policy.py \
+    tests/integration/ingestion/test_settings_api.py \
+    tests/integration/ingestion/test_imp12_pick_folder_api.py \
+    -q
+
+Resultado:
+  63 passed, 0 failed
+
+Pruebas nuevas IMP13-T01 (25):
+  - CA-03 backup v2 + restore seguro: 11
+  - CA-06 picker al frente: 3
+  - CA-07 path policy y registro: 5
+  - CA-07 pick-folder autorizado/rechazado: 2
+  - Contratos CA-03: 4
+
+Regresión focalizada reejecutada: 38 pruebas previas (IMP12 picker,
+folder path policy, settings API y pick-folder API) en verde.
+
+Sin rutas absolutas del host en esta evidencia.

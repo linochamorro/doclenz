@@ -1,0 +1,10 @@
+IMP13-T02 · Pase A · higiene (alcance Designer)
+
+Barrido con la misma lógica de `tools/scripts/check-hygiene.py` sobre los 79
+archivos propiedad del Designer (código, pruebas, contrato de UI, reporte y
+evidencias):
+  check-hygiene (alcance Designer): 0 findings (P4=0)
+
+El árbol completo puede mostrar hallazgos intermitentes en volcados
+`*-raw*.txt`/`*-baseline.txt` generados por sesiones paralelas; no pertenecen a
+este alcance y deben normalizarse antes del cierre global.

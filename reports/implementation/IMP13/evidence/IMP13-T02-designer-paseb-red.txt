@@ -1,0 +1,20 @@
+IMP13-T02 · Pase B · RED (pruebas antes de la implementación)
+
+Procedimiento: se escribieron primero las pruebas y se ejecutaron contra la
+implementación anterior (SystemTab, hooks, endpoints, tipos, estilos y
+diccionarios apartados con `git stash`). Salida real:
+
+- `imp13-t02-paseb.test.tsx` → 9 failed / 10
+  - sin ubicación `data/documents/.backups/`.
+  - sin lista de respaldos ni descarga.
+  - `formatFileSize is not a function`.
+  - sin Recuperación ni `restoreErrorKey`.
+  - sin claves i18n de respaldo/recuperación.
+
+- `imp13-t02-paseb-api.test.ts` → 4 failed / 4
+  - `actual.useBackups is not a function`.
+  - `actual.useDownloadBackup is not a function`.
+  - `actual.useRestoreBackup is not a function`.
+
+Tras restaurar la implementación (`git stash pop`), ambas pruebas pasan (GREEN)
+y los mocks legacy se actualizaron sin debilitar sus coberturas.

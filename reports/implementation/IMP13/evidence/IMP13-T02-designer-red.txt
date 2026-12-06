@@ -1,0 +1,25 @@
+IMP13-T02 · Pase A · RED (pruebas antes de la implementación)
+
+Procedimiento: se escribieron primero las pruebas nuevas en `tests/frontend/` y se
+ejecutaron contra la implementación anterior (archivos de `frontend/` apartados con
+`git stash`). Salida real:
+
+- `imp13-t02-cards.test.tsx` → 4 failed / 4
+  - `data-testid="receipt-card-header"` inexistente.
+  - `data-testid="receipt-card-issuer"` inexistente.
+  - las celdas no tenían la clase `receipt-cell`.
+  - `styles.css` no contenía `.receipt-card`.
+
+- `imp13-t02-back.test.tsx` → suite failed
+  - no resolvía el módulo `BackButton`.
+
+- `imp13-t02-export-unico.test.tsx` → 4 failed / 4
+  - `data-testid="search-export"` inexistente.
+  - el botón de la barra de selección seguía duplicando el export.
+  - la clave `export.selectRequired` no existía.
+
+- `imp13-t02-search-restore.test.tsx` → suite failed
+  - no resolvía el módulo `searchState`.
+
+Tras restaurar la implementación (`git stash pop`), las mismas pruebas pasan
+(GREEN) y se conservaron las pruebas existentes actualizadas sin debilitarlas.

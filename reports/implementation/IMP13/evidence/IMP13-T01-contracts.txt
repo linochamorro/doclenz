@@ -1,0 +1,30 @@
+IMP13-T01 — Contratos
+Fecha: 2026-12-06 · Base: f780c9c · P4=0
+
+Generación/verificación:
+  uv run --project backend python tools/scripts/export-contracts.py
+  uv run --project backend python tools/scripts/export-contracts.py --check
+
+Resultado:
+  Contratos exportados y hashes validados
+  Contratos sincronizados y hashes válidos (0 drift)
+
+Guardia y consistencia:
+  uv run --project backend python -m pytest -c backend/pyproject.toml \
+    tests/unit/test_contract_guard.py tests/unit/test_imp13_contracts.py \
+    tests/unit/test_route_consistency.py tests/unit/test_openapi_security_contract.py \
+    tests/unit/test_imp6_contracts.py -q
+  Resultado: 20 passed
+
+OpenAPI v1:
+  - 42 operaciones, 42 operationId únicos, 0 duplicados.
+  - Nuevas rutas documentadas:
+    GET  /api/v1/settings/backups
+    GET  /api/v1/settings/backups/{filename}/download
+    POST /api/v1/settings/restore
+  - Schemas nuevos: BackupArtifact, BackupListResponse, RestoreResponse.
+  - Artefactos: docs/architecture/openapi-v1.json,
+    frontend/src/shared/api/schema.ts y contracts-manifest.json.
+  - Guardia de hashes: 4/4.
+
+Sin rutas absolutas del host en esta evidencia.

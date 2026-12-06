@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+import os
+import shutil
+from pathlib import Path
 from typing import Annotated, cast
+from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -24,14 +29,23 @@ from app.core.dependencies import (
 )
 from app.domain.quota import BYTES_PER_MIB, quota_snapshot
 from app.modules.settings.backup import (
+    MAX_RESTORE_ARCHIVE_BYTES,
     BackupBackendUnsupported,
     BackupIntegrityError,
+    BackupNameError,
+    RestoreError,
     create_local_backup,
+    list_local_backups,
+    resolve_backup_artifact,
+    restore_local_backup,
 )
 from app.modules.settings.schemas import (
+    BackupArtifact,
+    BackupListResponse,
     BackupResponse,
     LlmProvider,
     QuotaResponse,
+    RestoreResponse,
     SystemSettingsPatch,
     SystemSettingsResponse,
 )
@@ -231,3 +245,142 @@ def backup_system_data(
     except StoragePathError as error:
         raise HTTPException(status_code=503, detail={"code": "STORAGE_UNAVAILABLE"}) from error
     return BackupResponse(**result)
+
+
+@settings_router.get("/backups", response_model=BackupListResponse)
+def list_backups(
+    _: Annotated[User, Depends(require_admin)],
+    session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+) -> BackupListResponse:
+    """Lista los respaldos locales retenidos sin exponer rutas del host."""
+
+    row = _load_system_settings(session, app_settings)
+    adapter = _storage_adapter(row)
+    try:
+        items = list_local_backups(adapter)
+    except StoragePathError as error:
+        raise HTTPException(status_code=503, detail={"code": "STORAGE_UNAVAILABLE"}) from error
+    return BackupListResponse(backups=[BackupArtifact(**item) for item in items])
+
+
+@settings_router.get("/backups/{filename}/download")
+def download_backup(
+    filename: str,
+    _: Annotated[User, Depends(require_admin)],
+    session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+) -> FileResponse:
+    """Descarga un respaldo existente validando estrictamente su nombre."""
+
+    row = _load_system_settings(session, app_settings)
+    adapter = _storage_adapter(row)
+    try:
+        artifact = resolve_backup_artifact(adapter, filename)
+    except BackupNameError as error:
+        raise HTTPException(status_code=422, detail={"code": "BACKUP_NAME_INVALID"}) from error
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=404, detail={"code": "BACKUP_NOT_FOUND"}) from error
+    except StoragePathError as error:
+        raise HTTPException(status_code=503, detail={"code": "STORAGE_UNAVAILABLE"}) from error
+    return FileResponse(
+        artifact,
+        media_type="application/zip",
+        filename=filename,
+        headers={"X-Content-Type-Options": "nosniff"},
+    )
+
+
+async def _stage_restore_upload(
+    upload: UploadFile, storage: LocalQuotaStorageAdapter
+) -> tuple[Path, Path]:
+    directory = storage.root / f".restore-upload-{uuid4().hex}"
+    try:
+        storage._verify_root()
+        os.mkdir(directory, 0o700)
+        target = directory / "upload.zip"
+        flags = (
+            os.O_CREAT
+            | os.O_EXCL
+            | os.O_WRONLY
+            | getattr(os, "O_NOFOLLOW", 0)
+            | getattr(os, "O_BINARY", 0)
+        )
+        descriptor = os.open(target, flags, 0o600)
+    except OSError as error:
+        raise HTTPException(status_code=503, detail={"code": "STORAGE_UNAVAILABLE"}) from error
+    total = 0
+    try:
+        with os.fdopen(descriptor, "wb", closefd=False) as output:
+            while chunk := await upload.read(1024 * 1024):
+                total += len(chunk)
+                if total > MAX_RESTORE_ARCHIVE_BYTES:
+                    raise RestoreError("RESTORE_ZIP_BOMB")
+                output.write(chunk)
+            output.flush()
+            os.fsync(descriptor)
+    except Exception:
+        os.close(descriptor)
+        shutil.rmtree(directory, ignore_errors=True)
+        raise
+    os.close(descriptor)
+    if total == 0:
+        shutil.rmtree(directory, ignore_errors=True)
+        raise RestoreError("RESTORE_INVALID_ZIP")
+    return target, directory
+
+
+@settings_router.post("/restore", response_model=RestoreResponse)
+async def restore_backup(
+    request: Request,
+    _: Annotated[User, Depends(require_admin)],
+    session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+    file: Annotated[UploadFile | None, File()] = None,
+    backup_name: Annotated[str | None, Form()] = None,
+) -> RestoreResponse:
+    """Restaura un respaldo completo con validación previa y respaldo preventivo."""
+
+    require_cookie_write_origin(request, app_settings)
+    if (file is None) == (backup_name is None):
+        raise HTTPException(status_code=422, detail={"code": "RESTORE_INVALID_REQUEST"})
+    row = _load_system_settings(session, app_settings)
+    adapter = _storage_adapter(row)
+    upload_directory: Path | None = None
+    try:
+        if backup_name is not None:
+            try:
+                archive_path = resolve_backup_artifact(adapter, backup_name)
+            except BackupNameError as error:
+                raise HTTPException(
+                    status_code=422, detail={"code": "RESTORE_INVALID_REQUEST"}
+                ) from error
+            except FileNotFoundError as error:
+                raise HTTPException(
+                    status_code=404, detail={"code": "BACKUP_NOT_FOUND"}
+                ) from error
+        else:
+            assert file is not None
+            archive_path, upload_directory = await _stage_restore_upload(file, adapter)
+        result = restore_local_backup(session, adapter, archive_path)
+    except RestoreError as error:
+        raise HTTPException(status_code=error.status_code, detail={"code": error.code}) from error
+    except BackupIntegrityError as error:
+        raise HTTPException(status_code=409, detail={"code": "BACKUP_INTEGRITY_FAILED"}) from error
+    except BackupBackendUnsupported as error:
+        raise HTTPException(
+            status_code=501, detail={"code": "BACKUP_BACKEND_UNSUPPORTED"}
+        ) from error
+    except DiskReserveProtected as error:
+        raise HTTPException(status_code=413, detail={"code": "DISK_RESERVE_PROTECTED"}) from error
+    except StoragePathError as error:
+        raise HTTPException(status_code=503, detail={"code": "STORAGE_UNAVAILABLE"}) from error
+    finally:
+        if file is not None:
+            try:
+                await file.close()
+            except Exception:
+                pass
+        if upload_directory is not None:
+            shutil.rmtree(upload_directory, ignore_errors=True)
+    return RestoreResponse(**result)

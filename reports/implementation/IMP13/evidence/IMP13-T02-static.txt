@@ -1,0 +1,9 @@
+IMP13-T02 · Pase A · estáticos (frontend)
+
+Comandos ejecutados desde `frontend/`:
+- pnpm typecheck → tsc --noEmit, exit 0.
+- pnpm lint → eslint src, exit 0.
+- pnpm build → tsc --noEmit && vite build, exit 0.
+  - 2256 módulos transformados; CSS 49.68 kB; JS 534.22 kB.
+  - Aviso de tamaño de chunk > 500 kB preexistente (no bloqueante, sin cambio de
+    comportamiento en esta tarea).
