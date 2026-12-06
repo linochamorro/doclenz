@@ -20,6 +20,7 @@ import {
   canManageTeam,
 } from "../../shared/domain/rbac";
 import { useI18n } from "../../shared/i18n/I18nProvider";
+import { BackButton } from "../../shared/ui/BackButton";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
 import { useAuth } from "../auth/AuthProvider";
 
@@ -188,6 +189,7 @@ export function TeamView() {
     return (
       <section className="view">
         <header className="view-header">
+          <BackButton fallback="/library" testId="team-back" />
           <h1>{t("view.team.title")}</h1>
           <p className="view-subtitle">{t("view.team.subtitle")}</p>
         </header>
@@ -227,6 +229,7 @@ export function TeamView() {
   return (
     <section className="view">
       <header className="view-header">
+        <BackButton fallback="/library" testId="team-back" />
         <h1>{t("view.team.title")}</h1>
         <p className="view-subtitle">{t("view.team.subtitle")}</p>
       </header>

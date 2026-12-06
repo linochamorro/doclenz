@@ -33,6 +33,8 @@ export interface ResultCardProps {
   /** `CA-05`: tarjeta enfocada por la cola «Ver seleccionados». */
   current?: boolean;
   onSelectedChange?: (selected: boolean) => void;
+  /** `IMP13-T02` (`CA-05`): avisa que se abre el documento (marca restauración). */
+  onOpenDocument?: () => void;
   /** Ancla estable para `scrollIntoView` desde la cola de revisión. */
   domId?: string;
 }
@@ -54,6 +56,7 @@ export function ResultCard({
   selected = false,
   current = false,
   onSelectedChange,
+  onOpenDocument,
   domId,
 }: ResultCardProps) {
   const { t } = useI18n();
@@ -91,6 +94,7 @@ export function ResultCard({
       citation={result.citation}
       chunkIndex={chunkIndex}
       matchType={matchType}
+      onOpen={onOpenDocument}
     />
   );
 

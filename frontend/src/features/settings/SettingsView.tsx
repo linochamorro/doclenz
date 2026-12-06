@@ -8,6 +8,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import { canManageSystem } from "../../shared/domain/rbac";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
+import { BackButton } from "../../shared/ui/BackButton";
 import { useAuth } from "../auth/AuthProvider";
 import { PersonalTab } from "./components/PersonalTab";
 import { SystemTab } from "./components/SystemTab";
@@ -59,6 +60,7 @@ export function SettingsView() {
   return (
     <section className="view">
       <header className="view-header">
+        <BackButton fallback="/library" testId="settings-back" />
         <h1>{t("view.settings.title")}</h1>
         <p className="view-subtitle">{t("view.settings.subtitle")}</p>
       </header>

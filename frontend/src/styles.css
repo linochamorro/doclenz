@@ -618,6 +618,12 @@ mark {
   color: var(--color-accent-soft-foreground);
 }
 
+/* IMP13-T02 (`CA-05`): «← Atrás» encabeza cada vista interna. */
+.view-header > .button-back,
+.library-header .button-back {
+  margin-bottom: 10px;
+}
+
 .button-danger {
   border-color: var(--color-destructive);
   background: var(--color-surface);
@@ -1628,6 +1634,81 @@ mark {
   font-size: 16px;
 }
 
+/* IMP13-T02 (`CA-03`): respaldos locales y recuperación (Claro/Oscuro, 360px). */
+.settings-backup-location {
+  margin: 0 0 12px;
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.backup-list-title {
+  margin: 18px 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.backup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.backup-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-tint);
+}
+
+.backup-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.backup-name {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.restore-source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.restore-source legend {
+  padding: 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.restore-selected {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-tint);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
 .settings-readonly {
   display: grid;
   grid-template-columns: max-content 1fr;
@@ -2368,6 +2449,80 @@ button.quick-link:disabled {
   border-bottom: 1px solid var(--color-border);
   font-size: 16px;
   color: var(--color-accent);
+}
+
+/* IMP13-T02 (`CA-01`): sub-cards y celdas nítidas del visor (Claro/Oscuro). */
+.receipt-card {
+  min-width: 0;
+  margin-top: 16px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+  overflow: hidden;
+}
+
+.receipt-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-muted);
+}
+
+.receipt-card-header h3 {
+  margin: 0;
+  padding: 0;
+  border-bottom: 0;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-foreground);
+}
+
+.receipt-card-body {
+  min-width: 0;
+  padding: 16px;
+}
+
+.receipt-card-body-items {
+  padding: 16px;
+}
+
+.receipt-card-body-items .table-scroll {
+  margin: 0;
+}
+
+.receipt-card .receipt-field-grid {
+  gap: 12px;
+}
+
+/* Cada par etiqueta + dato/campo es una celda con fondo sutil y borde. */
+.receipt-card .receipt-field-grid .field.receipt-cell {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-tint);
+}
+
+.receipt-card .receipt-field-grid .field.receipt-cell label {
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-muted-foreground);
+}
+
+.receipt-card .receipt-cell .readonly-value {
+  display: block;
+  color: var(--color-surface-foreground);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .receipt-field-grid {

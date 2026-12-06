@@ -110,6 +110,14 @@ vi.mock("../../frontend/src/shared/api/hooks", async (importOriginal) => {
       isPending: false,
     }),
     useBackup: () => ({ mutateAsync: mocks.backup, isPending: false }),
+    useBackups: () => ({
+      data: { backups: [] },
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+    }),
+    useDownloadBackup: () => ({ mutateAsync: vi.fn(), isPending: false, variables: undefined }),
+    useRestoreBackup: () => ({ mutateAsync: vi.fn(), isPending: false }),
   };
 });
 

@@ -214,6 +214,11 @@ export interface BackupRequest {
  * `retained`). Evita el cast local y los `undefined` en la UI.
  */
 export type BackupResponse = Frozen["BackupResponse"];
+/** `IMP13-T01`: entradas públicas de `.backups/` (sin rutas del host). */
+export type BackupArtifact = Frozen["BackupArtifact"];
+export type BackupListResponse = Frozen["BackupListResponse"];
+/** `IMP13-T01`: resumen de la restauración verificada. */
+export type RestoreResponse = Frozen["RestoreResponse"];
 
 /* ---------------------------------- Búsqueda ----------------------------------- */
 

@@ -1,7 +1,10 @@
 /**
- * Administración del sistema (RF-09 / RF-12 / RF-07): ruta y cuota de
- * almacenamiento, estado del proveedor LLM en solo lectura (G-5 no autorizado)
- * y respaldo con confirmación explícita.
+ * Administración del sistema (RF-09 / RF-12 / RF-07 / `IMP13-T02`).
+ *
+ * `CA-02`: el panel «Proveedor LLM» no se expone (adaptadores apagados en
+ * backend bajo `G-5`). `CA-03`: respaldo real en `<storage_path>/.backups/`
+ * (crear, listar y descargar) y recuperación verificada solo para `admin`
+ * (por nombre local o `.zip`, con confirmación y respaldo preventivo).
  */
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -9,39 +12,28 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useFocusTrap } from "../../../shared/a11y/useFocusTrap";
 import {
   useBackup,
+  useBackups,
+  useDownloadBackup,
   useQuota,
+  useRestoreBackup,
   useSystemSettings,
   useUpdateSystemSettings,
 } from "../../../shared/api/hooks";
+import { ApiError } from "../../../shared/api/client";
 import type {
+  BackupArtifact,
   BackupResponse,
+  RestoreResponse,
   SystemSettingsUpdate,
 } from "../../../shared/api/v1-planned-types";
+import { canManageSystem } from "../../../shared/domain/rbac";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../../shared/i18n/dictionaries";
+import { formatUploadedAt } from "../../../shared/ui/timestamp";
+import { useAuth } from "../../auth/AuthProvider";
 
 export const MIN_QUOTA_MB = 512;
 export const RESERVE_GB = 2;
-
-const LLM_PROVIDER_KEYS: Record<string, TranslationKey> = {
-  gemini: "settings.system.llm.provider.gemini",
-  openai: "settings.system.llm.provider.openai",
-  deepseek: "settings.system.llm.provider.deepseek",
-};
-
-/** `B05`: el backend devuelve el literal `disabled`; nunca se pinta crudo. */
-export function llmStatusKey(status: {
-  llm_enabled: boolean;
-  llm_provider: string | null;
-}): TranslationKey {
-  const provider = status.llm_provider ?? "disabled";
-  if (!status.llm_enabled || provider === "disabled") {
-    return "settings.system.llm.disabled";
-  }
-  return (
-    LLM_PROVIDER_KEYS[provider] ?? "settings.system.llm.providerUnknown"
-  );
-}
 
 export interface QuotaStatus {
   valid: boolean;
@@ -77,14 +69,71 @@ export function validateQuotaInput(raw: string): TranslationKey | null {
   return null;
 }
 
+/** `CA-03`: ubicación visible de los respaldos, sin inventar rutas del host. */
+export function backupsLocation(storagePath: string): string {
+  const base = storagePath.trim().replace(/[\\/]+$/, "");
+  return `${base}/.backups/`;
+}
+
+const SIZE_UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
+
+/** `CA-03`: tamaño legible con el separador decimal del idioma. */
+export function formatFileSize(bytes: number, locale: string = "es"): string {
+  if (!Number.isFinite(bytes) || bytes < 0) {
+    return "—";
+  }
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < SIZE_UNITS.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  const formatted =
+    unit === 0
+      ? new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Math.round(value))
+      : new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value);
+  return `${formatted} ${SIZE_UNITS[unit]}`;
+}
+
+/**
+ * `CA-03`: código estable de error de recuperación a partir del estado HTTP.
+ * 401/403/409/422 (y 404) tienen mensaje propio; el resto cae al genérico.
+ */
+export function restoreErrorKey(error: unknown): TranslationKey {
+  if (error instanceof ApiError) {
+    switch (error.status) {
+      case 401:
+        return "settings.system.restore.error.unauthorized";
+      case 403:
+        return "settings.system.restore.error.forbidden";
+      case 409:
+        return "settings.system.restore.error.integrity";
+      case 422:
+        return "settings.system.restore.error.invalid";
+      case 404:
+        return "settings.system.restore.error.notFound";
+      default:
+        break;
+    }
+  }
+  return "settings.system.restore.error";
+}
+
+type RestoreSource = "local" | "upload";
+
 export function SystemTab() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const { user } = useAuth();
+  const canRestore = canManageSystem(user);
   const settingsQuery = useSystemSettings();
   // `A07`: el uso real llega del endpoint de cuota (común a `admin` y `user`);
   // `settings/system` se conserva solo para la configuración del sistema.
   const quotaQuery = useQuota();
   const updateSettings = useUpdateSystemSettings();
   const backup = useBackup();
+  const backups = useBackups(canRestore);
+  const downloadBackup = useDownloadBackup();
+  const restoreBackup = useRestoreBackup();
 
   const usedMb = quotaQuery.data?.used_mb ?? 0;
 
@@ -94,9 +143,29 @@ export function SystemTab() {
   const [saved, setSaved] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [backupResult, setBackupResult] = useState<BackupResponse | null>(null);
+  const [downloaded, setDownloaded] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<TranslationKey | null>(null);
+  const [restoreSource, setRestoreSource] = useState<RestoreSource>("local");
+  const [selectedBackup, setSelectedBackup] = useState("");
+  const [restoreFile, setRestoreFile] = useState<File | null>(null);
+  const [restoreConfirmOpen, setRestoreConfirmOpen] = useState(false);
+  const [restoreResult, setRestoreResult] = useState<RestoreResponse | null>(null);
+  const [restoreError, setRestoreError] = useState<TranslationKey | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const restoreDialogRef = useRef<HTMLDivElement>(null);
 
   const settings = settingsQuery.data;
+  const backupItems: BackupArtifact[] = backups.data?.backups ?? [];
+  const selectedArtifact =
+    backupItems.find((artifact) => artifact.filename === selectedBackup) ?? null;
+  const chosenRestore =
+    restoreSource === "local"
+      ? selectedArtifact
+        ? { name: selectedArtifact.filename, size: selectedArtifact.size_bytes }
+        : null
+      : restoreFile
+        ? { name: restoreFile.name, size: restoreFile.size }
+        : null;
 
   useEffect(() => {
     if (!settings) {
@@ -110,6 +179,12 @@ export function SystemTab() {
     active: confirmOpen,
     containerRef: dialogRef,
     onClose: () => setConfirmOpen(false),
+  });
+
+  useFocusTrap({
+    active: restoreConfirmOpen,
+    containerRef: restoreDialogRef,
+    onClose: () => setRestoreConfirmOpen(false),
   });
 
   if (settingsQuery.isPending) {
@@ -134,6 +209,10 @@ export function SystemTab() {
   }
 
   const status = quotaStatus(Number(quotaInput), usedMb);
+  const location = backupsLocation(settings.storage_path);
+  const downloadingFilename = downloadBackup.isPending
+    ? downloadBackup.variables
+    : undefined;
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -164,6 +243,7 @@ export function SystemTab() {
       const result = await backup.mutateAsync({});
       setBackupResult(result);
       setFormError(null);
+      await backups.refetch();
     } catch {
       setFormError("settings.system.backup.error");
     } finally {
@@ -171,7 +251,41 @@ export function SystemTab() {
     }
   }
 
-  const llmStatus = t(llmStatusKey(settings));
+  async function handleDownload(filename: string) {
+    setDownloaded(null);
+    setDownloadError(null);
+    try {
+      const result = await downloadBackup.mutateAsync(filename);
+      setDownloaded(result.filename);
+    } catch {
+      setDownloadError("settings.system.backup.list.downloadError");
+    }
+  }
+
+  async function handleRestoreConfirm() {
+    setRestoreError(null);
+    try {
+      const result =
+        restoreSource === "local"
+          ? selectedBackup
+            ? await restoreBackup.mutateAsync({ backupName: selectedBackup })
+            : null
+          : restoreFile
+            ? await restoreBackup.mutateAsync({ file: restoreFile })
+            : null;
+      if (!result) {
+        return;
+      }
+      setRestoreResult(result);
+      setSelectedBackup("");
+      setRestoreFile(null);
+      await backups.refetch();
+    } catch (error) {
+      setRestoreError(restoreErrorKey(error));
+    } finally {
+      setRestoreConfirmOpen(false);
+    }
+  }
 
   return (
     <section className="panel settings-panel-content">
@@ -230,20 +344,12 @@ export function SystemTab() {
         </div>
       </form>
 
-      <section className="settings-subsection" aria-labelledby="settings-llm-heading">
-        <h3 id="settings-llm-heading">{t("settings.system.llm.title")}</h3>
-        <dl className="settings-readonly">
-          <dt>{t("settings.system.llm.status")}</dt>
-          <dd>{llmStatus}</dd>
-        </dl>
-        <p className="notice" role="note">
-          {t("settings.system.llm.readonly")}
-        </p>
-      </section>
-
       <section className="settings-subsection" aria-labelledby="settings-backup-heading">
         <h3 id="settings-backup-heading">{t("settings.system.backup.title")}</h3>
         <p>{t("settings.system.backup.description")}</p>
+        <p className="settings-backup-location">
+          {t("settings.system.backup.location")} <code className="cell-monospace">{location}</code>
+        </p>
 
         <div className="form-actions">
           <button
@@ -272,6 +378,63 @@ export function SystemTab() {
             </p>
           </div>
         ) : null}
+
+        {downloaded ? (
+          <p className="form-success" role="status">
+            {t("settings.system.backup.list.downloaded", { filename: downloaded })}
+          </p>
+        ) : null}
+        {downloadError ? (
+          <p className="form-error" role="alert">
+            {t(downloadError)}
+          </p>
+        ) : null}
+
+        <h4 className="backup-list-title">{t("settings.system.backup.list.title")}</h4>
+        {backups.isPending ? (
+          <p className="state-loading" role="status">
+            {t("settings.system.backup.list.loading")}
+          </p>
+        ) : backups.isError ? (
+          <p className="form-error" role="alert">
+            {t("settings.system.backup.list.error")}
+          </p>
+        ) : backupItems.length === 0 ? (
+          <p className="cell-secondary">{t("settings.system.backup.list.empty")}</p>
+        ) : (
+          <ul className="backup-list" data-testid="settings-backups">
+            {backupItems.map((artifact) => {
+              const date = formatUploadedAt(artifact.created_at) ?? artifact.created_at;
+              const pending = downloadingFilename === artifact.filename;
+              return (
+                <li className="backup-row" key={artifact.filename}>
+                  <div className="backup-meta">
+                    <span className="backup-name cell-monospace">{artifact.filename}</span>
+                    <span className="cell-secondary">
+                      {date} · {formatFileSize(artifact.size_bytes, locale)}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="button-secondary button-compact"
+                    aria-label={t("settings.system.backup.list.downloadAria", {
+                      filename: artifact.filename,
+                    })}
+                    disabled={downloadBackup.isPending}
+                    aria-busy={pending}
+                    onClick={() => {
+                      void handleDownload(artifact.filename);
+                    }}
+                  >
+                    {pending
+                      ? t("settings.system.backup.list.downloading")
+                      : t("settings.system.backup.list.download")}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
 
         {confirmOpen ? (
           <div className="dialog-backdrop">
@@ -312,6 +475,172 @@ export function SystemTab() {
           </div>
         ) : null}
       </section>
+
+      {canRestore ? (
+        <section
+          className="settings-subsection"
+          aria-labelledby="settings-restore-heading"
+          data-testid="settings-restore-section"
+        >
+          <h3 id="settings-restore-heading">{t("settings.system.restore.title")}</h3>
+          <p>{t("settings.system.restore.description")}</p>
+
+          <fieldset className="restore-source">
+            <legend>{t("settings.system.restore.source.legend")}</legend>
+            <label className="inline-check">
+              <input
+                type="radio"
+                name="restore-source"
+                value="local"
+                checked={restoreSource === "local"}
+                onChange={() => setRestoreSource("local")}
+              />
+              {t("settings.system.restore.source.local")}
+            </label>
+            <label className="inline-check">
+              <input
+                type="radio"
+                name="restore-source"
+                value="upload"
+                checked={restoreSource === "upload"}
+                onChange={() => setRestoreSource("upload")}
+              />
+              {t("settings.system.restore.source.upload")}
+            </label>
+          </fieldset>
+
+          {restoreSource === "local" ? (
+            <div className="field">
+              <label htmlFor="settings-restore-backup">
+                {t("settings.system.restore.local.label")}
+              </label>
+              <select
+                id="settings-restore-backup"
+                value={selectedBackup}
+                onChange={(event) => setSelectedBackup(event.target.value)}
+                disabled={backupItems.length === 0}
+              >
+                <option value="">
+                  {backupItems.length === 0
+                    ? t("settings.system.restore.local.empty")
+                    : t("settings.system.restore.local.placeholder")}
+                </option>
+                {backupItems.map((artifact) => (
+                  <option key={artifact.filename} value={artifact.filename}>
+                    {artifact.filename} · {formatFileSize(artifact.size_bytes, locale)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <div className="field">
+              <label htmlFor="settings-restore-file">
+                {t("settings.system.restore.file.label")}
+              </label>
+              <input
+                id="settings-restore-file"
+                type="file"
+                accept=".zip,application/zip"
+                data-testid="settings-restore-file"
+                onChange={(event) => {
+                  setRestoreFile(event.target.files?.[0] ?? null);
+                }}
+              />
+            </div>
+          )}
+
+          {chosenRestore ? (
+            <p className="restore-selected" data-testid="restore-selected">
+              {t("settings.system.restore.selected", {
+                name: chosenRestore.name,
+                size: formatFileSize(chosenRestore.size, locale),
+              })}
+            </p>
+          ) : (
+            <p className="field-hint">{t("settings.system.restore.none")}</p>
+          )}
+
+          <div className="form-actions">
+            <button
+              type="button"
+              className="button-danger"
+              disabled={!chosenRestore || restoreBackup.isPending}
+              onClick={() => setRestoreConfirmOpen(true)}
+            >
+              {t("settings.system.restore.action")}
+            </button>
+          </div>
+
+          {restoreError ? (
+            <p className="form-error" role="alert">
+              {t(restoreError)}
+            </p>
+          ) : null}
+
+          {restoreResult ? (
+            <div className="form-success" role="status">
+              <p>
+                {t("settings.system.restore.success", {
+                  documents: restoreResult.restored_documents,
+                  receipts: restoreResult.restored_receipts,
+                  backup: restoreResult.pre_restore_backup,
+                })}
+              </p>
+              <p>{t("settings.system.restore.changed")}</p>
+            </div>
+          ) : null}
+
+          {restoreConfirmOpen ? (
+            <div className="dialog-backdrop">
+              <div
+                className="dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="settings-restore-dialog-title"
+                aria-describedby="settings-restore-dialog-description"
+                tabIndex={-1}
+                ref={restoreDialogRef}
+              >
+                <h3 id="settings-restore-dialog-title">
+                  {t("settings.system.restore.confirmTitle")}
+                </h3>
+                <p id="settings-restore-dialog-description">
+                  {t("settings.system.restore.confirmDescription")}
+                </p>
+                {chosenRestore ? (
+                  <p className="restore-selected">
+                    {t("settings.system.restore.selected", {
+                      name: chosenRestore.name,
+                      size: formatFileSize(chosenRestore.size, locale),
+                    })}
+                  </p>
+                ) : null}
+                <div className="form-actions">
+                  <button
+                    className="button-danger"
+                    type="button"
+                    disabled={restoreBackup.isPending}
+                    onClick={() => {
+                      void handleRestoreConfirm();
+                    }}
+                  >
+                    {restoreBackup.isPending
+                      ? t("settings.system.restore.starting")
+                      : t("settings.system.restore.confirmAction")}
+                  </button>
+                  <button
+                    className="button-secondary"
+                    type="button"
+                    onClick={() => setRestoreConfirmOpen(false)}
+                  >
+                    {t("common.cancel")}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
     </section>
   );
 }

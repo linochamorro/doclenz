@@ -625,14 +625,12 @@ describe("IMP7-T02 · CA-04 · regreso a Revisión de lote", () => {
     );
   }
 
-  it("6. etiquetas de lote en cabecera y pie, y el regreso navega a /import-review", async () => {
+  it("6. «← Atrás» en cabecera y regreso contextual al lote en el pie", async () => {
     const user = userEvent.setup();
     renderViewer(`${DOC_PATH}?from=import-review`, makeDetail());
 
-    const backButtons = screen.getAllByRole("button", {
-      name: "← Volver a Revisión de lote",
-    });
-    expect(backButtons).toHaveLength(2);
+    const header = screen.getByTestId("viewer-back");
+    expect(header).toHaveAccessibleName("← Atrás");
     const panel = screen.getByRole("region", { name: "Datos del comprobante" });
     expect(
       within(panel).getByRole("button", { name: "← Volver a Revisión de lote" }),
@@ -640,7 +638,7 @@ describe("IMP7-T02 · CA-04 · regreso a Revisión de lote", () => {
     expect(screen.queryByText("← Volver a Biblioteca")).not.toBeInTheDocument();
 
     // El borrador está en edición: volver pide confirmación explícita.
-    await user.click(backButtons[0]);
+    await user.click(header);
     const dialog = screen.getByRole("alertdialog", { name: "Cambios sin guardar" });
     await user.click(within(dialog).getByRole("button", { name: "Salir sin guardar" }));
     expect(screen.getByTestId("review-placeholder")).toBeInTheDocument();
@@ -675,7 +673,7 @@ describe("IMP7-T02 · CA-04 · regreso a Revisión de lote", () => {
     const user = userEvent.setup();
     renderViewer(`${DOC_PATH}?from=import-review`, makeDetail());
 
-    await user.click(screen.getAllByRole("button", { name: "← Volver a Revisión de lote" })[0]);
+    await user.click(screen.getByTestId("viewer-back"));
     const dialog = screen.getByRole("alertdialog", { name: "Cambios sin guardar" });
     expect(dialog).toBeInTheDocument();
 
@@ -683,11 +681,11 @@ describe("IMP7-T02 · CA-04 · regreso a Revisión de lote", () => {
     expect(screen.getByTestId("review-placeholder")).toBeInTheDocument();
   });
 
-  it("10. sin `from` el visor conserva el regreso a Biblioteca", async () => {
+  it("10. sin `from` el visor cae a Biblioteca con «← Atrás»", async () => {
     const user = userEvent.setup();
     renderViewer(DOC_PATH, makeDetail({ review_status: "confirmed" }));
 
-    await user.click(screen.getAllByRole("button", { name: "← Volver a Biblioteca" })[0]);
+    await user.click(screen.getByTestId("viewer-back"));
     expect(screen.getByTestId("library-placeholder")).toBeInTheDocument();
   });
 });

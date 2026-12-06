@@ -92,6 +92,14 @@ vi.mock(import("../../frontend/src/shared/api/hooks"), async (importOriginal) =>
     },
     useUpdateSystemSettings: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useBackup: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useBackups: () => ({
+      data: { backups: [] },
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+    }),
+    useDownloadBackup: () => ({ mutateAsync: vi.fn(), isPending: false, variables: undefined }),
+    useRestoreBackup: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useDocuments: () => ({
       data: { items: mocks.documents, total: 0, page: 1, page_size: 10 },
       isPending: false,
@@ -398,12 +406,17 @@ describe("IMP5-T02 · cuota real sin 403", () => {
 
   it("10. el admin conserva settings/system y usa used_mb real de la cuota en Sistema", async () => {
     mocks.quota = { ...quota, used_mb: 460 };
+    routeAuth({ loggedIn: true, user: admin });
     render(
-      <I18nProvider>
-        <ThemeProvider>
-          <SystemTab />
-        </ThemeProvider>
-      </I18nProvider>,
+      <QueryProvider retry={0}>
+        <AuthProvider>
+          <I18nProvider>
+            <ThemeProvider>
+              <SystemTab />
+            </ThemeProvider>
+          </I18nProvider>
+        </AuthProvider>
+      </QueryProvider>,
     );
 
     expect(screen.getByLabelText("Ruta de almacenamiento")).toHaveValue("data/documents");

@@ -176,11 +176,15 @@ function isAmountField(key: TextFieldKey): key is AmountFieldKey {
 }
 
 /** Secciones renderizadas de forma uniforme (cabecera, emisor, cliente, montos). */
-const FIELD_SECTIONS: readonly { title: TranslationKey; fields: readonly FieldDef[] }[] = [
-  { title: "viewer.receipt.section.header", fields: HEADER_FIELDS },
-  { title: "viewer.receipt.section.issuer", fields: ISSUER_FIELDS },
-  { title: "viewer.receipt.section.customer", fields: CUSTOMER_FIELDS },
-  { title: "viewer.receipt.section.amounts", fields: AMOUNT_FIELDS },
+const FIELD_SECTIONS: readonly {
+  slug: "header" | "issuer" | "customer" | "amounts";
+  title: TranslationKey;
+  fields: readonly FieldDef[];
+}[] = [
+  { slug: "header", title: "viewer.receipt.section.header", fields: HEADER_FIELDS },
+  { slug: "issuer", title: "viewer.receipt.section.issuer", fields: ISSUER_FIELDS },
+  { slug: "customer", title: "viewer.receipt.section.customer", fields: CUSTOMER_FIELDS },
+  { slug: "amounts", title: "viewer.receipt.section.amounts", fields: AMOUNT_FIELDS },
 ];
 
 function FieldGroup({
@@ -205,10 +209,10 @@ function FieldGroup({
         const errorId = `${inputId}-error`;
         const fieldClassName =
           field.layout === "full"
-            ? "field field-full"
+            ? "field receipt-cell field-full"
             : field.layout === "twoThirds"
-              ? "field field-two-thirds"
-              : "field";
+              ? "field receipt-cell field-two-thirds"
+              : "field receipt-cell";
         return (
           <div className={fieldClassName} key={field.key}>
             <label htmlFor={inputId}>{t(field.label)}</label>
@@ -617,54 +621,71 @@ export function ReceiptEditor({
       ) : null}
 
       {FIELD_SECTIONS.map((section) => (
-        <div className="receipt-section" key={section.title}>
-          <h3>{t(section.title)}</h3>
-          {section.title === "viewer.receipt.section.header" ? (
-            <div className="receipt-field-grid">
-              <div className="field">
-                <label htmlFor="receipt-receipt_type">{t("receiptField.receipt_type")}</label>
-                {editable ? (
-                  <select
-                    id="receipt-receipt_type"
-                    value={receipt.receipt_type}
-                    onChange={(event) => {
-                      setSaved(false);
-                      setReextracted(false);
-                      setReceipt((current) => ({
-                        ...current,
-                        receipt_type: event.target.value === "boleta" ? "boleta" : "factura",
-                      }));
-                    }}
-                  >
-                    <option value="factura">{t("receipt.type.factura")}</option>
-                    <option value="boleta">{t("receipt.type.boleta")}</option>
-                  </select>
-                ) : (
-                  <span id="receipt-receipt_type" className="readonly-value" aria-readonly="true">
-                    {t(
-                      receipt.receipt_type === "boleta"
-                        ? "receipt.type.boleta"
-                        : "receipt.type.factura",
-                    )}
-                  </span>
-                )}
+        <section
+          className="receipt-card"
+          key={section.title}
+          data-testid={`receipt-card-${section.slug}`}
+          aria-labelledby={`receipt-card-${section.slug}-title`}
+        >
+          <header className="receipt-card-header">
+            <h3 id={`receipt-card-${section.slug}-title`}>{t(section.title)}</h3>
+          </header>
+          <div className="receipt-card-body">
+            {section.slug === "header" ? (
+              <div className="receipt-field-grid">
+                <div className="field receipt-cell">
+                  <label htmlFor="receipt-receipt_type">{t("receiptField.receipt_type")}</label>
+                  {editable ? (
+                    <select
+                      id="receipt-receipt_type"
+                      value={receipt.receipt_type}
+                      onChange={(event) => {
+                        setSaved(false);
+                        setReextracted(false);
+                        setReceipt((current) => ({
+                          ...current,
+                          receipt_type: event.target.value === "boleta" ? "boleta" : "factura",
+                        }));
+                      }}
+                    >
+                      <option value="factura">{t("receipt.type.factura")}</option>
+                      <option value="boleta">{t("receipt.type.boleta")}</option>
+                    </select>
+                  ) : (
+                    <span id="receipt-receipt_type" className="readonly-value" aria-readonly="true">
+                      {t(
+                        receipt.receipt_type === "boleta"
+                          ? "receipt.type.boleta"
+                          : "receipt.type.factura",
+                      )}
+                    </span>
+                  )}
+                </div>
               </div>
-            </div>
-          ) : null}
-          <FieldGroup
-            receipt={receipt}
-            fields={section.fields}
-            errors={amountErrors}
-            onChange={setField}
-            editable={editable}
-          />
-        </div>
+            ) : null}
+            <FieldGroup
+              receipt={receipt}
+              fields={section.fields}
+              errors={amountErrors}
+              onChange={setField}
+              editable={editable}
+            />
+          </div>
+        </section>
       ))}
 
-      <h3>{t("viewer.receipt.section.items")}</h3>
-      <div className="table-scroll">
-        <table className="data-table items-table" aria-label={t("viewer.receipt.section.items")}>
-          <thead>
+      <section
+        className="receipt-card receipt-card-items"
+        data-testid="receipt-card-items"
+        aria-labelledby="receipt-card-items-title"
+      >
+        <header className="receipt-card-header">
+          <h3 id="receipt-card-items-title">{t("viewer.receipt.section.items")}</h3>
+        </header>
+        <div className="receipt-card-body receipt-card-body-items">
+          <div className="table-scroll">
+            <table className="data-table items-table" aria-label={t("viewer.receipt.section.items")}>
+              <thead>
             <tr>
               <th scope="col">{t("receiptItem.line_number")}</th>
               <th scope="col">{t("receiptItem.quantity")}</th>
@@ -795,9 +816,11 @@ export function ReceiptEditor({
                 </td>
               </tr>
             ))}
-          </tbody>
-        </table>
-      </div>
+            </tbody>
+          </table>
+          </div>
+        </div>
+      </section>
       {showActions ? (
         <div className="form-actions">
           {editable ? (

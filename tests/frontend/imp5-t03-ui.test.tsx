@@ -120,6 +120,14 @@ vi.mock("../../frontend/src/shared/api/hooks", async (importOriginal) => {
     useQuota: () => ({ data: mocks.quota, isPending: false, isError: false }),
     useUpdateSystemSettings: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useBackup: () => ({ mutateAsync: mocks.backup, isPending: false }),
+    useBackups: () => ({
+      data: { backups: [] },
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+    }),
+    useDownloadBackup: () => ({ mutateAsync: vi.fn(), isPending: false, variables: undefined }),
+    useRestoreBackup: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useEvalsRuns: () => ({
       data: { items: mocks.runs, total: mocks.runs.length },
       isPending: false,
@@ -333,21 +341,22 @@ describe("IMP5-T03 · Settings (M03/B05) — respaldo y proveedor LLM", () => {
     expect(screen.getByText(/Integridad verificada: Sí/)).toBeInTheDocument();
   });
 
-  it("6. traduce el estado «disabled» del proveedor LLM en ES y EN", () => {
+  it("6. el panel de Proveedor LLM ya no se muestra en ES ni EN", () => {
     mocks.settings = {
       ...settings,
       llm_enabled: false,
       llm_provider: "disabled",
     } as unknown as SystemSettings;
     const esRender = render(withProviders(<SystemTab />));
-    expect(screen.getAllByText("Desactivado (modo local)").length).toBeGreaterThan(0);
-    expect(screen.queryByText("disabled")).not.toBeInTheDocument();
+    expect(screen.queryByText("Desactivado (modo local)")).not.toBeInTheDocument();
+    expect(screen.queryByText("Proveedor LLM")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Respaldo" })).toBeInTheDocument();
     esRender.unmount();
 
     window.localStorage.setItem("doclenz.locale", "en");
     render(withProviders(<SystemTab />));
-    expect(screen.getAllByText("Disabled (local mode)").length).toBeGreaterThan(0);
-    expect(screen.queryByText("disabled")).not.toBeInTheDocument();
+    expect(screen.queryByText("Disabled (local mode)")).not.toBeInTheDocument();
+    expect(screen.queryByText("LLM provider")).not.toBeInTheDocument();
   });
 });
 

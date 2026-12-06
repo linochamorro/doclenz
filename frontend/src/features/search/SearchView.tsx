@@ -7,7 +7,7 @@
  * biblioteca; `SearchResults` es el único componente que invoca `useSearch`.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { useExportReceiptsXlsx, useBulkUpdateReceipts, useSearch } from "../../shared/api/hooks";
@@ -15,13 +15,13 @@ import type {
   BulkDeleteResponse,
   BulkUpdateFields,
   BulkUpdateResponse,
-  ExportReceiptsParams,
   SearchReceipt,
   SearchRequest,
   SearchResult,
 } from "../../shared/api/v1-planned-types";
 import { selectedDeletableIds } from "../../shared/domain/selection";
 import { useI18n } from "../../shared/i18n/I18nProvider";
+import { BackButton } from "../../shared/ui/BackButton";
 import { SelectionBar } from "../../shared/ui/SelectionBar";
 import { BulkDeleteDialog } from "../receipts/components/BulkDeleteDialog";
 import { QueryPanel } from "../query/QueryPanel";
@@ -31,11 +31,16 @@ import { SelectionQueue } from "./components/SelectionQueue";
 import {
   SearchFilters,
   emptyFilters,
-  hasActiveFilters,
   hasSearchInput,
   type FilterValues,
 } from "./components/SearchFilters";
 import { termsFromQuery } from "./components/SafeHighlight";
+import {
+  clearSearchState,
+  loadSearchRestore,
+  markSearchRestore,
+  saveSearchState,
+} from "./searchState";
 
 const DEFAULT_PAGE_SIZE = 20;
 
@@ -81,6 +86,11 @@ interface SearchResultsProps {
   /** Consulta ya validada (sin `page`/`page_size`, los gestiona el panel). */
   baseRequest: SearchRequest;
   terms: string[];
+  /** Página vigente controlada por `SearchView` para persistirla. */
+  page: number;
+  onPageChange: (page: number) => void;
+  /** Marca la restauración antes de abrir un documento desde resultados. */
+  onOpenDocument?: () => void;
 }
 
 /**
@@ -88,9 +98,14 @@ interface SearchResultsProps {
  * búsqueda válida, de modo que la carga inicial de `/search` no emite ninguna
  * petición ni pinta la biblioteca completa.
  */
-function SearchResults({ baseRequest, terms }: SearchResultsProps) {
+function SearchResults({
+  baseRequest,
+  terms,
+  page,
+  onPageChange,
+  onOpenDocument,
+}: SearchResultsProps) {
   const { t } = useI18n();
-  const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   // IMP10-T02 (`CA-05`): selección por `document_id` de la página actual, cola
   // de revisión y confirmación del borrado en lote.
@@ -251,11 +266,46 @@ function SearchResults({ baseRequest, terms }: SearchResultsProps) {
     // IMP10-T02 (`CA-05`): cambiar de página invalida la selección; nunca se
     // actúa sobre resultados que ya no están visibles.
     clearSelection();
-    setPage(Math.min(Math.max(1, next), lastPage));
+    onPageChange(Math.min(Math.max(1, next), lastPage));
   }
 
   return (
     <>
+      <div className="toolbar search-results-toolbar">
+        <h2>{t("search.results.title")}</h2>
+        <div className="toolbar-actions">
+          <button
+            type="button"
+            className="button-secondary"
+            data-testid="search-export"
+            disabled={confirmedSelectedIds.length === 0 || exportSelected.isPending}
+            aria-busy={exportSelected.isPending}
+            title={
+              confirmedSelectedIds.length === 0
+                ? t("export.selectRequired")
+                : t("export.action")
+            }
+            aria-describedby={
+              confirmedSelectedIds.length === 0 ? "search-export-hint" : undefined
+            }
+            onClick={() => {
+              void handleExportSelected();
+            }}
+          >
+            {exportSelected.isPending ? t("export.downloading") : t("export.action")}
+          </button>
+        </div>
+      </div>
+      {confirmedSelectedIds.length === 0 ? (
+        <p
+          id="search-export-hint"
+          className="field-hint search-export-hint"
+          data-testid="search-export-hint"
+        >
+          {t("export.selectRequired")}
+        </p>
+      ) : null}
+
       <p className="counter search-counter" aria-live="polite">
         {t("search.pagination.summary", { start, end, total })}
       </p>
@@ -302,20 +352,6 @@ function SearchResults({ baseRequest, terms }: SearchResultsProps) {
               onClick={openBulkEdit}
             >
               {t("bulk.action")}
-            </button>
-            <button
-              type="button"
-              className="button-secondary"
-              data-testid="search-selection-export"
-              disabled={confirmedSelectedIds.length === 0 || exportSelected.isPending}
-              aria-busy={exportSelected.isPending}
-              onClick={() => {
-                void handleExportSelected();
-              }}
-            >
-              {exportSelected.isPending
-                ? t("export.selectedDownloading")
-                : t("export.selectedAction")}
             </button>
             <button
               type="button"
@@ -393,6 +429,7 @@ function SearchResults({ baseRequest, terms }: SearchResultsProps) {
                 selected={selectedIds.includes(result.document_id)}
                 current={currentDomId === domId}
                 onSelectedChange={(checked) => toggleSelection(result.document_id, checked)}
+                onOpenDocument={onOpenDocument}
                 domId={domId}
               />
             );
@@ -410,6 +447,7 @@ function SearchResults({ baseRequest, terms }: SearchResultsProps) {
           }
           onGoTo={(next) => setQueueIndex(next)}
           onClose={() => setQueueIndex(null)}
+          onOpenDocument={onOpenDocument}
         />
       ) : null}
 
@@ -472,18 +510,23 @@ function SearchResults({ baseRequest, terms }: SearchResultsProps) {
 
 export function SearchView() {
   const { t } = useI18n();
-  const exportReceipts = useExportReceiptsXlsx();
   // `IMP8-T01` (`CA-01`): «Buscar» desde Inicio llega con `?focus=query`.
   // Solo esa visita enfoca el campo; una visita normal no roba el foco.
   const [searchParams] = useSearchParams();
   const focusQuery = searchParams.get("focus") === "query";
 
-  const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState<FilterValues>(emptyFilters);
-  const [submitted, setSubmitted] = useState<SubmittedSearch | null>(null);
-  const [submitCount, setSubmitCount] = useState(0);
+  // `CA-05` (`IMP13-T02`): rehidrata la búsqueda al volver desde un documento.
+  const restored = useMemo(loadSearchRestore, []);
+  const skipNextSaveRef = useRef(restored !== null);
+
+  const [query, setQuery] = useState(restored?.query ?? "");
+  const [filters, setFilters] = useState<FilterValues>(restored?.filters ?? emptyFilters);
+  const [submitted, setSubmitted] = useState<SubmittedSearch | null>(
+    restored?.submitted ?? null,
+  );
+  const [submitCount, setSubmitCount] = useState(restored?.submitted ? 1 : 0);
+  const [page, setPage] = useState(restored?.page ?? 1);
   const [requiredError, setRequiredError] = useState(false);
-  const [exportState, setExportState] = useState<ExportState>({ kind: "idle" });
 
   useEffect(() => {
     if (!focusQuery) {
@@ -491,6 +534,27 @@ export function SearchView() {
     }
     document.getElementById("search-query")?.focus();
   }, [focusQuery]);
+
+  // Consumido el marcador, se limpia: entrar desde el sidebar no reabre la
+  // búsqueda anterior ni rehidrata una consulta vieja.
+  useEffect(() => {
+    if (restored) {
+      clearSearchState();
+    }
+  }, [restored]);
+
+  // Persiste `query`, `filters`, `submitted` y `page`; el estado recién
+  // restaurado no se reescribe para no conservar el marcador de restauración.
+  useEffect(() => {
+    if (submitted === null) {
+      return;
+    }
+    if (skipNextSaveRef.current) {
+      skipNextSaveRef.current = false;
+      return;
+    }
+    saveSearchState({ query, filters, submitted, page });
+  }, [query, filters, submitted, page]);
 
   const baseRequest = useMemo<SearchRequest>(() => {
     const parsed = parseQuery(submitted?.query ?? "");
@@ -511,26 +575,6 @@ export function SearchView() {
     };
   }, [submitted]);
 
-  const filtersActive = submitted !== null && hasActiveFilters(submitted.filters);
-
-  /** `CA-05`: exporta con los filtros de la búsqueda ejecutada. */
-  const exportParams = useMemo<ExportReceiptsParams>(() => {
-    const applied = submitted?.filters;
-    const parsed = parseQuery(submitted?.query ?? "");
-    const receiptType =
-      applied?.receipt_type === "boleta" || applied?.receipt_type === "factura"
-        ? applied.receipt_type
-        : null;
-    return {
-      receipt_type: receiptType,
-      date_from: optional(applied?.date_from ?? ""),
-      date_to: optional(applied?.date_to ?? ""),
-      amount_min: optional(applied?.amount_min ?? ""),
-      amount_max: optional(applied?.amount_max ?? ""),
-      q: optional(parsed.text),
-    };
-  }, [submitted]);
-
   const terms = useMemo(() => termsFromQuery(submitted?.query ?? ""), [submitted]);
 
   function handleSubmit() {
@@ -540,9 +584,9 @@ export function SearchView() {
       return;
     }
     setRequiredError(false);
+    setPage(1);
     setSubmitCount((current) => current + 1);
     setSubmitted({ query, filters });
-    setExportState({ kind: "idle" });
   }
 
   function handleQueryChange(value: string) {
@@ -559,19 +603,18 @@ export function SearchView() {
     }
   }
 
-  async function handleExport() {
-    setExportState({ kind: "idle" });
-    try {
-      const result = await exportReceipts.mutateAsync(exportParams);
-      setExportState({ kind: "success", filename: result.filename });
-    } catch {
-      setExportState({ kind: "error" });
+  /** `CA-05`: al abrir un documento desde resultados se marca la restauración. */
+  function handleOpenDocument() {
+    if (submitted === null) {
+      return;
     }
+    markSearchRestore({ query, filters, submitted, page });
   }
 
   return (
     <section className="view">
       <header className="view-header">
+        <BackButton fallback="/library" testId="search-back" />
         <h1>{t("view.search.title")}</h1>
         <p className="view-subtitle">{t("view.search.subtitle")}</p>
       </header>
@@ -586,44 +629,43 @@ export function SearchView() {
       />
 
       <section className="search-results" aria-label={t("search.results.title")}>
-        <div className="toolbar">
-          <h2>{t("search.results.title")}</h2>
-          <div className="toolbar-actions">
-            <button
-              type="button"
-              className="button-secondary"
-              disabled={!filtersActive || exportReceipts.isPending}
-              aria-busy={exportReceipts.isPending}
-              onClick={() => {
-                void handleExport();
-              }}
-            >
-              {exportReceipts.isPending ? t("export.downloading") : t("export.action")}
-            </button>
-          </div>
-        </div>
-
-        {exportState.kind === "error" ? (
-          <p className="form-error" role="alert">
-            {t("export.error")}
-          </p>
-        ) : null}
-        {exportState.kind === "success" ? (
-          <p className="form-success" role="status">
-            {t("export.success", { filename: exportState.filename })}
-          </p>
-        ) : null}
-
         {submitted === null ? (
-          <div className="empty-state" role="status" data-testid="search-initial">
-            <h2>{t("search.initial.title")}</h2>
-            <p>{t("search.initial.description")}</p>
-          </div>
+          <>
+            <div className="toolbar">
+              <h2>{t("search.results.title")}</h2>
+              <div className="toolbar-actions">
+                <button
+                  type="button"
+                  className="button-secondary"
+                  data-testid="search-export"
+                  disabled
+                  title={t("export.selectRequired")}
+                  aria-describedby="search-export-hint"
+                >
+                  {t("export.action")}
+                </button>
+              </div>
+            </div>
+            <p
+              id="search-export-hint"
+              className="field-hint search-export-hint"
+              data-testid="search-export-hint"
+            >
+              {t("export.selectRequired")}
+            </p>
+            <div className="empty-state" role="status" data-testid="search-initial">
+              <h2>{t("search.initial.title")}</h2>
+              <p>{t("search.initial.description")}</p>
+            </div>
+          </>
         ) : (
           <SearchResults
             key={submitCount}
             baseRequest={baseRequest}
             terms={terms}
+            page={page}
+            onPageChange={setPage}
+            onOpenDocument={handleOpenDocument}
           />
         )}
       </section>

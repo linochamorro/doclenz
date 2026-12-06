@@ -7,6 +7,7 @@ import { endpoints } from "../../frontend/src/shared/api/endpoints";
 import type { components } from "../../frontend/src/shared/api/schema";
 import type { SystemSettings } from "../../frontend/src/shared/api/v1-planned-types";
 import { I18nProvider } from "../../frontend/src/shared/i18n/I18nProvider";
+import { en, es } from "../../frontend/src/shared/i18n/dictionaries";
 import { ThemeProvider } from "../../frontend/src/shared/theme/ThemeProvider";
 
 const settings: SystemSettings = {
@@ -61,6 +62,14 @@ vi.mock("../../frontend/src/shared/api/hooks", () => ({
   },
   useUpdateSystemSettings: () => ({ mutateAsync: mocks.update, isPending: mocks.updatePending }),
   useBackup: () => ({ mutateAsync: mocks.backup, isPending: mocks.backupPending }),
+  useBackups: () => ({
+    data: { backups: [] },
+    isPending: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+  useDownloadBackup: () => ({ mutateAsync: vi.fn(), isPending: false, variables: undefined }),
+  useRestoreBackup: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 vi.mock("../../frontend/src/shared/api/client", () => ({
@@ -234,11 +243,21 @@ describe("F04-T04 · CA-08 — configuración Personal vs Sistema", () => {
     expect(screen.getByText("Respaldo bkp-1 creado. Integridad verificada: Sí.")).toBeInTheDocument();
   });
 
-  it("muestra el proveedor LLM como solo lectura sin control de activación", () => {
+  it("ya no muestra el panel de Proveedor LLM (CA-02 / IMP13-T02)", () => {
     renderSystem();
 
-    expect(screen.getByText(/La activación requiere autorización/)).toBeInTheDocument();
-    expect(screen.queryByRole("checkbox", { name: /LLM/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /activar LLM/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Proveedor LLM" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/La activación requiere autorización/)).not.toBeInTheDocument();
+    expect(document.querySelector("#settings-llm-heading")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Respaldo" })).toBeInTheDocument();
+  });
+
+  it("las claves i18n de Proveedor LLM ya no existen en ES/EN (CA-02)", () => {
+    for (const dictionary of [es, en]) {
+      const legacy = Object.keys(dictionary).filter((key) =>
+        key.startsWith("settings.system.llm."),
+      );
+      expect(legacy).toEqual([]);
+    }
   });
 });

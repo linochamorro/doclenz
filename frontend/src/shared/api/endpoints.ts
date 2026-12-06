@@ -139,6 +139,10 @@ export const endpoints = {
   /** IMP5-T02 / `A07`: cuota real disponible para `admin` y `user`. */
   quota: () => route("settings", "quota"),
   backup: () => route("settings", "backup"),
+  /** `IMP13-T01`/`IMP13-T02`: respaldos locales retenidos en `.backups/`. */
+  backups: () => route("settings", "backups"),
+  downloadBackup: (filename: string) => route("settings", "backups", filename, "download"),
+  restore: () => route("settings", "restore"),
 
   search: () => route("search"),
   query: () => route("query"),

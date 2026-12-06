@@ -235,7 +235,7 @@ describe("IMP12-T02 · CA-04 · export seleccionados en Biblioteca", () => {
 });
 
 describe("IMP12-T02 · CA-04 · export seleccionados en Búsqueda", () => {
-  it("3. exporta solo ids con comprobante confirmado", async () => {
+  it("3. el único export vive junto a Resultados y envía solo los ids confirmados", async () => {
     const user = userEvent.setup();
     wrap(<SearchView />, "/search");
 
@@ -246,8 +246,10 @@ describe("IMP12-T02 · CA-04 · export seleccionados en Búsqueda", () => {
     await user.click(screen.getByTestId("search-select-all"));
 
     const bar = screen.getByTestId("search-selection-bar");
-    const exportButton = within(bar).getByTestId("search-selection-export");
-    expect(exportButton).toHaveAccessibleName("Exportar seleccionados a Excel");
+    expect(within(bar).queryByTestId("search-selection-export")).toBeNull();
+
+    const exportButton = screen.getByTestId("search-export");
+    expect(exportButton).toHaveAccessibleName("Exportar a Excel");
     await user.click(exportButton);
 
     await waitFor(() =>

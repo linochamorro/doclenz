@@ -40,6 +40,7 @@ import type {
 } from "../../shared/api/v1-planned-types";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
+import { BackButton } from "../../shared/ui/BackButton";
 import { formatMoney, uploadErrorKey } from "../receipts/receiptModel";
 import { reasonTranslationKey, warningTranslationKey } from "./importFolder";
 import {
@@ -923,6 +924,7 @@ export function ImportReviewView() {
   return (
     <section className="view import-review">
       <header className="view-header">
+        <BackButton fallback="/library" testId="import-review-back" />
         <h1>{t("view.importReview.title")}</h1>
         <p className="view-subtitle">{t("view.importReview.subtitle")}</p>
       </header>

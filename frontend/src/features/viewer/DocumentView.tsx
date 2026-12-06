@@ -14,7 +14,12 @@
  */
 
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import {
+  useLocation,
+  useNavigate,
+  useSearchParams,
+  type NavigateFunction,
+} from "react-router-dom";
 
 import { useFocusTrap } from "../../shared/a11y/useFocusTrap";
 import { ApiError, requestBlob, saveBlobAs, sanitizeFilename } from "../../shared/api/client";
@@ -30,6 +35,7 @@ import type { DocumentDetail } from "../../shared/api/v1-planned-types";
 import { canDeleteDocument } from "../../shared/domain/rbac";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
+import { BackButton, goBackOrFallback } from "../../shared/ui/BackButton";
 import { formatUploadedAt } from "../../shared/ui/timestamp";
 import { useAuth } from "../auth/AuthProvider";
 import { markBatchItemEdited } from "../library/importReviewBatch";
@@ -108,11 +114,17 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   const { user } = useAuth();
   const id = documentId ?? "";
   // useNavigate requiere Router; en pruebas sin MemoryRouter se usa un no-op.
-  let navigate: (to: string) => void = () => {};
+  let navigate: NavigateFunction = () => {};
   try {
     navigate = useNavigate();
   } catch {
     // Sin Router: navegación no disponible.
+  }
+  let locationKey = "default";
+  try {
+    locationKey = useLocation().key;
+  } catch {
+    // Sin Router: se asume entrada directa (fallback contextual).
   }
 
   const documentQuery = useDocument(id);
@@ -154,6 +166,8 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
+  /** `IMP13-T02` (`CA-05`): si el diálogo salió de «← Atrás» o del pie. */
+  const [leaveIntent, setLeaveIntent] = useState<"back" | "library">("library");
   const [deleteError, setDeleteError] = useState<TranslationKey | null>(null);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<TranslationKey | null>(null);
@@ -458,12 +472,39 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   }
 
   /**
-   * `CA-01`: regreso explícito a la Biblioteca. En edición nunca se descarta
-   * el trabajo sin confirmación: se respeta el flujo Guardar/Cancelar.
+   * `CA-05` (`IMP13-T02`): «← Atrás» vuelve a la página anterior real; si la
+   * entrada fue directa, cae al destino contextual (Biblioteca o lote).
+   */
+  function performBack() {
+    goBackOrFallback(navigate, locationKey, backTarget);
+  }
+
+  function requestHeaderBack() {
+    if (canEdit) {
+      setLeaveIntent("back");
+      setLeaveOpen(true);
+      return;
+    }
+    performBack();
+  }
+
+  /**
+   * `CA-01`: regreso explícito a la Biblioteca/lote. En edición nunca se
+   * descarta el trabajo sin confirmación: se respeta el flujo Guardar/Cancelar.
    */
   function handleBackToLibrary() {
     if (canEdit) {
+      setLeaveIntent("library");
       setLeaveOpen(true);
+      return;
+    }
+    void navigate(backTarget);
+  }
+
+  function confirmLeave() {
+    setLeaveOpen(false);
+    if (leaveIntent === "back") {
+      performBack();
       return;
     }
     void navigate(backTarget);
@@ -550,13 +591,11 @@ export function DocumentView({ documentId }: DocumentViewProps) {
           ) : null}
         </div>
         <div className="document-actions">
-          <button
-            className="button-secondary button-back"
-            type="button"
-            onClick={handleBackToLibrary}
-          >
-            {t(backArrowKey)}
-          </button>
+          <BackButton
+            fallback={backTarget}
+            onBack={requestHeaderBack}
+            testId="viewer-back"
+          />
           {!isDraft && (
             <>
               <button
@@ -909,7 +948,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
                 type="button"
                 onClick={() => {
                   setLeaveOpen(false);
-                  void navigate(backTarget);
+                  confirmLeave();
                 }}
               >
                 {t("viewer.unsaved.confirm")}

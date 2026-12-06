@@ -359,17 +359,19 @@ beforeEach(() => {
 });
 
 describe("IMP6-T02 · CA-01 · Volver a Biblioteca desde el visor", () => {
-  it("1. cabecera y barra inferior ofrecen el regreso y navegan a /library", async () => {
+  it("1. cabecera «← Atrás» y pie contextual navegan a /library sin historial", async () => {
     const user = userEvent.setup();
     withProviders(<DocumentView documentId="doc-1" />, [DOC_PATH]);
 
-    const backButtons = screen.getAllByRole("button", { name: "← Volver a Biblioteca" });
-    expect(backButtons).toHaveLength(2);
-    const header = backButtons[0];
+    const header = screen.getByTestId("viewer-back");
+    expect(header).toHaveAccessibleName("← Atrás");
     expect(header).toHaveClass("button-secondary");
     // IMP12-T02 (`CA-03`): el regreso queda remarcado en cabecera y pie.
-    expect(backButtons[0]).toHaveClass("button-back");
-    expect(backButtons[1]).toHaveClass("button-back");
+    expect(header).toHaveClass("button-back");
+
+    const panel = screen.getByRole("region", { name: "Datos del comprobante" });
+    const footer = within(panel).getByRole("button", { name: "← Volver a Biblioteca" });
+    expect(footer).toHaveClass("button-back");
 
     await user.click(header);
     expect(screen.getByTestId("location")).toHaveTextContent("/library");
@@ -389,7 +391,7 @@ describe("IMP6-T02 · CA-01 · Volver a Biblioteca desde el visor", () => {
     withProviders(<DocumentView documentId="doc-1" />, [DOC_PATH]);
 
     await user.click(screen.getByRole("button", { name: "Editar" }));
-    await user.click(screen.getAllByRole("button", { name: "← Volver a Biblioteca" })[0]);
+    await user.click(screen.getByTestId("viewer-back"));
 
     const dialog = screen.getByRole("alertdialog", { name: "Cambios sin guardar" });
     expect(dialog).toHaveAttribute("aria-modal", "true");
@@ -399,7 +401,7 @@ describe("IMP6-T02 · CA-01 · Volver a Biblioteca desde el visor", () => {
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(screen.getByTestId("location")).toHaveTextContent(DOC_PATH);
 
-    await user.click(screen.getAllByRole("button", { name: "← Volver a Biblioteca" })[0]);
+    await user.click(screen.getByTestId("viewer-back"));
     await user.click(
       within(screen.getByRole("alertdialog")).getByRole("button", {
         name: "Salir sin guardar",
@@ -408,11 +410,15 @@ describe("IMP6-T02 · CA-01 · Volver a Biblioteca desde el visor", () => {
     expect(screen.getByTestId("location")).toHaveTextContent("/library");
   });
 
-  it("4. ES/EN: los botones de regreso se traducen completos", () => {
+  it("4. ES/EN: «← Atrás» y el regreso contextual se traducen completos", () => {
     window.localStorage.setItem("doclenz.locale", "en");
     const view = withProviders(<DocumentView documentId="doc-1" />, [DOC_PATH]);
 
-    expect(screen.getAllByRole("button", { name: "← Back to Library" })).toHaveLength(2);
+    expect(screen.getByTestId("viewer-back")).toHaveAccessibleName("← Back");
+    const panel = document.querySelector(".receipt-editor") as HTMLElement;
+    expect(
+      within(panel).getByRole("button", { name: "← Back to Library" }),
+    ).toBeInTheDocument();
     expect(screen.queryByText("← Volver a Biblioteca")).not.toBeInTheDocument();
     view.unmount();
   });
@@ -870,8 +876,14 @@ describe("IMP6-T02 · CA-05 · Exportar a Excel", () => {
     ).toHaveTextContent("No se pudo exportar el Excel. Inténtalo de nuevo.");
   });
 
-  it("21. /search exporta solo con filtros activos y los envía", async () => {
+  it("21. /search deshabilita el export hasta seleccionar y exporta solo los ids confirmados", async () => {
     const user = userEvent.setup();
+    mocks.searchData = {
+      items: [structuredResult, legacyResult],
+      total: 2,
+      page: 1,
+      page_size: 20,
+    };
     render(
       <QueryProvider>
         <MemoryRouter initialEntries={["/search"]}>
@@ -896,13 +908,23 @@ describe("IMP6-T02 · CA-05 · Exportar a Excel", () => {
     });
     await user.click(screen.getByRole("button", { name: "Buscar" }));
 
+    // Con resultados pero sin selección sigue deshabilitado (CA-04 IMP13).
     const exportButton = screen.getByRole("button", { name: "Exportar a Excel" });
+    expect(exportButton).toBeDisabled();
+    expect(screen.getByTestId("search-export-hint")).toHaveTextContent(
+      "Selecciona al menos un comprobante para exportar",
+    );
+
+    await user.click(screen.getByTestId("search-select-all"));
     expect(exportButton).toBeEnabled();
     await user.click(exportButton);
 
     await waitFor(() => expect(mocks.exportReceipts).toHaveBeenCalledTimes(1));
-    expect(mocks.exportReceipts.mock.calls[0][0]).toMatchObject({
-      receipt_type: "factura",
+    expect(mocks.exportReceipts.mock.calls[0][0]).toEqual({
+      document_ids: ["doc-1"],
+    });
+    expect(mocks.searchCalls.at(-1)).toMatchObject({
+      profile_id: "factura",
       date_from: "2026-01-01",
       date_to: "2026-01-31",
     });

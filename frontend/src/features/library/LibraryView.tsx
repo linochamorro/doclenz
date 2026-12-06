@@ -19,6 +19,7 @@ import type { BulkDeleteResponse } from "../../shared/api/v1-planned-types";
 import { canDeleteDocument, canImportFolder } from "../../shared/domain/rbac";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
+import { BackButton } from "../../shared/ui/BackButton";
 import { SelectionBar } from "../../shared/ui/SelectionBar";
 import { formatUploadedAt } from "../../shared/ui/timestamp";
 import { useAuth } from "../auth/AuthProvider";
@@ -211,6 +212,7 @@ export function LibraryView() {
     <section className="view">
       <header className="view-header library-header">
         <div>
+          <BackButton fallback="/home" testId="library-back" />
           <h1>{t("view.library.title")}</h1>
           <p className="view-subtitle">{t("view.library.subtitle")}</p>
         </div>

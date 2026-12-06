@@ -365,30 +365,28 @@ describe("IMP12-T02 · CA-03 · regreso visible a Biblioteca y al lote", () => {
     await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/library"));
   });
 
-  it("7. el visor abierto desde el lote mantiene el regreso a la revisión arriba y abajo", async () => {
+  it("7. el visor abierto desde el lote mantiene el regreso contextual al lote", async () => {
     mocks.details["doc-1"] = makeDetail("doc-1");
     renderAt(<DocumentView documentId="doc-1" />, [`${DOC_PATH}?from=import-review`]);
 
-    const backButtons = await screen.findAllByRole("button", {
-      name: "← Volver a Revisión de lote",
-    });
-    expect(backButtons).toHaveLength(2);
+    const header = await screen.findByTestId("viewer-back");
+    expect(header).toHaveAccessibleName("← Atrás");
+    expect(header).toHaveClass("button-back");
+
     const panel = screen.getByRole("region", { name: "Datos del comprobante" });
     const footer = within(panel).getByRole("button", {
       name: "← Volver a Revisión de lote",
     });
-    expect(backButtons[0]).toHaveClass("button-back");
     expect(footer).toHaveClass("button-back");
   });
 
-  it("8. el visor fuera del lote conserva «← Volver a Biblioteca» en cabecera y pie", async () => {
+  it("8. el visor fuera del lote conserva «← Volver a Biblioteca» en el pie", async () => {
     mocks.details["doc-1"] = makeDetail("doc-1");
     renderAt(<DocumentView documentId="doc-1" />, [DOC_PATH]);
 
-    const backButtons = await screen.findAllByRole("button", {
-      name: "← Volver a Biblioteca",
-    });
-    expect(backButtons).toHaveLength(2);
+    const header = await screen.findByTestId("viewer-back");
+    expect(header).toHaveAccessibleName("← Atrás");
+
     const panel = screen.getByRole("region", { name: "Datos del comprobante" });
     expect(
       within(panel).getByRole("button", { name: "← Volver a Biblioteca" }),

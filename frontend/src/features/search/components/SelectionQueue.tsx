@@ -20,6 +20,8 @@ export interface SelectionQueueProps {
   onNext: () => void;
   onClose: () => void;
   onGoTo: (index: number) => void;
+  /** `IMP13-T02` (`CA-05`): avisa que se abre el documento citado. */
+  onOpenDocument?: () => void;
 }
 
 function resultLabel(result: SearchResult): string {
@@ -34,6 +36,7 @@ export function SelectionQueue({
   onNext,
   onClose,
   onGoTo,
+  onOpenDocument,
 }: SelectionQueueProps) {
   const { t } = useI18n();
   if (results.length === 0) {
@@ -121,6 +124,7 @@ export function SelectionQueue({
           page={current.page}
           citation={current.citation}
           chunkIndex={chunkIndex}
+          onOpen={onOpenDocument}
         />
       </div>
 

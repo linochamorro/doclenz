@@ -16,6 +16,7 @@ import { useUploadDocument } from "../../shared/api/hooks";
 import { uploadErrorKey } from "../receipts/receiptModel";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
+import { BackButton } from "../../shared/ui/BackButton";
 
 export function UnreadableReviewView() {
   const { t } = useI18n();
@@ -109,6 +110,7 @@ export function UnreadableReviewView() {
   return (
     <section className="view unreadable-review">
       <header className="view-header">
+        <BackButton fallback="/library" testId="unreadable-review-back" />
         <div>
           <h1>{t("view.unreadableReview.title")}</h1>
           <p className="view-subtitle">{t("view.unreadableReview.subtitle")}</p>

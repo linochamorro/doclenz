@@ -15,6 +15,8 @@ export interface CitationLinkProps {
   /** Índice real del chunk en el backend; si falta, se enlaza solo la página. */
   chunkIndex?: number;
   matchType?: string;
+  /** `IMP13-T02` (`CA-05`): notifica la apertura antes de navegar. */
+  onOpen?: () => void;
 }
 
 export function CitationLink({
@@ -24,6 +26,7 @@ export function CitationLink({
   citation,
   chunkIndex,
   matchType,
+  onOpen,
 }: CitationLinkProps) {
   const { t } = useI18n();
   const base = `/documents/${encodeURIComponent(documentId)}?page=${page}`;
@@ -34,7 +37,7 @@ export function CitationLink({
 
   return (
     <span className="citation">
-      <a className="citation-link" href={href} title={citation}>
+      <a className="citation-link" href={href} title={citation} onClick={onOpen}>
         [{title}, {t("citation.page")} {page}
         {chunkLabel}]
       </a>

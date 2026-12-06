@@ -28,6 +28,7 @@ import {
 } from "./client";
 import { endpoints, type DocumentListParams } from "./endpoints";
 import type {
+  BackupListResponse,
   BackupRequest,
   BackupResponse,
   BatchProgress,
@@ -67,6 +68,7 @@ import type {
   ReceiptResponseDto,
   ReceiptSummary,
   ReceiptSummaryResponse,
+  RestoreResponse,
   SearchRequest,
   SearchResponse,
   SystemSettings,
@@ -85,6 +87,8 @@ export const keys = {
   profile: (id: string) => ["profiles", "detail", id] as const,
   receiptsSummary: ["receipts", "summary"] as const,
   systemSettings: ["settings", "system"] as const,
+  /** `IMP13-T02`: lista de respaldos locales del administrador. */
+  backups: ["settings", "backups"] as const,
   /** IMP5-T02 / `A07`: cuota real compartida por Biblioteca y Sistema. */
   quota: ["settings", "quota"] as const,
   /** Prefijo estable para invalidar todas las búsquedas tras una mutación. */
@@ -898,8 +902,85 @@ export function useUpdateSystemSettings(): UseMutationResult<
 }
 
 export function useBackup(): UseMutationResult<BackupResponse, Error, BackupRequest> {
+  const queryClient = useQueryClient();
   return useMutation<BackupResponse, Error, BackupRequest>({
     mutationFn: (payload) => request<BackupResponse>("POST", endpoints.backup(), payload),
+    onSuccess: () => {
+      // `IMP13-T02` (`CA-03`): el respaldo nuevo aparece en la lista al instante.
+      void queryClient.invalidateQueries({ queryKey: keys.backups });
+      void queryClient.invalidateQueries({ queryKey: keys.quota });
+      void queryClient.invalidateQueries({ queryKey: keys.systemSettings });
+    },
+  });
+}
+
+/** `IMP13-T02` (`CA-03`): respaldos locales retenidos en `<storage>/.backups/`. */
+export function useBackups(enabled = true): UseQueryResult<BackupListResponse, Error> {
+  return useQuery<BackupListResponse, Error>({
+    queryKey: keys.backups,
+    queryFn: () => request<BackupListResponse>("GET", endpoints.backups()),
+    enabled,
+  });
+}
+
+export interface DownloadBackupResult {
+  blob: Blob;
+  filename: string;
+}
+
+/**
+ * `IMP13-T02` (`CA-03`): descarga segura del `.zip` con la cookie de sesión y
+ * el `filename` real del `Content-Disposition` (o el de la fila como respaldo).
+ */
+export function useDownloadBackup(): UseMutationResult<
+  DownloadBackupResult,
+  ApiError,
+  string
+> {
+  return useMutation<DownloadBackupResult, ApiError, string>({
+    mutationFn: async (filename) => {
+      const { blob, filename: headerFilename } = await requestBlob(
+        endpoints.downloadBackup(filename),
+      );
+      const resolved = headerFilename ?? filename;
+      saveBlobAs(blob, resolved);
+      return { blob, filename: resolved };
+    },
+  });
+}
+
+export interface RestoreBackupInput {
+  file?: File;
+  backupName?: string;
+}
+
+/**
+ * `IMP13-T02` (`CA-03`): restaura un respaldo verificado (multipart con `file`
+ * o `backup_name`). Al terminar invalida documentos, resumen, búsquedas,
+ * cuota, configuración y la propia lista de respaldos.
+ */
+export function useRestoreBackup(): UseMutationResult<
+  RestoreResponse,
+  ApiError,
+  RestoreBackupInput
+> {
+  const queryClient = useQueryClient();
+  return useMutation<RestoreResponse, ApiError, RestoreBackupInput>({
+    mutationFn: async ({ file, backupName }) => {
+      const form = new FormData();
+      if (file) {
+        form.append("file", file);
+      } else if (backupName) {
+        form.append("backup_name", backupName);
+      }
+      return request<RestoreResponse>("POST", endpoints.restore(), form);
+    },
+    onSuccess: () => {
+      invalidateReceiptViews(queryClient);
+      void queryClient.invalidateQueries({ queryKey: keys.backups });
+      void queryClient.invalidateQueries({ queryKey: keys.quota });
+      void queryClient.invalidateQueries({ queryKey: keys.systemSettings });
+    },
   });
 }
 
