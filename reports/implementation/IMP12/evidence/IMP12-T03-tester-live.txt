@@ -1,0 +1,33 @@
+IMP12-T03 - verificacion en vivo independiente (Playwright real, 0 mocks)
+Servidores: Uvicorn 8000 + Vite 5173 reales; SQLite aislada del arnes E2E.
+Navegador: msedge headless; 0 page.route / 0 context.route / 0 force.
+Duracion: 86.91 s
+
+[CA-01/visual-all-views] PASSED (31.12 s)
+  1440x900-light: 13 muestras, min borde 4.76:1, limites texto 6.92:1, overflow {'home': 0, 'library': 0, 'dialog': 0, 'review': 0, 'viewer': 0, 'search': 0, 'evals': 0, 'settings': 0, 'team': 0}
+  1440x900-dark: 13 muestras, min borde 3.59:1, limites texto 7.63:1, overflow {'home': 0, 'library': 0, 'dialog': 0, 'review': 0, 'viewer': 0, 'search': 0, 'evals': 0, 'settings': 0, 'team': 0}
+  360x800-light: 13 muestras, min borde 4.76:1, limites texto 6.92:1, overflow {'home': 0, 'library': 0, 'dialog': 0, 'review': 0, 'viewer': 0, 'search': 0, 'evals': 0, 'settings': 0, 'team': 0}
+  360x800-dark: 13 muestras, min borde 3.59:1, limites texto 7.63:1, overflow {'home': 0, 'library': 0, 'dialog': 0, 'review': 0, 'viewer': 0, 'search': 0, 'evals': 0, 'settings': 0, 'team': 0}
+  captura IMP12-T03-tester-ui-light-1440.png (33996 bytes, light, 1440)
+  captura IMP12-T03-tester-ui-dark-1440.png (34707 bytes, dark, 1440)
+  captura IMP12-T03-tester-ui-light-360.png (26582 bytes, light, 360)
+  captura IMP12-T03-tester-ui-dark-360.png (26792 bytes, dark, 360)
+[CA-02/native-picker-fallback-preview-import] PASSED (5.52 s)
+  {"pick_folder": {"status": 200, "payload": {"supported": false, "cancelled": false, "folder_path": null}, "requests": 1}, "fallback": {"source": "input", "webkitdirectory": true, "native_preview": 0, "native_error": 0, "no_host_path_in_dom": true}, "preview_api": {"folder_name": "imp12-t03-tester-ca02-f0c9f725", "supported": 2, "ignored": 1, "files": ["bulk-preview.pdf", "igv-preview.pdf"], "no_paths": true}, "import": {"found": 3, "imported": 2, "skipped": 1, "requests": 2}, "cancel": {"requests": 0, "total_unchanged": true}}
+[CA-03/review-actions-and-back] PASSED (7.52 s)
+  {"duplicate_block": {"top_text": "Aceptar y guardar todo el lote", "bottom_text": "Aceptar y guardar todo el lote", "both_disabled": true, "save_blocked_visible": true, "resolved_both_enabled": true, "bottom_confirmed": true}, "clean_batch": {"both_enabled": true, "same_text": true, "top_confirmed": true}, "back_to_library": {"batch_top": "← Volver a Biblioteca", "batch_bottom": "← Volver a Biblioteca", "viewer_header": "← Volver a Biblioteca", "viewer_footer": true}, "review_label": "Revisar", "row_has_review_button": "^(Revisar|Review)$"}
+[CA-04/export-selected-search-library] PASSED (6.86 s)
+  search rows=2 library rows=2 sheets=["Comprobantes", "Ítems"]
+[CA-05/bulk-edit-admin-rbac] PASSED (8.91 s)
+  {"admin": {"selected": 2, "reference_preloaded": true, "checkboxes": 9, "updated": 2, "issuer": "Emisor Masivo IMP12 Admin Independiente S.A.C.", "is_manually_edited": true, "updated_by_admin": true, "other_fields_untouched": true, "query_preserved": "ZZIM10SEARCH2026BULK", "selection_cleared": true, "cards_refreshed": true}, "user_rbac": {"selected": 2, "foreign_warning": true, "updated": 1, "forbidden": 1, "own_updated_by_user": true, "foreign_untouched": true}}
+[CA-06/no-score-keep-dto] PASSED (4.3 s)
+  {"cards": 2, "es_without_score": true, "en_without_score": true, "api_items": 2, "api_score_present": true}
+
+Consola y red:
+  pageerrors: 0
+  HTTP 5xx: 0
+  console errors: 10 (solo 401 de sondeo de sesion, esperado)
+  HTTP 4xx API: [{"check": "CA-01/visual-all-views", "status": 401, "url": "http://127.0.0.1:5173/api/v1/auth/me"}, {"check": "CA-01/visual-all-views", "status": 401, "url": "http://127.0.0.1:5173/api/v1/auth/me"}, {"check": "CA-01/visual-all-views", "status": 401, "url": "http://127.0.0.1:5173/api/v1/auth/me"}, {"check": "CA-01/visual-all-views", "status": 401, "url": "http://127.0.0.1:5173/api/v1/auth/me"}, {"check": "CA-02/native-picker-fallback-preview-import", "status": 401, "url": "http://127.0.0.1:5173/api/v1/auth/me"}, {"check": "CA-03/review-actions-and-back", "status": 401, "url": "http://127.0.0.1:5173/api/v1/auth/me"}, {"check": "CA-04/export-selected-search-library", "status": 401, "url": "http://127.0.0.1:5173/api/v1/auth/me"}, {"check": "CA-05/bulk-edit-admin-rbac", "status": 401, "url": "http://127.0.0.1:5173/api/v1/auth/me"}, {"check": "CA-05/bulk-edit-admin-rbac", "status": 401, "url": "http://127.0.0.1:5173/api/v1/auth/me"}, {"check": "CA-06/no-score-keep-dto", "status": 401, "url": "http://127.0.0.1:5173/api/v1/auth/me"}]
+
+Teardown: ["port 8000: 0 listeners", "port 5173: 0 listeners", "workdir removed: yes"]
+Resumen: {"total": 6, "passed": 6, "failed": 0, "page_errors": 0, "http_5xx": 0, "console_errors": 10}

@@ -1,0 +1,59 @@
+IMP12-T03 - estaticos, contratos y auditorias (Tester)
+
+ruff canonico (backend/, uv run ruff check .):
+All checks passed!
+EXIT=0
+
+ruff focalizado IMP12 con config del proyecto:
+All checks passed!
+EXIT=0
+
+ruff estilo CI sobre tests/ (informativo, ver reporte):
+
+Found 49 errors.
+[*] 48 fixable with `--fix` (1 unsafe fix available with `--fix --unsafe-fixes`).
+EXIT=1
+
+mypy --strict:
+Success: no issues found in 91 source files
+EXIT=0
+
+contratos --check:
+Contratos sincronizados y hashes validos
+EXIT=0
+guardia de contratos + consistencia (19 pruebas):
+...................                                                      [100%]
+19 passed in 8.34s
+EXIT=0
+
+operationId unicos: 39 operaciones, 39 unicas, 0 duplicados (script del Tester)
+
+uv audit:
+Resolved 75 packages in 17ms
+Found no known vulnerabilities and no adverse project statuses in 74 packages
+EXIT=0
+
+pnpm audit (--json, resumen determinista):
+  low: 1 | moderate: 0 | high: 0 | critical: 0 (devDependencies: 318, total: 328)
+  minimatch >=11.0.6 <=11.0.9 (patched >=11.0.10), 1 finding;
+  ruta dev via eslint / @eslint/config-array / typescript-estree.
+  EXIT=1 solo por el LOW; no se parchea (deuda D-02 para P-05b).
+
+frontend typecheck:
+$ tsc --noEmit
+EXIT=0
+
+frontend lint:
+$ eslint src
+EXIT=0
+
+frontend build:
+built in 25.32s (aviso preexistente de tamano de chunk)
+EXIT=0
+frontend suite (vitest):
+ Test Files  66 passed (66)
+      Tests  539 passed (539)
+   Start at  19:09:13
+   Duration  130.48s (transform 16.81s, setup 165.73s, import 99.81s, tests 119.84s, environment 430.56s)
+
+EXIT=0

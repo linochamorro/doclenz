@@ -1,0 +1,46 @@
+IMP12-T03 - Evidencia de contraste y tokens del Auditor (calculo estatico, sin servidores)
+Fecha: 2026-12-05 - Proyecto: DocLenz - P4 = 0
+
+Metodo
+  WCAG 2.1: ratio = (L1 + 0.05) / (L2 + 0.05), luminancia relativa sRGB.
+  Fuente de tokens: frontend/src/styles.css (:root y [data-theme="dark"]).
+  Calculo independiente del motor del Designer/E2E (aritmetica propia).
+
+Pares de control (exigidos >= 3:1)
+  Claro   control-border (#64748B) / superficie (#FFFFFF) ...... 4.76:1  OK
+  Claro   control-border (#64748B) / fondo pagina (#F8FAFC) .... 4.55:1  OK
+  Claro   control-hover (#475569) / superficie (#FFFFFF) ....... 7.58:1  OK
+  Claro   focus-ring (#0369A1) / superficie (#FFFFFF) .......... 5.93:1  OK
+  Claro   acento (#0369A1) / superficie (#FFFFFF) .............. 5.93:1  OK
+  Claro   muted-foreground (#475569) / tinte (#F1F5F9) ......... 6.92:1  OK (texto)
+  Oscuro  control-border (#64748B) / superficie (#111C2E) ...... 3.59:1  OK
+  Oscuro  control-border (#64748B) / control-surface (#0E1828) . 3.74:1  OK
+  Oscuro  control-border (#64748B) / fondo pagina (#0B1220) .... 3.93:1  OK
+  Oscuro  control-hover (#94A3B8) / control-surface (#0E1828) .. 6.94:1  OK
+  Oscuro  focus-ring/accent (#38BDF8) / control-surface ........ 8.31:1  OK
+  Oscuro  muted-foreground (#A8B6C8) / tinte (#16233A) ......... 7.63:1  OK (texto)
+
+Bordes decorativos (no son controles)
+  Claro   border-strong (#94A3B8) / superficie (#FFFFFF) ....... 2.56:1
+  Oscuro  border-strong (#3E5575) / superficie (#111C2E) ....... 2.29:1
+  Uso: separacion de superficies, paneles y contorno de ".import-limits".
+  El bloque "Limites del lote" se distingue ademas por fondo tintado y
+  acento lateral 4px (--color-accent: 5.93:1 claro / 8.31:1 oscuro) y su
+  texto cumple >= 6.92:1. No es un control interactivo: no incumple CA-01.
+  (Ver I01: si se exige 3:1 estricto para el contorno, subir el token.)
+
+Primario
+  Claro   #FFFFFF / #0F172A ............................ 17.90:1  OK (texto)
+  Oscuro  #08111F / #38BDF8 ............................. 8.86:1  OK (texto)
+
+Gradientes
+  frontend/src/styles.css: 0 declaraciones gradient (grep "gradient" solo
+  aparece en comentarios). 0 backdrop-filter/filter.
+
+Overflow y foco (evidencia existente, solo lectura)
+  IMP12-T03-e2e (S71): 18 muestras por combinacion, minimos 4.76:1 (claro)
+  y 3.59:1 (oscuro); 0 overflow en Biblioteca, dialogo, revision, visor y
+  busqueda a 1440x900 y 360x800; :focus-visible real con outline 2px.
+  IMP12-T02-ui-probe: 18 capturas Pase A + 8 Pase B, scrollWidth <= innerWidth.
+
+Sin rutas absolutas del host, secretos ni datos reales en esta evidencia.

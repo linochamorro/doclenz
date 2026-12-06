@@ -1,0 +1,74 @@
+IMP12-T03 - Evidencia estatica del Auditor (solo lectura, sin Gate ni servidores)
+Fecha: 2026-12-05 - Proyecto: DocLenz - P4 = 0
+
+Base auditada
+  HEAD: 0501fb5 (test(IMP12-T03): cover impeccable ui, native picker, bulk actions and score removal)
+  Producto: 6e709b9 (feat(IMP12-T02): add native picker fallback, selected export and bulk edit)
+  Base: e1bfcd3
+  Diff: e1bfcd3..0501fb5 (136 archivos: backend, frontend, tests, docs, reports, evidencias)
+  Commit 6e709b9..0501fb5: solo tests/e2e, tests + evidencias/reportes (0 cambios de producto)
+
+Comandos ejecutados por el Auditor (sin Gate, suites completas, servidores ni pnpm build)
+  uv run --project backend python tools/scripts/check-hygiene.py
+    -> check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+
+  uv run --project backend python tools/scripts/export-contracts.py --check
+    -> Contratos sincronizados y hashes validos (0 drift)
+
+  uv run ruff check .   (desde backend/)
+    -> All checks passed!
+
+  uv run --project backend mypy --strict app   (desde backend/)
+    -> Success: no issues found in 91 source files
+
+  uv run --project backend python tools/scripts/contract_integrity.py
+    -> exit 0 (manifest y hashes consisten)
+
+  git diff --check e1bfcd3..0501fb5
+    -> avisos cosmeticos: trailing whitespace en IMP12-T01-developer.md (7 lineas)
+       y blank line at EOF en 5 evidencias .txt (ver I07 del reporte)
+
+Contratos (calculo estatico sobre docs/architecture/openapi-v1.json)
+  paths: 33
+  operaciones con operationId: 39
+  operationId duplicados: 0
+  Operaciones nuevas documentadas:
+    POST /api/v1/system/pick-folder
+    POST /api/v1/documents/import-folder/preview
+    POST /api/v1/receipts/bulk-update
+    GET  /api/v1/receipts/export.xlsx (parametro opcional document_ids)
+  BulkUpdateRequest: additionalProperties=false; document_ids minItems=1, maxItems=200
+  BulkUpdateFields: additionalProperties=false; 9 propiedades exactas
+  PickFolderResponse: {supported, cancelled, folder_path|null}
+  FolderPreviewResponse: {folder_name, supported_count, ignored_count, files[], issues[]}
+    (sin campo de ruta del servidor)
+
+Pruebas IMP12-T01 (conteo estatico de defs)
+  test_imp12_native_picker.py: 5
+  test_imp12_contracts.py: 6
+  test_imp12_pick_folder_api.py: 7
+  test_imp12_folder_preview_api.py: 9
+  test_imp12_export_document_ids.py: 6
+  test_imp12_bulk_update.py: 7
+  Total: 40 (39 del Loop 0 + 1 anti-N+1 del Loop 1)
+
+Guardia de contratos
+  tests/unit/test_contract_guard.py: 4 tests (guardia 4/4)
+
+Alcance del diff
+  Archivos fuera de backend/, frontend/, tests/, docs/, reports/, tools/: 0
+  Cambios en pyproject.toml, uv.lock, package.json, pnpm-lock.yaml, Dockerfile,
+  docker-compose o .env*: 0
+  Cambios en STATE.md, docs/sdd/tasks.md o docs/images/: 0
+  Archivos sin seguimiento: .pi/ (local, fuera de alcance)
+
+E2E (evidencia del arnes re-ejecutada por el Tester en paralelo; solo lectura del JSON)
+  counts: total=76, passed=76, failed=0, screenshots=16
+  page_errors: 0
+  HTTP 5xx: 0 (red: 401=90, 422=3, 404=3, 415=2)
+  teardown: port 8000 = 0 listeners, port 5173 = 0 listeners, workdir removed
+
+Frontend (evidencia de IMP12-T02 Pase B)
+  Test Files 66 passed (66) - Tests 539 passed (539)
+
+Sin rutas absolutas del host, secretos ni datos reales en esta evidencia.

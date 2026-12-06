@@ -2,20 +2,22 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-12-05` (`P-05-IMP11` + ajuste **IMP11-T03 CERRADO — CONFORME / PASSED**: «Importar carpeta» solo con «Seleccionar carpeta»; Gate E2E **72/72**, backend 726+726, frontend 497/497) |
+| **Última actualización** | `2026-12-05` (`P-05-IMP12` **CERRADO — CONFORME / PASSED**: impeccable Claro/Oscuro, picker nativo con fallback, «Revisar» + aceptar todo, export/edición en lote y sin puntuación; Gate E2E **77/77**, backend 766+766, frontend 539/539) |
 | **Estructura del proyecto** | `Canónica completa` |
-| **Fase actual** | `P-05-IMP11 CERRADO (CONFORME / PASSED) — PAUSA PARA VALIDACIÓN DE LINO` |
-| **Única tarea o bloque autorizado** | `Validación manual de Lino con reports/verification/P05-IMP11-T03-architect.md §3; después P-05b (residuales IMP7-IMP11, pnpm audit LOW dev, F05-T05, limpieza tests/.tmp y capturas viejas, LICENSE/badge/erratas README, playwright a dev, G-11 y G-12)` |
-| **Último dictamen verificado** | `P-05-IMP11 CONFORME / PASSED (Architect OpenCode): IMP11-T01..T03; drag-to-pan, botón único Guardar + Guardar lote, fecha de carga local y diálogo «Importar carpeta» solo con carpeta; Tester CA-01..03 (+CA-04 del ajuste) PASSED, Auditor 0 CRITICAL/HIGH/MEDIUM, Gate 72/72, backend 726+726, frontend 497/497, contratos 0 drift/guardia 4/4, uv audit 0, higiene 0, IMP/IMP2 y temporary intactos, 0 push` |
+| **Fase actual** | `P-05-IMP12 CERRADO (CONFORME / PASSED) — PAUSA PARA VALIDACIÓN DE LINO` |
+| **Única tarea o bloque autorizado** | `Validación manual de Lino con reports/verification/P05-IMP12-architect.md §4; después P-05b (LOW de IMP12, residuales IMP7-IMP11, pnpm audit LOW dev, F05-T05, limpieza tests/.tmp y capturas viejas, LICENSE/badge/README, playwright a dev, G-11 y G-12)` |
+| **Último dictamen verificado** | `P-05-IMP12 CONFORME / PASSED (Architect OpenCode): IMP12-T01..T03; pick-folder nativo con preview y fallback, export filtrado, bulk-update RBAC, impeccable ≥3:1, Revisar/aceptar todo, export/edición en lote y score fuera de UI; Auditor 0 CRITICAL/HIGH/MEDIUM, Tester CA-01..06 PASSED, Gate 77/77, backend 766+766, frontend 539/539, contratos 0 drift/guardia 4/4 (39 operationId), uv audit 0, pnpm audit 1 LOW dev, higiene 0, IMP/IMP2 y temporary intactos, 0 push` |
 | **Último dictamen verificado** | `P-05-IMP8 CONFORME / PASSED (Architect OpenCode): IMP8-T01..T02; accesos rápidos reales en Inicio (subir/importar/buscar), progreso individual por fases 0-35-92-100 sin texto duplicado, campos largos completos (textarea/pre-wrap) y modal de carpeta exclusivo; Auditor READY_WITH_CONCERNS sin CRITICAL/HIGH/MEDIUM (A01/A02/A03/I01 corregidos), Tester CA-01..CA-04 PASSED, Gate E2E 64/64, backend 693+693, frontend 404/404, contratos 0 drift/guardia 4/4, uv/pnpm audit 0, higiene 0, IMP/IMP2 intactos, 0 push` |
 | **Harness en curso** | `OpenCode Harness (P-05-IMP11 CERRADO)` |
 | **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: commits locales en main (hasta 9fbccaa + cierre P-05-IMP7); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
 | **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-10, G-11 (borrado físico temporary/ en P-05b), G-12 (publicación GitHub doclenz en P-05b)` |
 
 ## 1. Trabajo en curso
-**`P-05-IMP11` cerrado como `CONFORME / PASSED` (`2026-12-05`, HEAD `9f06ab3`)** — 3/3 tareas y 4/4 criterios. Además de drag-to-pan, botón único `Guardar` y fecha de carga local, el ajuste **`IMP11-T03`** solicitado por Lino deja el diálogo «Importar carpeta» con **solo «Seleccionar carpeta»** (los archivos sueltos siguen por su carga individual). **DocLenz está listo para la revalidación de Lino** con `reports/verification/P05-IMP11-T03-architect.md §3`.
+**`P-05-IMP12` cerrado como `CONFORME / PASSED` (`2026-12-05`, HEAD `0501fb5`)** — 3/3 tareas y 6/6 criterios. Se elevó la calidad visual (impeccable, Claro/Oscuro), se añadió el selector nativo de carpeta con fallback, «Revisar» + aceptar todo el lote, exportación y edición masiva desde Búsqueda, y se retiró «Puntuación» de la UI. **DocLenz está listo para la validación de Lino** con `reports/verification/P05-IMP12-architect.md §4`.
 
-**Resultados finales:** Gate E2E **72/72** (3 corridas verdes: doble del arnés + Tester); backend **726+726** (+3 skipped); frontend **497/497**; contratos 0 drift/guardia 4/4 (36 `operationId`); `ruff`/`mypy --strict`/`tsc`/`eslint`/`build` 0; `uv audit` 0; higiene 0 (P4 = 0); `IMP`/`IMP2` intactos; `temporary/` intacto; 0 push. Auditor `READY_WITH_CONCERNS` sin `CRITICAL`/`HIGH`/`MEDIUM`. Única deuda nueva: `pnpm audit` LOW `minimatch` (dev) → pendiente explícito de `P-05b`, no riesgo aceptado.
+**Resultados finales:** Gate E2E **77/77**; backend **766+766** (+3 skipped); frontend **539/539**; contratos 0 drift/guardia 4/4 (39 `operationId`); `ruff`/`mypy --strict` (91)/`tsc`/`eslint`/`build` 0; `uv audit` 0; higiene 0 (P4 = 0); `IMP`/`IMP2` intactos; `temporary/` intacto; 0 push. Auditor `READY_WITH_CONCERNS` sin CRITICAL/HIGH/MEDIUM; 3 LOW + 9 INFO diferidos a `P-05b` sin `G-10`. `pnpm audit` 1 LOW (`minimatch`, dev) pendiente de `P-05b`.
+
+**`P-05-IMP11` cerrado como `CONFORME / PASSED` (`2026-12-05`, HEAD `9f06ab3`)** — 3/3 tareas y 4/4 criterios. Drag-to-pan, botón único `Guardar`, fecha de carga local y diálogo «Importar carpeta» solo con «Seleccionar carpeta».
 
 **`P-05-IMP10` cerrado como `CONFORME / PASSED` (`2026-12-03`, HEAD `0a51aad`)** — 3/3 tareas y 5/5 criterios. Se entregaron zoom en el visor, badge «Editado» con guardar/confirmar en lote, progreso vivo de Re-extraer, parser de emisor corregido y selección múltiple con borrado/ver en conjunto en Biblioteca y Búsqueda.
 
@@ -64,9 +66,9 @@
 **Paso 0 — `IMP4-T04`/`IMP4-T05` en OpenCode Harness (`2026-11-27`):** acceso operativo real confirmado y declarado en `reports/implementation/IMP4/IMP4-T04-task.md §1.1` y `IMP4-T05-chaos-task.md §1` — cinco contratos de rol legibles en `.agents/roles/`, invocación efectiva de subagentes independientes `Developer`, `Designer` y `Tester` (sesiones hijas separadas, sin suplantación, ruta del proyecto solo en memoria) y seis skills presentes/expuestas (`.agents/skills/`): `browser-qa`, `impeccable`, `root-cause-diagnosis`, `performance-review`, `security-audit`, `ui-ux-pro-max`. Sin `NEEDS_CONTEXT`.
 
 ## 2. Pendientes inmediatos (en orden de prioridad)
-1. **Revalidación manual de Lino** con `reports/verification/P05-IMP11-T03-architect.md §3` (diálogo «Importar carpeta» solo con «Seleccionar carpeta», flujo real y carga individual intacta) — Responsable: `Lino`.
-2. **Revisión CTO** del cierre `P-05-IMP11` (incluido `IMP11-T03`), `reports/audits/IMP11/IMP11-T03-auditor.md`, `IMP11-T03-tester.md` y Gate E2E 72/72 — Responsable: `CTO`.
-3. Abrir `P-05b` tras ambas: residuales de IMP7–IMP11 (`A02`/`A03` LOW y `A04`–`A08` INFO, `can_delete` fail-open, resumen del lote, pluralización), **`pnpm audit` LOW `minimatch` (dev)**, flake de contención SQLite, verificación PostgreSQL en CI, backfill de embeddings, limpieza de `tests/.tmp` y capturas viejas, `LICENSE` MIT + badge CI + erratas `README.md`, `playwright` a `dev`, `F05-T05` (auditoría final global e historial Git) y `F05-T06` (`G-11` borrado físico `temporary/` y `G-12` publicación GitHub `doclenz`) — Responsable: `CTO` → `Architect`.
+1. **Validación manual de Lino** con `reports/verification/P05-IMP12-architect.md §4` (pulido Claro/Oscuro, selector nativo de carpeta, «Revisar» + aceptar todo, export/edición en lote, sin puntuación) — Responsable: `Lino`.
+2. **Revisión CTO** del cierre `P-05-IMP12`, `reports/audits/IMP12/IMP12-T03-auditor.md`, `IMP12-T03-tester.md` y Gate E2E 77/77 — Responsable: `CTO`.
+3. Abrir `P-05b` tras ambas: LOW de IMP12 (`L01` limpieza de campos vacíos, `L02` `currency:null` en bulk-update, `L03` segundo «Aplicar»), residuales de IMP7–IMP11 (`A02`/`A03`, `can_delete` fail-open, resumen del lote, pluralización), **`pnpm audit` LOW `minimatch` (dev)**, flake de contención SQLite, verificación PostgreSQL en CI, backfill de embeddings, limpieza de `tests/.tmp` y capturas viejas, `LICENSE` MIT + badge CI + erratas `README.md`, `playwright` a `dev`, `F05-T05` y `F05-T06` (`G-11` y `G-12`) — Responsable: `CTO` → `Architect`.
 
 ## 3. Bloqueos activos
 | ID / Tarea | Causa del bloqueo (`BLOCKED` / `GATE` / `NEEDS_CONTEXT`) | Quién desbloquea | Desde |
@@ -76,6 +78,7 @@
 ## 4. Últimos hitos cerrados
 | Fecha | Fase / Tarea | Veredicto | Reporte verificable |
 |---|---|---|---|
+| `2026-12-05` | `P-05-IMP12` — impeccable, picker nativo, revisión/aceptar lote, export y edición masiva (IMP12-T01..T03) | `CONFORME / PASSED` (CA-01..06, E2E 77/77) | `reports/verification/P05-IMP12-architect.md` |
 | `2026-12-05` | `P-05-IMP11` + `IMP11-T03` — «Importar carpeta» solo con «Seleccionar carpeta» | `CONFORME / PASSED` (CA-01..04 del ajuste, E2E 72/72) | `reports/verification/P05-IMP11-T03-architect.md` |
 | `2026-12-04` | `P-05-IMP11` — arrastre con zoom, botón único `Guardar` y fecha de carga (IMP11-T01..T02) | `CONFORME / PASSED` (CA-01..03, E2E 72/72) | `reports/verification/P05-IMP11-architect.md` |
 | `2026-12-03` | `P-05-IMP10` — zoom, Editado/confirmar, Re-extraer, parser y selección múltiple (IMP10-T01..T03) | `CONFORME / PASSED` (CA-01..05, E2E 71/71) | `reports/verification/P05-IMP10-architect.md` |
@@ -110,6 +113,15 @@
 | `2026-11-20` | `Preparación inicial CTO` | `LISTO PARA INTAKE` | `AGENTS.md`, `STATE.md`, `.agents/roles/architect.md` |
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
+
+### `2026-12-05` — `Architect (OpenCode / cierre P-05-IMP12)`
+- **`P-05-IMP12` CONFORME / PASSED** (IMP12-T01..T03, CA-01..CA-06): pulido impeccable con contraste 4.76:1 Claro / 3.59:1 Oscuro, picker nativo con preview y fallback, «Revisar» + aceptar todo el lote, export/edición masiva y score fuera de la UI.
+- **Backend:** pick-folder local con CSRF y sin 500 en headless, preview sin rutas, export filtrado y bulk-update con RBAC/reindexado; Loop 1 anti-N+1 (6 SELECT con 1 y 4 documentos). **766+766**.
+- **Frontend:** Pase A (tokens/contraste/«Revisar»/score) y Pase B (picker/fallback, export, modal bulk-edit); **539/539**; 0 overflow 1440/360 Claro/Oscuro.
+- **Gate E2E:** **77/77** (S71 visual, S72 picker/fallback, S73 export, S74 bulk edit, S75 score). Auditor 0 C/H/M; 3 LOW + 9 INFO a `P-05b`. `pnpm audit` 1 LOW dev (`minimatch`) pendiente.
+- **DoD:** contratos 0 drift/guardia 4/4 (39 `operationId`), ruff/mypy/tsc/eslint/build 0, uv audit 0, higiene 0, teardown 0, `IMP`/`IMP2` y `temporary/` intactos, 0 push.
+- **Reportes:** `reports/verification/P05-IMP12-architect.md` (guía §4), `IMP12-T01/02/03-architect.md`, tester/auditor/E2E; `tasks.md` y `STATE.md` actualizados.
+- **Detención:** pausa para revisión CTO y validación de Lino antes de `P-05b`.
 
 ### `2026-12-05` — `Architect (OpenCode / ajuste IMP11-T03)`
 - **Ajuste de Lino:** «Importar carpeta» ahora ofrece **solo «Seleccionar carpeta»**; se retiraron «Seleccionar archivos», su input/hint/nota y 7 claves i18n. La carga individual (DropZone) quedó intacta.
