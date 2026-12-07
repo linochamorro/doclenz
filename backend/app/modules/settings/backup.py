@@ -23,10 +23,10 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from sqlalchemy import Engine, func, select
+from sqlalchemy import Engine, delete, func, select
 from sqlalchemy.orm import Session
 
-from app.adapters.db.models import Base, Document, Receipt
+from app.adapters.db.models import Base, Document, Receipt, SystemSettings
 from app.adapters.storage.local_quota import (
     LocalQuotaStorageAdapter,
     StoragePathError,
@@ -51,6 +51,10 @@ _OBJECT_KEY_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$")
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 _ALLOWED_ENTRIES = {METADATA_ENTRY, MANIFEST_ENTRY, DATABASE_ENTRY, FILES_PREFIX}
 _SANITIZED_COLUMNS = {("users", "password_hash")}
+# `system_settings` es configuración local del servidor: el snapshot SQLite la
+# conserva para integridad, pero no se exporta como dato restaurable porque el
+# equipo destino mantiene la suya vigente (`R-M01`).
+_EXCLUDED_METADATA_TABLES = frozenset({"system_settings"})
 _WINDOWS_RESERVED_OBJECT_NAMES = {
     "CON",
     "PRN",
@@ -94,12 +98,37 @@ def _serialize_value(value: Any) -> Any:
 def _safe_columns() -> dict[str, tuple[str, ...]]:
     columns: dict[str, tuple[str, ...]] = {}
     for table_name, table in Base.metadata.tables.items():
+        if table_name in _EXCLUDED_METADATA_TABLES:
+            continue
         columns[table_name] = tuple(
             column.name
             for column in table.columns
             if (table_name, column.name) not in _SANITIZED_COLUMNS
         )
     return columns
+
+
+def _capture_system_settings(session: Session) -> dict[str, Any] | None:
+    """Copia la fila local vigente antes de reemplazar la base de datos."""
+
+    row = session.get(SystemSettings, "default")
+    if row is None:
+        row = session.scalars(select(SystemSettings)).first()
+    if row is None:
+        return None
+    return {column.key: getattr(row, column.key) for column in SystemSettings.__table__.columns}
+
+
+def _reapply_local_settings(bind: Engine, settings: dict[str, Any] | None) -> None:
+    """Reinserta la configuración local capturada en la base ya restaurada."""
+
+    if settings is None:
+        return
+    Base.metadata.tables["system_settings"].create(bind=bind, checkfirst=True)
+    with Session(bind=bind) as session:
+        session.execute(delete(SystemSettings))
+        session.add(SystemSettings(**settings))
+        session.commit()
 
 
 def _table_rows(
@@ -675,6 +704,7 @@ def _restore_database_and_files(
     current_objects = {
         str(key) for key in session.scalars(select(Document.storage_rel_path)).all()
     }
+    local_settings = _capture_system_settings(session)
 
     rollback_database = staging / "rollback.db"
     rollback_snapshot = _sqlite_snapshot(session)
@@ -734,6 +764,7 @@ def _restore_database_and_files(
         raise RestoreError("RESTORE_APPLY_FAILED", status_code=409) from error
 
     bind.dispose(close=True)
+    _reapply_local_settings(bind, local_settings)
     with Session(bind=bind) as restored_session:
         documents = int(
             restored_session.scalar(select(func.count()).select_from(Document)) or 0

@@ -1,0 +1,30 @@
+IMP14-T01 - RED (TDD)
+Fecha: 2026-12-07 - Base: 9890183 (codigo previo, solo pruebas nuevas) - P4=0
+
+Comando (raiz del proyecto):
+  uv run --project backend python -m pytest -c backend/pyproject.toml \
+    tests/evals/test_eval_run_ids.py \
+    tests/integration/ingestion/test_imp14_backup_settings.py -q --tb=short
+
+Resultado antes de implementar:
+  9 failed, 1 passed
+
+Fallos reales por criterio:
+  - CA-02 generador: ModuleNotFoundError: app.modules.evals.ids
+    (next_eval_run_id y MAX_EVAL_RUN_ID_ATTEMPTS aun no existen).
+  - CA-02 servicio: execute_eval_run devolvia UUID
+    ('7c3ad23d-...') en lugar de 'AAAAMMDD-01'; el endpoint POST
+    /api/v1/evals/runs tambien devolvia UUID y no cumplia ^\d{8}-\d{2,}$.
+  - CA-02 colision/concurrencia y limite acotado: sin modulo de IDs
+    tampoco habia rollback+recalculo.
+  - CA-03 metadata: metadata.json incluia la clave 'system_settings'
+    (configuracion local exportada como dato restaurable).
+  - CA-03 restore: tras restaurar un respaldo creado con otra raiz/cuota,
+    system_settings quedaba con la ruta/cuota del respaldo
+    (por ejemplo 'documents' en lugar de 'nueva-raiz' y 2 GiB en lugar de 6 GiB).
+
+Unica prueba ya verde (compatibilidad exigida):
+  - CA-02 historico: listar/consultar corridas con id UUID ya funcionaba
+    porque los endpoints no parsean el identificador.
+
+Sin rutas absolutas del host en esta evidencia.
