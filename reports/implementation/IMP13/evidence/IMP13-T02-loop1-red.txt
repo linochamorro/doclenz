@@ -1,0 +1,15 @@
+IMP13-T02 · Loop 1 · RED (antes de la corrección)
+
+Pruebas finales ejecutadas con `CitationLink.tsx`, `DocumentView.tsx` y
+`LibraryView.tsx` apartados con `git stash`.
+
+- `imp13-t02-loop1.test.tsx` → 2 failed / 2
+  - el `<a href>` plano no navega por el Router (`location` sigue en `/search`).
+  - ctrl/meta-click invoca `onOpen` igualmente.
+
+- `imp12-t02-pase-a.test.tsx` → 1 failed / 12
+  - con `restoreOnReturn` activo, «← Atrás» cae a `/library` en vez de `/search`.
+  - el caso `?from=import-review` ya pasaba (mantiene `/import-review`).
+
+- `imp12-t02-paseb-export.test.tsx` → 1 failed / 4
+  - el fallback de Biblioteca apunta a `/home`; no aparece Inicio (`/`).

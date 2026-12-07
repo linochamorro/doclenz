@@ -201,3 +201,34 @@ No se detectaron defectos funcionales nuevos. Observaciones no bloqueantes:
 - La restauración real modifica datos: la validación en vivo de zip-slip/zip-bomb y RBAC pertenece al Tester/Auditor de `IMP13-T03`.
 - Higiene: `check-hygiene.py` global **0 findings (P4 = 0)**; barrido acotado de 94 archivos del Designer también en 0.
 
+## Addendum Loop 1 (`2026-12-06`) — Gate E2E S80: H-01 y H-02
+
+### Incidencia 1 — H-01: recarga completa al abrir una cita
+
+- **Identificación:** `INC-L1-H01` · `2026-12-06` · `IMP13-T02` · Loop 1 · alcance `CitationLink.tsx` y `DocumentView.tsx`.
+- **Problema:** `CitationLink` usaba un `<a href>` plano; al abrir una cita el navegador recargaba la app, `history.state.idx` quedaba en 0 y «← Atrás» caía a `/library` en vez de volver a `/search`, dejando `restoreOnReturn: true` sin consumir.
+- **Causa:** navegación documental completa en lugar de SPA; el fallback del visor solo conocía Biblioteca/lote.
+- **Solución:** `CitationLink` usa `Link` de React Router cuando hay contexto de router (mantiene el `href` real y el fallback `<a>` en pruebas aisladas); `onOpen` se ejecuta solo en clic primario sin modificadores, respetando ctrl/meta/shift/alt. En `DocumentView`, si `loadSearchRestore()` está activo y no se viene del lote, el fallback de «← Atrás» es `/search`; `?from=import-review` sigue mandando y el pie conserva `/library` o `/import-review`.
+- **Verificación:** `imp13-t02-loop1` 2/2 (SPA + modificadores), `imp12-t02-pase-a` 12/12 (fallback `/search` y prioridad del lote), suite completa 73/73 archivos y 577/577 pruebas.
+- **Pendientes:** reejecutar `S80` en el Gate E2E de `IMP13-T03` para confirmar la vuelta a Búsqueda con filtros/página y la navegación real del historial.
+- **Aprendizaje candidato:** toda cita o enlace interno que marque estado de restauración debe usar `Link` y reservar el `<a>` plano solo para contextos sin router.
+
+### Incidencia 2 — H-02: fallback de Biblioteca a una ruta inexistente
+
+- **Identificación:** `INC-L1-H02` · `2026-12-06` · `IMP13-T02` · Loop 1 · alcance `LibraryView.tsx` y revisión de `BackButton`.
+- **Problema:** `/library` usaba `fallback="/home"`; la ruta real de Inicio es `/`, por lo que un acceso directo + «← Atrás» terminaba en `NotFound`.
+- **Causa:** el fallback se escribió como nombre lógico de vista y no como ruta del router.
+- **Solución:** `fallback="/"` en Biblioteca. Revisados los demás `BackButton`: `/library`, `/`, `/search`, `/import-review` y los fallbacks contextuales del visor; todos existen en `App.tsx`.
+- **Verificación:** `imp12-t02-paseb-export` 4/4 (nuevo caso de fallback a Inicio); suite completa 577/577; `check-hygiene.py` 0.
+- **Pendientes:** ninguno propio; el Gate E2E de `IMP13-T03` debe cubrir el acceso directo a `/library`.
+- **Aprendizaje candidato:** validar los `fallback` contra la tabla de rutas real en la misma prueba que cubre el botón.
+
+### Verificación del Loop 1
+
+- RED real: `imp13-t02-loop1` 2/2 failed, `imp12-t02-pase-a` 1/12 failed y `imp12-t02-paseb-export` 1/4 failed.
+- GREEN: 2/2, 12/12 y 4/4; suite **73/73 archivos, 577/577 pruebas**.
+- `pnpm typecheck` 0, `pnpm lint` 0, `pnpm build` 0 (aviso de chunk preexistente).
+- `check-hygiene.py`: **0 findings (P4 = 0)**.
+- Evidencias: `IMP13-T02-loop1-{red,green,suite,static,hygiene}.txt`.
+- Sin servidores levantados; sin commit/push; `backend/`, contratos, `tests/e2e/`, `STATE.md`, `docs/sdd/tasks.md`, `docs/images/` y `temporary/` intactos.
+

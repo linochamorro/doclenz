@@ -212,7 +212,7 @@ export function LibraryView() {
     <section className="view">
       <header className="view-header library-header">
         <div>
-          <BackButton fallback="/home" testId="library-back" />
+          <BackButton fallback="/" testId="library-back" />
           <h1>{t("view.library.title")}</h1>
           <p className="view-subtitle">{t("view.library.subtitle")}</p>
         </div>

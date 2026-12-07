@@ -1,0 +1,7 @@
+IMP13-T02 · Loop 1 · higiene
+
+Comando: uv run --project backend python tools/scripts/check-hygiene.py
+Resultado: check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+
+Incluye la prueba nueva `tests/frontend/imp13-t02-loop1.test.tsx`, este reporte
+y las evidencias del Loop 1.

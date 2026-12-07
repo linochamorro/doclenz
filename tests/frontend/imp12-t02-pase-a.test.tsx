@@ -95,6 +95,10 @@ import { CitationLink } from "../../frontend/src/features/search/components/Cita
 import { ResultCard } from "../../frontend/src/features/search/components/ResultCard";
 import type { SearchResult } from "../../frontend/src/shared/api/v1-planned-types";
 import { DocumentView } from "../../frontend/src/features/viewer/DocumentView";
+import {
+  clearSearchState,
+  markSearchRestore,
+} from "../../frontend/src/features/search/searchState";
 
 function LocationProbe() {
   const location = useLocation();
@@ -206,6 +210,7 @@ function storeBatch(documentIds: string[]) {
 beforeEach(() => {
   window.localStorage.setItem("doclenz.locale", "es");
   sessionStorage.removeItem(STORAGE_KEY);
+  clearSearchState();
   mocks.details = {};
   for (const mock of Object.values(mocks)) {
     if (typeof mock === "function" && "mockReset" in mock) {
@@ -391,6 +396,40 @@ describe("IMP12-T02 · CA-03 · regreso visible a Biblioteca y al lote", () => {
     expect(
       within(panel).getByRole("button", { name: "← Volver a Biblioteca" }),
     ).toHaveClass("button-back");
+  });
+});
+
+describe("IMP13-T02 · Loop 1 · H-01 · fallback de Atrás con restauración de Búsqueda", () => {
+  const filters = {
+    receipt_type: "",
+    date_from: "",
+    date_to: "",
+    amount_min: "",
+    amount_max: "",
+    phrase: "",
+    mode: "hybrid" as const,
+  };
+
+  it("11. «← Atrás» cae a /search cuando hay una restauración pendiente", async () => {
+    markSearchRestore({ query: "total", filters, submitted: { query: "total", filters }, page: 2 });
+    const user = userEvent.setup();
+    mocks.details["doc-1"] = makeDetail("doc-1", { review_status: "confirmed" });
+
+    renderAt(<DocumentView documentId="doc-1" />, [DOC_PATH]);
+
+    await user.click(await screen.findByTestId("viewer-back"));
+    expect(screen.getByTestId("location")).toHaveTextContent("/search");
+  });
+
+  it("12. desde el lote el fallback sigue siendo /import-review aunque haya flag", async () => {
+    markSearchRestore({ query: "total", filters, submitted: { query: "total", filters }, page: 2 });
+    const user = userEvent.setup();
+    mocks.details["doc-1"] = makeDetail("doc-1", { review_status: "confirmed" });
+
+    renderAt(<DocumentView documentId="doc-1" />, [`${DOC_PATH}?from=import-review`]);
+
+    await user.click(await screen.findByTestId("viewer-back"));
+    expect(screen.getByTestId("location")).toHaveTextContent("/import-review");
   });
 });
 

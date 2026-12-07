@@ -98,6 +98,7 @@ function wrap(node: ReactNode, path: string) {
       <I18nProvider>
         <MemoryRouter initialEntries={[path]}>
           <Routes>
+            <Route path="/" element={<div data-testid="home-placeholder">Inicio</div>} />
             <Route path="*" element={node} />
           </Routes>
         </MemoryRouter>
@@ -231,6 +232,17 @@ describe("IMP12-T02 · CA-04 · export seleccionados en Biblioteca", () => {
     const payload = mocks.exportReceipts.mock.calls[0][0];
     expect(payload).toMatchObject({ receipt_type: null });
     expect(payload).not.toHaveProperty("document_ids");
+  });
+});
+
+describe("IMP13-T02 · Loop 1 · H-02 · fallback de Biblioteca", () => {
+  it("4. «← Atrás» en /library cae a Inicio (/) cuando se abrió directo", async () => {
+    const user = userEvent.setup();
+    wrap(<LibraryView />, "/library");
+
+    await user.click(screen.getByTestId("library-back"));
+
+    expect(screen.getByTestId("home-placeholder")).toHaveTextContent("Inicio");
   });
 });
 

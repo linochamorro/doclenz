@@ -40,6 +40,7 @@ import { formatUploadedAt } from "../../shared/ui/timestamp";
 import { useAuth } from "../auth/AuthProvider";
 import { markBatchItemEdited } from "../library/importReviewBatch";
 import { normalizeReceipt } from "../receipts/receiptModel";
+import { loadSearchRestore } from "../search/searchState";
 import { ReceiptEditor } from "./ReceiptEditor";
 
 interface HistoryEntry {
@@ -146,7 +147,18 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   const requestedChunk = parseNonNegativeInt(searchParams.get("chunk"));
   /** `CA-04`: «Revisar» desde `/import-review` conserva el lote vivo. */
   const fromImportReview = searchParams.get("from") === "import-review";
-  const backTarget = fromImportReview ? "/import-review" : "/library";
+  /** Pie: destino explícito a Biblioteca o al lote. */
+  const footerTarget = fromImportReview ? "/import-review" : "/library";
+  /**
+   * `IMP13-T02` Loop 1 (`H-01`): si Búsqueda dejó marcada una restauración,
+   * «← Atrás» debe volver a `/search` (no a Biblioteca). El lote siempre manda.
+   */
+  const searchRestorePending = !fromImportReview && loadSearchRestore() !== null;
+  const headerFallback = fromImportReview
+    ? "/import-review"
+    : searchRestorePending
+      ? "/search"
+      : "/library";
   const backArrowKey: TranslationKey = fromImportReview
     ? "viewer.backToBatchReviewArrow"
     : "viewer.backToLibraryArrow";
@@ -473,10 +485,11 @@ export function DocumentView({ documentId }: DocumentViewProps) {
 
   /**
    * `CA-05` (`IMP13-T02`): «← Atrás» vuelve a la página anterior real; si la
-   * entrada fue directa, cae al destino contextual (Biblioteca o lote).
+   * entrada fue directa, cae a `/search` cuando hay restauración pendiente o
+   * al destino contextual (Biblioteca o lote).
    */
   function performBack() {
-    goBackOrFallback(navigate, locationKey, backTarget);
+    goBackOrFallback(navigate, locationKey, headerFallback);
   }
 
   function requestHeaderBack() {
@@ -498,7 +511,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
       setLeaveOpen(true);
       return;
     }
-    void navigate(backTarget);
+    void navigate(footerTarget);
   }
 
   function confirmLeave() {
@@ -507,7 +520,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
       performBack();
       return;
     }
-    void navigate(backTarget);
+    void navigate(footerTarget);
   }
 
   async function handleDownload() {
@@ -556,7 +569,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
       setConfirmOpen(false);
       // `CA-04`: al borrar un borrador abierto desde el lote se vuelve al
       // lote; la revisión reconcilia el 404 del documento eliminado.
-      void navigate(backTarget);
+      void navigate(footerTarget);
     } catch (error) {
       // FIX-02 (`D05`): el rechazo del backend nunca se propaga como promesa
       // sin manejar; el diálogo se cierra y se explica la causa.
@@ -592,7 +605,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
         </div>
         <div className="document-actions">
           <BackButton
-            fallback={backTarget}
+            fallback={headerFallback}
             onBack={requestHeaderBack}
             testId="viewer-back"
           />
