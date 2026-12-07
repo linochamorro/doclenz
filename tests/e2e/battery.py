@@ -3044,6 +3044,8 @@ def s51_m03_backup(ctx: BatteryContext) -> dict[str, Any]:
         assert "receipts" in metadata and "receipt_items" in metadata, list(metadata)
         assert metadata["receipts"], "el respaldo debe incluir receipts"
         assert metadata["receipt_items"], "el respaldo debe incluir receipt_items"
+        assert "eval_runs" in metadata, list(metadata)
+        assert "system_settings" not in metadata, list(metadata)
         assert manifest["format_version"] == 2, manifest.get("format_version")
         assert manifest["database"]["path"] == "database/doclenz.db", manifest["database"]
         assert len(manifest["objects"]) == len(file_entries), (
@@ -7171,6 +7173,8 @@ def _backup_zip_data(data: bytes) -> dict[str, Any]:
     assert metadata["format_version"] == 2, metadata.get("format_version")
     assert metadata["receipts"], "metadata.receipts vacío"
     assert metadata["receipt_items"], "metadata.receipt_items vacío"
+    assert "eval_runs" in metadata, list(metadata)
+    assert "system_settings" not in metadata, list(metadata)
     assert manifest["format_version"] == 2, manifest.get("format_version")
     assert manifest["database"]["path"] == "database/doclenz.db", manifest["database"]
     assert len(manifest["objects"]) == len(files), (len(manifest["objects"]), len(files))
@@ -7278,13 +7282,25 @@ def s78_backup_restore(ctx: BatteryContext) -> dict[str, Any]:
         page.locator('[data-testid="settings-restore-file"]').set_input_files(str(saved))
         page.locator('[data-testid="restore-selected"]').wait_for(state="visible", timeout=20_000)
         page.get_by_role("button", name="Restaurar", exact=True).click()
-        page.locator(".dialog-backdrop").wait_for(state="visible", timeout=20_000)
+        dialog = page.locator(".dialog-backdrop")
+        dialog.wait_for(state="visible", timeout=20_000)
+        warning = page.locator('[data-testid="restore-overwrite-warning"]')
+        warning.wait_for(state="visible", timeout=20_000)
+        warning_text = warning.inner_text()
+        assert "Esta acción reemplaza tus datos actuales" in warning_text, warning_text
+        assert "configuraciones locales" in warning_text, warning_text
+        assert "respaldo preventivo" in warning_text.lower(), warning_text
+        assert dialog.get_by_role("button", name="Cancelar", exact=True).count() == 1
+        confirm_restore = dialog.get_by_role(
+            "button", name="Sí, sobrescribir y restaurar", exact=True
+        )
+        assert confirm_restore.count() == 1
         with page.expect_response(
             lambda response: "/api/v1/settings/restore" in response.url
             and response.request.method == "POST",
             timeout=240_000,
         ) as restore_info:
-            page.get_by_role("button", name="Restaurar ahora", exact=True).click()
+            confirm_restore.click()
         restored = restore_info.value
         assert restored.status == 200, restored.status
         restored_body = restored.json()
@@ -7747,5 +7763,442 @@ def s81_picker_and_path_policy(ctx: BatteryContext) -> dict[str, Any]:
         }
     finally:
         _remove_import_folder(ctx, folder)
+
+
+# ---------------------------------------------------------------------------
+# IMP14-T03 (CA-01..CA-03): Búsqueda sin Consulta, Evals AAAAMMDD-XX y
+# restauración que preserva la configuración local.
+# ---------------------------------------------------------------------------
+
+_EVAL_RUN_ID_RE = re.compile(r"^(\d{8})-(\d+)$")
+
+
+@scenario(
+    "S82",
+    "IMP14 CA-01: /search sin «Consulta/Preguntar»; búsqueda, filtros, selección, edición, export y Atrás",
+)
+def s82_search_without_query(ctx: BatteryContext) -> dict[str, Any]:
+    """Comprueba la retirada del panel de consulta y la continuidad del flujo."""
+
+    before = _total(ctx)
+    ids = _create_temp_documents(
+        ctx, ctx.admin, ("bulk_search_a_pdf", "bulk_search_b_pdf"), "imp14-s82"
+    )
+    numbers = [
+        str(
+            expect(
+                ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200
+            ).json()["receipt"]["receipt_number"]
+        )
+        for document_id in ids
+    ]
+    api_query = expect(
+        ctx.admin.request(
+            "POST",
+            "/api/v1/query",
+            json_body={
+                "question": "¿Qué dice la factura de Inversiones Ñandú?",
+                "mode": "local_extractive",
+                "external_llm_consent": False,
+            },
+        ),
+        200,
+    ).json()
+    assert api_query["mode_used"] == "local_extractive", api_query
+    assert api_query["citations"], api_query
+
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
+        page.locator('[data-testid="search-initial"]').wait_for(state="visible", timeout=20_000)
+        assert page.locator("#query-panel-title").count() == 0
+        assert page.locator("#query-question").count() == 0
+        assert page.get_by_role("heading", name="Consulta", exact=True).count() == 0
+        assert page.get_by_role("button", name="Preguntar", exact=True).count() == 0
+        assert page.locator('[data-testid="search-back"]').count() == 1
+
+        page.select_option("#search-mode", "lexical")
+        page.select_option("#search-receipt-type", "boleta")
+        _submit_search(page, _IMP10_SEARCH_TOKEN)
+        assert page.locator(".result-list .result-card").count() == 2
+        for document_id in ids:
+            _search_card(page, document_id).locator(
+                '[data-testid="search-card-select"]'
+            ).check()
+        assert (
+            page.locator('[data-testid="search-selection-count"]').inner_text().strip()
+            == "2 seleccionados"
+        )
+        export_button = page.locator('[data-testid="search-export"]')
+        assert export_button.is_enabled()
+        path = _download_selected_xlsx(page, export_button)
+        header, rows = _workbook_rows(path)
+        number_index = header.index("N.º Comprobante")
+        exported = [str(row[number_index]) for row in rows]
+        assert len(exported) == 2 and set(exported) == set(numbers), (exported, numbers)
+
+        page.locator('[data-testid="search-bulk-edit"]').click()
+        bulk_dialog = page.locator(".bulk-edit-dialog")
+        bulk_dialog.wait_for(state="visible", timeout=20_000)
+        assert bulk_dialog.locator('[data-testid="bulk-count"]').inner_text().strip() == (
+            "2 comprobantes seleccionados"
+        )
+        bulk_dialog.locator('[data-testid="bulk-close"]').click()
+        bulk_dialog.wait_for(state="detached", timeout=10_000)
+
+        page.locator(".result-list .citation-link").first.click()
+        page.wait_for_url(re.compile(r"/documents/[^/]+"), timeout=30_000)
+        page.wait_for_selector(".receipt-editor", timeout=30_000)
+        page.locator('[data-testid="viewer-back"]').click()
+        page.wait_for_url(UI_BASE + "/search", timeout=30_000)
+        page.wait_for_selector(".result-list .result-card", timeout=90_000)
+        assert page.locator("#search-query").input_value() == _IMP10_SEARCH_TOKEN
+        assert page.locator("#search-receipt-type").input_value() == "boleta"
+        assert page.locator("#search-mode").input_value() == "lexical"
+
+        return {
+            "query_panel_absent": True,
+            "query_api": {
+                "mode_used": api_query["mode_used"],
+                "citations": len(api_query["citations"]),
+            },
+            "search": {"cards": 2, "filter": "boleta", "mode": "lexical"},
+            "selection": 2,
+            "export": {"rows": len(rows), "numbers": exported},
+            "bulk_edit": {"opened": True, "count": "2 comprobantes seleccionados"},
+            "back_restored": True,
+        }
+    finally:
+        context.close()
+        _discard_documents(ctx, ids)
+        assert _total(ctx) == before, (_total(ctx), before)
+
+
+@scenario(
+    "S83",
+    "IMP14 CA-02: Evals explicativo, direcciones por grupo e historial AAAAMMDD-XX con dos corridas reales",
+)
+def s83_evals_ids_and_explanation(ctx: BatteryContext) -> dict[str, Any]:
+    """Ejecuta dos corridas y valida textos ES/EN, IDs diarios y fecha legible."""
+
+    today = datetime.now(UTC).strftime("%Y%m%d")
+    existing = expect(ctx.admin.request("GET", "/api/v1/evals/runs"), 200).json()["items"]
+    sequences = [
+        int(match.group(2))
+        for item in existing
+        if (match := _EVAL_RUN_ID_RE.match(str(item["id"])))
+        and match.group(1) == today
+    ]
+    base_sequence = max(sequences) if sequences else 0
+    expected_ids = [
+        f"{today}-{base_sequence + 1:02d}",
+        f"{today}-{base_sequence + 2:02d}",
+    ]
+
+    groups_es = (
+        ("OCR", "lower", "Más bajo, mejor"),
+        ("Extracción", "higher", "Más alto, mejor"),
+        ("Recuperación", "higher", "Más alto, mejor"),
+        ("Citas", "higher", "Más alto, mejor"),
+    )
+    groups_en = (
+        ("OCR", "lower", "Lower is better"),
+        ("Extraction", "higher", "Higher is better"),
+        ("Retrieval", "higher", "Higher is better"),
+        ("Citations", "higher", "Higher is better"),
+    )
+
+    def check_intro(page: Any, language: str) -> None:
+        intro = page.locator('[data-testid="evals-intro"]')
+        intro.wait_for(state="visible", timeout=20_000)
+        text = intro.inner_text()
+        if language == "es":
+            assert "¿Qué es Evals?" in text, text
+            assert "comprobantes de ejemplo sintéticos" in text, text
+            assert "No modifica ni usa tus comprobantes reales" in text, text
+            assert "Qué revisa Evals" in page.locator(".evals-dataset").inner_text()
+        else:
+            assert "What is Evals?" in text, text
+            assert "synthetic sample receipts" in text, text
+            assert "does not modify or use your real receipts" in text, text
+            assert "What Evals checks" in page.locator(".evals-dataset").inner_text()
+        assert page.locator(".evals-dataset li").count() == 4
+
+    def check_groups(page: Any, expected: tuple[tuple[str, str, str], ...]) -> None:
+        groups = page.locator(".evals-metric-group")
+        assert groups.count() == 4, groups.count()
+        for index, (title, direction, label) in enumerate(expected):
+            group = groups.nth(index)
+            assert title in group.locator("h3").inner_text(), group.locator("h3").inner_text()
+            indicator = group.locator(".evals-direction")
+            assert indicator.get_attribute("data-direction") == direction
+            assert indicator.inner_text().strip().casefold() == label.casefold(), (
+                indicator.inner_text(),
+                label,
+            )
+            assert group.locator(".evals-group-description").inner_text().strip() != ""
+        assert page.locator(".evals-metric").count() == 6
+
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/evals", wait_until="domcontentloaded")
+        page.wait_for_selector(".evals-metric-group", timeout=60_000)
+        check_intro(page, "es")
+        check_groups(page, groups_es)
+        overflow = _measure_overflow(page)
+        assert overflow["viewport"] == [1440, 900], overflow
+        assert overflow["overflow"] <= 0, overflow
+
+        run_button = page.get_by_role("button", name="Ejecutar corrida", exact=True)
+        run_ids: list[str] = []
+        for expected_id in expected_ids:
+            with page.expect_response(
+                lambda response: response.url.endswith("/api/v1/evals/runs")
+                and response.request.method == "POST",
+                timeout=180_000,
+            ) as run_info:
+                run_button.click()
+            created = run_info.value
+            assert created.status == 201, created.status
+            run_id = str(created.json()["id"])
+            assert run_id == expected_id, (run_id, expected_id)
+            assert _EVAL_RUN_ID_RE.match(run_id), run_id
+            assert not re.fullmatch(
+                r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+                run_id,
+            ), run_id
+            run_ids.append(run_id)
+            page.wait_for_function(
+                """(id) => Array.from(
+                    document.querySelectorAll('.evals-run-id'),
+                ).some((node) => node.textContent.trim() === id)""",
+                arg=run_id,
+                timeout=180_000,
+            )
+            page.wait_for_function(
+                """() => {
+                    const button = Array.from(document.querySelectorAll('button')).find(
+                        (node) => node.textContent.trim() === 'Ejecutar corrida',
+                    );
+                    return !!button && button.disabled === false;
+                }""",
+                timeout=180_000,
+            )
+
+        for run_id in run_ids:
+            id_button = page.locator(".evals-run-id").filter(has_text=run_id).first
+            assert id_button.count() == 1
+            id_style = id_button.evaluate(
+                """(el) => {
+                    const style = getComputedStyle(el);
+                    return {
+                        whiteSpace: style.whiteSpace,
+                        scrollWidth: el.scrollWidth,
+                        clientWidth: el.clientWidth,
+                    };
+                }"""
+            )
+            assert id_style["whiteSpace"] == "nowrap", id_style
+            assert id_style["scrollWidth"] <= id_style["clientWidth"] + 1, id_style
+            row = id_button.locator("xpath=ancestor::tr")
+            assert row.locator("button.evals-run-id").inner_text().strip() == run_id
+            time_node = row.locator("time.evals-run-created")
+            assert re.fullmatch(
+                r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}", time_node.inner_text().strip()
+            ), time_node.inner_text()
+            assert time_node.get_attribute("datetime"), time_node.get_attribute("datetime")
+    finally:
+        context.close()
+
+    # EN/Oscuro 1440 y 360×800 en Claro/Oscuro: textos, grupos, historial y overflow.
+    for viewport, width, height, theme, language, expected_groups in (
+        (VIEWPORT_DESKTOP, 1440, 900, "dark", "English", groups_en),
+        ({"width": 360, "height": 800}, 360, 800, "light", "Español", groups_es),
+        ({"width": 360, "height": 800}, 360, 800, "dark", "English", groups_en),
+    ):
+        local_context, local_page = _ui_context(ctx, viewport)
+        try:
+            _login(local_page, ADMIN_USERNAME, ADMIN_PASSWORD)
+            local_page.goto(UI_BASE + "/evals", wait_until="domcontentloaded")
+            _theme(local_page, theme)
+            _language(local_page, language)
+            local_page.wait_for_selector(".evals-metric-group", timeout=60_000)
+            check_intro(local_page, "es" if language == "Español" else "en")
+            check_groups(local_page, expected_groups)
+            for run_id in run_ids:
+                id_button = local_page.locator(".evals-run-id").filter(has_text=run_id).first
+                assert id_button.count() == 1, (width, theme, run_id)
+                assert id_button.evaluate(
+                    "(el) => getComputedStyle(el).whiteSpace"
+                ) == "nowrap"
+                row = id_button.locator("xpath=ancestor::tr")
+                assert re.fullmatch(
+                    r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}",
+                    row.locator("time.evals-run-created").inner_text().strip(),
+                )
+            measure = _measure_overflow(local_page)
+            assert measure["viewport"] == [width, height], measure
+            assert measure["overflow"] <= 0, measure
+        finally:
+            local_context.close()
+
+    return {
+        "ids": run_ids,
+        "expected": expected_ids,
+        "day": today,
+        "previous_sequence": base_sequence,
+        "texts_es_en": True,
+        "directions": {"ocr": "lower", "extraction": "higher", "retrieval": "higher", "citations": "higher"},
+        "date_format": "YYYY-MM-DD HH:MM",
+        "one_line": True,
+        "viewports": ["1440x900-light-es", "1440x900-dark-en", "360x800-light-es", "360x800-dark-en"],
+    }
+
+
+@scenario(
+    "S84",
+    "IMP14 CA-03: restore sobrescribe lo operativo pero preserva cuota y storage_path locales",
+)
+def s84_settings_safe_restore(ctx: BatteryContext) -> dict[str, Any]:
+    """Cambia la configuración local, cancela una vez y restaura conservándola."""
+
+    before_total = _total(ctx)
+    known_document = str(ctx.shared.get("a4_id") or _first_document_id(ctx))
+    local_before = expect(ctx.admin.request("GET", "/api/v1/settings/system"), 200).json()
+    backup = expect(ctx.admin.request("POST", "/api/v1/settings/backup"), 200).json()
+    artifact = str(backup["artifact_name"])
+
+    extra = expect(
+        _upload(ctx.admin, ctx.fixture("boleta_png"), filename="imp14-s84-extra.png"), 201
+    ).json()
+    extra_id = str(extra["id"])
+    assert _total(ctx) == before_total + 1
+
+    new_storage = ctx.env.workdir / "imp14-local-storage"
+    shutil.copytree(ctx.env.storage, new_storage)
+    patched = expect(
+        ctx.admin.request(
+            "PATCH",
+            "/api/v1/settings/system",
+            json_body={
+                "storage_path": str(new_storage),
+                "quota_mb": 6144,
+                "semantic_enabled": False,
+            },
+        ),
+        200,
+    ).json()
+    assert patched["quota_mb"] == 6144, patched
+    assert Path(patched["storage_path"]).resolve() == new_storage.resolve(), patched
+    assert patched["semantic_enabled"] is False, patched
+
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/settings", wait_until="domcontentloaded")
+        page.locator("#settings-tab-system").click()
+        page.locator("#settings-panel-system").wait_for(state="visible", timeout=20_000)
+        restore_section = page.locator('[data-testid="settings-restore-section"]')
+        restore_section.wait_for(state="visible", timeout=20_000)
+        page.wait_for_function(
+            """(artifact) => {
+                const select = document.querySelector('#settings-restore-backup');
+                return !!select && Array.from(select.options).some(
+                    (option) => option.value === artifact,
+                );
+            }""",
+            arg=artifact,
+            timeout=120_000,
+        )
+        page.locator("#settings-restore-backup").select_option(artifact)
+        page.locator('[data-testid="restore-selected"]').wait_for(state="visible", timeout=20_000)
+
+        restore_requests: list[str] = []
+        page.on(
+            "request",
+            lambda request: restore_requests.append(request.url)
+            if request.url.endswith("/api/v1/settings/restore")
+            else None,
+        )
+        page.get_by_role("button", name="Restaurar", exact=True).click()
+        dialog = page.locator(".dialog-backdrop")
+        dialog.wait_for(state="visible", timeout=20_000)
+        warning = page.locator('[data-testid="restore-overwrite-warning"]')
+        warning.wait_for(state="visible", timeout=20_000)
+        warning_text = warning.inner_text()
+        assert "Esta acción reemplaza tus datos actuales" in warning_text, warning_text
+        assert "configuraciones locales" in warning_text, warning_text
+        assert "respaldo preventivo" in warning_text.lower(), warning_text
+        assert "¿Estás seguro de que deseas sobrescribir" in dialog.inner_text()
+        assert dialog.get_by_role("button", name="Cancelar", exact=True).count() == 1
+        assert dialog.get_by_role(
+            "button", name="Sí, sobrescribir y restaurar", exact=True
+        ).count() == 1
+        dialog.get_by_role("button", name="Cancelar", exact=True).click()
+        dialog.wait_for(state="detached", timeout=10_000)
+        page.wait_for_timeout(500)
+        assert restore_requests == [], restore_requests
+        after_cancel = expect(ctx.admin.request("GET", "/api/v1/settings/system"), 200).json()
+        assert after_cancel["quota_mb"] == 6144, after_cancel
+        assert Path(after_cancel["storage_path"]).resolve() == new_storage.resolve()
+
+        page.get_by_role("button", name="Restaurar", exact=True).click()
+        dialog = page.locator(".dialog-backdrop")
+        dialog.wait_for(state="visible", timeout=20_000)
+        with page.expect_response(
+            lambda response: response.url.endswith("/api/v1/settings/restore")
+            and response.request.method == "POST",
+            timeout=240_000,
+        ) as restore_info:
+            dialog.get_by_role(
+                "button", name="Sí, sobrescribir y restaurar", exact=True
+            ).click()
+        restored = restore_info.value
+        assert restored.status == 200, restored.status
+        restored_body = restored.json()
+        assert restored_body["restored_documents"] >= 1, restored_body
+        assert restored_body["restored_receipts"] >= 1, restored_body
+        pre_backup = str(restored_body["pre_restore_backup"])
+        assert pre_backup.strip() != ""
+
+        success = restore_section.locator(".form-success[role=status]")
+        success.wait_for(state="visible", timeout=120_000)
+        assert "Recuperación completada:" in success.inner_text()
+        page.wait_for_function(
+            """(name) => {
+                const list = document.querySelector('[data-testid="settings-backups"]');
+                return !!list && list.textContent.includes(name);
+            }""",
+            arg=pre_backup,
+            timeout=120_000,
+        )
+
+        after = expect(ctx.admin.request("GET", "/api/v1/settings/system"), 200).json()
+        assert after["quota_mb"] == 6144, after
+        assert Path(after["storage_path"]).resolve() == new_storage.resolve(), after
+        assert after["semantic_enabled"] is False, after
+        assert after["storage_path"] == patched["storage_path"]
+        assert _total(ctx) == before_total, (_total(ctx), before_total)
+        expect(ctx.admin.request("GET", f"/api/v1/documents/{extra_id}"), 404)
+        expect(ctx.admin.request("GET", f"/api/v1/documents/{known_document}"), 200)
+        return {
+            "backup": {"artifact": artifact, "previous_storage": bool(local_before["storage_path"])},
+            "settings_patched": {"quota_mb": 6144, "storage_path": True, "semantic_enabled": False},
+            "cancel": {"requests": 0, "settings_unchanged": True},
+            "restore": {
+                "documents": restored_body["restored_documents"],
+                "receipts": restored_body["restored_receipts"],
+                "pre_restore_backup": pre_backup,
+                "operational_overwritten": True,
+                "settings_preserved": True,
+                "list_refreshed": True,
+            },
+            "cleanup": {"extra_document_removed": True, "known_document_intact": True},
+        }
+    finally:
+        context.close()
+
 
 
