@@ -1,0 +1,50 @@
+IMP13-T03 · Auditor · verificación focalizada de H01 (barrido destructivo del restore)
+P4 = 0 · rutas expresadas como <STORAGE_ROOT>/<DB_DIR>/<OBJECT_KEY> · 100 % sintético
+
+## 1. Defecto original (b571cab)
+El barrido recorría storage.root y apartaba todo archivo no-dot que no fuera objeto del
+respaldo; el staging se elimina al final. Con la raíz de almacenamiento igual al directorio de
+la BD, la BD restaurada se movía y se borraba; un archivo ajeno de la raíz corría la misma
+suerte; el conteo posterior fallaba con 500.
+
+## 2. Fix en 6630dd2
+1. `protected_names` = nombre real de la BD + `-wal` + `-shm` (backup.py:668-672).
+2. El respaldo no puede declarar un objeto con esos nombres: intersección manifiesto ∩
+   protegidos → `RESTORE_MANIFEST_INVALID` (backup.py:673-674).
+3. `current_objects` = `Document.storage_rel_path` de la BD vigente, leído antes de
+   `session.close()`/`dispose` (backup.py:675-677).
+4. Se apartan SOLO claves de `current_objects \ extracted.objects`, resueltas con
+   `storage._object_path(key)` (confina a la raíz y valida la clave; `OSError`/
+   `StoragePathError` → se ignora) y solo si el archivo existe (backup.py:703-713).
+5. La BD, sus sidecars, `.backups/`, `.restore-*` (staging), `.incoming` y cualquier archivo no
+   registrado NO aparecen en `current_objects` → no se tocan.
+
+## 3. Regresión dedicada
+`tests/integration/ingestion/test_imp13_backup_restore.py:478-505`
+(`test_restore_preserves_database_and_foreign_files_when_storage_is_the_db_directory`):
+- storage root = directorio de la BD del fixture (`metadata.sqlite3`), configuración admitida.
+- Se crea respaldo v2 con `document-1`; después se añade `notas.txt` (ajeno) y `document-2`.
+- Restore por nombre → 200.
+- Asserts positivos: BD existe y sigue operativa (`_counts` consulta la BD restaurada),
+  `notas.txt` intacto, `document-1.pdf` restaurado, `document-2.pdf` (objeto registrado
+  obsoleto) retirado, conteos (1,0,0).
+
+## 4. Corroboración en vivo (Tester independiente, solo lectura)
+- `IMP13-T03-tester-h01-repro.*` (b571cab): restore 500, BD sin tablas, archivo ajeno eliminado.
+- `IMP13-T03-tester-h01-fixed.*`: mismo escenario → 200 con resumen, BD con todas sus tablas,
+  `GET /documents` 200 y archivo ajeno preservado.
+- Coincide con la traza estática: el fix elimina la causa y no solo el síntoma.
+
+## 5. Semántica resultante (no es defecto)
+- Objetos registrados obsoletos: se apartan y, tras un restore correcto, se eliminan; están
+  incluidos en el respaldo preventivo previo (recuperables).
+- Archivos NO registrados en la raíz (p. ej. `notas.txt`): se conservan; dejan de limpiarse.
+  Consecuencia: restos huérfanos pueden permanecer y sumar cuota; es el precio de no borrar
+  datos ajenos.
+- La BD y `-wal`/`-shm`: nunca entran al barrido.
+
+## 6. Límites de la verificación
+- No se ejecutaron suites ni servidores en esta reauditoría; la reproducción en vivo es del
+  Tester y se cita como corroboración.
+- La prueba cubre el caso exacto de H01; el barrido mantiene el rollback de archivos del
+  bloque original (backup.py:714-734).

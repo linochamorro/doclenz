@@ -1,5 +1,5 @@
 IMP13-T03 - Alcance verificado por Tester
-Base: f780c9c .. b571cab + fix H01/M02/M04/L02/L06 en arbol de trabajo (4 archivos, sin commit)
+Base: f780c9c .. HEAD 6630dd2 (fix H01/M02/M03/M04/L02/L06 ya commiteado; producto de la verificación)
 
 git diff --name-status f780c9c..b571cab:
 M	backend/app/modules/ingestion/path_policy.py

@@ -1,0 +1,52 @@
+IMP13-T03 · Auditor · traza estática del hallazgo A-01 (restore destructivo)
+P4 = 0 · rutas expresadas como <STORAGE_ROOT>/<DB_DIR>/<OBJECT_KEY> · 100 % sintético
+
+## Precondición permitida por el producto
+- `posture`: la raíz de almacenamiento es configurable por el admin (`PATCH /api/v1/settings/system`,
+  `backend/app/modules/settings/routes.py:189-213`; validación en
+  `backend/app/adapters/storage/local_quota.py:86-138`).
+- Configuración objetivo: `DOCLENZ_STORAGE_PATH=data` y `DOCLENZ_DB_URL=sqlite:///data/doclenz.db`
+  (por defecto son `data/documents` y `data/doclenz.db`, así que esto es una configuración
+  no predeterminada pero admitida). Con la biblioteca vacía el cambio se acepta sin copia
+  (`routes.py:197-210` no tiene documentos que verificar).
+- Resultado: `<STORAGE_ROOT>` es el mismo directorio que `<DB_DIR>`; los objetos quedan en
+  `<STORAGE_ROOT>/<OBJECT_KEY>` porque `LocalQuotaStorageAdapter._object_path` exige
+  `resolved.parent == self.root` (`local_quota.py:318-334`).
+
+## Secuencia de `POST /api/v1/settings/restore` (flujo normal, sin datos maliciosos)
+1. `routes.py:333-365` autoriza admin + CSRF y resuelve el `.zip` de un respaldo real creado por
+   `create_local_backup` (`backup.py:196-290`).
+2. `backup.py:679-686` valida el ZIP en staging y crea el **respaldo preventivo** en
+   `<STORAGE_ROOT>/.backups/`.
+3. `backup.py:602-605`: escribe el rollback en staging, cierra la sesión y
+   `bind.dispose(close=True)`.
+4. `backup.py:612-613`: `_remove_sidecars(target_database)` + `os.replace(extracted.database,
+   target_database)` → la BD restaurada queda en `<DB_DIR>/doclenz.db`.
+5. `backup.py:614-621`: cada `files/<OBJECT_KEY>` se mueve a `<STORAGE_ROOT>/<OBJECT_KEY>`.
+6. `backup.py:622-629`: barrido de "archivos sobrantes" de la raíz:
+   - `entry.is_file()` y no empieza por `.`
+   - `entry.name not in extracted.objects`
+   - → `<DB_DIR>/doclenz.db` **es un archivo no-objeto** y se mueve a
+     `staging/rollback-files/doclenz.db`.
+7. `backup.py:652-660`: nuevo `Session(bind=bind)` para contar documentos. SQLite recrea un
+   `doclenz.db` vacío y `SELECT count(*) FROM documents` lanza `OperationalError`
+   (`no such table`), que **no** está cubierto por el `try` de `:611-650` ni por los `except`
+   de `routes.py:366-377`.
+8. `backup.py:688-689` (`finally`): `shutil.rmtree(staging)` ⇒ el rollback (la BD restaurada)
+   se borra. La respuesta es **HTTP 500** y `<DB_DIR>/doclenz.db` ya no existe.
+
+## Impacto
+- Pérdida total de la base de datos (usuarios, comprobantes, ítems, ajustes, índices) y del
+  original restaurado en esa raíz.
+- Recuperación manual: el ZIP preventivo queda en `<STORAGE_ROOT>/.backups/` y contiene
+  `database/doclenz.db`, pero **la UI no puede restaurarlo** porque el login y el endpoint
+  dependen de la misma BD. Requiere descomprimir a mano.
+- Variante menos exótica del mismo barrido: si el admin elige una carpeta que contiene archivos
+  ajenos (p. ej. `<STORAGE_ROOT>/notas.txt`), el paso 6 los mueve y el paso 8 los **elimina**;
+  no están en el respaldo preventivo (solo incluye objetos registrados y la BD) y son
+  irrecuperables.
+
+## Condiciones de ejecución
+- No se ejecutó sobre el producto (sin servidores ni suites): traza estática sobre HEAD `b571cab`.
+- Evidencia: `CORROBORATED` (código leído línea a línea); reproducir con una BD de pruebas y
+  `DOCLENZ_STORAGE_PATH=data` durante la corrección.
