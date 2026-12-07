@@ -1,0 +1,25 @@
+IMP13-T03 Loop 1 - S80 focalizado (cita -> back -> /search)
+HEAD: 10f07cb - duracion: 49.34 s - documentos sembrados: 21
+
+RESULTADO: PASSED
+{
+  "search_restore": {
+    "query": "COMPROBANTE",
+    "date_from": "2020-01-01",
+    "mode": "lexical",
+    "page": "21–21 de 21",
+    "page_2": true,
+    "cards": 1,
+    "restored": true
+  },
+  "sidebar_no_restore": true,
+  "direct_fallbacks": {
+    "/search": "/library",
+    "/settings": "/library"
+  },
+  "batch_back_kept": true
+}
+
+page_errors: 0
+HTTP 5xx: 0
+Teardown: port 8000: 0 listeners | port 5173: 0 listeners | workdir removed: yes

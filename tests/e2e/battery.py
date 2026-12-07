@@ -7492,11 +7492,15 @@ def s80_back_navigation(ctx: BatteryContext) -> dict[str, Any]:
             page.wait_for_function(
                 """(previous) => {
                     const node = document.querySelector('.search-counter');
-                    return !!node && node.textContent.trim() !== previous;
+                    if (!node) return false;
+                    const text = node.textContent.trim();
+                    const start = parseInt(text, 10);
+                    return text !== previous && Number.isFinite(start) && start > 1;
                 }""",
                 arg=first_counter,
                 timeout=60_000,
             )
+            page.wait_for_selector(".result-list .result-card", timeout=90_000)
             page_restored = True
         saved_counter = page.locator(".search-counter").inner_text()
         page.wait_for_selector(".result-list .result-card", timeout=90_000)
@@ -7524,6 +7528,14 @@ def s80_back_navigation(ctx: BatteryContext) -> dict[str, Any]:
         assert page.locator("#search-query").input_value() == query
         assert page.locator("#search-date-from").input_value() == date_from
         assert page.locator("#search-mode").input_value() == "lexical"
+        page.wait_for_function(
+            """(value) => {
+                const node = document.querySelector('.search-counter');
+                return !!node && node.textContent.trim() === value;
+            }""",
+            arg=saved_counter,
+            timeout=60_000,
+        )
         assert page.locator(".search-counter").inner_text() == saved_counter, (
             page.locator(".search-counter").inner_text(),
             saved_counter,
@@ -7587,6 +7599,10 @@ def s80_back_navigation(ctx: BatteryContext) -> dict[str, Any]:
         )
         review_page.wait_for_selector("#receipt-issuer_name", timeout=30_000)
         review_page.locator('[data-testid="viewer-back"]').click()
+        leave = review_page.get_by_role("alertdialog")
+        leave.wait_for(state="visible", timeout=20_000)
+        assert "Cambios sin guardar" in leave.inner_text()
+        leave.get_by_role("button", name="Salir sin guardar", exact=True).click()
         review_page.wait_for_url(UI_BASE + "/import-review", timeout=30_000)
         review_page.wait_for_selector(".import-review-summary", timeout=20_000)
         assert review_page.locator(".import-review-list .import-review-row").count() == 1

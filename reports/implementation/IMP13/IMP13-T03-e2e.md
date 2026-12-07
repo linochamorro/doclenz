@@ -1,11 +1,11 @@
 # IMP13-T03 — Gate E2E: cards, Respaldo/Recuperación, export único y «← Atrás»
 
 - **Bloque:** `P-05-IMP13` · **Tarea:** `IMP13-T03` · **Riesgo:** 3
-- **Base:** `HEAD 7caa1b4` (backend `1f4b371` + frontend `7caa1b4`) · **Fecha:** `2026-12-06`
+- **Base:** `HEAD 10f07cb` (fix de producto `H-01`/`H-02`; base previa `7caa1b4`) · **Fecha:** `2026-12-06`
 - **Alcance modificado:** exclusivamente `tests/e2e/` — 0 cambios en `backend/`, `frontend/`, contratos ni dependencias
 - **P4 = 0:** sin rutas del host, sin secretos y sin datos reales en arnés, reporte ni evidencias
-- **Dictamen del Gate:** **NO CONFORME — RED 82/83 nodos** (`81` PASSED · `S80` FAILED por defecto de producto) · `0 pageerror` · `0 HTTP 5xx`
-- **Detención:** `H-01` (CA-05) es un defecto real de producto; no se maquilla ni se relaja `S80`. `IMP13-T03` no puede cerrarse en verde hasta corregirlo.
+- **Dictamen del Gate (Loop 1):** **CONFORME / PASSED — 83/83 nodos** · `0 pageerror` · `0 HTTP 5xx`
+- **Historial:** la corrida inicial en `7caa1b4` quedó RED 82/83 por `H-01` (producto); el fix `10f07cb` se verificó en Loop 1 (§9). `H-02` también quedó resuelto.
 
 ## 1. Ejecución
 
@@ -126,9 +126,10 @@ directo a `/library` + «← Atrás» terminaría en `NotFoundView`. Se reporta 
   **403** exacto: es un rechazo seguro, no un defecto. El foreground del diálogo nativo real queda
   pendiente de validación manual con escritorio (documentado en el retorno del escenario).
 
-## 4. Tabla de nodos (83; 82/83 PASSED)
+## 4. Tabla de nodos (83; Loop 1 = 83/83 PASSED)
 
-`81 passed, 1 failed` · `counts.total=82` escenarios + `S30` + capturas.
+`82 passed, 0 failed` + `test_e2e_screenshots` → **83/83** · `counts.total=82` escenarios + `S30` + capturas.
+(Los tiempos de `S51`..`S81` son de la corrida inicial; la reejecución Loop 1 y su detalle están en §9.)
 
 | Nodo | Escenario | Resultado | s |
 |---|---|---|---|
@@ -142,7 +143,7 @@ directo a `/library` + «← Atrás» terminaría en `NotFoundView`. Se reporta 
 | `S77` | `CA-02` sin Proveedor LLM | PASSED | 5.97 |
 | `S78` | `CA-03` backup v2 + restore + RBAC | PASSED | 10.23 |
 | `S79` | `CA-04` export único | PASSED | 9.00 |
-| `S80` | `CA-05` «← Atrás» + restauración de Búsqueda | **FAILED** | 20.69 |
+| `S80` | `CA-05` «← Atrás» + restauración de Búsqueda | **PASSED (Loop 1)** | 18.55 |
 | `S81` | `CA-06/07` picker + path policy | PASSED | 3.77 |
 | `S30` | Capturas CA-07 (2 + 14) | PASSED | 5.74 |
 | `test_e2e_screenshots` | Capturas CA-07 | PASSED | — |
@@ -172,10 +173,84 @@ Detalle completo en `IMP13-T03-e2e-results.json`.
 - `IMP13-T03-e2e-cards-{light,dark}-{1440,360}-{read,edit}.png` — 8 capturas reales de cards.
 - `IMP5-T04-dev-bootstrap.json` / `.txt` — sonda real de `S29` (nombre histórico).
 
-## 8. Conclusión y detención
+## 8. Conclusión de la corrida inicial (`7caa1b4`)
 
-`IMP13-T03` **no se cierra**: el Gate no es 100 % verde por `H-01`, un defecto real de producto en
-`CA-05` (el botón «← Atrás» desde el visor abierto por una cita no vuelve a `/search`). No se
-modificó producto ni se relajó la aserción. Se requiere corrección de producto y reejecución del
-Gate completo (incluido `S80`) antes de la validación de Lino. `H-02` (fallback `/home` inexistente)
-queda como observación adicional para el Auditor/CTO.
+La corrida inicial quedó **RED 82/83** por `H-01` (CA-05): «← Atrás» desde el visor abierto por una
+cita no volvía a `/search`. No se modificó producto ni se relajó la aserción. `H-02` (fallback
+`/home` inexistente) quedó como observación adicional. El producto corrigió ambos en `10f07cb` y
+Loop 1 (§9) verifica el cierre en verde.
+
+## 9. Loop 1 — verificación del fix `H-01`/`H-02` (HEAD `10f07cb`)
+
+### 9.1 Cambios de producto verificados
+
+- `CitationLink` navega por React Router (sin recarga completa); `onOpen` solo en clic primario.
+- `DocumentView`: si hay restauración de Búsqueda pendiente, el fallback de «← Atrás» es `/search`;
+  `?from=import-review` mantiene prioridad y su regreso al lote.
+- `LibraryView`: fallback de «← Atrás» corregido a `/` (resuelve `H-02`).
+
+### 9.2 Ajustes del arnés (sin debilitar S80)
+
+- La espera de página 2 ahora exige un contador estable con `start > 1` (antes bastaba «cambió» y
+  podía capturar el transitorio `0–0 de 0`), y al volver se espera el mismo contador antes de
+  comparar.
+- En el regreso al lote desde un borrador, `viewer-back` abre el diálogo real «Cambios sin guardar»;
+  el escenario pulsa `Salir sin guardar` y exige `/import-review` con el batch intacto (mismo flujo
+  que `S59`/`S65`).
+- No se relajó ninguna aserción: siguen exigiendo `/search`, query, filtro, modo, página y número de
+  tarjetas idénticos.
+
+### 9.3 `S80` focalizado (evidencia previa al Gate)
+
+`IMP13-T03-e2e-loop1-s80-focused.txt`: **PASSED** con 21 documentos sembrados por API.
+- Búsqueda `COMPROBANTE` + `date_from=2020-01-01`, página 2 (`21–21 de 21`), 1 tarjeta.
+- Cita → visor → «← Atrás» → `/search` con query/filtro/modo/página/resultados idénticos.
+- Sidebar no resucita la búsqueda; fallback directo `/search → /library` y `/settings → /library`;
+  regreso al lote conservado.
+- `0 pageerror`, `0 HTTP 5xx`, teardown `0 listeners` y workdir eliminado.
+
+### 9.4 Gate completo Loop 1 — **83/83 PASSED**
+
+Comando exacto (stem `IMP13-T03-e2e-loop1`): `83 passed in 625.74s` · `0 failed` · `0 skipped`.
+Suma de escenarios: `610.11 s`.
+
+| Nodo | Escenario | Resultado | s |
+|---|---|---|---|
+| `S51` | Respaldo v2 + descarga + receipts/items | PASSED | 4.17 |
+| `S56` | Origen único de carpeta | PASSED | 10.63 |
+| `S64` | Zoom/pan del visor | PASSED | 14.86 |
+| `S65` | Editado + aceptar todo el lote | PASSED | 10.42 |
+| `S70` | Fecha de carga en hora local | PASSED | 15.67 |
+| `S76` | `CA-01` cards del visor | PASSED | 18.75 |
+| `S77` | `CA-02` sin Proveedor LLM | PASSED | 5.98 |
+| `S78` | `CA-03` backup v2 + restore + RBAC | PASSED | 10.23 |
+| `S79` | `CA-04` export único | PASSED | 8.42 |
+| `S80` | `CA-05` «← Atrás» + restauración de Búsqueda | **PASSED** | 18.55 |
+| `S81` | `CA-06/07` picker + path policy | PASSED | 3.41 |
+| `S30` | Capturas CA-07 (2 + 14) | PASSED | 5.72 |
+| `test_e2e_screenshots` | Capturas CA-07 | PASSED | — |
+
+`S80` en el Gate: página 2 `21–23 de 23`, 3 tarjetas restauradas; fallback directo y regreso al lote
+correctos. `S76` mantiene 5 cards/20 celdas y 0 overflow; `S78` conserva `restored_documents=26`,
+`restored_receipts=26`, 403 RBAC y 422 corrupto/zip-slip; `S81` mantiene 403 `PROTECTED_PATH`.
+
+### 9.5 Consola, red y teardown (Loop 1)
+
+- `page_errors`: **0** · `HTTP 5xx`: **0**.
+- `network_events` (113): `401` × 104, `404` × 4, `422` × 3, `415` × 2 — todas esperadas.
+- `console_events` (113): solo los avisos de esas respuestas.
+- `port 8000: 0 listeners` · `port 5173: 0 listeners` · `workdir removed: yes`.
+- `docs/images/` restaurado; `temporary/` e `IMP/`/`IMP2/` intactos; higiene **0 (P4 = 0)**.
+
+### 9.6 Evidencias Loop 1
+
+- `IMP13-T03-e2e-loop1-results.json` / `.txt`, `-console.json` / `.txt`, `-pytest.txt`, `-green.txt`.
+- `IMP13-T03-e2e-loop1-s80-focused.txt` — verificación focalizada previa al Gate.
+- Capturas de cards regeneradas: `IMP13-T03-e2e-cards-{light,dark}-{1440,360}-read.png`
+  (la UI de lectura mantiene 5 cards/20 celdas).
+
+### 9.7 Dictamen final
+
+**`IMP13-T03` CONFORME / PASSED** con `10f07cb`: `H-01` y `H-02` resueltos y verificados; Gate
+**83/83**, `0 pageerror`, `0 HTTP 5xx`, higiene 0. Queda únicamente la validación manual del
+foreground del picker nativo en escritorio real (fuera de headless) y la revisión del CTO/Lino.
