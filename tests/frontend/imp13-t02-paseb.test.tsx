@@ -231,10 +231,18 @@ describe("IMP13-T02 · CA-03 · Recuperación", () => {
 
     await user.click(screen.getByRole("button", { name: "Restaurar" }));
     expect(mocks.restore).not.toHaveBeenCalled();
-    const dialog = screen.getByRole("dialog", { name: "Confirmar recuperación" });
+    const dialog = screen.getByRole("dialog", {
+      name: "Advertencia: sobrescribir la base de datos",
+    });
     expect(dialog).toHaveTextContent(/respaldo preventivo/i);
+    // IMP14-T02 (`CA-03`): la advertencia es explícita y menciona las
+    // configuraciones locales que sí se conservan.
+    expect(dialog).toHaveTextContent(/sobrescribirá por completo la base de datos/i);
+    expect(dialog).toHaveTextContent(/configuraciones locales/i);
 
-    await user.click(within(dialog).getByRole("button", { name: "Restaurar ahora" }));
+    await user.click(
+      within(dialog).getByRole("button", { name: "Sí, sobrescribir y restaurar" }),
+    );
 
     await waitFor(() =>
       expect(mocks.restore).toHaveBeenCalledWith({ backupName: artifacts[0].filename }),
@@ -263,7 +271,9 @@ describe("IMP13-T02 · CA-03 · Recuperación", () => {
     expect(mocks.restore).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "Restaurar" }));
-    await user.click(screen.getByRole("button", { name: "Restaurar ahora" }));
+    await user.click(
+      screen.getByRole("button", { name: "Sí, sobrescribir y restaurar" }),
+    );
     await waitFor(() => expect(mocks.restore).toHaveBeenCalledTimes(1));
     const input = mocks.restore.mock.calls[0][0] as { file?: File; backupName?: string };
     expect(input.backupName).toBeUndefined();
@@ -303,7 +313,9 @@ describe("IMP13-T02 · CA-03 · Recuperación", () => {
       artifacts[0].filename,
     );
     await user.click(screen.getByRole("button", { name: "Restaurar" }));
-    await user.click(screen.getByRole("button", { name: "Restaurar ahora" }));
+    await user.click(
+      screen.getByRole("button", { name: "Sí, sobrescribir y restaurar" }),
+    );
 
     expect(
       await screen.findByText("El archivo no es un respaldo válido o está dañado."),

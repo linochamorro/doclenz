@@ -5,8 +5,13 @@
  * backend bajo `G-5`). `CA-03`: respaldo real en `<storage_path>/.backups/`
  * (crear, listar y descargar) y recuperación verificada solo para `admin`
  * (por nombre local o `.zip`, con confirmación y respaldo preventivo).
+ *
+ * `IMP14-T02` (`CA-03`): el Respaldo declara que incluye la BD operativa y los
+ * originales sin configuraciones locales; la Recuperación exige un diálogo de
+ * advertencia destacado con la sobreescritura explícita.
  */
 
+import { AlertTriangle } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useFocusTrap } from "../../../shared/a11y/useFocusTrap";
@@ -347,6 +352,7 @@ export function SystemTab() {
       <section className="settings-subsection" aria-labelledby="settings-backup-heading">
         <h3 id="settings-backup-heading">{t("settings.system.backup.title")}</h3>
         <p>{t("settings.system.backup.description")}</p>
+        <p className="cell-secondary">{t("settings.system.backup.excludes")}</p>
         <p className="settings-backup-location">
           {t("settings.system.backup.location")} <code className="cell-monospace">{location}</code>
         </p>
@@ -593,20 +599,33 @@ export function SystemTab() {
           {restoreConfirmOpen ? (
             <div className="dialog-backdrop">
               <div
-                className="dialog"
+                className="dialog dialog-wide"
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="settings-restore-dialog-title"
-                aria-describedby="settings-restore-dialog-description"
+                aria-describedby="settings-restore-dialog-description settings-restore-dialog-consequences settings-restore-dialog-question"
                 tabIndex={-1}
                 ref={restoreDialogRef}
               >
                 <h3 id="settings-restore-dialog-title">
                   {t("settings.system.restore.confirmTitle")}
                 </h3>
-                <p id="settings-restore-dialog-description">
-                  {t("settings.system.restore.confirmDescription")}
-                </p>
+                <div
+                  className="restore-warning"
+                  data-testid="restore-overwrite-warning"
+                >
+                  <p className="restore-warning-title">
+                    <AlertTriangle aria-hidden="true" size={18} />
+                    <span>{t("settings.system.restore.warningTitle")}</span>
+                  </p>
+                  <p id="settings-restore-dialog-description">
+                    {t("settings.system.restore.confirmDescription")}
+                  </p>
+                  <ul id="settings-restore-dialog-consequences" className="restore-warning-list">
+                    <li>{t("settings.system.restore.confirmKeepSettings")}</li>
+                    <li>{t("settings.system.restore.confirmPreventive")}</li>
+                  </ul>
+                </div>
                 {chosenRestore ? (
                   <p className="restore-selected">
                     {t("settings.system.restore.selected", {
@@ -615,7 +634,17 @@ export function SystemTab() {
                     })}
                   </p>
                 ) : null}
+                <p id="settings-restore-dialog-question" className="restore-question">
+                  {t("settings.system.restore.confirmQuestion")}
+                </p>
                 <div className="form-actions">
+                  <button
+                    className="button-secondary"
+                    type="button"
+                    onClick={() => setRestoreConfirmOpen(false)}
+                  >
+                    {t("common.cancel")}
+                  </button>
                   <button
                     className="button-danger"
                     type="button"
@@ -627,13 +656,6 @@ export function SystemTab() {
                     {restoreBackup.isPending
                       ? t("settings.system.restore.starting")
                       : t("settings.system.restore.confirmAction")}
-                  </button>
-                  <button
-                    className="button-secondary"
-                    type="button"
-                    onClick={() => setRestoreConfirmOpen(false)}
-                  >
-                    {t("common.cancel")}
                   </button>
                 </div>
               </div>

@@ -2,8 +2,13 @@
  * Panel de Evals (RF-08): cuatro grupos de métricas sobre la corrida activa,
  * historial con detalle y ejecución restringida a administradores.
  * Las corridas son deterministas/locales: solo se habla con la API v1.
+ *
+ * `IMP14-T02` (`CA-02`): explicación no técnica con comprobantes sintéticos,
+ * dirección de lectura por grupo (`más bajo/alto, mejor`) e historial con ID
+ * `AAAAMMDD-XX` (UUID históricos completos) y fecha `YYYY-MM-DD HH:MM`.
  */
 
+import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
 
 import { useCreateEvalsRun, useEvalsRun, useEvalsRuns } from "../../shared/api/hooks";
@@ -12,6 +17,7 @@ import { canRunEvals } from "../../shared/domain/rbac";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
 import { BackButton } from "../../shared/ui/BackButton";
+import { formatUploadedAt } from "../../shared/ui/timestamp";
 import { useAuth } from "../auth/AuthProvider";
 
 interface MetricDef {
@@ -21,6 +27,9 @@ interface MetricDef {
 
 interface MetricGroup {
   title: TranslationKey;
+  description: TranslationKey;
+  /** Dirección de lectura: en errores conviene bajar; en aciertos, subir. */
+  direction: "lower" | "higher";
   metrics: MetricDef[];
 }
 
@@ -28,6 +37,8 @@ interface MetricGroup {
 const METRIC_GROUPS: readonly MetricGroup[] = [
   {
     title: "evals.group.ocr",
+    description: "evals.group.ocr.description",
+    direction: "lower",
     metrics: [
       { label: "evals.metric.cer", read: (m) => m.ocr_cer },
       { label: "evals.metric.wer", read: (m) => m.ocr_wer },
@@ -35,10 +46,14 @@ const METRIC_GROUPS: readonly MetricGroup[] = [
   },
   {
     title: "evals.group.extraction",
+    description: "evals.group.extraction.description",
+    direction: "higher",
     metrics: [{ label: "evals.metric.extraction", read: (m) => m.extraction_accuracy }],
   },
   {
     title: "evals.group.retrieval",
+    description: "evals.group.retrieval.description",
+    direction: "higher",
     metrics: [
       { label: "evals.metric.recallAtK", read: (m) => m.recall_at_k },
       { label: "evals.metric.mrr", read: (m) => m.mrr },
@@ -46,6 +61,8 @@ const METRIC_GROUPS: readonly MetricGroup[] = [
   },
   {
     title: "evals.group.citations",
+    description: "evals.group.citations.description",
+    direction: "higher",
     metrics: [{ label: "evals.metric.citation", read: (m) => m.citation_accuracy }],
   },
 ];
@@ -81,7 +98,20 @@ function MetricsPanel({ metrics }: { metrics: EvalsMetrics }) {
     <div className="evals-metrics">
       {METRIC_GROUPS.map((group) => (
         <section className="evals-metric-group" key={group.title}>
-          <h3>{t(group.title)}</h3>
+          <div className="evals-group-head">
+            <h3>{t(group.title)}</h3>
+            <span
+              className={`evals-direction evals-direction-${group.direction}`}
+              data-direction={group.direction}
+            >
+              {t(
+                group.direction === "lower"
+                  ? "evals.direction.lower"
+                  : "evals.direction.higher",
+              )}
+            </span>
+          </div>
+          <p className="evals-group-description">{t(group.description)}</p>
           <dl className="evals-metric-list">
             {group.metrics.map((metric) => (
               <div className="evals-metric" key={metric.label}>
@@ -118,22 +148,31 @@ function RunHistory({
           </tr>
         </thead>
         <tbody>
-          {runs.map((run) => (
-            <tr key={run.id} className={run.id === activeId ? "row-active" : undefined}>
-              <td>
-                <button
-                  type="button"
-                  className="link-button"
-                  aria-current={run.id === activeId ? "true" : undefined}
-                  onClick={() => onSelect(run.id)}
-                >
-                  {run.id}
-                </button>
-              </td>
-              <td>{statusLabel(t, run.status)}</td>
-              <td>{run.created_at}</td>
-            </tr>
-          ))}
+          {runs.map((run) => {
+            // IMP14-T02 (`CA-02`): `YYYY-MM-DD HH:MM` legible; los UUID
+            // históricos se muestran completos, sin truncar.
+            const createdAt = formatUploadedAt(run.created_at) ?? run.created_at;
+            return (
+              <tr key={run.id} className={run.id === activeId ? "row-active" : undefined}>
+                <td data-label={t("evals.history.id")}>
+                  <button
+                    type="button"
+                    className="link-button evals-run-id"
+                    aria-current={run.id === activeId ? "true" : undefined}
+                    onClick={() => onSelect(run.id)}
+                  >
+                    {run.id}
+                  </button>
+                </td>
+                <td data-label={t("evals.history.status")}>{statusLabel(t, run.status)}</td>
+                <td data-label={t("evals.history.created")}>
+                  <time className="evals-run-created" dateTime={run.created_at}>
+                    {createdAt}
+                  </time>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -194,17 +233,29 @@ export function EvalsView() {
       </header>
 
       <section
+        className="panel evals-intro"
+        aria-labelledby="evals-intro-heading"
+        data-testid="evals-intro"
+      >
+        <h2 id="evals-intro-heading">{t("evals.intro.title")}</h2>
+        <p>{t("evals.intro.description")}</p>
+        <p className="evals-intro-safe">
+          <ShieldCheck aria-hidden="true" size={18} />
+          <span>{t("evals.intro.synthetic")}</span>
+        </p>
+      </section>
+
+      <section
         className="panel evals-dataset"
         role="region"
-        aria-label={t("evals.dataset.title")}
+        aria-label={t("evals.checks.title")}
       >
-        <h2>{t("evals.dataset.title")}</h2>
-        <p className="view-subtitle">{t("evals.dataset.description")}</p>
+        <h2>{t("evals.checks.title")}</h2>
         <ul className="dataset-list">
-          <li>{t("evals.dataset.classification")}</li>
-          <li>{t("evals.dataset.rejection")}</li>
-          <li>{t("evals.dataset.fields")}</li>
-          <li>{t("evals.dataset.suite")}</li>
+          <li>{t("evals.checks.classification")}</li>
+          <li>{t("evals.checks.rejection")}</li>
+          <li>{t("evals.checks.fields")}</li>
+          <li>{t("evals.checks.search")}</li>
         </ul>
       </section>
 

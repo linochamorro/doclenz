@@ -218,13 +218,16 @@ export const es = {
   "search.filter.receiptType": "Tipo de comprobante",
   "search.allReceipts": "Todos",
 
-  "evals.dataset.title": "Dataset de comprobantes",
-  "evals.dataset.description":
-    "Corpus sintético de boletas y facturas peruanas con casos negativos.",
-  "evals.dataset.classification": "Clasificación boleta / factura",
-  "evals.dataset.rejection": "Rechazo de no-comprobantes",
-  "evals.dataset.fields": "Precisión de campos e ítems",
-  "evals.dataset.suite": "Suite: synthetic-receipts-evals-v1",
+  "evals.intro.title": "¿Qué es Evals?",
+  "evals.intro.description":
+    "Evals es una prueba automática de calidad: comprueba qué tan bien DocLenz lee, extrae y busca comprobantes, usando comprobantes de ejemplo sintéticos.",
+  "evals.intro.synthetic":
+    "No modifica ni usa tus comprobantes reales. Los ejemplos son sintéticos y se ejecutan aparte de tu biblioteca.",
+  "evals.checks.title": "Qué revisa Evals",
+  "evals.checks.classification": "Clasificación automática de boletas y facturas",
+  "evals.checks.rejection": "Rechazo de archivos que no son comprobantes",
+  "evals.checks.fields": "Datos e ítems extraídos de cada comprobante",
+  "evals.checks.search": "Búsqueda y citas verificables",
 
   /* ---------------------------- F04-T02: equipo ----------------------------- */
   "team.counter": "{count} de {max} activos",
@@ -617,7 +620,7 @@ export const es = {
   "evals.history.empty": "Todavía no hay corridas.",
   "evals.history.id": "ID",
   "evals.history.status": "Estado",
-  "evals.history.created": "Creada",
+  "evals.history.created": "Fecha y hora",
   "evals.detail.title": "Métricas de la corrida",
   "evals.detail.empty": "Esta corrida aún no tiene métricas.",
   "evals.detail.error": "No se pudieron cargar las métricas.",
@@ -636,15 +639,25 @@ export const es = {
   "evals.readonly.notice":
     "Solo puedes ver los resultados. Solo el administrador puede ejecutar corridas.",
   "evals.group.ocr": "OCR",
+  "evals.group.ocr.description":
+    "Mide cuántos caracteres y palabras se leen mal en la imagen. Cuanto más bajo, mejor.",
   "evals.group.extraction": "Extracción",
+  "evals.group.extraction.description":
+    "Mide el porcentaje de datos (RUC, fecha, montos, ítems) capturados correctamente. Cuanto más alto, mejor.",
   "evals.group.retrieval": "Recuperación",
+  "evals.group.retrieval.description":
+    "Mide la capacidad del buscador para encontrar y ubicar primero el comprobante correcto. Cuanto más alto, mejor.",
   "evals.group.citations": "Citas",
-  "evals.metric.cer": "CER (error de caracteres)",
-  "evals.metric.wer": "WER (error de palabras)",
+  "evals.group.citations.description":
+    "Mide qué tan exacto es el enlace entre cada resultado y el texto real del comprobante. Cuanto más alto, mejor.",
+  "evals.direction.lower": "Más bajo, mejor",
+  "evals.direction.higher": "Más alto, mejor",
+  "evals.metric.cer": "CER (caracteres mal leídos)",
+  "evals.metric.wer": "WER (palabras mal leídas)",
   "evals.metric.extraction": "Precisión / Recall",
-  "evals.metric.recallAtK": "Recall@K",
-  "evals.metric.mrr": "MRR",
-  "evals.metric.citation": "Exactitud de grounding",
+  "evals.metric.recallAtK": "Recall@K (encuentra el comprobante)",
+  "evals.metric.mrr": "MRR (lo ubica primero)",
+  "evals.metric.citation": "Exactitud de las citas",
 
   /* ------------------------ F04-T04: configuración -------------------------- */
   "settings.tabs.label": "Secciones de configuración",
@@ -674,7 +687,10 @@ export const es = {
   "settings.system.quota.invalid": "Introduce una cuota numérica válida.",
   "settings.system.quota.reserveNote": "Se reservan {reserve} GB libres en el volumen de destino.",
   "settings.system.backup.title": "Respaldo",
-  "settings.system.backup.description": "Crea una exportación consistente de metadatos y catálogo.",
+  "settings.system.backup.description":
+    "Incluye toda la base de datos operativa (usuarios, comprobantes, ítems, páginas y búsqueda) y todos los comprobantes originales.",
+  "settings.system.backup.excludes":
+    "No incluye las configuraciones locales del sistema, como la ruta de almacenamiento y la cuota.",
   "settings.system.backup.action": "Crear respaldo",
   "settings.system.backup.confirmTitle": "Confirmar respaldo",
   "settings.system.backup.confirmDescription": "¿Iniciar el respaldo ahora?",
@@ -695,7 +711,7 @@ export const es = {
   "settings.system.backup.list.downloadError": "No se pudo descargar el respaldo.",
   "settings.system.restore.title": "Recuperación",
   "settings.system.restore.description":
-    "Restaura la base de datos y los archivos originales desde un respaldo verificado. Solo administradores.",
+    "Restaura la base de datos y los comprobantes desde un respaldo verificado. Tus configuraciones locales se conservan. Solo administradores.",
   "settings.system.restore.source.legend": "Origen del respaldo",
   "settings.system.restore.source.local": "Usar un respaldo local",
   "settings.system.restore.source.upload": "Cargar un archivo .zip",
@@ -706,10 +722,17 @@ export const es = {
   "settings.system.restore.selected": "Seleccionado: {name} ({size})",
   "settings.system.restore.none": "Selecciona un respaldo local o carga un archivo .zip.",
   "settings.system.restore.action": "Restaurar",
-  "settings.system.restore.confirmTitle": "Confirmar recuperación",
+  "settings.system.restore.confirmTitle": "Advertencia: sobrescribir la base de datos",
+  "settings.system.restore.warningTitle": "Esta acción reemplaza tus datos actuales",
   "settings.system.restore.confirmDescription":
-    "Se creará un respaldo preventivo del estado actual antes de restaurar. Los documentos, comprobantes y archivos se reemplazarán. ¿Continuar?",
-  "settings.system.restore.confirmAction": "Restaurar ahora",
+    "La restauración sobrescribirá por completo la base de datos y los comprobantes actuales con los de la copia de seguridad seleccionada.",
+  "settings.system.restore.confirmKeepSettings":
+    "Tus configuraciones locales (ruta de almacenamiento y cuota) se conservarán.",
+  "settings.system.restore.confirmPreventive":
+    "Se creará automáticamente un respaldo preventivo antes de restaurar.",
+  "settings.system.restore.confirmQuestion":
+    "¿Estás seguro de que deseas sobrescribir la base de datos actual y restaurar esta copia de seguridad?",
+  "settings.system.restore.confirmAction": "Sí, sobrescribir y restaurar",
   "settings.system.restore.starting": "Restaurando…",
   "settings.system.restore.success":
     "Recuperación completada: {documents} documentos y {receipts} comprobantes restaurados. Respaldo preventivo: {backup}.",
@@ -963,12 +986,16 @@ export const en: Record<TranslationKey, string> = {
   "search.filter.receiptType": "Receipt type",
   "search.allReceipts": "All",
 
-  "evals.dataset.title": "Receipt dataset",
-  "evals.dataset.description": "Synthetic corpus of Peruvian receipts and invoices with negative cases.",
-  "evals.dataset.classification": "Boleta / invoice classification",
-  "evals.dataset.rejection": "Non-receipt rejection",
-  "evals.dataset.fields": "Field and line-item accuracy",
-  "evals.dataset.suite": "Dataset: synthetic-receipts-evals-v1",
+  "evals.intro.title": "What is Evals?",
+  "evals.intro.description":
+    "Evals is an automatic quality test: it checks how well DocLenz reads, extracts and searches receipts, using synthetic sample receipts.",
+  "evals.intro.synthetic":
+    "It does not modify or use your real receipts. The samples are synthetic and run separately from your library.",
+  "evals.checks.title": "What Evals checks",
+  "evals.checks.classification": "Automatic classification of boletas and invoices",
+  "evals.checks.rejection": "Rejection of files that are not receipts",
+  "evals.checks.fields": "Data and line items extracted from each receipt",
+  "evals.checks.search": "Search and verifiable citations",
 
   /* ---------------------------- F04-T02: equipo ----------------------------- */
   "team.counter": "{count} of {max} active",
@@ -1358,7 +1385,7 @@ export const en: Record<TranslationKey, string> = {
   "evals.history.empty": "No runs yet.",
   "evals.history.id": "ID",
   "evals.history.status": "Status",
-  "evals.history.created": "Created",
+  "evals.history.created": "Date and time",
   "evals.detail.title": "Run metrics",
   "evals.detail.empty": "This run has no metrics yet.",
   "evals.detail.error": "The metrics could not be loaded.",
@@ -1376,15 +1403,25 @@ export const en: Record<TranslationKey, string> = {
   "evals.status.cancelled": "Cancelled",
   "evals.readonly.notice": "You can only view results. Only the administrator can run evals.",
   "evals.group.ocr": "OCR",
+  "evals.group.ocr.description":
+    "Measures how many characters and words are misread in the image. Lower is better.",
   "evals.group.extraction": "Extraction",
+  "evals.group.extraction.description":
+    "Measures the percentage of data (RUC, date, amounts, items) captured correctly. Higher is better.",
   "evals.group.retrieval": "Retrieval",
+  "evals.group.retrieval.description":
+    "Measures how well the search finds and ranks the right receipt first. Higher is better.",
   "evals.group.citations": "Citations",
-  "evals.metric.cer": "CER (character error rate)",
-  "evals.metric.wer": "WER (word error rate)",
+  "evals.group.citations.description":
+    "Measures how exact the link is between each result and the real text of the receipt. Higher is better.",
+  "evals.direction.lower": "Lower is better",
+  "evals.direction.higher": "Higher is better",
+  "evals.metric.cer": "CER (misread characters)",
+  "evals.metric.wer": "WER (misread words)",
   "evals.metric.extraction": "Precision / Recall",
-  "evals.metric.recallAtK": "Recall@K",
-  "evals.metric.mrr": "MRR",
-  "evals.metric.citation": "Grounding accuracy",
+  "evals.metric.recallAtK": "Recall@K (finds the receipt)",
+  "evals.metric.mrr": "MRR (ranks it first)",
+  "evals.metric.citation": "Citation accuracy",
 
   /* ------------------------ F04-T04: configuración -------------------------- */
   "settings.tabs.label": "Settings sections",
@@ -1414,7 +1451,10 @@ export const en: Record<TranslationKey, string> = {
   "settings.system.quota.invalid": "Enter a valid numeric quota.",
   "settings.system.quota.reserveNote": "{reserve} GB of free space are reserved on the target volume.",
   "settings.system.backup.title": "Backup",
-  "settings.system.backup.description": "Create a consistent export of metadata and the catalog.",
+  "settings.system.backup.description":
+    "Includes the entire operational database (users, receipts, line items, pages and search) and all original receipts.",
+  "settings.system.backup.excludes":
+    "It does not include local system settings, such as the storage path and quota.",
   "settings.system.backup.action": "Create backup",
   "settings.system.backup.confirmTitle": "Confirm backup",
   "settings.system.backup.confirmDescription": "Start the backup now?",
@@ -1434,7 +1474,7 @@ export const en: Record<TranslationKey, string> = {
   "settings.system.backup.list.downloadError": "Could not download the backup.",
   "settings.system.restore.title": "Recovery",
   "settings.system.restore.description":
-    "Restore the database and original files from a verified backup. Administrators only.",
+    "Restore the database and receipts from a verified backup. Your local settings are kept. Administrators only.",
   "settings.system.restore.source.legend": "Backup source",
   "settings.system.restore.source.local": "Use a local backup",
   "settings.system.restore.source.upload": "Upload a .zip file",
@@ -1445,10 +1485,17 @@ export const en: Record<TranslationKey, string> = {
   "settings.system.restore.selected": "Selected: {name} ({size})",
   "settings.system.restore.none": "Select a local backup or upload a .zip file.",
   "settings.system.restore.action": "Restore",
-  "settings.system.restore.confirmTitle": "Confirm recovery",
+  "settings.system.restore.confirmTitle": "Warning: overwrite the database",
+  "settings.system.restore.warningTitle": "This action replaces your current data",
   "settings.system.restore.confirmDescription":
-    "A preventive backup of the current state will be created before restoring. Documents, receipts and files will be replaced. Continue?",
-  "settings.system.restore.confirmAction": "Restore now",
+    "Restoring will completely overwrite the current database and receipts with those in the selected backup.",
+  "settings.system.restore.confirmKeepSettings":
+    "Your local settings (storage path and quota) will be kept.",
+  "settings.system.restore.confirmPreventive":
+    "A preventive backup will be created automatically before restoring.",
+  "settings.system.restore.confirmQuestion":
+    "Are you sure you want to overwrite the current database and restore this backup?",
+  "settings.system.restore.confirmAction": "Yes, overwrite and restore",
   "settings.system.restore.starting": "Restoring…",
   "settings.system.restore.success":
     "Recovery complete: {documents} documents and {receipts} receipts restored. Preventive backup: {backup}.",

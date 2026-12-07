@@ -570,18 +570,25 @@ describe("IMP-T03 · CA-08 · búsqueda, Evals y calidad visual", () => {
     expect(last.profile_id).toBe("boleta");
   });
 
-  it("18. Evals etiqueta el dataset de comprobantes (clasificación/rechazo y campos/ítems)", async () => {
+  it("18. Evals explica qué revisa con un lenguaje claro (clasificación/rechazo y datos/búsqueda)", async () => {
     render(wrap(<EvalsView />));
-    const panel = await screen.findByRole("region", { name: rx("dataset de comprobantes") });
-    expect(within(panel).getByText(rx("clasificación boleta / factura"))).toBeInTheDocument();
-    expect(within(panel).getByText(rx("rechazo de no-comprobantes"))).toBeInTheDocument();
-    expect(within(panel).getByText(rx("precisión de campos e ítems"))).toBeInTheDocument();
+    const panel = await screen.findByRole("region", { name: rx("qué revisa evals") });
+    expect(
+      within(panel).getByText(rx("clasificación automática de boletas y facturas")),
+    ).toBeInTheDocument();
+    expect(
+      within(panel).getByText(rx("rechazo de archivos que no son comprobantes")),
+    ).toBeInTheDocument();
+    expect(
+      within(panel).getByText(rx("datos e ítems extraídos de cada comprobante")),
+    ).toBeInTheDocument();
+    expect(within(panel).getByText(rx("búsqueda y citas verificables"))).toBeInTheDocument();
   });
 
   it("19. mantiene la paridad ES/EN de todas las claves nuevas y sin valores vacíos", () => {
     const spanishKeys = Object.keys(es).sort();
     expect(spanishKeys).toEqual(Object.keys(en).sort());
-    const newPrefixes = ["receipt.error.", "receiptField.", "receiptWarning.", "receiptItem.", "search.filter.receipt", "evals.dataset."];
+    const newPrefixes = ["receipt.error.", "receiptField.", "receiptWarning.", "receiptItem.", "search.filter.receipt", "evals.intro.", "evals.checks."];
     const newKeys = spanishKeys.filter((key) => newPrefixes.some((prefix) => key.startsWith(prefix)));
     expect(newKeys.length).toBeGreaterThanOrEqual(30);
     for (const key of newKeys) {

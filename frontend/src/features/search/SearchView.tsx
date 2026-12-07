@@ -5,6 +5,10 @@
  * `IMP6-T03-A01`: la consulta solo se lanza tras un envío válido (texto o al
  * menos un filtro). Al montar se muestra un estado inicial y no se consulta la
  * biblioteca; `SearchResults` es el único componente que invoca `useSearch`.
+ *
+ * `IMP14-T02` (`CA-01`): el panel «Consulta / Preguntar» ya no se expone en
+ * `/search`. `POST /query` se conserva en el backend por contrato y para las
+ * Evals, pero no tiene superficie en esta vista.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -24,7 +28,6 @@ import { useI18n } from "../../shared/i18n/I18nProvider";
 import { BackButton } from "../../shared/ui/BackButton";
 import { SelectionBar } from "../../shared/ui/SelectionBar";
 import { BulkDeleteDialog } from "../receipts/components/BulkDeleteDialog";
-import { QueryPanel } from "../query/QueryPanel";
 import { BulkEditDialog } from "./components/BulkEditDialog";
 import { ResultCard } from "./components/ResultCard";
 import { SelectionQueue } from "./components/SelectionQueue";
@@ -669,8 +672,6 @@ export function SearchView() {
           />
         )}
       </section>
-
-      <QueryPanel />
     </section>
   );
 }
