@@ -8,6 +8,7 @@ mocks, overrides ni credenciales demo: las cuentas son las del seed aislado.
 from __future__ import annotations
 
 import base64
+import hashlib
 import io
 import json
 import os
@@ -15,6 +16,7 @@ import re
 import shutil
 import subprocess
 import time
+import zipfile
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -91,12 +93,19 @@ class BatteryContext:
         return self.env.fixture(key)
 
 
-def _ui_context(ctx: BatteryContext, viewport: dict[str, int] | None = None):
-    context = ctx.browser.new_context(
-        viewport=viewport or VIEWPORT_DESKTOP,
-        locale="es-ES",
-        color_scheme="light",
-    )
+def _ui_context(
+    ctx: BatteryContext,
+    viewport: dict[str, int] | None = None,
+    storage_state: dict[str, Any] | None = None,
+):
+    options: dict[str, Any] = {
+        "viewport": viewport or VIEWPORT_DESKTOP,
+        "locale": "es-ES",
+        "color_scheme": "light",
+    }
+    if storage_state is not None:
+        options["storage_state"] = storage_state
+    context = ctx.browser.new_context(**options)
     page = context.new_page()
 
     def on_console(message: Any) -> None:
@@ -3010,11 +3019,48 @@ def s51_m03_backup(ctx: BatteryContext) -> dict[str, Any]:
         assert "SHA-256:" in text, text
         assert "Integridad verificada: Sí" in text, text
         assert re.search(r"Respaldo \S{8,} creado", text), text
+
+        # `CA-03`: el artefacto es un respaldo v2 completo y descargable.
+        created = response_info.value.json()
+        artifact = str(created["artifact_name"])
+        listing = expect(ctx.admin.request("GET", "/api/v1/settings/backups"), 200).json()
+        assert any(item["filename"] == artifact for item in listing["backups"]), listing
+        download = expect(
+            ctx.admin.request("GET", f"/api/v1/settings/backups/{artifact}/download"), 200
+        )
+        assert download.header("content-type").startswith("application/zip"), download.headers
+        with zipfile.ZipFile(io.BytesIO(download.body)) as archive:
+            assert archive.testzip() is None
+            names = set(archive.namelist())
+            metadata = json.loads(archive.read("metadata.json"))
+            manifest = json.loads(archive.read("manifest.json"))
+        assert "metadata.json" in names and "manifest.json" in names, names
+        assert "database/doclenz.db" in names, names
+        file_entries = [
+            name for name in names if name.startswith("files/") and not name.endswith("/")
+        ]
+        assert file_entries, names
+        assert metadata["format_version"] == 2, metadata.get("format_version")
+        assert "receipts" in metadata and "receipt_items" in metadata, list(metadata)
+        assert metadata["receipts"], "el respaldo debe incluir receipts"
+        assert metadata["receipt_items"], "el respaldo debe incluir receipt_items"
+        assert manifest["format_version"] == 2, manifest.get("format_version")
+        assert manifest["database"]["path"] == "database/doclenz.db", manifest["database"]
+        assert len(manifest["objects"]) == len(file_entries), (
+            len(manifest["objects"]),
+            len(file_entries),
+        )
         return {
             "status": response_info.value.status,
             "message": text,
             "contains_undefined": False,
             "integrity_verified": True,
+            "artifact": artifact,
+            "format_version": metadata["format_version"],
+            "database_entry": manifest["database"]["path"],
+            "file_entries": len(file_entries),
+            "objects": len(manifest["objects"]),
+            "tables": {"receipts": len(metadata["receipts"]), "items": len(metadata["receipt_items"])},
         }
     finally:
         context.close()
@@ -3736,8 +3782,9 @@ def s59_batch_return(ctx: BatteryContext) -> dict[str, Any]:
         )
         page.wait_for_selector("#receipt-issuer_name", timeout=30_000)
         assert f"/documents/{a4_id}" in page.url, page.url
+        assert page.locator('[data-testid="viewer-back"]').count() == 1
         back_buttons = page.get_by_role("button", name=_BACK_TO_BATCH_NAME)
-        assert back_buttons.count() == 2, back_buttons.count()
+        assert back_buttons.count() == 1, back_buttons.count()
 
         new_issuer = "Emisor Reconciliado S.A.C."
         page.fill("#receipt-issuer_name", new_issuer)
@@ -3785,9 +3832,7 @@ def s59_batch_return(ctx: BatteryContext) -> dict[str, Any]:
         page.wait_for_selector("#receipt-issuer_name", timeout=30_000)
         unsaved_issuer = "Emisor Sin Guardar S.A.C."
         page.fill("#receipt-issuer_name", unsaved_issuer)
-        page.locator(".document-header").get_by_role(
-            "button", name=_BACK_TO_BATCH_NAME
-        ).click()
+        page.locator('[data-testid="viewer-back"]').click()
         leave = page.get_by_role("alertdialog")
         leave.wait_for(state="visible", timeout=20_000)
         assert "Cambios sin guardar" in leave.inner_text()
@@ -3795,9 +3840,7 @@ def s59_batch_return(ctx: BatteryContext) -> dict[str, Any]:
         leave.wait_for(state="detached", timeout=10_000)
         assert page.locator("#receipt-issuer_name").input_value() == unsaved_issuer
 
-        page.locator(".document-header").get_by_role(
-            "button", name=_BACK_TO_BATCH_NAME
-        ).click()
+        page.locator('[data-testid="viewer-back"]').click()
         leave = page.get_by_role("alertdialog")
         leave.wait_for(state="visible", timeout=20_000)
         leave.get_by_role("button", name="Salir sin guardar", exact=True).click()
@@ -4254,7 +4297,7 @@ def s62_full_width_fields(ctx: BatteryContext) -> dict[str, Any]:
                 label_text = local_page.locator(
                     "label[for='receipt-issuer_address']"
                 ).inner_text()
-                assert expected_label in label_text, (label, label_text)
+                assert expected_label.casefold() in label_text.casefold(), (label, label_text)
                 assert local_page.locator("#receipt-issuer_address").inner_text() == long_issuer
                 measure = _measure_overflow(local_page)
                 assert measure["viewport"] == [viewport["width"], viewport["height"]], measure
@@ -5175,9 +5218,7 @@ def s65_edited_badge_and_confirm(ctx: BatteryContext) -> dict[str, Any]:
         # «Cambios sin guardar» sigue protegiendo el trabajo del visor.
         first_issuer = "Emisor Editado en Lote S.A.C."
         page.fill("#receipt-issuer_name", first_issuer)
-        page.locator(".document-header").get_by_role(
-            "button", name=_BACK_TO_BATCH_NAME
-        ).click()
+        page.locator('[data-testid="viewer-back"]').click()
         leave = page.get_by_role("alertdialog")
         leave.wait_for(state="visible", timeout=20_000)
         assert "Cambios sin guardar" in leave.inner_text()
@@ -6687,7 +6728,7 @@ def s73_export_selected(ctx: BatteryContext) -> dict[str, Any]:
             == "2 seleccionados"
         )
         search_path = _download_selected_xlsx(
-            page, page.locator('[data-testid="search-selection-export"]')
+            page, page.locator('[data-testid="search-export"]')
         )
         header, rows = _workbook_rows(search_path)
         assert "Fecha de carga" in header, header
@@ -6943,4 +6984,752 @@ def s75_no_score_in_cards(ctx: BatteryContext) -> dict[str, Any]:
         context.close()
         _discard_documents(ctx, ids)
         assert _total(ctx) == before, (_total(ctx), before)
+
+
+# ---------------------------------------------------------------------------
+# IMP13-T03 (CA-01..CA-07): cards del visor, LLM fuera, respaldo v2/restore,
+# export único, «← Atrás» con restauración y path policy.
+# ---------------------------------------------------------------------------
+
+_CARD_TESTIDS = ("header", "issuer", "customer", "amounts", "items")
+_CARD_TITLES = ("cabecera", "emisor", "cliente", "montos", "ítems")
+
+
+def _assert_receipt_cards(page: Any, mode: str) -> dict[str, Any]:
+    """5 sub-cards y 20 celdas con estructura de lectura o edición."""
+
+    cards = page.locator(".receipt-editor section.receipt-card")
+    assert cards.count() == 5, cards.count()
+    for slug in _CARD_TESTIDS:
+        assert page.locator(f'[data-testid="receipt-card-{slug}"]').count() == 1, slug
+    titles = [
+        item.strip().casefold()
+        for item in page.locator(
+            ".receipt-editor section.receipt-card .receipt-card-header h3"
+        ).all_inner_texts()
+    ]
+    assert len(titles) == 5, titles
+    for expected in _CARD_TITLES:
+        assert any(expected in title for title in titles), (expected, titles)
+    cells = page.locator(".receipt-editor .receipt-cell")
+    count = cells.count()
+    assert count == 20, count
+    for index in range(count):
+        cell = cells.nth(index)
+        assert cell.locator("label").count() == 1, index
+        if mode == "read":
+            assert cell.locator(".readonly-value").count() == 1, index
+        else:
+            assert cell.locator("input, select, textarea").count() == 1, index
+    style = cells.first.evaluate(
+        """(el) => {
+            const style = getComputedStyle(el);
+            return {
+                borderWidth: parseFloat(style.borderTopWidth),
+                borderStyle: style.borderTopStyle,
+                backgroundColor: style.backgroundColor,
+                pageBackground: getComputedStyle(document.body).backgroundColor,
+            };
+        }"""
+    )
+    assert style["borderWidth"] >= 1, style
+    assert style["borderStyle"] == "solid", style
+    assert style["backgroundColor"] != style["pageBackground"], style
+    return {"cards": 5, "cells": count, "cell_style": style}
+
+
+@scenario(
+    "S76",
+    "IMP13 CA-01: visor en 5 sub-cards con celdas borde/fondo en lectura y edición, 1440/360 y temas",
+)
+def s76_viewer_cards(ctx: BatteryContext) -> dict[str, Any]:
+    """Mide cards/celdas reales y captura lectura y edición en 4 combinaciones."""
+
+    document_id = str(ctx.shared.get("a4_id") or _first_document_id(ctx))
+    evidence_dir = PROJECT_ROOT / "reports" / "implementation" / "IMP13" / "evidence"
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+    results: dict[str, Any] = {}
+    screenshots: list[dict[str, Any]] = []
+    expected = {
+        "issuer_ruc": "20123456786",
+        "issuer_name": "Inversiones Ñandú S.A.C.",
+        "issuer_address": "Av. Los Álamos 123, Ñuñoa",
+        "customer_doc_number": "20987654326",
+        "customer_name": "Juan Pérez",
+        "customer_address": "Jr. Miraflores 45, Lima",
+        "subtotal": "1100.00",
+        "tax_igv": "198.00",
+        "total_amount": "1298.00",
+    }
+    for viewport, width, height in (
+        (VIEWPORT_DESKTOP, 1440, 900),
+        (VIEWPORT_MOBILE, 360, 800),
+    ):
+        for theme in ("light", "dark"):
+            key = f"{width}x{height}-{theme}-es"
+            context, page = _ui_context(ctx, viewport)
+            try:
+                _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+                _theme(page, theme)
+                _language(page, "Español")
+                _open_viewer(page, document_id)
+                page.wait_for_selector(".receipt-editor section.receipt-card", timeout=30_000)
+                read = _assert_receipt_cards(page, "read")
+                assert page.locator("input#receipt-issuer_name").count() == 0
+                read_overflow = _measure_overflow(page)
+                assert read_overflow["overflow"] <= 0, read_overflow
+                read_shot = _capture_evidence(
+                    page, evidence_dir / f"IMP13-T03-e2e-cards-{theme}-{width}-read.png"
+                )
+                screenshots.append({**read_shot, "theme": theme, "width": width, "mode": "read"})
+
+                if page.get_by_role("button", name="Editar", exact=True).count() == 1:
+                    page.get_by_role("button", name="Editar", exact=True).click()
+                page.wait_for_selector("input#receipt-issuer_name", timeout=30_000)
+                edit = _assert_receipt_cards(page, "edit")
+                actions = page.locator(".receipt-editor .form-actions")
+                assert actions.get_by_role("button", name="Guardar", exact=True).count() == 1
+                assert actions.get_by_role("button", name="Cancelar", exact=True).count() == 1
+                values = _assert_viewer_fields(page, expected)
+                assert page.locator(".items-table .item-description").count() == 2
+                edit_overflow = _measure_overflow(page)
+                assert edit_overflow["overflow"] <= 0, edit_overflow
+                edit_shot = _capture_evidence(
+                    page, evidence_dir / f"IMP13-T03-e2e-cards-{theme}-{width}-edit.png"
+                )
+                screenshots.append({**edit_shot, "theme": theme, "width": width, "mode": "edit"})
+                results[key] = {
+                    "read": read,
+                    "edit": edit,
+                    "values": values,
+                    "overflow": {
+                        "read": read_overflow["overflow"],
+                        "edit": edit_overflow["overflow"],
+                    },
+                }
+            finally:
+                context.close()
+    assert len(screenshots) == 8, screenshots
+    return {"combinations": results, "screenshots": screenshots, "page_errors": 0}
+
+
+@scenario(
+    "S77",
+    "IMP13 CA-02: Configuración sin «Proveedor LLM», con Respaldo y Recuperación (admin)",
+)
+def s77_settings_without_llm(ctx: BatteryContext) -> dict[str, Any]:
+    """Verifica la ausencia del panel LLM y la presencia de respaldo/recuperación."""
+
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/settings", wait_until="domcontentloaded")
+        page.locator("#settings-tab-system").click()
+        page.locator("#settings-panel-system").wait_for(state="visible", timeout=20_000)
+        panel = page.locator("#settings-panel-system")
+        panel.locator("#settings-backup-heading").wait_for(state="visible", timeout=20_000)
+        assert panel.locator("#settings-llm-heading").count() == 0
+        panel_text = panel.inner_text()
+        assert "Proveedor LLM" not in panel_text, panel_text
+        assert "LLM provider" not in panel_text, panel_text
+        assert panel.locator("#settings-backup-heading").count() == 1
+        assert panel.locator("#settings-restore-heading").count() == 1
+        assert panel.locator('[data-testid="settings-restore-section"]').count() == 1
+        assert "Respaldo" in panel_text and "Recuperación" in panel_text
+    finally:
+        context.close()
+
+    user_context, user_page = _ui_context(ctx)
+    try:
+        _login(user_page, USER_USERNAME, USER_PASSWORD)
+        user_page.goto(UI_BASE + "/settings", wait_until="domcontentloaded")
+        assert user_page.locator("#settings-tab-system").count() == 0
+        assert user_page.locator("#settings-restore-section").count() == 0
+        assert "Proveedor LLM" not in user_page.locator("body").inner_text()
+        return {
+            "admin": {
+                "llm_heading": 0,
+                "backup_heading": True,
+                "restore_heading": True,
+                "restore_section": True,
+            },
+            "user": {"system_tab": 0, "restore_section": 0, "llm_text": 0},
+        }
+    finally:
+        user_context.close()
+
+
+def _backup_zip_data(data: bytes) -> dict[str, Any]:
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        assert archive.testzip() is None
+        names = set(archive.namelist())
+        metadata = json.loads(archive.read("metadata.json"))
+        manifest = json.loads(archive.read("manifest.json"))
+    assert "database/doclenz.db" in names, names
+    files = [name for name in names if name.startswith("files/") and not name.endswith("/")]
+    assert files, names
+    assert metadata["format_version"] == 2, metadata.get("format_version")
+    assert metadata["receipts"], "metadata.receipts vacío"
+    assert metadata["receipt_items"], "metadata.receipt_items vacío"
+    assert manifest["format_version"] == 2, manifest.get("format_version")
+    assert manifest["database"]["path"] == "database/doclenz.db", manifest["database"]
+    assert len(manifest["objects"]) == len(files), (len(manifest["objects"]), len(files))
+    return {
+        "names": sorted(names),
+        "files": len(files),
+        "objects": len(manifest["objects"]),
+        "receipts": len(metadata["receipts"]),
+        "items": len(metadata["receipt_items"]),
+        "database": manifest["database"]["path"],
+    }
+
+
+def _zip_slip_payload() -> bytes:
+    database_bytes = b"snapshot"
+    manifest = {
+        "format_version": 2,
+        "created_at": "2026-12-06T00:00:00+00:00",
+        "database": {
+            "path": "database/doclenz.db",
+            "size_bytes": len(database_bytes),
+            "sha256": hashlib.sha256(database_bytes).hexdigest(),
+        },
+        "objects": [
+            {
+                "object_key": "document-1.pdf",
+                "size_bytes": 1,
+                "sha256": hashlib.sha256(b"x").hexdigest(),
+            }
+        ],
+    }
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("metadata.json", json.dumps({"format_version": 2, "tables": {}}))
+        archive.writestr("manifest.json", json.dumps(manifest))
+        archive.writestr("database/doclenz.db", database_bytes)
+        archive.writestr("files/", b"")
+        archive.writestr("files/../evil.pdf", b"x")
+    return buffer.getvalue()
+
+
+@scenario(
+    "S78",
+    "IMP13 CA-03: respaldo v2, descarga, Recuperación admin, RBAC y rechazo de ZIP inválido",
+)
+def s78_backup_restore(ctx: BatteryContext) -> dict[str, Any]:
+    """Crea/descarga un respaldo real, restaura y comprueba seguridad y coherencia."""
+
+    before_total = _total(ctx)
+    before_summary = expect(
+        ctx.admin.request("GET", "/api/v1/receipts/summary"), 200
+    ).json()["total_count"]
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/settings", wait_until="domcontentloaded")
+        page.locator("#settings-tab-system").click()
+        page.locator("#settings-panel-system").wait_for(state="visible", timeout=20_000)
+        backup_section = page.locator("section[aria-labelledby='settings-backup-heading']")
+        backup_section.wait_for(state="visible", timeout=20_000)
+        rows_before = page.locator('[data-testid="settings-backups"] li.backup-row').count()
+
+        with page.expect_response(
+            lambda response: "/api/v1/settings/backup" in response.url
+            and response.request.method == "POST",
+            timeout=180_000,
+        ) as created_info:
+            page.get_by_role("button", name="Crear respaldo", exact=True).click()
+            page.locator(".dialog-backdrop").wait_for(state="visible", timeout=20_000)
+            page.get_by_role("button", name="Confirmar", exact=True).click()
+        created = created_info.value
+        assert created.status == 200, created.status
+        created_body = created.json()
+        artifact = str(created_body["artifact_name"])
+        page.wait_for_selector('[data-testid="settings-backups"] li.backup-row', timeout=60_000)
+        page.wait_for_function(
+            """(name) => {
+                const list = document.querySelector('[data-testid="settings-backups"]');
+                return !!list && list.textContent.includes(name);
+            }""",
+            arg=artifact,
+            timeout=60_000,
+        )
+        row = page.locator('[data-testid="settings-backups"] li.backup-row').filter(
+            has_text=artifact
+        ).first
+        row.wait_for(state="visible", timeout=20_000)
+        row_text = row.inner_text()
+        assert re.search(r"doclenz-backup-[0-9a-f]{32}\.zip", row_text), row_text
+        assert "·" in row_text, row_text
+        assert re.search(r"\d+(?:[.,]\d+)? (?:B|KB|MB|GB|TB)", row_text), row_text
+
+        download = None
+        with page.expect_download(timeout=120_000) as download_info:
+            row.get_by_role("button", name=re.compile(r"^Descargar ")).click()
+        download = download_info.value
+        saved = ctx.env.workdir / "IMP13-T03-restore.zip"
+        download.save_as(saved)
+        summary = _backup_zip_data(saved.read_bytes())
+        assert summary["files"] >= 1 and summary["receipts"] >= 1, summary
+        assert summary["items"] >= 1, summary
+
+        # Recuperación desde el mismo ZIP descargado.
+        page.locator('input[name="restore-source"][value="upload"]').check()
+        page.locator('[data-testid="settings-restore-file"]').set_input_files(str(saved))
+        page.locator('[data-testid="restore-selected"]').wait_for(state="visible", timeout=20_000)
+        page.get_by_role("button", name="Restaurar", exact=True).click()
+        page.locator(".dialog-backdrop").wait_for(state="visible", timeout=20_000)
+        with page.expect_response(
+            lambda response: "/api/v1/settings/restore" in response.url
+            and response.request.method == "POST",
+            timeout=240_000,
+        ) as restore_info:
+            page.get_by_role("button", name="Restaurar ahora", exact=True).click()
+        restored = restore_info.value
+        assert restored.status == 200, restored.status
+        restored_body = restored.json()
+        assert restored_body["restored_documents"] >= 1, restored_body
+        assert restored_body["restored_receipts"] >= 1, restored_body
+        pre_backup = str(restored_body["pre_restore_backup"])
+        assert pre_backup.strip() != "", restored_body
+
+        restore_section = page.locator('[data-testid="settings-restore-section"]')
+        success = restore_section.locator(".form-success[role=status]")
+        success.wait_for(state="visible", timeout=120_000)
+        success_text = success.inner_text()
+        assert "Recuperación completada:" in success_text, success_text
+        assert str(restored_body["restored_documents"]) in success_text, success_text
+        assert str(restored_body["restored_receipts"]) in success_text, success_text
+        assert pre_backup in success_text, success_text
+
+        page.wait_for_function(
+            """(name) => {
+                const list = document.querySelector('[data-testid="settings-backups"]');
+                return !!list && list.textContent.includes(name);
+            }""",
+            arg=pre_backup,
+            timeout=120_000,
+        )
+        rows_after = page.locator('[data-testid="settings-backups"] li.backup-row').count()
+        assert rows_after > rows_before, (rows_before, rows_after)
+        assert _total(ctx) == before_total, (_total(ctx), before_total)
+        assert (
+            expect(ctx.admin.request("GET", "/api/v1/receipts/summary"), 200).json()[
+                "total_count"
+            ]
+            == before_summary
+        )
+        expect(ctx.admin.request("GET", "/api/v1/documents"), 200)
+    finally:
+        context.close()
+
+    # RBAC: `user` no puede listar, descargar ni restaurar.
+    expect(ctx.user.request("GET", "/api/v1/settings/backups"), 403)
+    expect(
+        ctx.user.request("GET", f"/api/v1/settings/backups/{artifact}/download"), 403
+    )
+    expect(
+        ctx.user.request(
+            "POST",
+            "/api/v1/settings/restore",
+            files=[("file", "backup.zip", saved.read_bytes(), "application/zip")],
+        ),
+        403,
+    )
+
+    # ZIP corrupto y zip-slip: 422 sin tocar el estado.
+    total_before_bad = _total(ctx)
+    corrupt = expect(
+        ctx.admin.request(
+            "POST",
+            "/api/v1/settings/restore",
+            files=[("file", "corrupt.zip", b"this is not a zip archive", "application/zip")],
+        ),
+        422,
+        "RESTORE_INVALID_ZIP",
+    )
+    assert corrupt.status == 422
+    slip = expect(
+        ctx.admin.request(
+            "POST",
+            "/api/v1/settings/restore",
+            files=[("file", "slip.zip", _zip_slip_payload(), "application/zip")],
+        ),
+        422,
+        "RESTORE_ZIP_SLIP",
+    )
+    assert slip.status == 422
+    assert _total(ctx) == total_before_bad, (_total(ctx), total_before_bad)
+    expect(ctx.admin.request("GET", "/api/v1/documents"), 200)
+
+    return {
+        "backup": {
+            "artifact": artifact,
+            "zip": summary,
+            "row": row_text[:180],
+            "rows_before": rows_before,
+            "rows_after": rows_after,
+        },
+        "restore": {
+            "documents": restored_body["restored_documents"],
+            "receipts": restored_body["restored_receipts"],
+            "pre_restore_backup": pre_backup,
+            "success_visible": True,
+            "list_refreshed": rows_after > rows_before,
+            "coherent": _total(ctx) == before_total,
+        },
+        "rbac_user_403": {"list": True, "download": True, "restore": True},
+        "invalid_zips": {"corrupt": 422, "zip_slip": 422},
+    }
+
+
+@scenario(
+    "S79",
+    "IMP13 CA-04: export único en Búsqueda — deshabilitado sin selección y solo las filas marcadas",
+)
+def s79_unified_search_export(ctx: BatteryContext) -> dict[str, Any]:
+    """Verifica el botón único `search-export`, su aviso y la descarga exacta."""
+
+    before = _total(ctx)
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
+        page.locator('[data-testid="search-initial"]').wait_for(state="visible", timeout=20_000)
+        initial_export = page.locator('[data-testid="search-export"]')
+        assert initial_export.count() == 1
+        assert initial_export.is_disabled()
+        hint = page.locator('[data-testid="search-export-hint"]')
+        hint.wait_for(state="visible", timeout=20_000)
+        assert "Selecciona al menos un comprobante para exportar" in hint.inner_text()
+        assert initial_export.get_attribute("title") == (
+            "Selecciona al menos un comprobante para exportar"
+        )
+        assert page.locator('[data-testid="search-selection-export"]').count() == 0
+    finally:
+        context.close()
+
+    ids = _create_temp_documents(
+        ctx, ctx.admin, ("bulk_search_a_pdf", "bulk_search_b_pdf"), "imp13-export"
+    )
+    numbers: list[str] = []
+    for document_id in ids:
+        detail = expect(
+            ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200
+        ).json()
+        numbers.append(str(detail["receipt"]["receipt_number"]))
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
+        page.select_option("#search-mode", "lexical")
+        _submit_search(page, _IMP10_SEARCH_TOKEN)
+        for document_id in ids:
+            _search_card(page, document_id).locator(
+                '[data-testid="search-card-select"]'
+            ).check()
+        export_button = page.locator('[data-testid="search-export"]')
+        assert export_button.count() == 1
+        assert export_button.is_enabled()
+        assert page.locator('[data-testid="search-export-hint"]').count() == 0
+        path = _download_selected_xlsx(page, export_button)
+        header, rows = _workbook_rows(path)
+        number_index = header.index("N.º Comprobante")
+        exported = [str(row[number_index]) for row in rows]
+        assert len(exported) == 2, exported
+        assert set(exported) == set(numbers), (exported, numbers)
+        for document_id in ids:
+            _search_card(page, document_id).locator(
+                '[data-testid="search-card-select"]'
+            ).uncheck()
+        page.wait_for_function(
+            """() => {
+                const button = document.querySelector('[data-testid="search-export"]');
+                return !!button && button.disabled === true;
+            }""",
+            timeout=20_000,
+        )
+        hint = page.locator('[data-testid="search-export-hint"]')
+        hint.wait_for(state="visible", timeout=20_000)
+        return {
+            "initial": {"disabled": True, "hint": True, "old_button": 0},
+            "selected": {"enabled": True, "rows": len(rows), "numbers": exported},
+            "reselected_zero": {"disabled": True, "hint": True},
+            "downloads": 1,
+            "cleanup": {"total_restored": _total(ctx) == before + 2},
+        }
+    finally:
+        context.close()
+        _discard_documents(ctx, ids)
+
+
+@scenario(
+    "S80",
+    "IMP13 CA-05: «← Atrás» universal, restauración exacta de Búsqueda y regreso al lote",
+)
+def s80_back_navigation(ctx: BatteryContext) -> dict[str, Any]:
+    """Comprueba historial real, fallback directo y conservación de Búsqueda."""
+
+    query = "COMPROBANTE"
+    date_from = "2020-01-01"
+    before = _total(ctx)
+    context, page = _ui_context(ctx)
+    saved_counter = ""
+    saved_cards = 0
+    page_restored = False
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
+        page.select_option("#search-mode", "lexical")
+        page.fill("#search-query", query)
+        page.fill("#search-date-from", date_from)
+        page.locator(".search-form button[type=submit]").click()
+        page.wait_for_selector(".result-list .result-card", timeout=90_000)
+        next_button = page.get_by_role("button", name="Siguiente", exact=True)
+        if next_button.count() == 1 and next_button.is_enabled():
+            first_counter = page.locator(".search-counter").inner_text()
+            next_button.click()
+            page.wait_for_function(
+                """(previous) => {
+                    const node = document.querySelector('.search-counter');
+                    return !!node && node.textContent.trim() !== previous;
+                }""",
+                arg=first_counter,
+                timeout=60_000,
+            )
+            page_restored = True
+        saved_counter = page.locator(".search-counter").inner_text()
+        page.wait_for_selector(".result-list .result-card", timeout=90_000)
+        saved_cards = page.locator(".result-list .result-card").count()
+        assert saved_cards >= 1, saved_cards
+        page.locator(".result-list .citation-link").first.click()
+        page.wait_for_url(re.compile(r"/documents/[^/]+"), timeout=30_000)
+        page.wait_for_selector(".receipt-editor", timeout=30_000)
+        assert page.locator('[data-testid="viewer-back"]').count() == 1
+        page.locator('[data-testid="viewer-back"]').click()
+        try:
+            page.wait_for_url(UI_BASE + "/search", timeout=15_000)
+        except Exception as error:
+            actual_url = page.url
+            history_state = page.evaluate("() => history.state")
+            restore_marker = page.evaluate(
+                "() => sessionStorage.getItem('doclenz.searchState.v1')"
+            )
+            raise AssertionError(
+                "CA-05: «← Atrás» no volvió a /search desde el visor; "
+                f"url={actual_url!r} history.state={history_state!r} "
+                f"marker={restore_marker!r}"
+            ) from error
+        page.wait_for_selector(".result-list .result-card", timeout=90_000)
+        assert page.locator("#search-query").input_value() == query
+        assert page.locator("#search-date-from").input_value() == date_from
+        assert page.locator("#search-mode").input_value() == "lexical"
+        assert page.locator(".search-counter").inner_text() == saved_counter, (
+            page.locator(".search-counter").inner_text(),
+            saved_counter,
+        )
+        assert page.locator(".result-list .result-card").count() == saved_cards
+
+        # Entrar por el sidebar no resucita la búsqueda restaurada.
+        page.locator(".sidebar").get_by_role("link", name="Biblioteca", exact=True).click()
+        page.wait_for_url(UI_BASE + "/library", timeout=30_000)
+        page.locator(".sidebar").get_by_role("link", name="Búsqueda", exact=True).click()
+        page.wait_for_url(UI_BASE + "/search", timeout=30_000)
+        page.locator('[data-testid="search-initial"]').wait_for(state="visible", timeout=20_000)
+        assert page.locator("#search-query").input_value() == ""
+        sidebar_no_restore = True
+    finally:
+        context.close()
+
+    # Fallback directo sin historial de la app (cookie inyectada).
+    auth_context, auth_page = _ui_context(ctx)
+    try:
+        _login(auth_page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        storage = auth_context.storage_state()
+    finally:
+        auth_context.close()
+    fallbacks: dict[str, str] = {}
+    for target, test_id, expected in (
+        ("/search", "search-back", "/library"),
+        ("/settings", "settings-back", "/library"),
+    ):
+        direct_context, direct_page = _ui_context(ctx, storage_state=storage)
+        try:
+            direct_page.goto(UI_BASE + target, wait_until="domcontentloaded")
+            direct_page.locator(f'[data-testid="{test_id}"]').click()
+            direct_page.wait_for_url(
+                re.compile(re.escape(UI_BASE + expected) + r"$"), timeout=30_000
+            )
+            fallbacks[target] = expected
+        finally:
+            direct_context.close()
+
+    # Regreso al lote conservando el batch.
+    folder = _unique_import_folder(
+        ctx, "s80", [("boleta-lote.png", ctx.fixture("boleta_png"))]
+    )
+    review_context, review_page = _ui_context(ctx)
+    imported: list[str] = []
+    try:
+        _login(review_page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        review_page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        _open_import_folder_dialog(review_page)
+        _select_import_folder(review_page, folder)
+        _submit_import_dialog(review_page)
+        _wait_import_review(review_page)
+        batch = _batch_summary(review_page)
+        imported = list(batch["imported_documents"])
+        assert len(imported) == 1, imported
+        review_row = review_page.locator(".import-review-list .import-review-row").first
+        review_row.get_by_role("button", name=_VIEW_FULL_ROW_NAME).first.click()
+        review_page.wait_for_url(
+            re.compile(r"/documents/[^/]+\?from=import-review$"), timeout=30_000
+        )
+        review_page.wait_for_selector("#receipt-issuer_name", timeout=30_000)
+        review_page.locator('[data-testid="viewer-back"]').click()
+        review_page.wait_for_url(UI_BASE + "/import-review", timeout=30_000)
+        review_page.wait_for_selector(".import-review-summary", timeout=20_000)
+        assert review_page.locator(".import-review-list .import-review-row").count() == 1
+        assert _batch_summary(review_page)["imported_documents"] == imported
+        batch_kept = True
+    finally:
+        review_context.close()
+        _remove_import_folder(ctx, folder)
+        _discard_documents(ctx, imported)
+
+    assert _total(ctx) == before
+    return {
+        "search_restore": {
+            "query": query,
+            "date_from": date_from,
+            "mode": "lexical",
+            "page": saved_counter,
+            "page_2": page_restored,
+            "cards": saved_cards,
+            "restored": True,
+        },
+        "sidebar_no_restore": sidebar_no_restore,
+        "direct_fallbacks": fallbacks,
+        "batch_back_kept": batch_kept,
+    }
+
+
+@scenario(
+    "S81",
+    "IMP13 CA-06/07: picker sin 500, preview permitida, rutas protegidas/raíz rechazadas y sin rutas en UI",
+)
+def s81_picker_and_path_policy(ctx: BatteryContext) -> dict[str, Any]:
+    """Valida el contrato seguro del picker y de la política de rutas."""
+
+    before = _total(ctx)
+    folder = _unique_import_folder(
+        ctx,
+        "s81",
+        [
+            ("factura-permitida.pdf", ctx.fixture("factura_pdf")),
+            ("nota.txt", ctx.fixture("text_txt")),
+        ],
+    )
+    system_root = os.environ.get("SystemRoot", "")
+    volume = str(Path.home().anchor)
+    assert system_root and volume, (system_root, volume)
+    previews: dict[str, Any] = {}
+    try:
+        picked = expect(ctx.admin.request("POST", "/api/v1/system/pick-folder"), 200).json()
+        assert picked == {"supported": False, "cancelled": False, "folder_path": None}, picked
+
+        allowed = expect(
+            ctx.admin.request(
+                "POST",
+                "/api/v1/documents/import-folder/preview",
+                json_body={"folder_path": str(folder), "recursive": False},
+            ),
+            200,
+        ).json()
+        assert allowed["folder_name"] == folder.name, allowed
+        assert allowed["supported_count"] == 1, allowed
+        assert allowed["ignored_count"] == 1, allowed
+        assert allowed["files"] == ["factura-permitida.pdf"], allowed
+        previews["allowed"] = {
+            "status": 200,
+            "supported": allowed["supported_count"],
+            "ignored": allowed["ignored_count"],
+        }
+
+        protected = ctx.admin.request(
+            "POST",
+            "/api/v1/documents/import-folder/preview",
+            json_body={"folder_path": system_root, "recursive": False},
+        )
+        # `IMP13-T01` responde 403 para las denegaciones de `FolderPathError`
+        # (protegida/raíz); el brief de T03 citaba 422. Se valida el contrato
+        # real y se documenta la diferencia sin relajar el rechazo.
+        expect(protected, 403, "PROTECTED_PATH")
+        volume_response = ctx.admin.request(
+            "POST",
+            "/api/v1/documents/import-folder/preview",
+            json_body={"folder_path": volume, "recursive": False},
+        )
+        expect(volume_response, 403, "PROTECTED_PATH")
+        import_blocked = ctx.admin.request(
+            "POST",
+            "/api/v1/documents/import-folder",
+            json_body={"folder_path": system_root, "profile_id": "auto", "recursive": False},
+        )
+        expect(import_blocked, 403, "PROTECTED_PATH")
+        assert _total(ctx) == before
+        previews["system_root"] = {"status": protected.status, "code": protected.code}
+        previews["volume"] = {"status": volume_response.status, "code": volume_response.code}
+        previews["import_blocked"] = {"status": import_blocked.status, "code": import_blocked.code}
+
+        context, page = _ui_context(ctx)
+        try:
+            _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+            page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+            _open_import_folder_dialog(page)
+            dialog = page.locator(".import-folder-dialog")
+            with page.expect_response(
+                lambda response: "/api/v1/system/pick-folder" in response.url
+                and response.request.method == "POST",
+                timeout=30_000,
+            ) as response_info:
+                dialog.locator('[data-testid="import-folder-select"]').click()
+            assert response_info.value.status == 200
+            page.wait_for_function(
+                """() => {
+                    const node = document.querySelector(
+                        '[data-testid="import-folder-picker"]',
+                    );
+                    return !!node && node.getAttribute('data-picker-source') === 'input';
+                }""",
+                timeout=20_000,
+            )
+            text = dialog.inner_text()
+            assert not re.search(r"[A-Za-z]:[\\/]", text), text
+            assert "\\\\" not in text, text
+            assert dialog.locator('[data-testid="import-native-preview"]').count() == 0
+            _cancel_import_folder_dialog(page)
+        finally:
+            context.close()
+        return {
+            "picker": {
+                "status": 200,
+                "supported": False,
+                "fallback_input": True,
+                "absolute_path_in_ui": False,
+            },
+            "previews": previews,
+            "policy": {
+                "protected_code": "PROTECTED_PATH",
+                "volume_code": "PROTECTED_PATH",
+                "brief_expected_status": 422,
+                "product_status": 403,
+                "secure_rejection": True,
+            },
+            "foreground_manual": "pendiente de validación manual con escritorio real",
+            "cleanup": {"total_restored": _total(ctx) == before},
+        }
+    finally:
+        _remove_import_folder(ctx, folder)
+
 
