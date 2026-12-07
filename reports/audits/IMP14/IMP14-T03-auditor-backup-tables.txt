@@ -1,0 +1,45 @@
+IMP14-T03 - Traza CA-03: respaldo/restore sin system_settings
+P4 = 0. Rutas relativas. Sin secretos ni datos reales.
+
+Tablas operativas incluidas en metadata.json (Base.metadata.tables menos system_settings):
+  backend/app/adapters/db/models.py __tablename__:
+    users, document_profiles, profile_fields, documents, receipts, receipt_items,
+    document_pages, document_chunks, document_field_values, eval_runs, eval_case_results
+  Exclusión declarada: system_settings (backend/app/modules/settings/backup.py:54-57)
+  _safe_columns omite tablas excluidas manteniendo el resto (:98-108).
+  users.password_hash sigue saneado vía _SANITIZED_COLUMNS (:53).
+  Test que fija la igualdad exacta: tests/integration/ingestion/test_imp14_backup_settings.py:163-168
+    assert "system_settings" not in metadata
+    assert set(metadata) == (Base.metadata.tables - {system_settings}) | {format_version}
+
+Snapshot SQLite (integridad):
+  _sqlite_snapshot toma backup completo vía raw_connection().backup (:186-209), por lo que
+  conserva system_settings, FTS5 (document_chunks_fts) y tablas vectoriales.
+  Test: snapshot contiene system_settings y document_chunks_fts (:177-194).
+
+Restore: preservar la fila local vigente (R-M01 resuelto)
+  Captura ANTES del dispose:                          backup.py:707  local_settings = _capture_system_settings(session)
+  _capture_system_settings (id, storage_path, quota_bytes, llm_enabled, llm_provider, semantic_enabled)
+                                                       backup.py:111-119
+  session.close() + bind.dispose(close=True):          backup.py:715-716
+  os.replace snapshot + archivos al root vigente:      backup.py:723-731
+  Reaplicación (delete + insert en sesión nueva):      backup.py:122-131, 766-767
+  Archivos en la raíz actual: storage._object_path    backup.py:725-732
+  Tests: test_imp14_backup_settings.py:197-275 (ruta/cuota/flags locales conservados,
+    documento extra desaparece, archivo en raíz nueva, respaldo preventivo en `.backups` de la raíz nueva).
+
+Efectos evaluados de reinsertar system_settings:
+  Tabla ausente: Table.create(checkfirst=True) antes de insertar (:127) -> OK.
+  FK: 0 ForeignKey hacia system_settings en models.py (grep) -> sin riesgo de FK inversa.
+  Tipos: se capturan valores ORM del modelo vigente y se reinsertan por ORM -> consistentes
+    en misma versión de esquema. Riesgo solo ante snapshot con columnas distintas (ver M01).
+  Fila local ausente: _load_system_settings (routes.py:56-70) crea id="default" antes del restore,
+    por lo que _capture_system_settings no devuelve None en el flujo HTTP (L01 defensivo).
+
+Salvaguardas conservadas (anti-regresión H01/M01-M04):
+  - Lock de proceso _RESTORE_LOCK no bloqueante -> 409 RESTORE_BUSY (:66, 815-820).
+  - Respaldo preventivo antes de mutar (:801).
+  - Anti zip-slip/zip-bomb/allowlist y rechazo de symlink (:379-447).
+  - Barrido limitado a claves registradas; protege BD y -wal/-shm (:697-743).
+  - Rollback de BD y archivos ante fallo de aplicación (:744-764).
+  - Regresiones declaradas verdes: tests/integration/ingestion/test_imp13_backup_restore.py.

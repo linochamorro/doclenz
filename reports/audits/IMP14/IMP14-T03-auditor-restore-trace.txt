@@ -1,0 +1,45 @@
+IMP14-T03 - Traza estática M01: reaplicación de system_settings fuera de la ventana de rollback
+P4 = 0. Rutas relativas. Demostración por lectura de código (CORROBORATED), sin ejecutar suites.
+
+Flujo de restauración (backend/app/modules/settings/backup.py):
+  794  staging = _make_staging_directory(storage)
+  795  try:
+  797      with zipfile.ZipFile(archive_path): extracted = _validate_and_extract(...)
+  801      preventive = create_local_backup(session, storage)
+  802      counts = _restore_database_and_files(session, storage, extracted, staging)   # puede lanzar
+  803  finally:
+  804      shutil.rmtree(staging, ignore_errors=True)     # borra rollback.db y rollback-files
+
+Dentro de _restore_database_and_files:
+  707  local_settings = _capture_system_settings(session)          # captura OK (antes del dispose)
+  709-714  rollback_database = staging/rollback.db  (snapshot)
+  722-764  try: (os.replace BD + colocación de archivos + barrido)  except: rollback + 409
+  766  bind.dispose(close=True)
+  767  _reapply_local_settings(bind, local_settings)             # <-- FUERA del try/except
+  768-775  with Session(bind): conteos restaurados                # también fuera del try
+
+Consecuencia lógica:
+  Si _reapply_local_settings (delete + insert de system_settings) falla después del os.replace:
+    - La BD operativa YA fue sustituida por la del respaldo y los archivos ya se movieron.
+    - El bloque `except` de :744 no se ejecuta para este fallo (está fuera de su alcance).
+    - El `finally` de :804 borra staging (rollback.db / rollback-files) -> sin material de rollback.
+    - La excepción no es RestoreError -> routes.py:366-377 no la captura -> HTTP 500.
+    - system_settings queda con la fila del respaldo (rollback del propio delete+insert) o sin
+      reinsertar; se incumple "preservar la configuración local vigente" bajo ese fallo.
+  Recuperación posible: respaldo preventivo (.backups, :801) o PATCH manual de la ruta en Configuración.
+
+Precondiciones realistas del fallo:
+  a) Snapshot de una versión de esquema cuyo system_settings no tenga alguna columna del modelo
+     vigente (p. ej. semantic_enabled, models.py:379-381) -> INSERT por ORM sin columna -> error.
+  b) Contención SQLite: escritura concurrente ya despachada al threadpool mantiene lock sobre el
+     archivo restaurado -> "database is locked" al commit de _reapply_local_settings (ligado a R-M03).
+
+Ruta defensiva (fila local ausente) - L01:
+  _capture_system_settings devuelve None si no hay fila (:116-118) y _reapply_local_settings
+  retorna sin tocar (:125-126); el system_settings del respaldo (con su storage_path) sobrevive.
+  En el flujo HTTP esto es prácticamente inalcanzable porque routes.py:56-70 crea id="default"
+  antes de llamar al restore; se registra como defensa menor, no como defecto funcional.
+
+Recomendación: mover _reapply_local_settings (y el bloque de conteo) dentro del try protegido por
+el rollback, o capturar sus errores y revertir BD+archivos con rollback.db/rollback-files antes del
+rmtree; añadir regresión con snapshot de esquema sin una columna local y/o lock concurrente.

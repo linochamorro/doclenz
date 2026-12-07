@@ -1,0 +1,46 @@
+IMP14-T03 - Auditoría estática (solo lectura)
+Rol: Auditor independiente (sesión hija). Fecha: 2026-12-07. P4 = 0.
+Raíz: <PROJECT_ROOT>. Sin Gate, suites, servidores ni `pnpm build`.
+
+Base auditada:
+  HEAD 37c674b (test(IMP14-T03): cover search without query, eval ids and settings-safe restore)
+  producto 9a0af8e (feat IMP14-T02) sobre 2f1f446 (feat IMP14-T01)
+  base 9890183 (cierre P-05-IMP13). Sin remoto (0) y sin push.
+
+Diff 9890183..37c674b (53 archivos):
+  producto backend: app/modules/evals/ids.py (nuevo), evals/service.py, settings/backup.py
+  producto frontend: features/evals/EvalsView.tsx, features/search/SearchView.tsx,
+    features/settings/components/SystemTab.tsx, shared/i18n/dictionaries.ts, styles.css
+  pruebas: tests/e2e/battery.py, tests/evals/test_eval_run_ids.py,
+    tests/integration/ingestion/test_imp14_backup_settings.py,
+    tests/frontend/imp14-t02-designer.test.tsx (+ ajustes imp13-t02-paseb, imp-t03-receipts-ui)
+  docs: docs/sdd/packages/P-05-IMP14-evals-query-backup-restore.md (paquete)
+  reportes/evidencias: reports/implementation/IMP14/*
+  Fuera de alcance: 0 cambios en STATE.md, docs/sdd/tasks.md, docs/images/ ni temporary/.
+
+Checks ejecutados (reales):
+  check-hygiene.py ............ 0 findings al inicio (P4=0, no secrets or prohibited indexed files).
+                                Al cierre aparece 1 finding (ruta de host) SOLO en la evidencia no
+                                versionada del Tester en paralelo: IMP14-T03-tester-e2e-pytest.txt
+                                (no tocada por el Auditor; ver I08 del reporte). Producto, pruebas y
+                                los 5 archivos de este Auditor pasan sin findings.
+  ruff check backend/app ...... All checks passed!
+  ruff (config proyecto) sobre ids.py/service.py/backup.py y 2 suites nuevas ... All checks passed!
+  mypy --strict backend/app tools/scripts ... Success: no issues found in 96 source files
+  export-contracts.py --check . Contratos sincronizados y hashes válidos (0 drift)
+  openapi-v1.json ............. 42 operaciones / 42 operationId únicos (0 duplicados)
+  git remote .................. 0 remotos
+  git diff --check ........... ruido cosmético solo en evidencias (blank line EOF / trailing ws)
+                                y tests/e2e/battery.py:8202 (blank line EOF). Sin impacto.
+
+Contratos (0 drift, guardia 4/4 por evidencia IMP14-T01-contracts.txt):
+  EvalRun.id continúa string; sin cambios de esquema; OpenAPI/TS/manifest no regenerados.
+  Ruta detalle evals/runs/{run_id}: parámetro run_id tipo string (sin format uuid).
+  DTO EvalsRun.id: str (backend/app/modules/evals/schemas.py:22) -> acepta AAAAMMDD-XX y UUID.
+
+Cobertura y límites:
+  Git: HEAD 37c674b + diff completo desde 9890183. Árbol limpio salvo .pi/ (local no versionado)
+       y una evidencia del Tester en paralelo (no tocada por este Auditor).
+  Ejecución funcional: corresponde al Tester; este informe NO emite PASSED/NO-PASSED.
+  Evidencias E2E (IMP14-T03-e2e*) leídas como documento, no re-ejecutadas.
+  Cobertura estática: SUFFICIENT (ids, backup/restore, scope, contratos, i18n/a11y, XSS).

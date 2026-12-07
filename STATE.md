@@ -2,22 +2,22 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-12-06` (`P-05-IMP13` **CERRADO — CONFORME / PASSED**: cards del visor, «Atrás» con Búsqueda preservada, export único, LLM fuera y respaldo/recuperación; Gate E2E **83/83**, backend 805+805, frontend 577/577) |
+| **Última actualización** | `2026-12-07` (`P-05-IMP14` **CERRADO — CONFORME / PASSED**: sin Consulta en Búsqueda, Evals explicativo con ID `AAAAMMDD-XX` y respaldo/restore sin configuraciones; Gate E2E **86/86**, backend 815+815, frontend 590/590) |
 | **Estructura del proyecto** | `Canónica completa` |
-| **Fase actual** | `P-05-IMP13 CERRADO (CONFORME / PASSED) — PAUSA PARA VALIDACIÓN DE LINO` |
-| **Única tarea o bloque autorizado** | `Validación manual de Lino con reports/verification/P05-IMP13-architect.md §4; después P-05b (R-M01/R-M03, N01 y LOW, residuales IMP7-IMP12, pnpm audit LOW dev, F05-T05, limpieza tests/.tmp y capturas, LICENSE/badge/README, playwright a dev, G-11 y G-12)` |
-| **Último dictamen verificado** | `P-05-IMP13 CONFORME / PASSED (Architect OpenCode): IMP13-T01..T03; cards, LLM fuera, respaldo v2/restore admin, export único, Atrás con Búsqueda preservada, picker al frente y carpetas de usuario; Auditor READY_WITH_CONCERNS sin CRITICAL/HIGH tras H01, Tester CA-01..07 PASSED, Gate 83/83, backend 805+805, frontend 577/577, contratos 0 drift/guardia 4/4 (42 operationId), uv audit 0, pnpm audit 1 LOW dev, higiene 0, IMP/IMP2 y docs/images intactos, 0 push` |
+| **Fase actual** | `P-05-IMP14 CERRADO (CONFORME / PASSED) — PAUSA PARA VALIDACIÓN DE LINO` |
+| **Única tarea o bloque autorizado** | `Validación manual de Lino con reports/verification/P05-IMP14-architect.md §4; después P-05b (M01/L01/L02 de IMP14, residuales IMP7-IMP13, pnpm audit LOW dev, F05-T05, limpieza tests/.tmp y capturas, LICENSE/badge/README, playwright a dev, G-11 y G-12)` |
+| **Último dictamen verificado** | `P-05-IMP14 CONFORME / PASSED (Architect OpenCode): IMP14-T01..T03; Búsqueda sin Consulta, Evals explicativo con IDs diarios y fecha legible, respaldo sin system_settings y restore que preserva configuración local con advertencia explícita; Auditor READY_WITH_CONCERNS sin CRITICAL/HIGH (M01/L01/L02 a P-05b), Tester CA-01..03 PASSED, Gate 86/86, backend 815+815, frontend 590/590, contratos 0 drift/guardia 4/4 (42 operationId), uv audit 0, pnpm audit 1 LOW dev, higiene 0, temporary intacto, 0 push` |
 | **Último dictamen verificado** | `P-05-IMP8 CONFORME / PASSED (Architect OpenCode): IMP8-T01..T02; accesos rápidos reales en Inicio (subir/importar/buscar), progreso individual por fases 0-35-92-100 sin texto duplicado, campos largos completos (textarea/pre-wrap) y modal de carpeta exclusivo; Auditor READY_WITH_CONCERNS sin CRITICAL/HIGH/MEDIUM (A01/A02/A03/I01 corregidos), Tester CA-01..CA-04 PASSED, Gate E2E 64/64, backend 693+693, frontend 404/404, contratos 0 drift/guardia 4/4, uv/pnpm audit 0, higiene 0, IMP/IMP2 intactos, 0 push` |
 | **Harness en curso** | `OpenCode Harness (P-05-IMP11 CERRADO)` |
 | **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: commits locales en main (hasta 9fbccaa + cierre P-05-IMP7); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
 | **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-10, G-11 (borrado físico temporary/ en P-05b), G-12 (publicación GitHub doclenz en P-05b)` |
 
 ## 1. Trabajo en curso
-**`P-05-IMP13` cerrado como `CONFORME / PASSED` (`2026-12-06`, HEAD `6630dd2`)** — 3/3 tareas y 7/7 criterios. Se entregaron cards por sección/celda en el visor, «← Atrás» con restauración exacta de Búsqueda, export único, retiro de «Proveedor LLM», respaldo v2 con recuperación segura admin y selector de carpeta al frente con carpetas de usuario. **DocLenz está listo para la validación de Lino** con `reports/verification/P05-IMP13-architect.md §4`.
+**`P-05-IMP14` cerrado como `CONFORME / PASSED` (`2026-12-07`, HEAD `37c674b`)** — 3/3 tareas y 3/3 criterios. Se retiró «Consulta/Preguntar» de Búsqueda, Evals quedó explicativo con IDs `AAAAMMDD-XX` y fecha legible, y el respaldo/restore incluye toda la BD operativa + originales sin configuraciones locales, preservándolas al recuperar con advertencia explícita. **DocLenz está listo para la validación de Lino** con `reports/verification/P05-IMP14-architect.md §4`.
 
-**Resultados finales:** Gate E2E **83/83**; backend **805+805** (+3 skipped); frontend **577/577**; contratos 0 drift/guardia 4/4 (42 `operationId`); `ruff`/`mypy --strict` (91)/`tsc`/`eslint`/`build` 0; `uv audit` 0; higiene 0 (P4 = 0); `IMP`/`IMP2` y `docs/images/` intactos; 0 push. Auditor `READY_WITH_CONCERNS` sin CRITICAL/HIGH tras corregir `H01`; `R-M01`/`R-M03` MEDIUM, `N01`/`L01`/`L03`/`L05` LOW e INFO a `P-05b` sin `G-10`. `pnpm audit` 1 LOW (`minimatch`, dev) pendiente.
+**Resultados finales:** Gate E2E **86/86**; backend **815+815** (+3 skipped); frontend **590/590**; contratos 0 drift/guardia 4/4 (42 `operationId`); `ruff`/`mypy --strict` (96)/`tsc`/`eslint`/`build` 0; `uv audit` 0; higiene 0 (P4 = 0); `temporary/` **intacto**; `IMP`/`IMP2` y `docs/images/` intactos; 0 push. Auditor `READY_WITH_CONCERNS` sin CRITICAL/HIGH; `M01` MEDIUM y `L01`/`L02` LOW a `P-05b` sin `G-10`. `pnpm audit` 1 LOW (`minimatch`, dev) pendiente.
 
-**Incidencia de proceso (G-11):** el Tester eliminó por error el contenido previo no versionado de `temporary/`; no recuperable desde Git, sin impacto en producto/pruebas/reportes/historial. Registrada para CTO/Lino.
+**`P-05-IMP13` cerrado como `CONFORME / PASSED` (`2026-12-06`, HEAD `6630dd2`)** — 3/3 tareas y 7/7 criterios. Cards del visor, «Atrás» con Búsqueda preservada, export único, LLM fuera, respaldo v2/restore y picker/carpetas. Incidencia `temporary/` declarada para CTO/Lino.
 
 **`P-05-IMP12` cerrado como `CONFORME / PASSED` (`2026-12-05`, HEAD `0501fb5`)** — 3/3 tareas y 6/6 criterios. Impeccable Claro/Oscuro, picker nativo con fallback, «Revisar» + aceptar todo, export/edición en lote y sin puntuación.
 
@@ -70,10 +70,10 @@
 **Paso 0 — `IMP4-T04`/`IMP4-T05` en OpenCode Harness (`2026-11-27`):** acceso operativo real confirmado y declarado en `reports/implementation/IMP4/IMP4-T04-task.md §1.1` y `IMP4-T05-chaos-task.md §1` — cinco contratos de rol legibles en `.agents/roles/`, invocación efectiva de subagentes independientes `Developer`, `Designer` y `Tester` (sesiones hijas separadas, sin suplantación, ruta del proyecto solo en memoria) y seis skills presentes/expuestas (`.agents/skills/`): `browser-qa`, `impeccable`, `root-cause-diagnosis`, `performance-review`, `security-audit`, `ui-ux-pro-max`. Sin `NEEDS_CONTEXT`.
 
 ## 2. Pendientes inmediatos (en orden de prioridad)
-1. **Validación manual de Lino** con `reports/verification/P05-IMP13-architect.md §4` (cards del visor, respaldo/recuperación, export único, «Atrás» con filtros, picker al frente y carpetas de usuario) — Responsable: `Lino`.
-2. **Revisión CTO** del cierre `P-05-IMP13`, `reports/audits/IMP13/IMP13-T03-auditor.md` (incluida §7 reauditoría), `IMP13-T03-tester.md` y Gate E2E 83/83 — Responsable: `CTO`.
-3. **Decisión CTO/Lino sobre la incidencia `temporary/` (G-11)** declarada por el Tester (contenido previo no versionado eliminado; no recuperable) — Responsable: `CTO` → `Lino`.
-4. Abrir `P-05b` tras ambas: `R-M01`/`R-M03` MEDIUM y `N01`/`L01`/`L03`/`L05` LOW de IMP13, residuales de IMP7–IMP12, `pnpm audit` LOW `minimatch` (dev), flake de contención SQLite, verificación PostgreSQL en CI, backfill de embeddings, limpieza de `tests/.tmp` y capturas viejas, `LICENSE` MIT + badge CI + erratas `README.md`, `playwright` a `dev`, `F05-T05` y `F05-T06` (`G-11` y `G-12`) — Responsable: `CTO` → `Architect`.
+1. **Validación manual de Lino** con `reports/verification/P05-IMP14-architect.md §4` (Búsqueda sin Consulta, Evals claro + IDs diarios, respaldo/restore con advertencia y configuración local preservada) — Responsable: `Lino`.
+2. **Revisión CTO** del cierre `P-05-IMP14`, `reports/audits/IMP14/IMP14-T03-auditor.md`, `IMP14-T03-tester.md` y Gate E2E 86/86 — Responsable: `CTO`.
+3. **Decisión CTO/Lino sobre la incidencia `temporary/` (G-11)** declarada en IMP13 (contenido previo no versionado eliminado; no recuperable) — Responsable: `CTO` → `Lino`.
+4. Abrir `P-05b` tras ambas: `M01`/`L01`/`L02` de IMP14, `R-M01`/`R-M03` MEDIUM y LOW de IMP13, residuales de IMP7–IMP12, **`pnpm audit` LOW `minimatch` (dev)**, verificación PostgreSQL en CI, limpieza de `tests/.tmp` y capturas viejas, `LICENSE` MIT + badge CI + erratas `README.md`, `playwright` a `dev`, `F05-T05` y `F05-T06` (`G-11` y `G-12`) — Responsable: `CTO` → `Architect`.
 
 ## 3. Bloqueos activos
 | ID / Tarea | Causa del bloqueo (`BLOCKED` / `GATE` / `NEEDS_CONTEXT`) | Quién desbloquea | Desde |
@@ -84,6 +84,7 @@
 ## 4. Últimos hitos cerrados
 | Fecha | Fase / Tarea | Veredicto | Reporte verificable |
 |---|---|---|---|
+| `2026-12-07` | `P-05-IMP14` — sin Consulta, Evals con IDs diarios y respaldo/restore sin configuraciones (IMP14-T01..T03) | `CONFORME / PASSED` (CA-01..03, E2E 86/86) | `reports/verification/P05-IMP14-architect.md` |
 | `2026-12-06` | `P-05-IMP13` — cards, «Atrás» con filtros, respaldo/restore, export único y picker (IMP13-T01..T03) | `CONFORME / PASSED` (CA-01..07, E2E 83/83) | `reports/verification/P05-IMP13-architect.md` |
 | `2026-12-05` | `P-05-IMP12` — impeccable, picker nativo, revisión/aceptar lote, export y edición masiva (IMP12-T01..T03) | `CONFORME / PASSED` (CA-01..06, E2E 77/77) | `reports/verification/P05-IMP12-architect.md` |
 | `2026-12-05` | `P-05-IMP11` + `IMP11-T03` — «Importar carpeta» solo con «Seleccionar carpeta» | `CONFORME / PASSED` (CA-01..04 del ajuste, E2E 72/72) | `reports/verification/P05-IMP11-T03-architect.md` |
@@ -120,6 +121,15 @@
 | `2026-11-20` | `Preparación inicial CTO` | `LISTO PARA INTAKE` | `AGENTS.md`, `STATE.md`, `.agents/roles/architect.md` |
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
+
+### `2026-12-07` — `Architect (OpenCode / cierre P-05-IMP14)`
+- **`P-05-IMP14` CONFORME / PASSED** (IMP14-T01..T03, CA-01..CA-03): Búsqueda sin «Consulta», Evals explicativo con IDs `AAAAMMDD-XX` y fecha legible, y respaldo/restore que excluye `system_settings`, preserva la configuración local y advierte la sobrescritura.
+- **Backend:** IDs diarios con reintento; metadata de respaldo con 11 tablas operativas sin configuraciones; restore reaplica `system_settings` vigente. **815+815**.
+- **Frontend:** sin QueryPanel; Evals claro ES/EN; advertencia destacada con botones exactos. **590/590**.
+- **Gate E2E:** **86/86** (S82 sin Consulta/query API, S83 IDs y explicación, S84 restore preservando configuración). Auditor **READY_WITH_CONCERNS, 0 C/H**; `M01` MEDIUM y `L01`/`L02` LOW a `P-05b`.
+- **DoD:** contratos 0 drift/guardia 4/4 (42 `operationId`), ruff/mypy/tsc/eslint/build 0, uv audit 0, pnpm audit 1 LOW dev, higiene 0, teardown 0, `temporary/` **intacto**, 0 push.
+- **Reportes:** `reports/verification/P05-IMP14-architect.md` (guía §4), `IMP14-T01/02/03-architect.md`, tester/auditor/E2E; `tasks.md` y `STATE.md` actualizados.
+- **Detención:** pausa para revisión CTO y validación de Lino antes de `P-05b`.
 
 ### `2026-12-06` — `Architect (OpenCode / cierre P-05-IMP13)`
 - **`P-05-IMP13` CONFORME / PASSED** (IMP13-T01..T03, CA-01..CA-07): cards del visor, «Atrás» con Búsqueda preservada, export único, LLM fuera, respaldo v2/recuperación admin y picker al frente con carpetas de usuario.

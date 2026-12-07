@@ -1,0 +1,12 @@
+IMP14-T03-tester — verificación independiente en vivo (IMP14 CA-01..CA-03)
+dictamen: PASSED
+page_errors: 0
+HTTP 5xx: 0
+console.error inesperados: 0 (total 8)
+4xx esperados: 8
+ca01: OK
+ca02: OK
+ca03: OK
+port 8000: 0 listeners
+port 5173: 0 listeners
+workdir removed: no

@@ -1,0 +1,207 @@
+{
+  "environment": {
+    "api": "Uvicorn real",
+    "ui": "Vite real",
+    "sqlite": "aislada en tests/.tmp",
+    "browser": "msedge",
+    "mocks": 0
+  },
+  "ca01": {
+    "query_panel_absent": true,
+    "query_api": {
+      "status": 200,
+      "mode_used": "local_extractive",
+      "citations": 2
+    },
+    "search": {
+      "cards": 2,
+      "mode": "lexical",
+      "filter": "boleta"
+    },
+    "selection": 2,
+    "bulk_edit": "2 comprobantes seleccionados",
+    "export_rows": 2,
+    "export_numbers": [
+      "B010-00092001",
+      "B010-00092002"
+    ],
+    "back_restored": {
+      "query": "ZZIM10SEARCH2026BULK",
+      "type": "boleta",
+      "mode": "lexical"
+    },
+    "capture": {
+      "file": "IMP14-T03-tester-search-light-1440.png",
+      "bytes": 49137
+    }
+  },
+  "ca02": {
+    "intro_es": {
+      "title": "¿Qué es Evals?",
+      "synthetic": "comprobantes de ejemplo sintéticos",
+      "no_real_receipts": "No modifica ni usa tus comprobantes reales",
+      "checks": 4
+    },
+    "directions": [
+      {
+        "group": "OCR",
+        "direction": "lower"
+      },
+      {
+        "group": "Extracción",
+        "direction": "higher"
+      },
+      {
+        "group": "Recuperación",
+        "direction": "higher"
+      },
+      {
+        "group": "Citas",
+        "direction": "higher"
+      }
+    ],
+    "metrics": 6,
+    "runs": [
+      {
+        "id": "20261207-01",
+        "created": "2026-12-07 09:25",
+        "whiteSpace": "nowrap",
+        "scrollWidth": 90,
+        "clientWidth": 90
+      },
+      {
+        "id": "20261207-02",
+        "created": "2026-12-07 09:25",
+        "whiteSpace": "nowrap",
+        "scrollWidth": 93,
+        "clientWidth": 93
+      }
+    ],
+    "expected_ids": [
+      "20261207-01",
+      "20261207-02"
+    ],
+    "daily_format": "AAAAMMDD-NN",
+    "date_format": "YYYY-MM-DD HH:MM",
+    "viewports": [
+      {
+        "viewport": "1440x900",
+        "theme": "dark",
+        "language": "English",
+        "overflow": 0
+      },
+      {
+        "viewport": "360x800",
+        "theme": "light",
+        "language": "Español",
+        "overflow": 0
+      },
+      {
+        "viewport": "360x800",
+        "theme": "dark",
+        "language": "English",
+        "overflow": 0
+      }
+    ],
+    "captures": [
+      {
+        "file": "IMP14-T03-tester-evals-light-1440.png",
+        "bytes": 68079
+      },
+      {
+        "file": "IMP14-T03-tester-evals-dark-1440.png",
+        "bytes": 61888
+      },
+      {
+        "file": "IMP14-T03-tester-evals-light-360.png",
+        "bytes": 36805
+      },
+      {
+        "file": "IMP14-T03-tester-evals-dark-360.png",
+        "bytes": 38103
+      }
+    ],
+    "historical_uuid": {
+      "id": "0f9c1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b",
+      "visible": true,
+      "nowrap": true,
+      "created": "2025-12-31 19:00",
+      "viewports": [
+        "1440x900-light",
+        "360x800-dark"
+      ]
+    }
+  },
+  "ca03": {
+    "backup": {
+      "artifact": "doclenz-backup-f0f42558fd37401aa0e57da8905f05d1.zip",
+      "metadata_without_system_settings": true,
+      "operational_tables": [
+        "document_chunks",
+        "document_field_values",
+        "document_pages",
+        "document_profiles",
+        "documents",
+        "eval_runs",
+        "profile_fields",
+        "receipt_items",
+        "receipts",
+        "users"
+      ]
+    },
+    "restore_dialog": {
+      "warning_text": "Esta acción reemplaza tus datos actuales |  | La restauración sobrescribirá por completo la base de datos y los comprobantes actuales con los de la copia de seguridad seleccionada. |  | Tus configuraciones locales (ruta de almacenamiento y cuota) se conservarán. | Se creará automáticamente un respaldo preventivo antes de restaurar.",
+      "question": "¿Estás seguro de que deseas sobrescribir la base de datos actual y restaurar esta copia de seguridad?",
+      "buttons": [
+        "Cancelar",
+        "Sí, sobrescribir y restaurar"
+      ]
+    },
+    "cancel": {
+      "requests": 0,
+      "settings_unchanged": true
+    },
+    "restore": {
+      "status": 200,
+      "restored_documents": 2,
+      "restored_receipts": 2,
+      "pre_restore_backup": "doclenz-backup-63379be41a0f40148f803c90f0a041d3.zip",
+      "operational_overwritten": true,
+      "settings_preserved": true,
+      "local_storage_path": true,
+      "quota_mb": 6144,
+      "semantic_enabled": false
+    },
+    "cleanup": {
+      "extra_document_404": true,
+      "known_document_200": true
+    },
+    "captures": [
+      {
+        "file": "IMP14-T03-tester-restore-dialog-light-1440.png",
+        "bytes": 43195
+      },
+      {
+        "file": "IMP14-T03-tester-restore-dialog-dark-1440.png",
+        "bytes": 43007
+      }
+    ]
+  },
+  "counts": {
+    "scenarios": 3,
+    "caps": 7
+  },
+  "teardown": [
+    "port 8000: 0 listeners",
+    "port 5173: 0 listeners",
+    "workdir removed: no"
+  ],
+  "console": {
+    "page_errors": [],
+    "server_errors_5xx": [],
+    "console_errors_total": 8,
+    "console_errors_unexpected": [],
+    "expected_4xx_count": 8
+  },
+  "verdict": "PASSED"
+}
