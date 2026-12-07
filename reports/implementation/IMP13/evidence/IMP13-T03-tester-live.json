@@ -1,0 +1,292 @@
+{
+  "counts": {
+    "checks": 8,
+    "passed": 8,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "id": "T-00",
+      "ca": "Setup",
+      "description": "Sembrar 21 comprobantes sintéticos confirmados por API",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 34.58,
+      "details": {
+        "documents": 21,
+        "a4_id": "e246c875-4454-4cf3-b4b6-1389431df3eb"
+      }
+    },
+    {
+      "id": "T-01",
+      "ca": "CA-01",
+      "description": "Cards del visor en lectura y edición, 1440/360 y Claro/Oscuro",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 22.45,
+      "details": {
+        "combinations": {
+          "1440x900-light": {
+            "cards": 5,
+            "cells": 20,
+            "overflow_read": 0,
+            "overflow_edit": 0,
+            "values": {
+              "issuer_ruc": "20123456786",
+              "issuer_name": "Inversiones Ñandú S.A.C.",
+              "issuer_address": "Av. Los Álamos 123, Ñuñoa",
+              "customer_doc_number": "20987654326",
+              "customer_name": "Juan Pérez",
+              "customer_address": "Jr. Miraflores 45, Lima",
+              "subtotal": "1100.00",
+              "tax_igv": "198.00",
+              "total_amount": "1298.00"
+            }
+          },
+          "1440x900-dark": {
+            "cards": 5,
+            "cells": 20,
+            "overflow_read": 0,
+            "overflow_edit": 0,
+            "values": {
+              "issuer_ruc": "20123456786",
+              "issuer_name": "Inversiones Ñandú S.A.C.",
+              "issuer_address": "Av. Los Álamos 123, Ñuñoa",
+              "customer_doc_number": "20987654326",
+              "customer_name": "Juan Pérez",
+              "customer_address": "Jr. Miraflores 45, Lima",
+              "subtotal": "1100.00",
+              "tax_igv": "198.00",
+              "total_amount": "1298.00"
+            }
+          },
+          "360x800-light": {
+            "cards": 5,
+            "cells": 20,
+            "overflow_read": 0,
+            "overflow_edit": 0,
+            "values": {
+              "issuer_ruc": "20123456786",
+              "issuer_name": "Inversiones Ñandú S.A.C.",
+              "issuer_address": "Av. Los Álamos 123, Ñuñoa",
+              "customer_doc_number": "20987654326",
+              "customer_name": "Juan Pérez",
+              "customer_address": "Jr. Miraflores 45, Lima",
+              "subtotal": "1100.00",
+              "tax_igv": "198.00",
+              "total_amount": "1298.00"
+            }
+          },
+          "360x800-dark": {
+            "cards": 5,
+            "cells": 20,
+            "overflow_read": 0,
+            "overflow_edit": 0,
+            "values": {
+              "issuer_ruc": "20123456786",
+              "issuer_name": "Inversiones Ñandú S.A.C.",
+              "issuer_address": "Av. Los Álamos 123, Ñuñoa",
+              "customer_doc_number": "20987654326",
+              "customer_name": "Juan Pérez",
+              "customer_address": "Jr. Miraflores 45, Lima",
+              "subtotal": "1100.00",
+              "tax_igv": "198.00",
+              "total_amount": "1298.00"
+            }
+          }
+        },
+        "screenshots": [
+          "IMP13-T03-tester-cards-light-1440-read.png",
+          "IMP13-T03-tester-cards-light-1440-edit.png",
+          "IMP13-T03-tester-cards-dark-1440-read.png",
+          "IMP13-T03-tester-cards-dark-1440-edit.png",
+          "IMP13-T03-tester-cards-light-360-read.png",
+          "IMP13-T03-tester-cards-light-360-edit.png",
+          "IMP13-T03-tester-cards-dark-360-read.png",
+          "IMP13-T03-tester-cards-dark-360-edit.png"
+        ]
+      }
+    },
+    {
+      "id": "T-02",
+      "ca": "CA-02",
+      "description": "Configuración sin Proveedor LLM y adaptadores apagados",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 6.98,
+      "details": {
+        "admin_api": {
+          "llm_enabled": false,
+          "llm_provider": "disabled"
+        },
+        "admin_ui": {
+          "llm_heading": 0,
+          "backup": true,
+          "restore": true
+        },
+        "user_ui": {
+          "system_tab": 0,
+          "restore_section": 0
+        },
+        "user_api_system": 403
+      }
+    },
+    {
+      "id": "T-03",
+      "ca": "CA-04",
+      "description": "Exportar a Excel único en Búsqueda (0 y ≥1 seleccionados)",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 6.34,
+      "details": {
+        "initial": {
+          "buttons": 1,
+          "disabled": true,
+          "hint": true,
+          "duplicate": 0
+        },
+        "selected": {
+          "enabled": true,
+          "rows": 1,
+          "number": "E001-1472"
+        },
+        "zero_again": {
+          "disabled": true,
+          "hint": true
+        }
+      }
+    },
+    {
+      "id": "T-04",
+      "ca": "CA-05",
+      "description": "← Atrás universal, restauración de Búsqueda y regreso al lote",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 32.39,
+      "details": {
+        "search_restore": {
+          "query": "COMPROBANTE",
+          "date_from": "2020-01-01",
+          "mode": "lexical",
+          "page_2": true,
+          "counter": "21–21 de 21",
+          "cards": 1
+        },
+        "sidebar_no_restore": true,
+        "direct_fallbacks": {
+          "/search": "/library",
+          "/settings": "/library",
+          "/library": "/",
+          "/evals": "/library"
+        },
+        "batch_back_kept": true
+      }
+    },
+    {
+      "id": "T-05",
+      "ca": "CA-06/07",
+      "description": "Picker headless y política de rutas de carpeta",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 4.03,
+      "details": {
+        "picker": {
+          "status": 200,
+          "supported": false,
+          "fallback_input": true
+        },
+        "preview": {
+          "folder": "imp8-tester81-0f5515dc",
+          "supported": 1,
+          "ignored": 1,
+          "no_absolute_path": true
+        },
+        "import": {
+          "imported": 1,
+          "total_delta": 1
+        },
+        "rejections": {
+          "system_root": "PROTECTED_PATH",
+          "volume": "PROTECTED_PATH",
+          "import_blocked": "PROTECTED_PATH",
+          "unc": "UNSUPPORTED_PATH_FORM"
+        },
+        "foreground_manual": "pendiente de validación manual con escritorio real"
+      }
+    },
+    {
+      "id": "T-06",
+      "ca": "CA-03",
+      "description": "Respaldo v2, descarga, restauración local/carga, RBAC e inválidos",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 20.11,
+      "details": {
+        "artifact": "doclenz-backup-dad0e6f9e14d4d619699aa723f389d94.zip",
+        "zip": {
+          "entries": 25,
+          "files": 21,
+          "objects": 21,
+          "database": "database/doclenz.db",
+          "database_counts": {
+            "documents": 21,
+            "receipts": 21,
+            "receipt_items": 42
+          },
+          "receipts_metadata": 21,
+          "items_metadata": 42
+        },
+        "list": {
+          "rows": 1,
+          "size_bytes": 255797
+        },
+        "download_api": {
+          "status": 200,
+          "bytes": 255797
+        },
+        "download_ui": true,
+        "restore_local": {
+          "documents": 21,
+          "receipts": 21,
+          "pre_restore_backup": "doclenz-backup-d086a877b2d3414caee530cc9f0f3b3e.zip",
+          "file_hash_ok": true
+        },
+        "restore_upload": {
+          "documents": 21,
+          "receipts": 21
+        },
+        "rbac_user_403": {
+          "list": true,
+          "download": true,
+          "restore": true
+        },
+        "invalid": {
+          "corrupt": "RESTORE_INVALID_ZIP",
+          "zip_slip": "RESTORE_ZIP_SLIP",
+          "state_unchanged": true
+        }
+      }
+    },
+    {
+      "id": "T-07",
+      "ca": "Consola",
+      "description": "0 pageerror y 0 HTTP 5xx en toda la sesión",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 0.0,
+      "details": {
+        "page_errors": 0,
+        "http_5xx": 0,
+        "network_events": 14,
+        "expected_4xx": 14,
+        "console_errors": 14
+      }
+    }
+  ],
+  "teardown": [
+    "port 8000: 0 listeners",
+    "port 5173: 0 listeners",
+    "workdir removed: yes",
+    "scratch: temporary/imp13-t03-tester (P4 = 0)"
+  ]
+}

@@ -9,8 +9,10 @@ import re
 import zipfile
 from datetime import UTC, datetime
 from decimal import Decimal
+from pathlib import Path
 
-from app.adapters.db.models import Document, Receipt, ReceiptItem
+import pytest
+from app.adapters.db.models import Document, Receipt, ReceiptItem, SystemSettings
 from app.modules.settings import backup as backup_module
 from sqlalchemy import func, select
 
@@ -99,7 +101,9 @@ def _zip(entries: dict[str, bytes]) -> bytes:
 
 
 def _metadata() -> bytes:
-    return json.dumps({"format_version": 2, "tables": {}}, sort_keys=True).encode("utf-8")
+    return json.dumps(
+        {"format_version": 2, "documents": [], "tables": {}}, sort_keys=True
+    ).encode("utf-8")
 
 
 def _manifest(
@@ -133,6 +137,38 @@ def _restore_upload(api, payload: bytes, name: str = "backup.zip"):
         headers=_admin(api),
         files={"file": (name, payload, "application/zip")},
     )
+
+
+def _add_document(session, document_id: str, object_key: str, content: bytes) -> None:
+    session.add(
+        Document(
+            id=document_id,
+            profile_id="factura",
+            uploaded_by="admin-test",
+            title=document_id,
+            original_filename=object_key,
+            mime_type="application/pdf",
+            detected_format="pdf",
+            size_bytes=len(content),
+            sha256=_sha256(content),
+            storage_rel_path=object_key,
+        )
+    )
+
+
+def _set_storage_path(api, storage_path: Path) -> None:
+    with api.sessions.begin() as session:
+        row = session.get(SystemSettings, "default")
+        assert row is not None
+        row.storage_path = str(storage_path)
+
+
+def _rewrite_metadata(path: Path, transform) -> bytes:
+    with zipfile.ZipFile(path) as archive:
+        entries = {name: archive.read(name) for name in archive.namelist()}
+    metadata = json.loads(entries["metadata.json"])
+    entries["metadata.json"] = json.dumps(transform(metadata), sort_keys=True).encode("utf-8")
+    return _zip(entries)
 
 
 def test_backup_v2_contains_database_files_and_every_product_table(f02_api) -> None:
@@ -437,3 +473,156 @@ def test_restore_requires_exactly_one_source(f02_api) -> None:
     assert neither.json()["error"]["code"] == "RESTORE_INVALID_REQUEST"
     assert both.status_code == 422
     assert both.json()["error"]["code"] == "RESTORE_INVALID_REQUEST"
+
+
+def test_restore_preserves_database_and_foreign_files_when_storage_is_the_db_directory(
+    f02_api,
+) -> None:
+    storage_root = f02_api.folder_root.parent
+    _set_storage_path(f02_api, storage_root)
+    (storage_root / "document-1.pdf").write_bytes(PDF_CONTENT)
+    with f02_api.sessions.begin() as session:
+        _add_document(session, "document-1", "document-1.pdf", PDF_CONTENT)
+    body = _create_backup(f02_api)
+    (storage_root / "notas.txt").write_text("archivo ajeno", encoding="utf-8")
+    with f02_api.sessions.begin() as session:
+        _add_document(session, "document-2", "document-2.pdf", b"other")
+    (storage_root / "document-2.pdf").write_bytes(b"other")
+
+    response = f02_api.client.post(
+        "/api/v1/settings/restore",
+        headers=_admin(f02_api),
+        data={"backup_name": str(body["artifact_name"])},
+    )
+
+    assert response.status_code == 200, response.text
+    assert (storage_root / "metadata.sqlite3").is_file()
+    assert (storage_root / "notas.txt").read_text(encoding="utf-8") == "archivo ajeno"
+    assert (storage_root / "document-1.pdf").read_bytes() == PDF_CONTENT
+    assert not (storage_root / "document-2.pdf").exists()
+    assert _counts(f02_api) == (1, 0, 0)
+
+
+def test_restore_rejects_metadata_format_version_mismatch(f02_api) -> None:
+    _seed_receipt(f02_api)
+    before = _counts(f02_api)
+    body = _create_backup(f02_api)
+    payload = _rewrite_metadata(
+        _archive_path(f02_api, body),
+        lambda metadata: {**metadata, "format_version": 1},
+    )
+
+    response = _restore_upload(f02_api, payload)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "RESTORE_MANIFEST_INVALID"
+    assert _counts(f02_api) == before
+
+
+def test_restore_rejects_metadata_documents_that_do_not_match_the_snapshot(f02_api) -> None:
+    _seed_receipt(f02_api)
+    before = _counts(f02_api)
+    body = _create_backup(f02_api)
+    payload = _rewrite_metadata(
+        _archive_path(f02_api, body),
+        lambda metadata: {**metadata, "documents": []},
+    )
+
+    response = _restore_upload(f02_api, payload)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "RESTORE_METADATA_MISMATCH"
+    assert _counts(f02_api) == before
+
+
+def test_restore_rejects_prefix_conflicts_as_invalid_zip(f02_api) -> None:
+    _seed_receipt(f02_api)
+    before = _counts(f02_api)
+    database_bytes = b"snapshot"
+    payload = _zip(
+        {
+            "metadata.json": _metadata(),
+            "manifest.json": _manifest(database_bytes),
+            "database/doclenz.db": database_bytes,
+            "files/": b"",
+            "files/a": b"x",
+            "files/a/b": b"y",
+        }
+    )
+
+    response = _restore_upload(f02_api, payload)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "RESTORE_INVALID_ZIP"
+    assert _counts(f02_api) == before
+
+
+def test_restore_is_busy_while_another_restore_holds_the_lock(f02_api) -> None:
+    _seed_receipt(f02_api)
+    body = _create_backup(f02_api)
+    lock = backup_module._RESTORE_LOCK
+    assert lock.acquire(blocking=False)
+    try:
+        busy = f02_api.client.post(
+            "/api/v1/settings/restore",
+            headers=_admin(f02_api),
+            data={"backup_name": str(body["artifact_name"])},
+        )
+    finally:
+        lock.release()
+
+    assert busy.status_code == 409
+    assert busy.json()["error"]["code"] == "RESTORE_BUSY"
+    retry = f02_api.client.post(
+        "/api/v1/settings/restore",
+        headers=_admin(f02_api),
+        data={"backup_name": str(body["artifact_name"])},
+    )
+    assert retry.status_code == 200, retry.text
+
+
+def test_backup_falls_back_when_hardlinks_are_unsupported(f02_api, monkeypatch) -> None:
+    _seed_receipt(f02_api)
+
+    def unsupported_link(*_args: object, **_kwargs: object) -> None:
+        raise OSError("hardlinks are not supported")
+
+    monkeypatch.setattr(backup_module.os, "link", unsupported_link)
+
+    response = f02_api.client.post("/api/v1/settings/backup", headers=_admin(f02_api))
+
+    assert response.status_code == 200, response.text
+    artifact = _archive_path(f02_api, response.json())
+    assert artifact.is_file()
+    restore = f02_api.client.post(
+        "/api/v1/settings/restore",
+        headers=_admin(f02_api),
+        data={"backup_name": str(response.json()["artifact_name"])},
+    )
+    assert restore.status_code == 200, restore.text
+
+
+@pytest.mark.parametrize(
+    "object_key",
+    ["CON", "PRN", "AUX", "NUL", "COM1", "LPT9", "file.", "file "],
+)
+def test_restore_rejects_reserved_or_trailing_object_names(f02_api, object_key) -> None:
+    _seed_receipt(f02_api)
+    before = _counts(f02_api)
+    database_bytes = b"snapshot"
+    content = b"x"
+    payload = _zip(
+        {
+            "metadata.json": _metadata(),
+            "manifest.json": _manifest(database_bytes, {object_key: content}),
+            "database/doclenz.db": database_bytes,
+            "files/": b"",
+            f"files/{object_key}": content,
+        }
+    )
+
+    response = _restore_upload(f02_api, payload)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "RESTORE_MANIFEST_INVALID"
+    assert _counts(f02_api) == before

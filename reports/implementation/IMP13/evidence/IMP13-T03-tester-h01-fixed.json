@@ -1,0 +1,35 @@
+{
+  "config": "storage_path == database directory",
+  "restore_status": 200,
+  "restore_body": "{\"restored_documents\":1,\"restored_receipts\":1,\"pre_restore_backup\":\"doclenz-backup-1c6a9472a773457a9e6630f8ffa21dbd.zip\"}",
+  "documents_after_status": 200,
+  "documents_after_body": "{\"items\":[{\"id\":\"8fb1e762-989b-4bc1-a839-ce24b94d3ce2\",\"title\":\"h01-factura.pdf\",\"profile_id\":\"factura\",\"document_date\":\"2026-05-14\",\"status\":\"ready\",\"page_count\":1,\"uploaded_by\":\"admin\",\"review_status\":\"confirmed\",\"receipt\":{\"id\":\"407ea781-95ab-4446-8f59-3fd778462c1d\",\"receipt_type\":\"factura\",\"seri",
+  "database_exists": true,
+  "database_integrity": [
+    "ok"
+  ],
+  "database_tables": [
+    "users",
+    "document_profiles",
+    "system_settings",
+    "profile_fields",
+    "documents",
+    "eval_runs",
+    "receipts",
+    "document_pages",
+    "document_chunks",
+    "eval_case_results",
+    "receipt_items",
+    "document_field_values",
+    "document_chunks_fts",
+    "document_chunks_fts_data",
+    "document_chunks_fts_idx",
+    "document_chunks_fts_content",
+    "document_chunks_fts_docsize",
+    "document_chunks_fts_config"
+  ],
+  "foreign_file_exists": true,
+  "backup_artifact_exists": true,
+  "document_id": "8fb1e762-989b-4bc1-a839-ce24b94d3ce2",
+  "before_documents": 1
+}

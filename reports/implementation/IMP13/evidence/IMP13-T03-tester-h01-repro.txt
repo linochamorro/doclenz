@@ -1,0 +1,27 @@
+# H01 reproducido por el Tester — HEAD b571cab (sin el fix)
+
+Configuración admitida: `DOCLENZ_STORAGE_PATH` es la misma carpeta que la BD
+SQLite. Se creó un respaldo v2, se dejó un archivo ajeno en la raíz de
+almacenamiento y se restauró por nombre.
+
+```json
+{
+  "config": "storage_path == database directory",
+  "restore_status": 500,
+  "restore_body": "Internal Server Error",
+  "documents_after_status": 500,
+  "documents_after_body": "Internal Server Error",
+  "database_exists": true,
+  "database_integrity": ["ok"],
+  "database_tables": [],
+  "foreign_file_exists": false,
+  "backup_artifact_exists": true,
+  "document_id": "ed3ce95a-ca3f-4acc-ac4f-9eb2f53e5952",
+  "before_documents": 1
+}
+```
+
+Lectura: la restauración respondió **500**; la BD quedó como archivo SQLite
+vacío (0 tablas, `PRAGMA integrity_check` = ok sobre un archivo vacío) y el
+archivo ajeno de la raíz de almacenamiento desapareció. El `.zip` preventivo
+sobrevivió, por lo que la recuperación exigiría una restauración manual.

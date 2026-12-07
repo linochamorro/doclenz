@@ -1,0 +1,14 @@
+IMP13-T01 — Loop 1 backend canónico
+Fecha: 2026-12-06 · Base: b571cab · Producto backend: 1f4b371 · P4=0
+
+Comando (desde backend/):
+  uv run python -m pytest ../tests/unit ../tests/integration ../tests/evals -q
+
+Resultado:
+  805 passed, 3 skipped, 0 failed
+
+Aritmética:
+  791 previas + 14 regresiones del Loop 1 = 805.
+  Los 3 skipped son preexistentes (PostgreSQL/entorno).
+
+Sin rutas absolutas del host en esta evidencia.

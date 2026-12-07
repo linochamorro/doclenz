@@ -15,6 +15,7 @@ import re
 import shutil
 import sqlite3
 import stat
+import threading
 import zipfile
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -50,6 +51,15 @@ _OBJECT_KEY_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$")
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 _ALLOWED_ENTRIES = {METADATA_ENTRY, MANIFEST_ENTRY, DATABASE_ENTRY, FILES_PREFIX}
 _SANITIZED_COLUMNS = {("users", "password_hash")}
+_WINDOWS_RESERVED_OBJECT_NAMES = {
+    "CON",
+    "PRN",
+    "AUX",
+    "NUL",
+    *(f"COM{index}" for index in range(1, 10)),
+    *(f"LPT{index}" for index in range(1, 10)),
+}
+_RESTORE_LOCK = threading.Lock()
 
 
 class BackupIntegrityError(RuntimeError):
@@ -260,8 +270,17 @@ def create_local_backup(session: Session, storage: LocalQuotaStorageAdapter) -> 
                         "No se pudo verificar la integridad del ZIP de respaldo"
                     )
             storage.check_disk_reserve(0)
-            os.link(temp_path, final_path)
-            temp_path.unlink()
+            try:
+                os.link(temp_path, final_path)
+            except OSError:
+                # FAT32/exFAT/SMB may not support hardlinks; a same-directory
+                # rename is still atomic because the artifact name is unique.
+                os.replace(temp_path, final_path)
+            else:
+                try:
+                    temp_path.unlink()
+                except OSError:
+                    pass
             storage.check_disk_reserve(0)
         except Exception:
             if final_path is not None and final_path.exists():
@@ -346,17 +365,32 @@ def _reject_link_entry(info: zipfile.ZipInfo) -> bool:
     return stat.S_ISLNK(mode) != 0
 
 
+def _object_key_is_safe(key: str) -> bool:
+    if not _OBJECT_KEY_PATTERN.fullmatch(key) or ".." in key:
+        return False
+    if key.endswith((".", " ")):
+        return False
+    return key.split(".", 1)[0].upper() not in _WINDOWS_RESERVED_OBJECT_NAMES
+
+
 def _validate_entry_metadata(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
     infos = archive.infolist()
     if len(infos) > MAX_RESTORE_ENTRIES:
         raise RestoreError("RESTORE_ZIP_BOMB")
+    entry_names = [info.filename for info in infos]
+    if len(set(entry_names)) != len(entry_names):
+        raise RestoreError("RESTORE_MANIFEST_INVALID")
+    seen = set(entry_names)
+    for name in entry_names:
+        if name == FILES_PREFIX or name.endswith("/"):
+            continue
+        parts = name.split("/")
+        for index in range(1, len(parts)):
+            if "/".join(parts[:index]) in seen:
+                raise RestoreError("RESTORE_INVALID_ZIP")
     total_uncompressed = 0
-    seen: set[str] = set()
     for info in infos:
         name = info.filename
-        if name in seen:
-            raise RestoreError("RESTORE_MANIFEST_INVALID")
-        seen.add(name)
         if _reject_link_entry(info):
             raise RestoreError("RESTORE_ZIP_SLIP")
         if _unsafe_entry_name(name):
@@ -365,6 +399,9 @@ def _validate_entry_metadata(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
             raise RestoreError("RESTORE_MANIFEST_INVALID")
         if name.endswith("/") and name != FILES_PREFIX:
             raise RestoreError("RESTORE_MANIFEST_INVALID")
+        if name.startswith(FILES_PREFIX) and name != FILES_PREFIX:
+            if not _object_key_is_safe(name[len(FILES_PREFIX) :]):
+                raise RestoreError("RESTORE_MANIFEST_INVALID")
         if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
             raise RestoreError("RESTORE_INVALID_ZIP")
         if info.file_size > MAX_RESTORE_ENTRY_BYTES:
@@ -405,19 +442,20 @@ def _read_json_entry(archive: zipfile.ZipFile, name: str) -> dict[str, Any]:
 def _extract_entry(
     archive: zipfile.ZipFile, info: zipfile.ZipInfo, staging: Path
 ) -> tuple[Path, str, int]:
-    target = staging / info.filename
-    target.parent.mkdir(parents=True, exist_ok=True)
     digest = hashlib.sha256()
     size = 0
-    flags = (
-        os.O_CREAT
-        | os.O_EXCL
-        | os.O_WRONLY
-        | getattr(os, "O_NOFOLLOW", 0)
-        | getattr(os, "O_BINARY", 0)
-    )
-    descriptor = os.open(target, flags, 0o600)
+    descriptor: int | None = None
     try:
+        target = staging / info.filename
+        target.parent.mkdir(parents=True, exist_ok=True)
+        flags = (
+            os.O_CREAT
+            | os.O_EXCL
+            | os.O_WRONLY
+            | getattr(os, "O_NOFOLLOW", 0)
+            | getattr(os, "O_BINARY", 0)
+        )
+        descriptor = os.open(target, flags, 0o600)
         with os.fdopen(descriptor, "wb", closefd=False) as output:
             with archive.open(info) as source:
                 while chunk := source.read(1024 * 1024):
@@ -428,8 +466,16 @@ def _extract_entry(
                     output.write(chunk)
             output.flush()
             os.fsync(descriptor)
+    except RestoreError:
+        raise
+    except (OSError, zipfile.BadZipFile) as error:
+        raise RestoreError("RESTORE_INVALID_ZIP") from error
     finally:
-        os.close(descriptor)
+        if descriptor is not None:
+            try:
+                os.close(descriptor)
+            except OSError:
+                pass
     return target, digest.hexdigest(), size
 
 
@@ -454,8 +500,7 @@ def _manifest_objects(manifest: dict[str, Any]) -> dict[str, dict[str, Any]]:
         digest = item.get("sha256")
         if (
             not isinstance(key, str)
-            or not _OBJECT_KEY_PATTERN.fullmatch(key)
-            or ".." in key
+            or not _object_key_is_safe(key)
             or isinstance(size, bool)
             or not isinstance(size, int)
             or size < 0
@@ -469,8 +514,10 @@ def _manifest_objects(manifest: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return objects
 
 
-def _validate_database_snapshot(path: Path, expected_objects: set[str]) -> None:
-    """Comprueba que el snapshot sea SQLite íntegro y coherente con los archivos."""
+def _validate_database_snapshot(
+    path: Path, expected_objects: set[str], expected_document_ids: set[str]
+) -> None:
+    """Comprueba que el snapshot sea SQLite íntegro y coherente con archivos y metadata."""
 
     connection: sqlite3.Connection | None = None
     try:
@@ -488,6 +535,9 @@ def _validate_database_snapshot(path: Path, expected_objects: set[str]) -> None:
             str(row[0])
             for row in connection.execute("SELECT storage_rel_path FROM documents").fetchall()
         }
+        document_ids = {
+            str(row[0]) for row in connection.execute("SELECT id FROM documents").fetchall()
+        }
     except sqlite3.Error as error:
         raise RestoreError("RESTORE_INVALID_ZIP") from error
     finally:
@@ -495,6 +545,8 @@ def _validate_database_snapshot(path: Path, expected_objects: set[str]) -> None:
             connection.close()
     if referenced != expected_objects:
         raise RestoreError("RESTORE_MANIFEST_INVALID")
+    if document_ids != expected_document_ids:
+        raise RestoreError("RESTORE_METADATA_MISMATCH")
 
 
 def _validate_and_extract(archive: zipfile.ZipFile, staging: Path) -> _ExtractedBackup:
@@ -507,7 +559,20 @@ def _validate_and_extract(archive: zipfile.ZipFile, staging: Path) -> _Extracted
     version = manifest.get("format_version")
     if version not in (1, 2):
         raise RestoreError("RESTORE_MANIFEST_INVALID")
+    if metadata.get("format_version") != version:
+        raise RestoreError("RESTORE_MANIFEST_INVALID")
     objects_expected = _manifest_objects(manifest)
+    expected_document_ids: set[str] = set()
+    if version == 2:
+        metadata_documents = metadata.get("documents")
+        if not isinstance(metadata_documents, list):
+            raise RestoreError("RESTORE_METADATA_INVALID")
+        for row in metadata_documents:
+            if not isinstance(row, dict) or not isinstance(row.get("id"), str):
+                raise RestoreError("RESTORE_METADATA_INVALID")
+            expected_document_ids.add(row["id"])
+        if len(expected_document_ids) != len(metadata_documents):
+            raise RestoreError("RESTORE_METADATA_INVALID")
 
     extracted_files: dict[str, tuple[Path, str, int]] = {}
     for name, info in by_name.items():
@@ -548,7 +613,9 @@ def _validate_and_extract(archive: zipfile.ZipFile, staging: Path) -> _Extracted
     )
     if database_size != expected_size or database_digest != expected_digest:
         raise RestoreError("RESTORE_HASH_MISMATCH")
-    _validate_database_snapshot(database_path, set(objects_expected))
+    _validate_database_snapshot(
+        database_path, set(objects_expected), expected_document_ids
+    )
 
     return _ExtractedBackup(
         manifest=manifest,
@@ -598,9 +665,23 @@ def _restore_database_and_files(
     target_database = _database_path(bind)
     if not target_database.is_file():
         raise RestoreError("RESTORE_UNSUPPORTED")
+    protected_names = {
+        target_database.name,
+        target_database.name + "-wal",
+        target_database.name + "-shm",
+    }
+    if set(extracted.objects).intersection(protected_names):
+        raise RestoreError("RESTORE_MANIFEST_INVALID")
+    current_objects = {
+        str(key) for key in session.scalars(select(Document.storage_rel_path)).all()
+    }
 
     rollback_database = staging / "rollback.db"
-    rollback_database.write_bytes(_sqlite_snapshot(session).serialize())
+    rollback_snapshot = _sqlite_snapshot(session)
+    try:
+        rollback_database.write_bytes(rollback_snapshot.serialize())
+    finally:
+        rollback_snapshot.close()
     session.close()
     bind.dispose(close=True)
 
@@ -619,14 +700,17 @@ def _restore_database_and_files(
                 moved.append((saved, target))
             os.replace(staged_path, target)
             placed.append(target)
-        for entry in storage.root.iterdir():
-            if not entry.is_file() or entry.name.startswith("."):
+        for key in sorted(current_objects.difference(extracted.objects)):
+            if key in protected_names:
                 continue
-            if entry.name in extracted.objects:
+            try:
+                stale = storage._object_path(key)
+            except (OSError, StoragePathError):
                 continue
-            saved = rollback_files / entry.name
-            os.replace(entry, saved)
-            moved.append((saved, entry))
+            if stale.exists():
+                saved = rollback_files / key
+                os.replace(stale, saved)
+                moved.append((saved, stale))
     except Exception as error:
         for target in reversed(placed):
             try:
@@ -660,7 +744,7 @@ def _restore_database_and_files(
     return {"restored_documents": documents, "restored_receipts": receipts}
 
 
-def restore_local_backup(
+def _restore_local_backup_locked(
     session: Session,
     storage: LocalQuotaStorageAdapter,
     archive_path: Path,
@@ -688,6 +772,21 @@ def restore_local_backup(
     finally:
         shutil.rmtree(staging, ignore_errors=True)
     return {**counts, "pre_restore_backup": preventive["artifact_name"]}
+
+
+def restore_local_backup(
+    session: Session,
+    storage: LocalQuotaStorageAdapter,
+    archive_path: Path,
+) -> dict[str, Any]:
+    """Serializa restauraciones con un lock de proceso no bloqueante."""
+
+    if not _RESTORE_LOCK.acquire(blocking=False):
+        raise RestoreError("RESTORE_BUSY", status_code=409)
+    try:
+        return _restore_local_backup_locked(session, storage, archive_path)
+    finally:
+        _RESTORE_LOCK.release()
 
 
 __all__ = [

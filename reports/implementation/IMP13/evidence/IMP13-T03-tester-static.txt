@@ -1,0 +1,47 @@
+# IMP13-T03 — Estáticos (Tester)
+
+- **Árbol verificado:** `b571cab` + fix candidato de `H01`/`M02`/`M03`/`M04`/`L02`/`L06` en
+  `backend/app/modules/settings/backup.py` y 3 suites (sin commit al momento de la corrida).
+- **P4 = 0** · 0 rutas absolutas del host.
+
+## Ruff
+
+```text
+uv run --project backend ruff check backend
+All checks passed!
+```
+
+```text
+uv run --project backend ruff check --config backend/pyproject.toml \
+  tests/unit/test_imp13_contracts.py tests/unit/test_imp13_native_picker.py \
+  tests/integration/ingestion/test_imp13_backup_restore.py
+All checks passed!
+```
+
+## Mypy estricto
+
+```text
+uv run --project backend mypy --strict backend/app
+Success: no issues found in 91 source files
+```
+
+## Contratos
+
+```text
+uv run --project backend python tools/scripts/export-contracts.py --check
+Contratos sincronizados y hashes válidos (0 drift)
+```
+
+```text
+uv run --project backend python -m pytest -c backend/pyproject.toml \
+  tests/unit/test_contract_guard.py tests/unit/test_imp13_contracts.py \
+  tests/unit/test_route_consistency.py tests/unit/test_openapi_security_contract.py \
+  tests/unit/test_imp6_contracts.py -q
+20 passed
+```
+
+```text
+operations=42 unique=42 empty=0
+```
+
+Guardia de hashes declarada por la suite de contratos: **4/4**.

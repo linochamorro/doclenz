@@ -1,0 +1,28 @@
+........................................................................ [  9%]
+........................................................................ [ 18%]
+........................................................................ [ 27%]
+........................................................................ [ 36%]
+........................................................................ [ 45%]
+........s............................................................... [ 54%]
+........................................................................ [ 63%]
+ss...................................................................... [ 72%]
+........................................................................ [ 81%]
+........................................................................ [ 90%]
+........................................................................ [ 99%]
+..                                                                       [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  <PROJECT_ROOT>\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/integration/ingestion/test_folder_import_api.py: 2 warnings
+tests/integration/ingestion/test_imp12_bulk_update.py: 3 warnings
+tests/integration/ingestion/test_imp12_folder_preview_api.py: 2 warnings
+tests/integration/ingestion/test_imp12_pick_folder_api.py: 3 warnings
+tests/integration/ingestion/test_imp13_backup_restore.py: 1 warning
+tests/integration/ingestion/test_import_batch_api.py: 2 warnings
+  <PROJECT_ROOT>\backend\.venv\Lib\site-packages\starlette\testclient.py:518: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return super().request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+791 passed, 3 skipped, 14 warnings in 883.95s (0:14:43)

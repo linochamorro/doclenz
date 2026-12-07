@@ -1,0 +1,26 @@
+IMP13-T01 — Loop 1 RED (Auditor H01, M01–M04, L02, L06)
+Fecha: 2026-12-06 · Base: b571cab · Producto backend: 1f4b371 · P4=0
+
+Comando (raíz del proyecto):
+  uv run --project backend python -m pytest -c backend/pyproject.toml \
+    tests/integration/ingestion/test_imp13_backup_restore.py -q --tb=short
+
+Resultado antes de las correcciones:
+  13 failed, 12 passed
+
+Fallos reales:
+  H01  storage root == directorio de la BD → restore movía metadata.sqlite3
+       y archivos ajenos; la consulta contable terminaba en 500.
+  M01  metadata.json con format_version distinto y documents vacío era
+       ignorado; el restore respondía 200.
+  M02  colisión de prefijos files/a + files/a/b devolvía
+       RESTORE_MANIFEST_INVALID en vez de RESTORE_INVALID_ZIP.
+  M03  no existía _RESTORE_LOCK; dos restauraciones no se excluían.
+  M04  os.link no soportado → OSError sin fallback y 500.
+  L02  CON/PRN/AUX/NUL/COM1/LPT9/file./file  no se rechazaban antes de
+       extraer (500 o código de error inestable).
+
+Los 12 passed restantes son las regresiones previas de CA-03 que debían
+seguir en verde y así permanecieron.
+
+Sin rutas absolutas del host en esta evidencia.

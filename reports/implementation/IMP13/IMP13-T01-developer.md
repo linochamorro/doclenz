@@ -177,3 +177,48 @@ Verificación: `export-contracts.py --check` sin drift; guardia de hashes **4/4*
 
 No se realizó commit ni push. La validación independiente queda pendiente de
 `Tester`, `Auditor` y del CTO.
+
+---
+
+# §Addendum Loop 1 — cierre de `H01`, `M01`–`M04`, `L02`, `L04` y `L06`
+
+- **Base Git:** `b571cab` · **Producto backend auditado:** `1f4b371` · sin commit ni `git push`.
+- **Alcance:** `backend/app/modules/settings/backup.py`, `tests/integration/ingestion/test_imp13_backup_restore.py`, `tests/unit/test_imp13_contracts.py` y `tests/unit/test_imp13_native_picker.py`, más este addendum y las evidencias `IMP13-T01-loop1-*`.
+- **Estado:** `DONE` bajo TDD RED → GREEN. Sin tocar `frontend/`, contratos generados, `tests/e2e/`, `STATE.md`, `docs/sdd/tasks.md`, `docs/images/` ni `temporary/`.
+- **Alcance excluido:** `L01` (restore entre volúmenes), `L03` (TOCTOU del ZIP) y `L05` (bloqueo del event loop) quedan fuera de este loop por no estar incluidos en el encargo.
+
+## A1. Hallazgos corregidos (7 campos obligatorios)
+
+| ID | Severidad | Síntoma | Causa raíz | Corrección | Regresión | Evidencia |
+|---|---|---|---|---|---|---|
+| `H01` | HIGH | Con `storage_path` igual al directorio de la BD, restore movía/eliminaba la propia BD y archivos ajenos, terminando en 500. | El barrido de `storage.root` trataba todo archivo no-objeto como sobrante del producto. | Antes de `dispose` se leen los `Document.storage_rel_path` actuales; solo se apartan las claves obsoletas vía `storage._object_path`, excluyendo explícitamente el nombre de la BD, `-wal`/`-shm`, `.backups`, staging y archivos ajenos. | `test_restore_preserves_database_and_foreign_files_when_storage_is_the_db_directory` | `IMP13-T01-loop1-red.txt`, `IMP13-T01-loop1-green-focused.txt` |
+| `M01` | MEDIUM | `metadata.json` era decorativo: un `format_version` incoherente o `documents` distinto de la BD se restauraba con 200. | El restore no reconciliaba metadata con el snapshot. | Se exige que `metadata.format_version` coincida con la del manifiesto y que los `documents.id` del metadata coincidan bidireccionalmente con la BD; códigos `RESTORE_MANIFEST_INVALID` / `RESTORE_METADATA_INVALID` / `RESTORE_METADATA_MISMATCH`. | `test_restore_rejects_metadata_format_version_mismatch` y `test_restore_rejects_metadata_documents_that_do_not_match_the_snapshot` | `IMP13-T01-loop1-green-focused.txt` |
+| `M02` | MEDIUM | ZIP con entradas en conflicto (`files/a` y `files/a/b`) o `OSError` de extracción podían devolver 500. | No se detectaban colisiones de prefijo y `_extract_entry` no normalizaba `OSError`. | Pre-paso de conflicto archivo/directorio y envoltura de `OSError`/`BadZipFile` en `RESTORE_INVALID_ZIP` (422). | `test_restore_rejects_prefix_conflicts_as_invalid_zip` | `IMP13-T01-loop1-red.txt`, `IMP13-T01-loop1-green-focused.txt` |
+| `M03` | MEDIUM | Dos restauraciones podían solaparse. | No había exclusión mutua de proceso. | `_RESTORE_LOCK` no bloqueante alrededor de toda la restauración; si está ocupado → `409 RESTORE_BUSY`; `finally` libera siempre. | `test_restore_is_busy_while_another_restore_holds_the_lock` | `IMP13-T01-loop1-green-focused.txt` |
+| `M04` | MEDIUM | En volúmenes sin hardlinks, `os.link` lanzaba `OSError` y el respaldo devolvía 500. | La publicación dependía exclusivamente de `os.link`. | `os.link` con fallback atómico `os.replace(temp, final)` en el mismo directorio. | `test_backup_falls_back_when_hardlinks_are_unsupported` | `IMP13-T01-loop1-green-focused.txt` |
+| `L02` | LOW | Nombres reservados de Windows y puntos/espacios finales llegaban a extracción/apply con código inestable. | El manifiesto y las entradas no reutilizaban la validación de claves del storage. | `_object_key_is_safe` rechaza `CON`, `PRN`, `AUX`, `NUL`, `COM1..9`, `LPT1..9` y claves con punto/espacio final; se aplica a entradas y a `objects` del manifiesto. | `test_restore_rejects_reserved_or_trailing_object_names` (8 casos) | `IMP13-T01-loop1-green-focused.txt` |
+| `L04` | LOW | La conexión `sqlite3` usada para el rollback no se cerraba. | `_sqlite_snapshot(session).serialize()` sin `try/finally`. | Snapshot en variable y `close()` en `finally`. | Cobertura por las restauraciones exitosas de la suite; el cierre se verificó por revisión estática. | `IMP13-T01-loop1-green-focused.txt` |
+| `L06` | LOW | `ruff --config backend/pyproject.toml` marcaba `E402` en dos suites nuevas. | Imports posteriores a `sys.path.insert` sin `noqa`; `noqa` a su vez no es portable a la configuración por defecto. | Imports resueltos con `importlib.import_module`, sin `noqa` y sin E402 en ambas configuraciones. | `ruff check` raíz/config backend sobre las cinco suites → `All checks passed!` | `IMP13-T01-loop1-static.txt` |
+
+## A2. RED real del loop
+
+`13 failed, 12 passed` en `test_imp13_backup_restore.py`: H01 (500 y BD movida), M01 (200 en vez de 422), M02 (código incorrecto), M03 (sin lock), M04 (500 con `os.link`) y L02 (8 casos con 500/código inestable). Detalle en `IMP13-T01-loop1-red.txt`.
+
+## A3. Verificación final
+
+| Comprobación | Resultado |
+|---|---|
+| Backend canónico | **805 passed, 3 skipped** |
+| Backend invertido | **805 passed, 3 skipped** |
+| Focalizado IMP13 + regresión | **70 passed** |
+| Regresiones nuevas del loop | **14** (H01 1, M01 2, M02 1, M03 1, M04 1, L02 8) |
+| `ruff check backend` | **All checks passed** |
+| `ruff check --config backend/pyproject.toml` (5 suites) | **All checks passed** |
+| `ruff check` por defecto (5 suites) | **All checks passed** |
+| `mypy --strict backend/app` | **0 issues, 91 archivos** |
+| Contratos | **0 drift**, guardia **4/4**, **42/42** `operationId` únicos |
+| Higiene | **0 findings (P4 = 0)** |
+
+Evidencias: `IMP13-T01-loop1-{red,green-focused,backend-canonical,backend-inverted,static,static-contracts}.txt`.
+
+No se realizó commit ni push. La reauditoría de `CA-03` y la conformidad final siguen correspondiendo al `Auditor`, `Tester` y CTO.

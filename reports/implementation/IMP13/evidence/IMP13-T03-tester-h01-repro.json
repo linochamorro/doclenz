@@ -1,0 +1,16 @@
+{
+  "config": "storage_path == database directory",
+  "restore_status": 500,
+  "restore_body": "Internal Server Error",
+  "documents_after_status": 500,
+  "documents_after_body": "Internal Server Error",
+  "database_exists": true,
+  "database_integrity": [
+    "ok"
+  ],
+  "database_tables": [],
+  "foreign_file_exists": false,
+  "backup_artifact_exists": true,
+  "document_id": "ed3ce95a-ca3f-4acc-ac4f-9eb2f53e5952",
+  "before_documents": 1
+}

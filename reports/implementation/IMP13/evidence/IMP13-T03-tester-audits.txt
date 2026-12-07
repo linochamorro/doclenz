@@ -1,0 +1,23 @@
+# IMP13-T03 — Auditorías de dependencias (Tester)
+
+- Fecha: `2026-12-06` · P4 = 0 · sin rutas del host.
+- No se parcheó ninguna dependencia.
+
+## `uv audit` (backend)
+
+```text
+Resolved 75 packages in 5ms
+Found no known vulnerabilities and no adverse project statuses in 74 packages
+```
+
+## `pnpm audit` (frontend)
+
+```text
+1 vulnerabilities found
+Severity: 1 low
+```
+
+Detalle: `minimatch` `>=11.0.6 <=11.0.9` (GHSA-3924-r96c-gp9w), alcanzado por
+`eslint`/`typescript-eslint`; 33 rutas, todas de desarrollo. Parche disponible
+`>=11.0.10`. Es el mismo LOW heredado de `P-05-IMP12`, ya diferido a `P-05b`;
+no es una dependencia nueva de `P-05-IMP13` (0 cambios en manifiestos/locks).

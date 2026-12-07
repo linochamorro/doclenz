@@ -1,0 +1,27 @@
+# IMP13-T03 — Frontend (Tester)
+
+- Árbol: `b571cab` + fix candidato (el fix solo toca `backend/` y `tests/`).
+- P4 = 0.
+
+## Vitest
+
+```text
+Test Files  73 passed (73)
+Tests       577 passed (577)
+Duration    132.51s
+```
+
+Corrida en solitario (el intento anterior con una suite de backend en paralelo
+quedó invalidado por 7 timeouts de arranque de workers de Vitest; se conserva en
+`temporary/imp13-t03-tester/`, no se usó para el dictamen).
+
+## Typecheck, lint y build
+
+```text
+pnpm typecheck  -> 0 (tsc --noEmit)
+pnpm lint       -> 0 (eslint src)
+pnpm build      -> 0
+```
+
+Aviso preexistente de Vite: chunk `index-*.js` de 547.19 kB > 500 kB; no es un
+error y ya estaba presente en `P-05-IMP12`.
