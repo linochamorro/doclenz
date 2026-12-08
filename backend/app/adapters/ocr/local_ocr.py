@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Any, cast
 
 import pymupdf
-from PIL import Image
+from PIL import Image, ImageOps
 
 from app.ports import OcrPage
 
@@ -37,8 +37,11 @@ class _VisualToken:
 def _render_visual_tokens(tokens: Sequence[_VisualToken]) -> str:
     """Agrupa tokens en líneas por tolerancia vertical y ordena por ``x_min``.
 
-    La tolerancia es proporcional a la altura mediana de caja (IMP2-T01/CA-01),
-    de modo que una caja más alta no parte una línea en dos.
+    La tolerancia es proporcional a la altura de caja (IMP2-T01/CA-01) y ahora
+    considera también la altura del propio token y de la línea en curso: una
+    caja OCR más alta (valor A4 junto a una etiqueta baja) sigue perteneciendo a
+    la misma fila lógica en lugar de partir el par ``Etiqueta: Valor``
+    (IMP15-T01/CA-03). Las filas realmente separadas no se fusionan.
     """
 
     if not tokens:
@@ -50,19 +53,27 @@ def _render_visual_tokens(tokens: Sequence[_VisualToken]) -> str:
         if len(heights) % 2
         else (heights[middle - 1] + heights[middle]) / 2
     )
-    tolerance = max(1.0, _LINE_TOLERANCE_FACTOR * median_height)
+    base_tolerance = max(1.0, _LINE_TOLERANCE_FACTOR * median_height)
 
     ordered = sorted(tokens, key=lambda token: (token.y_mid, token.x_min))
     lines: list[list[_VisualToken]] = []
     anchors: list[float] = []
+    line_heights: list[float] = []
     for token in ordered:
-        if lines and abs(token.y_mid - anchors[-1]) <= tolerance:
-            lines[-1].append(token)
-            group = lines[-1]
-            anchors[-1] = sum(item.y_mid for item in group) / len(group)
-        else:
-            lines.append([token])
-            anchors.append(token.y_mid)
+        if lines:
+            tolerance = max(
+                base_tolerance,
+                _LINE_TOLERANCE_FACTOR * max(token.height, line_heights[-1]),
+            )
+            if abs(token.y_mid - anchors[-1]) <= tolerance:
+                lines[-1].append(token)
+                group = lines[-1]
+                anchors[-1] = sum(item.y_mid for item in group) / len(group)
+                line_heights[-1] = max(line_heights[-1], token.height)
+                continue
+        lines.append([token])
+        anchors.append(token.y_mid)
+        line_heights.append(token.height)
 
     rendered: list[str] = []
     for group in lines:
@@ -236,7 +247,11 @@ class LocalOcrAdapter:
                         raise ValueError("image has too many frames")
                     image.seek(0)
                     _validate_pixel_dimensions(image.width, image.height)
-                    text = self._recognize(image.copy())
+                    # IMP15-T01/CA-03: las fotos con rotación EXIF (90/180/270)
+                    # deben enderezar la orientación antes del OCR y del recorte.
+                    upright = ImageOps.exif_transpose(image)
+                    _validate_pixel_dimensions(upright.width, upright.height)
+                    text = self._recognize(upright)
             except (OSError, Image.DecompressionBombError) as error:
                 raise ValueError("invalid image document") from error
             return [OcrPage(page_number=1, text=text)]
@@ -266,7 +281,7 @@ class LocalOcrAdapter:
                     _validate_pixel_dimensions(pixel_width, pixel_height)
                     pixmap = page.get_pixmap(matrix=_render_matrix(), alpha=False)
                     with Image.open(io.BytesIO(pixmap.tobytes("png"))) as image:
-                        text = self._recognize(image)
+                        text = self._recognize(ImageOps.exif_transpose(image))
                 pages.append(OcrPage(page_number=index, text=text))
         finally:
             document.close()

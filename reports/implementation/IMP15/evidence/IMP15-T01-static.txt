@@ -1,0 +1,6 @@
+# ruff (config del proyecto)
+All checks passed!
+# ruff --isolated (suites nuevas)
+All checks passed!
+# mypy --strict
+Success: no issues found in 96 source files

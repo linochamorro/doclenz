@@ -1,0 +1,5 @@
+IMP15-T02 visual QA (Chromium headless, datos sinteticos, Vite preview)
+validacion fecha invalida: OK
+fecha valida + vencimiento null: OK
+bloqueo/desbloqueo lote: OK
+Viewports: 1440x1000 y 360x1000; temas light/dark; 0 overflow horizontal.

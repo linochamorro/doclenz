@@ -1,0 +1,859 @@
+F..FFFF.FFF.FFFFFF.FF.FF.FF....FFFFFFFFF......F....F.....F............FF [ 80%]
+....FFFFFFFF..F..F                                                       [100%]
+================================== FAILURES ===================================
+_____________ test_ticket_80mm_header_dates_currency_and_payment ______________
+
+    def test_ticket_80mm_header_dates_currency_and_payment() -> None:
+        receipt = classify_receipt(TICKET_80MM)
+    
+        assert receipt.receipt_type == "boleta"
+        assert receipt.receipt_number == "B049-00000123"
+>       assert receipt.issue_date == date(2026, 5, 15)
+E       AssertionError: assert None == datetime.date(2026, 5, 15)
+E        +  where None = ReceiptData(receipt_type='boleta', series='B049', correlative='00000123', receipt_number='B049-00000123', issue_date=N...idence=0.9, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Boleta B049-00000123 ù Bodega Sintetica E.I.R.L.').issue_date
+E        +  and   datetime.date(2026, 5, 15) = date(2026, 5, 15)
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:199: AssertionError
+______________ test_a4_two_columns_pairs_label_and_value_blocks _______________
+
+    def test_a4_two_columns_pairs_label_and_value_blocks() -> None:
+        receipt = classify_receipt(A4_DOS_COLUMNAS)
+    
+        assert receipt.receipt_type == "factura"
+        assert receipt.receipt_number == "E001-00000042"
+>       assert receipt.issue_date == date(2026, 6, 3)
+E       AssertionError: assert None == datetime.date(2026, 6, 3)
+E        +  where None = ReceiptData(receipt_type='factura', series='E001', correlative='00000042', receipt_number='E001-00000042', issue_date=...idence=0.6, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura E001-00000042 ù Clinica Sintetica S.A.C.').issue_date
+E        +  and   datetime.date(2026, 6, 3) = date(2026, 6, 3)
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:232: AssertionError
+______________ test_a4_two_columns_issuer_customer_and_addresses ______________
+
+    def test_a4_two_columns_issuer_customer_and_addresses() -> None:
+        receipt = classify_receipt(A4_DOS_COLUMNAS)
+    
+        assert receipt.issuer_name == "Clinica Sintetica S.A.C."
+        assert receipt.issuer_ruc == RUC_EMISOR
+>       assert receipt.customer_name == "Constructora Andina S.A.C."
+E       AssertionError: assert None == 'Constructora Andina S.A.C.'
+E        +  where None = ReceiptData(receipt_type='factura', series='E001', correlative='00000042', receipt_number='E001-00000042', issue_date=...idence=0.6, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura E001-00000042 ù Clinica Sintetica S.A.C.').customer_name
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:243: AssertionError
+_________________ test_a4_two_columns_amount_block_and_items __________________
+
+    def test_a4_two_columns_amount_block_and_items() -> None:
+        receipt = classify_receipt(A4_DOS_COLUMNAS)
+    
+>       assert receipt.subtotal == Decimal("200.00")
+E       AssertionError: assert None == Decimal('200.00')
+E        +  where None = ReceiptData(receipt_type='factura', series='E001', correlative='00000042', receipt_number='E001-00000042', issue_date=...idence=0.6, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura E001-00000042 ù Clinica Sintetica S.A.C.').subtotal
+E        +  and   Decimal('200.00') = Decimal('200.00')
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:252: AssertionError
+_______________ test_nubefact_header_spanish_date_and_currency ________________
+
+    def test_nubefact_header_spanish_date_and_currency() -> None:
+        receipt = classify_receipt(A4_NUBEFACT)
+    
+        assert receipt.receipt_number == "F001-00001234"
+>       assert receipt.issue_date == date(2026, 12, 7)
+E       AssertionError: assert None == datetime.date(2026, 12, 7)
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00001234', receipt_number='F001-00001234', issue_date=...ence=0.7, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00001234 ù NUBEFACT SOLUCIONES S.A.C.').issue_date
+E        +  and   datetime.date(2026, 12, 7) = date(2026, 12, 7)
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:269: AssertionError
+____ test_nubefact_amounts_items_with_code_units_and_multiline_description ____
+
+    def test_nubefact_amounts_items_with_code_units_and_multiline_description() -> None:
+        receipt = classify_receipt(A4_NUBEFACT)
+    
+>       assert receipt.subtotal == Decimal("200.00")
+E       AssertionError: assert None == Decimal('200.00')
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00001234', receipt_number='F001-00001234', issue_date=...ence=0.7, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00001234 ù NUBEFACT SOLUCIONES S.A.C.').subtotal
+E        +  and   Decimal('200.00') = Decimal('200.00')
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:285: AssertionError
+_______________ test_efact_header_due_date_currency_and_payment _______________
+
+    def test_efact_header_due_date_currency_and_payment() -> None:
+        receipt = classify_receipt(A4_EFACT)
+    
+        assert receipt.receipt_type == "factura"
+        assert receipt.receipt_number == "E001-00000042"
+        assert receipt.issue_date == date(2026, 6, 3)
+>       assert receipt.due_date == date(2026, 7, 3)
+E       AssertionError: assert None == datetime.date(2026, 7, 3)
+E        +  where None = ReceiptData(receipt_type='factura', series='E001', correlative='00000042', receipt_number='E001-00000042', issue_date=...00'))), extraction_confidence=1.0, validation_warnings_json=(), title='Factura E001-00000042 ù Efact Servicios S.A.C.').due_date
+E        +  and   datetime.date(2026, 7, 3) = date(2026, 7, 3)
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:306: AssertionError
+___________________ test_efact_issuer_customer_and_amounts ____________________
+
+    def test_efact_issuer_customer_and_amounts() -> None:
+        receipt = classify_receipt(A4_EFACT)
+    
+        assert receipt.issuer_name == "Efact Servicios S.A.C."
+>       assert receipt.customer_name == "Constructora Lima S.A.C."
+E       AssertionError: assert None == 'Constructora Lima S.A.C.'
+E        +  where None = ReceiptData(receipt_type='factura', series='E001', correlative='00000042', receipt_number='E001-00000042', issue_date=...00'))), extraction_confidence=1.0, validation_warnings_json=(), title='Factura E001-00000042 ù Efact Servicios S.A.C.').customer_name
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:315: AssertionError
+______________ test_sunat_sol_header_dates_currency_and_payment _______________
+
+    def test_sunat_sol_header_dates_currency_and_payment() -> None:
+        receipt = classify_receipt(A4_SUNAT_SOL)
+    
+        assert receipt.receipt_number == "E001-1472"
+>       assert receipt.issue_date == date(2026, 8, 14)
+E       AssertionError: assert None == datetime.date(2026, 8, 14)
+E        +  where None = ReceiptData(receipt_type='factura', series='E001', correlative='1472', receipt_number='E001-1472', issue_date=None, is...n_confidence=0.8, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura E001-1472 ù Servicios SUNAT S.A.C.').issue_date
+E        +  and   datetime.date(2026, 8, 14) = date(2026, 8, 14)
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:337: AssertionError
+____________ test_sunat_sol_emission_is_not_confused_with_due_date ____________
+
+    def test_sunat_sol_emission_is_not_confused_with_due_date() -> None:
+        receipt = classify_receipt(A4_SUNAT_SOL)
+    
+        assert receipt.issue_date != receipt.due_date
+>       assert receipt.issue_date == date(2026, 8, 14)
+E       AssertionError: assert None == datetime.date(2026, 8, 14)
+E        +  where None = ReceiptData(receipt_type='factura', series='E001', correlative='1472', receipt_number='E001-1472', issue_date=None, is...n_confidence=0.8, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura E001-1472 ù Servicios SUNAT S.A.C.').issue_date
+E        +  and   datetime.date(2026, 8, 14) = date(2026, 8, 14)
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:347: AssertionError
+______________ test_sunat_sol_items_with_four_decimal_quantities ______________
+
+    def test_sunat_sol_items_with_four_decimal_quantities() -> None:
+        receipt = classify_receipt(A4_SUNAT_SOL)
+    
+>       assert [item.description for item in receipt.items] == [
+            "Servicio de consultorÝa",
+            "Licencia anual",
+        ]
+E       AssertionError: assert [] == ['Servicio de...cencia anual']
+E         
+E         Right contains 2 more items, first extra item: 'Servicio de consultorÝa'
+E         Use -v to get more diff
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:353: AssertionError
+_______________ test_credit_invoice_dates_currency_and_payment ________________
+
+    def test_credit_invoice_dates_currency_and_payment() -> None:
+        receipt = classify_receipt(FACTURA_CREDITO)
+    
+        assert receipt.receipt_number == "F001-00009999"
+>       assert receipt.issue_date == date(2026, 4, 30)
+E       AssertionError: assert None == datetime.date(2026, 4, 30)
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00009999', receipt_number='F001-00009999', issue_date=...nce=0.6, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00009999 ù Distribuidora Andina S.A.C.').issue_date
+E        +  and   datetime.date(2026, 4, 30) = date(2026, 4, 30)
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:369: AssertionError
+______________ test_credit_invoice_six_column_items_without_unit ______________
+
+    def test_credit_invoice_six_column_items_without_unit() -> None:
+        receipt = classify_receipt(FACTURA_CREDITO)
+    
+>       assert [item.description for item in receipt.items] == ["Servicio integral", "Soporte mensual"]
+E       AssertionError: assert [] == ['Servicio in...orte mensual']
+E         
+E         Right contains 2 more items, first extra item: 'Servicio integral'
+E         Use -v to get more diff
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:378: AssertionError
+______ test_credit_invoice_amount_block_and_physically_consistent_total _______
+
+    def test_credit_invoice_amount_block_and_physically_consistent_total() -> None:
+        receipt = classify_receipt(FACTURA_CREDITO)
+    
+>       assert receipt.subtotal == Decimal("1380.00")
+E       AssertionError: assert None == Decimal('1380.00')
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00009999', receipt_number='F001-00009999', issue_date=...nce=0.6, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00009999 ù Distribuidora Andina S.A.C.').subtotal
+E        +  and   Decimal('1380.00') = Decimal('1380.00')
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:388: AssertionError
+_______________ test_issue_date_label_variants[F. Emisi\xf3n:] ________________
+
+label = 'F. Emisi¾n:'
+
+    @pytest.mark.parametrize(
+        "label",
+        [
+            "Fecha de Emisi¾n:",
+            "F. Emisi¾n:",
+            "Fec. Emisi¾n:",
+            "Fecha Emisi¾n:",
+            "F. de Emisi¾n:",
+            "Emitido el:",
+        ],
+    )
+    def test_issue_date_label_variants(label: str) -> None:
+        receipt = classify_receipt(_base() + f"{label} 2026-06-03\n")
+    
+>       assert receipt.issue_date == date(2026, 6, 3)
+E       AssertionError: assert None == datetime.date(2026, 6, 3)
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...nfidence=0.3, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù Emisor no identificado').issue_date
+E        +  and   datetime.date(2026, 6, 3) = date(2026, 6, 3)
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:411: AssertionError
+______________ test_issue_date_label_variants[Fec. Emisi\xf3n:] _______________
+
+label = 'Fec. Emisi¾n:'
+
+    @pytest.mark.parametrize(
+        "label",
+        [
+            "Fecha de Emisi¾n:",
+            "F. Emisi¾n:",
+            "Fec. Emisi¾n:",
+            "Fecha Emisi¾n:",
+            "F. de Emisi¾n:",
+            "Emitido el:",
+        ],
+    )
+    def test_issue_date_label_variants(label: str) -> None:
+        receipt = classify_receipt(_base() + f"{label} 2026-06-03\n")
+    
+>       assert receipt.issue_date == date(2026, 6, 3)
+E       AssertionError: assert None == datetime.date(2026, 6, 3)
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...nfidence=0.3, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù Emisor no identificado').issue_date
+E        +  and   datetime.date(2026, 6, 3) = date(2026, 6, 3)
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:411: AssertionError
+______________ test_issue_date_label_variants[F. de Emisi\xf3n:] ______________
+
+label = 'F. de Emisi¾n:'
+
+    @pytest.mark.parametrize(
+        "label",
+        [
+            "Fecha de Emisi¾n:",
+            "F. Emisi¾n:",
+            "Fec. Emisi¾n:",
+            "Fecha Emisi¾n:",
+            "F. de Emisi¾n:",
+            "Emitido el:",
+        ],
+    )
+    def test_issue_date_label_variants(label: str) -> None:
+        receipt = classify_receipt(_base() + f"{label} 2026-06-03\n")
+    
+>       assert receipt.issue_date == date(2026, 6, 3)
+E       AssertionError: assert None == datetime.date(2026, 6, 3)
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...nfidence=0.3, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù Emisor no identificado').issue_date
+E        +  and   datetime.date(2026, 6, 3) = date(2026, 6, 3)
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:411: AssertionError
+_________________ test_issue_date_label_variants[Emitido el:] _________________
+
+label = 'Emitido el:'
+
+    @pytest.mark.parametrize(
+        "label",
+        [
+            "Fecha de Emisi¾n:",
+            "F. Emisi¾n:",
+            "Fec. Emisi¾n:",
+            "Fecha Emisi¾n:",
+            "F. de Emisi¾n:",
+            "Emitido el:",
+        ],
+    )
+    def test_issue_date_label_variants(label: str) -> None:
+        receipt = classify_receipt(_base() + f"{label} 2026-06-03\n")
+    
+>       assert receipt.issue_date == date(2026, 6, 3)
+E       AssertionError: assert None == datetime.date(2026, 6, 3)
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...nfidence=0.3, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù Emisor no identificado').issue_date
+E        +  and   datetime.date(2026, 6, 3) = date(2026, 6, 3)
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:411: AssertionError
+___ test_due_date_label_variants_do_not_replace_issue_date[F. Vencimiento:] ___
+
+label = 'F. Vencimiento:'
+
+    @pytest.mark.parametrize(
+        "label",
+        [
+            "Fecha de Vencimiento:",
+            "F. Vencimiento:",
+            "Fec. Venc.:",
+            "Vencimiento:",
+        ],
+    )
+    def test_due_date_label_variants_do_not_replace_issue_date(label: str) -> None:
+        text = _base() + "Fecha de Emisi¾n: 2026-06-03\n" + f"{label} 2026-07-03\n"
+        receipt = classify_receipt(text)
+    
+        assert receipt.issue_date == date(2026, 6, 3)
+>       assert receipt.due_date == date(2026, 7, 3)
+E       AssertionError: assert None == datetime.date(2026, 7, 3)
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...ems=(), extraction_confidence=0.4, validation_warnings_json=(), title='Factura F001-00012345 ù Emisor no identificado').due_date
+E        +  and   datetime.date(2026, 7, 3) = date(2026, 7, 3)
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:428: AssertionError
+_____ test_due_date_label_variants_do_not_replace_issue_date[Fec. Venc.:] _____
+
+label = 'Fec. Venc.:'
+
+    @pytest.mark.parametrize(
+        "label",
+        [
+            "Fecha de Vencimiento:",
+            "F. Vencimiento:",
+            "Fec. Venc.:",
+            "Vencimiento:",
+        ],
+    )
+    def test_due_date_label_variants_do_not_replace_issue_date(label: str) -> None:
+        text = _base() + "Fecha de Emisi¾n: 2026-06-03\n" + f"{label} 2026-07-03\n"
+        receipt = classify_receipt(text)
+    
+        assert receipt.issue_date == date(2026, 6, 3)
+>       assert receipt.due_date == date(2026, 7, 3)
+E       AssertionError: assert None == datetime.date(2026, 7, 3)
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...ems=(), extraction_confidence=0.4, validation_warnings_json=(), title='Factura F001-00012345 ù Emisor no identificado').due_date
+E        +  and   datetime.date(2026, 7, 3) = date(2026, 7, 3)
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:428: AssertionError
+________________ test_issue_date_formats[03.06.2026-expected3] ________________
+
+raw = '03.06.2026', expected = datetime.date(2026, 6, 3)
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            ("2026-06-03", date(2026, 6, 3)),
+            ("03/06/2026", date(2026, 6, 3)),
+            ("03-06-2026", date(2026, 6, 3)),
+            ("03.06.2026", date(2026, 6, 3)),
+            ("03 de junio de 2026", date(2026, 6, 3)),
+            ("03 Jun 2026", date(2026, 6, 3)),
+        ],
+    )
+    def test_issue_date_formats(raw: str, expected: date) -> None:
+        receipt = classify_receipt(_base() + f"Fecha de Emisi¾n: {raw}\n")
+    
+>       assert receipt.issue_date == expected
+E       AssertionError: assert None == datetime.date(2026, 6, 3)
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...nfidence=0.3, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù Emisor no identificado').issue_date
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:445: AssertionError
+___________ test_issue_date_formats[03 de junio de 2026-expected4] ____________
+
+raw = '03 de junio de 2026', expected = datetime.date(2026, 6, 3)
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            ("2026-06-03", date(2026, 6, 3)),
+            ("03/06/2026", date(2026, 6, 3)),
+            ("03-06-2026", date(2026, 6, 3)),
+            ("03.06.2026", date(2026, 6, 3)),
+            ("03 de junio de 2026", date(2026, 6, 3)),
+            ("03 Jun 2026", date(2026, 6, 3)),
+        ],
+    )
+    def test_issue_date_formats(raw: str, expected: date) -> None:
+        receipt = classify_receipt(_base() + f"Fecha de Emisi¾n: {raw}\n")
+    
+>       assert receipt.issue_date == expected
+E       AssertionError: assert None == datetime.date(2026, 6, 3)
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...nfidence=0.3, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù Emisor no identificado').issue_date
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:445: AssertionError
+_______________ test_issue_date_formats[03 Jun 2026-expected5] ________________
+
+raw = '03 Jun 2026', expected = datetime.date(2026, 6, 3)
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            ("2026-06-03", date(2026, 6, 3)),
+            ("03/06/2026", date(2026, 6, 3)),
+            ("03-06-2026", date(2026, 6, 3)),
+            ("03.06.2026", date(2026, 6, 3)),
+            ("03 de junio de 2026", date(2026, 6, 3)),
+            ("03 Jun 2026", date(2026, 6, 3)),
+        ],
+    )
+    def test_issue_date_formats(raw: str, expected: date) -> None:
+        receipt = classify_receipt(_base() + f"Fecha de Emisi¾n: {raw}\n")
+    
+>       assert receipt.issue_date == expected
+E       AssertionError: assert None == datetime.date(2026, 6, 3)
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...nfidence=0.3, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù Emisor no identificado').issue_date
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:445: AssertionError
+_________________ test_due_date_only_never_becomes_issue_date _________________
+
+    def test_due_date_only_never_becomes_issue_date() -> None:
+        receipt = classify_receipt(_base() + "Fecha de Vencimiento: 2026-07-03\n")
+    
+>       assert receipt.issue_date is None
+E       AssertionError: assert datetime.date(2026, 7, 3) is None
+E        +  where datetime.date(2026, 7, 3) = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...ems=(), extraction_confidence=0.4, validation_warnings_json=(), title='Factura F001-00012345 ù Emisor no identificado').issue_date
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:451: AssertionError
+_____________ test_two_column_block_pairs_date_labels_and_values ______________
+
+    def test_two_column_block_pairs_date_labels_and_values() -> None:
+        text = (
+            _base()
+            + "Fecha de Emisi¾n:"
+            + "\nFecha de Vencimiento:"
+            + "\n2026-06-03\n2026-07-03\n"
+        )
+        receipt = classify_receipt(text)
+    
+        assert receipt.issue_date == date(2026, 6, 3)
+>       assert receipt.due_date == date(2026, 7, 3)
+E       AssertionError: assert datetime.date(2026, 6, 3) == datetime.date(2026, 7, 3)
+E        +  where datetime.date(2026, 6, 3) = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...ems=(), extraction_confidence=0.4, validation_warnings_json=(), title='Factura F001-00012345 ù Emisor no identificado').due_date
+E        +  and   datetime.date(2026, 7, 3) = date(2026, 7, 3)
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:465: AssertionError
+__________ test_subtotal_plural_label_variants[OPERACIONES GRAVADAS] __________
+
+label = 'OPERACIONES GRAVADAS'
+
+    @pytest.mark.parametrize(
+        "label",
+        [
+            "OPERACIONES GRAVADAS",
+            "OP. GRAVADAS",
+            "TOTAL OP. GRAVADAS",
+            "TOTAL VALOR VENTA",
+            "VALOR VENTA",
+        ],
+    )
+    def test_subtotal_plural_label_variants(label: str) -> None:
+        text = _base() + f"{label} 100.00\nIGV 18.00\nIMPORTE TOTAL 118.00\n"
+    
+>       assert classify_receipt(text).subtotal == Decimal("100.00")
+E       AssertionError: assert None == Decimal('100.00')
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...nfidence=0.5, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù Emisor no identificado').subtotal
+E        +    where ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...nfidence=0.5, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù Emisor no identificado') = classify_receipt('FACTURA ELECTRONICA\nRUC: 20123456786\nSerie F001-00012345\nOPERACIONES GRAVADAS 100.00\nIGV 18.00\nIMPORTE TOTAL 118.00\n')
+E        +  and   Decimal('100.00') = Decimal('100.00')
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:484: AssertionError
+______________ test_subtotal_plural_label_variants[OP. GRAVADAS] ______________
+
+label = 'OP. GRAVADAS'
+
+    @pytest.mark.parametrize(
+        "label",
+        [
+            "OPERACIONES GRAVADAS",
+            "OP. GRAVADAS",
+            "TOTAL OP. GRAVADAS",
+            "TOTAL VALOR VENTA",
+            "VALOR VENTA",
+        ],
+    )
+    def test_subtotal_plural_label_variants(label: str) -> None:
+        text = _base() + f"{label} 100.00\nIGV 18.00\nIMPORTE TOTAL 118.00\n"
+    
+>       assert classify_receipt(text).subtotal == Decimal("100.00")
+E       AssertionError: assert None == Decimal('100.00')
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...nfidence=0.5, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù Emisor no identificado').subtotal
+E        +    where ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...nfidence=0.5, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù Emisor no identificado') = classify_receipt('FACTURA ELECTRONICA\nRUC: 20123456786\nSerie F001-00012345\nOP. GRAVADAS 100.00\nIGV 18.00\nIMPORTE TOTAL 118.00\n')
+E        +  and   Decimal('100.00') = Decimal('100.00')
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:484: AssertionError
+___________ test_subtotal_plural_label_variants[TOTAL OP. GRAVADAS] ___________
+
+label = 'TOTAL OP. GRAVADAS'
+
+    @pytest.mark.parametrize(
+        "label",
+        [
+            "OPERACIONES GRAVADAS",
+            "OP. GRAVADAS",
+            "TOTAL OP. GRAVADAS",
+            "TOTAL VALOR VENTA",
+            "VALOR VENTA",
+        ],
+    )
+    def test_subtotal_plural_label_variants(label: str) -> None:
+        text = _base() + f"{label} 100.00\nIGV 18.00\nIMPORTE TOTAL 118.00\n"
+    
+>       assert classify_receipt(text).subtotal == Decimal("100.00")
+E       AssertionError: assert None == Decimal('100.00')
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...nfidence=0.5, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù Emisor no identificado').subtotal
+E        +    where ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...nfidence=0.5, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù Emisor no identificado') = classify_receipt('FACTURA ELECTRONICA\nRUC: 20123456786\nSerie F001-00012345\nTOTAL OP. GRAVADAS 100.00\nIGV 18.00\nIMPORTE TOTAL 118.00\n')
+E        +  and   Decimal('100.00') = Decimal('100.00')
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:484: AssertionError
+___________ test_subtotal_plural_label_variants[TOTAL VALOR VENTA] ____________
+
+label = 'TOTAL VALOR VENTA'
+
+    @pytest.mark.parametrize(
+        "label",
+        [
+            "OPERACIONES GRAVADAS",
+            "OP. GRAVADAS",
+            "TOTAL OP. GRAVADAS",
+            "TOTAL VALOR VENTA",
+            "VALOR VENTA",
+        ],
+    )
+    def test_subtotal_plural_label_variants(label: str) -> None:
+        text = _base() + f"{label} 100.00\nIGV 18.00\nIMPORTE TOTAL 118.00\n"
+    
+>       assert classify_receipt(text).subtotal == Decimal("100.00")
+E       AssertionError: assert None == Decimal('100.00')
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...nfidence=0.5, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù Emisor no identificado').subtotal
+E        +    where ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...nfidence=0.5, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù Emisor no identificado') = classify_receipt('FACTURA ELECTRONICA\nRUC: 20123456786\nSerie F001-00012345\nTOTAL VALOR VENTA 100.00\nIGV 18.00\nIMPORTE TOTAL 118.00\n')
+E        +  and   Decimal('100.00') = Decimal('100.00')
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:484: AssertionError
+______________ test_total_label_variants[PRECIO DE VENTA TOTAL] _______________
+
+label = 'PRECIO DE VENTA TOTAL'
+
+    @pytest.mark.parametrize(
+        "label",
+        [
+            "IMPORTE TOTAL",
+            "PRECIO DE VENTA TOTAL",
+            "TOTAL A PAGAR",
+            "MONTO TOTAL",
+            "TOTAL VENTA",
+        ],
+    )
+    def test_total_label_variants(label: str) -> None:
+        text = _base() + f"GRAVADA 100.00\nIGV 18.00\n{label} 118.00\n"
+    
+>       assert classify_receipt(text).total_amount == Decimal("118.00")
+E       AssertionError: assert None == Decimal('118.00')
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...nfidence=0.5, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù Emisor no identificado').total_amount
+E        +    where ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...nfidence=0.5, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù Emisor no identificado') = classify_receipt('FACTURA ELECTRONICA\nRUC: 20123456786\nSerie F001-00012345\nGRAVADA 100.00\nIGV 18.00\nPRECIO DE VENTA TOTAL 118.00\n')
+E        +  and   Decimal('118.00') = Decimal('118.00')
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:510: AssertionError
+__________________ test_discount_label_variants[DESCUENTOS] ___________________
+
+label = 'DESCUENTOS'
+
+    @pytest.mark.parametrize("label", ["DESCUENTO", "DESCUENTOS", "TOTAL DESCUENTOS"])
+    def test_discount_label_variants(label: str) -> None:
+        text = _base() + f"GRAVADA 100.00\n{label} 10.00\nTOTAL 90.00\n"
+    
+>       assert classify_receipt(text).discount_amount == Decimal("10.00")
+E       AssertionError: assert None == Decimal('10.00')
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...idation_warnings_json=('TOTAL_MISMATCH', 'MISSING_ISSUE_DATE'), title='Factura F001-00012345 ù Emisor no identificado').discount_amount
+E        +    where ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...idation_warnings_json=('TOTAL_MISMATCH', 'MISSING_ISSUE_DATE'), title='Factura F001-00012345 ù Emisor no identificado') = classify_receipt('FACTURA ELECTRONICA\nRUC: 20123456786\nSerie F001-00012345\nGRAVADA 100.00\nDESCUENTOS 10.00\nTOTAL 90.00\n')
+E        +  and   Decimal('10.00') = Decimal('10.00')
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:517: AssertionError
+____________ test_amount_two_column_block_pairs_labels_and_values _____________
+
+    def test_amount_two_column_block_pairs_labels_and_values() -> None:
+        text = (
+            _base()
+            + "OPERACIONES GRAVADAS\nIGV 18%\nIMPORTE TOTAL\n100.00\n18.00\n118.00\n"
+        )
+        receipt = classify_receipt(text)
+    
+>       assert receipt.subtotal == Decimal("100.00")
+E       AssertionError: assert None == Decimal('100.00')
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...confidence=0.5, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù OPERACIONES GRAVADAS').subtotal
+E        +  and   Decimal('100.00') = Decimal('100.00')
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:534: AssertionError
+__________ test_payment_method_variants[TRANSFERENCIA-Transferencia] __________
+
+raw = 'TRANSFERENCIA', expected = 'Transferencia'
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            ("AL CONTADO", "Contado"),
+            ("CONTADO", "Contado"),
+            ("CREDITO", "CrÚdito"),
+            ("TRANSFERENCIA", "Transferencia"),
+            ("DEPOSITO", "Dep¾sito"),
+            ("EFECTIVO", "Efectivo"),
+            ("TARJETA", "Tarjeta"),
+            ("YAPE", "Yape"),
+            ("PLIN", "Plin"),
+        ],
+    )
+    def test_payment_method_variants(raw: str, expected: str) -> None:
+        text = _base() + f"CONDICION DE PAGO: {raw}\n"
+    
+>       assert classify_receipt(text).payment_method == expected
+E       AssertionError: assert None == 'Transferencia'
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...nfidence=0.3, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù Emisor no identificado').payment_method
+E        +    where ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...nfidence=0.3, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù Emisor no identificado') = classify_receipt('FACTURA ELECTRONICA\nRUC: 20123456786\nSerie F001-00012345\nCONDICION DE PAGO: TRANSFERENCIA\n')
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:579: AssertionError
+_____________ test_payment_method_variants[DEPOSITO-Dep\xf3sito] ______________
+
+raw = 'DEPOSITO', expected = 'Dep¾sito'
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            ("AL CONTADO", "Contado"),
+            ("CONTADO", "Contado"),
+            ("CREDITO", "CrÚdito"),
+            ("TRANSFERENCIA", "Transferencia"),
+            ("DEPOSITO", "Dep¾sito"),
+            ("EFECTIVO", "Efectivo"),
+            ("TARJETA", "Tarjeta"),
+            ("YAPE", "Yape"),
+            ("PLIN", "Plin"),
+        ],
+    )
+    def test_payment_method_variants(raw: str, expected: str) -> None:
+        text = _base() + f"CONDICION DE PAGO: {raw}\n"
+    
+>       assert classify_receipt(text).payment_method == expected
+E       AssertionError: assert None == 'Dep¾sito'
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...nfidence=0.3, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù Emisor no identificado').payment_method
+E        +    where ReceiptData(receipt_type='factura', series='F001', correlative='00012345', receipt_number='F001-00012345', issue_date=...nfidence=0.3, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00012345 ù Emisor no identificado') = classify_receipt('FACTURA ELECTRONICA\nRUC: 20123456786\nSerie F001-00012345\nCONDICION DE PAGO: DEPOSITO\n')
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:579: AssertionError
+______________ test_item_units_with_code_and_four_decimals[NIU] _______________
+
+unit = 'NIU'
+
+    @pytest.mark.parametrize("unit", ["NIU", "ZZ", "UND", "KGM", "CJA"])
+    def test_item_units_with_code_and_four_decimals(unit: str) -> None:
+        text = (
+            _base()
+            + "Cant. Unid. C¾digo Descripci¾n Valor Unit. P. Unit. Importe\n"
+            + f"1 2.0000 {unit} 12345 Producto sintÚtico 10.00 11.80 23.60\n"
+            + "GRAVADA 20.00\nIGV 3.60\nTOTAL 23.60\n"
+        )
+        items = classify_receipt(text).items
+    
+>       assert len(items) == 1
+E       assert 0 == 1
+E        +  where 0 = len(())
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:595: AssertionError
+_______________ test_item_units_with_code_and_four_decimals[ZZ] _______________
+
+unit = 'ZZ'
+
+    @pytest.mark.parametrize("unit", ["NIU", "ZZ", "UND", "KGM", "CJA"])
+    def test_item_units_with_code_and_four_decimals(unit: str) -> None:
+        text = (
+            _base()
+            + "Cant. Unid. C¾digo Descripci¾n Valor Unit. P. Unit. Importe\n"
+            + f"1 2.0000 {unit} 12345 Producto sintÚtico 10.00 11.80 23.60\n"
+            + "GRAVADA 20.00\nIGV 3.60\nTOTAL 23.60\n"
+        )
+        items = classify_receipt(text).items
+    
+>       assert len(items) == 1
+E       assert 0 == 1
+E        +  where 0 = len(())
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:595: AssertionError
+______________ test_item_units_with_code_and_four_decimals[UND] _______________
+
+unit = 'UND'
+
+    @pytest.mark.parametrize("unit", ["NIU", "ZZ", "UND", "KGM", "CJA"])
+    def test_item_units_with_code_and_four_decimals(unit: str) -> None:
+        text = (
+            _base()
+            + "Cant. Unid. C¾digo Descripci¾n Valor Unit. P. Unit. Importe\n"
+            + f"1 2.0000 {unit} 12345 Producto sintÚtico 10.00 11.80 23.60\n"
+            + "GRAVADA 20.00\nIGV 3.60\nTOTAL 23.60\n"
+        )
+        items = classify_receipt(text).items
+    
+>       assert len(items) == 1
+E       assert 0 == 1
+E        +  where 0 = len(())
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:595: AssertionError
+______________ test_item_units_with_code_and_four_decimals[KGM] _______________
+
+unit = 'KGM'
+
+    @pytest.mark.parametrize("unit", ["NIU", "ZZ", "UND", "KGM", "CJA"])
+    def test_item_units_with_code_and_four_decimals(unit: str) -> None:
+        text = (
+            _base()
+            + "Cant. Unid. C¾digo Descripci¾n Valor Unit. P. Unit. Importe\n"
+            + f"1 2.0000 {unit} 12345 Producto sintÚtico 10.00 11.80 23.60\n"
+            + "GRAVADA 20.00\nIGV 3.60\nTOTAL 23.60\n"
+        )
+        items = classify_receipt(text).items
+    
+>       assert len(items) == 1
+E       assert 0 == 1
+E        +  where 0 = len(())
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:595: AssertionError
+______________ test_item_units_with_code_and_four_decimals[CJA] _______________
+
+unit = 'CJA'
+
+    @pytest.mark.parametrize("unit", ["NIU", "ZZ", "UND", "KGM", "CJA"])
+    def test_item_units_with_code_and_four_decimals(unit: str) -> None:
+        text = (
+            _base()
+            + "Cant. Unid. C¾digo Descripci¾n Valor Unit. P. Unit. Importe\n"
+            + f"1 2.0000 {unit} 12345 Producto sintÚtico 10.00 11.80 23.60\n"
+            + "GRAVADA 20.00\nIGV 3.60\nTOTAL 23.60\n"
+        )
+        items = classify_receipt(text).items
+    
+>       assert len(items) == 1
+E       assert 0 == 1
+E        +  where 0 = len(())
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:595: AssertionError
+_____________ test_six_column_layout_without_unit_keeps_item_rows _____________
+
+    def test_six_column_layout_without_unit_keeps_item_rows() -> None:
+        text = (
+            _base()
+            + "Cant. Descripci¾n Precio base IGV Precio unitario Subtotal\n"
+            + "1.0000 Servicio integral 1000.00 180.00 1180.00 1180.00\n"
+            + "GRAVADA 1000.00\nIGV 180.00\nTOTAL 1180.00\n"
+        )
+        items = classify_receipt(text).items
+    
+>       assert len(items) == 1
+E       assert 0 == 1
+E        +  where 0 = len(())
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:611: AssertionError
+_____________ test_multiline_description_continues_previous_item ______________
+
+    def test_multiline_description_continues_previous_item() -> None:
+        text = (
+            _base()
+            + "Cant. Descripci¾n Precio Unitario Importe\n"
+            + "1 Servicio base 100.00 100.00\n"
+            + "con monitoreo remoto incluido\n"
+            + "GRAVADA 100.00\nIGV 18.00\nTOTAL 118.00\n"
+        )
+        items = classify_receipt(text).items
+    
+        assert len(items) == 1
+>       assert items[0].description == "Servicio base con monitoreo remoto incluido"
+E       AssertionError: assert 'Servicio con...moto incluido' == 'Servicio bas...moto incluido'
+E         
+E         - Servicio base con monitoreo remoto incluido
+E         ?          -----
+E         + Servicio con monitoreo remoto incluido
+
+tests\unit\ingestion\test_imp15_sunat_formats.py:630: AssertionError
+___________ test_image_with_exif_rotation_is_transposed_before_ocr ____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002009EACB4A0>
+
+    def test_image_with_exif_rotation_is_transposed_before_ocr(monkeypatch) -> None:
+        sizes = _capture_sizes(monkeypatch)
+        payload = _jpeg_with_orientation((200, 120), orientation=6)
+    
+        LocalOcrAdapter().extract_text(payload, "image/jpeg")
+    
+>       assert sizes == [(120, 200)]
+E       assert [(200, 120)] == [(120, 200)]
+E         
+E         At index 0 diff: (200, 120) != (120, 200)
+E         Use -v to get more diff
+
+tests\unit\ingestion\test_imp15_ocr_orientation.py:60: AssertionError
+_______ test_reconstruct_keeps_two_column_pair_when_value_box_is_taller _______
+
+    def test_reconstruct_keeps_two_column_pair_when_value_box_is_taller() -> None:
+        items = [
+            _token("Fecha de Emision:", x0=20, y_mid=100, width=180, height=12),
+            _token("2026-06-03", x0=400, y_mid=108, width=120, height=30),
+            _token("Moneda:", x0=20, y_mid=145, width=80, height=12),
+        ]
+    
+>       assert reconstruct_ocr_lines(items).splitlines() == [
+            "Fecha de Emision: 2026-06-03",
+            "Moneda:",
+        ]
+E       AssertionError: assert ['Fecha de Em...3', 'Moneda:'] == ['Fecha de Em...3', 'Moneda:']
+E         
+E         At index 0 diff: 'Fecha de Emision:' != 'Fecha de Emision: 2026-06-03'
+E         Left contains one more item: 'Moneda:'
+E         Use -v to get more diff
+
+tests\unit\ingestion\test_imp15_ocr_orientation.py:88: AssertionError
+______ test_reconstructed_a4_header_feeds_parser_with_date_and_currency _______
+
+    def test_reconstructed_a4_header_feeds_parser_with_date_and_currency() -> None:
+        items = [
+            _token("FACTURA ELECTRONICA", x0=20, y_mid=40, width=220),
+            _token("RUC:", x0=20, y_mid=70, width=40),
+            _token(RUC_EMISOR, x0=120, y_mid=70, width=110),
+            _token("F. Emision:", x0=20, y_mid=100, width=130, height=12),
+            _token("07/12/2026", x0=400, y_mid=108, width=120, height=30),
+            _token("Moneda:", x0=20, y_mid=140, width=70, height=12),
+            _token("SOL", x0=400, y_mid=148, width=40, height=30),
+            _token("Serie F001-00000999", x0=20, y_mid=180, width=180),
+            _token("Total:", x0=20, y_mid=210, width=50),
+            _token("118.00", x0=120, y_mid=210, width=60),
+        ]
+    
+        receipt = classify_receipt(reconstruct_ocr_lines(items))
+    
+        assert receipt.receipt_number == "F001-00000999"
+>       assert receipt.issue_date == date(2026, 12, 7)
+E       AssertionError: assert None == datetime.date(2026, 12, 7)
+E        +  where None = ReceiptData(receipt_type='factura', series='F001', correlative='00000999', receipt_number='F001-00000999', issue_date=...nfidence=0.4, validation_warnings_json=('MISSING_ISSUE_DATE',), title='Factura F001-00000999 ù Emisor no identificado').issue_date
+E        +  and   datetime.date(2026, 12, 7) = date(2026, 12, 7)
+
+tests\unit\ingestion\test_imp15_ocr_orientation.py:134: AssertionError
+=========================== short test summary info ===========================
+FAILED backend::test_ticket_80mm_header_dates_currency_and_payment - Assertio...
+FAILED backend::test_a4_two_columns_pairs_label_and_value_blocks - AssertionE...
+FAILED backend::test_a4_two_columns_issuer_customer_and_addresses - Assertion...
+FAILED backend::test_a4_two_columns_amount_block_and_items - AssertionError: ...
+FAILED backend::test_nubefact_header_spanish_date_and_currency - AssertionErr...
+FAILED backend::test_nubefact_amounts_items_with_code_units_and_multiline_description
+FAILED backend::test_efact_header_due_date_currency_and_payment - AssertionEr...
+FAILED backend::test_efact_issuer_customer_and_amounts - AssertionError: asse...
+FAILED backend::test_sunat_sol_header_dates_currency_and_payment - AssertionE...
+FAILED backend::test_sunat_sol_emission_is_not_confused_with_due_date - Asser...
+FAILED backend::test_sunat_sol_items_with_four_decimal_quantities - Assertion...
+FAILED backend::test_credit_invoice_dates_currency_and_payment - AssertionErr...
+FAILED backend::test_credit_invoice_six_column_items_without_unit - Assertion...
+FAILED backend::test_credit_invoice_amount_block_and_physically_consistent_total
+FAILED backend::test_issue_date_label_variants[F. Emisi\xf3n:] - AssertionErr...
+FAILED backend::test_issue_date_label_variants[Fec. Emisi\xf3n:] - AssertionE...
+FAILED backend::test_issue_date_label_variants[F. de Emisi\xf3n:] - Assertion...
+FAILED backend::test_issue_date_label_variants[Emitido el:] - AssertionError:...
+FAILED backend::test_due_date_label_variants_do_not_replace_issue_date[F. Vencimiento:]
+FAILED backend::test_due_date_label_variants_do_not_replace_issue_date[Fec. Venc.:]
+FAILED backend::test_issue_date_formats[03.06.2026-expected3] - AssertionErro...
+FAILED backend::test_issue_date_formats[03 de junio de 2026-expected4] - Asse...
+FAILED backend::test_issue_date_formats[03 Jun 2026-expected5] - AssertionErr...
+FAILED backend::test_due_date_only_never_becomes_issue_date - AssertionError:...
+FAILED backend::test_two_column_block_pairs_date_labels_and_values - Assertio...
+FAILED backend::test_subtotal_plural_label_variants[OPERACIONES GRAVADAS] - A...
+FAILED backend::test_subtotal_plural_label_variants[OP. GRAVADAS] - Assertion...
+FAILED backend::test_subtotal_plural_label_variants[TOTAL OP. GRAVADAS] - Ass...
+FAILED backend::test_subtotal_plural_label_variants[TOTAL VALOR VENTA] - Asse...
+FAILED backend::test_total_label_variants[PRECIO DE VENTA TOTAL] - AssertionE...
+FAILED backend::test_discount_label_variants[DESCUENTOS] - AssertionError: as...
+FAILED backend::test_amount_two_column_block_pairs_labels_and_values - Assert...
+FAILED backend::test_payment_method_variants[TRANSFERENCIA-Transferencia] - A...
+FAILED backend::test_payment_method_variants[DEPOSITO-Dep\xf3sito] - Assertio...
+FAILED backend::test_item_units_with_code_and_four_decimals[NIU] - assert 0 == 1
+FAILED backend::test_item_units_with_code_and_four_decimals[ZZ] - assert 0 == 1
+FAILED backend::test_item_units_with_code_and_four_decimals[UND] - assert 0 == 1
+FAILED backend::test_item_units_with_code_and_four_decimals[KGM] - assert 0 == 1
+FAILED backend::test_item_units_with_code_and_four_decimals[CJA] - assert 0 == 1
+FAILED backend::test_six_column_layout_without_unit_keeps_item_rows - assert ...
+FAILED backend::test_multiline_description_continues_previous_item - Assertio...
+FAILED backend::test_image_with_exif_rotation_is_transposed_before_ocr - asse...
+FAILED backend::test_reconstruct_keeps_two_column_pair_when_value_box_is_taller
+FAILED backend::test_reconstructed_a4_header_feeds_parser_with_date_and_currency
+44 failed, 46 passed in 1.49s
