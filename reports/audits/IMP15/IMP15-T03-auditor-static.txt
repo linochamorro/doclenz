@@ -1,0 +1,40 @@
+IMP15-T03 — Auditor estático (solo lectura; sin Gate, suites, servidores ni `pnpm build`)
+========================================================================================
+Proyecto: <PROJECT_ROOT> · HEAD auditado: d9429ba · Base: 77d88a7
+Fecha: 2026-12-07 · P4 = 0 · 0 datos reales · 0 secretos · 0 G-10
+Rol: Auditor independiente (sesión hija separada, OpenCode Harness)
+
+# 1. check-hygiene.py
+check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+
+# 2. ruff check backend + suites nuevas IMP15 (config del proyecto)
+All checks passed!
+
+# 3. mypy --strict backend/app tools/scripts
+Success: no issues found in 96 source files
+
+# 4. export-contracts.py --check
+Contratos sincronizados y hashes válidos
+
+# 5. Contratos: operaciones y operationId calculados sobre la referencia versionada
+python -c (lee docs/architecture/openapi-v1.json)
+operaciones: 42
+operationId no nulos: 42
+operationId unicos: 42
+duplicados: []
+
+# 6. Nota sobre ruff en `tests/` con la config del proyecto
+`ruff check backend tests/unit tests/integration tests/evals` devuelve 58 findings
+PREEXISTENTES (I001/RUF100/FURB157/F401/PERF102) en archivos ajenos a este bloque
+(p. ej. tests/evals/conftest.py, tests/integration/ingestion/conftest.py,
+tests/unit/ingestion/test_sunat_multilayout.py).
+Ninguno de los dos archivos nuevos de IMP15 aparece en esa lista; con el alcance
+canónico del proyecto (`ruff check backend`) y la comprobación `--isolated` de las
+suites nuevas el resultado es 0. Se registra como INFO (deuda de configuración de
+ruff para `tests/`, no regresión de IMP15).
+
+# 7. Cobertura
+SUFFICIENT en estático (OCR, parser, UI, i18n/a11y, contratos, alcance, higiene).
+LIMITED en ejecución: por contrato de esta auditoría no se ejecutaron pytest,
+vitest, Gate E2E, servidores ni `pnpm build`; el Tester en paralelo es el
+responsable de la conformidad funcional.

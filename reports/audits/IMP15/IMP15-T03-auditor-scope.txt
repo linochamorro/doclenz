@@ -1,0 +1,56 @@
+IMP15-T03 — Auditor: alcance del diff, árbol y contratos
+========================================================
+Proyecto: <PROJECT_ROOT> · Rango: 77d88a7..d9429ba · HEAD: d9429ba
+
+# 1. Árbol de trabajo
+`git status --porcelain --untracked-files=all` en HEAD d9429ba:
+  ?? .pi/agents/architect.md
+  ?? .pi/agents/auditor.md
+  ?? .pi/agents/designer.md
+  ?? .pi/agents/developer.md
+  ?? .pi/agents/tester.md
+=> Solo `.pi/` local no versionado (permitido por el paquete); producto, pruebas,
+   contratos y documentación versionada sin cambios pendientes.
+
+# 2. Archivos versionados tocados (git diff --name-status 77d88a7..d9429ba)
+Producto (6):
+  M backend/app/adapters/ocr/local_ocr.py
+  M backend/app/domain/receipts.py
+  M frontend/src/features/library/ImportReviewView.tsx
+  M frontend/src/features/viewer/ReceiptEditor.tsx
+  M frontend/src/shared/i18n/dictionaries.ts
+  M frontend/src/styles.css
+Pruebas (7):
+  M tests/e2e/battery.py
+  A tests/frontend/imp15-t02-designer.test.tsx
+  M tests/frontend/imp7-t02-ui.test.tsx
+  M tests/frontend/imp7-t03-replace-guard.test.tsx
+  M tests/frontend/imp12-t02-pase-a.test.tsx
+  A tests/unit/ingestion/test_imp15_ocr_orientation.py
+  A tests/unit/ingestion/test_imp15_sunat_formats.py
+Documentación y reportes:
+  A docs/sdd/packages/P-05-IMP15-ocr-sunat-formats-date-dupes-ux.md
+  A reports/implementation/IMP15/IMP15-T0{1,2,3}-*.md (6 reportes de tarea)
+  A reports/implementation/IMP15/evidence/IMP15-T0{1,2,3}-* (36 evidencias)
+  A reports/audits/IMP15/IMP15-T03-auditor*.{md,txt} (este dictamen)
+
+# 3. Controles de alcance (diff vacío = sin cambios)
+`git diff --stat 77d88a7..d9429ba -- STATE.md docs/sdd/tasks.md docs/images temporary
+ backend/pyproject.toml backend/uv.lock frontend/package.json pnpm-lock.yaml`:
+  (sin salida)
+=> 0 cambios en STATE.md, docs/sdd/tasks.md, docs/images/ ni temporary/;
+   0 dependencias nuevas (ni Python ni Node); 0 Docker; 0 llamadas LLM.
+
+# 4. Contratos
+`export-contracts.py --check` => Contratos sincronizados y hashes válidos (0 drift).
+Referencia versionada docs/architecture/openapi-v1.json: 42 operaciones, 42
+`operationId` no nulos y únicos, 0 duplicados.
+La evidencia del bloque `IMP15-T01-contracts.txt` registra además
+`test_contract_guard` 4/4 (leída como documento; no re-ejecutada por el Auditor).
+
+# 5. Higiene pública (G-6b)
+`check-hygiene.py` => 0 findings (P4=0, no secrets or prohibited indexed files)
+sobre el árbol completo, incluidos este dictamen y sus tres evidencias.
+
+# 6. Git
+HEAD local d9429ba; sin remoto configurado; 0 `git push` (G-12 vigente).
