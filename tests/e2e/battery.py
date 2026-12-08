@@ -324,9 +324,8 @@ _SAVE_BATCH_NAME = re.compile(r"^(Aceptar y guardar todo el lote|Accept & save a
 _ACCEPT_ALL_TOP = '[data-testid="import-accept-all-top"]'
 _ACCEPT_ALL_BOTTOM = '[data-testid="import-accept-all-bottom"]'
 _DUPLICATE_BADGE = '[data-testid="import-duplicate-badge"]'
-_DUPLICATE_KEEP = re.compile(r"^(Cargar nuevamente|Keep both)$")
+_DUPLICATE_KEEP = re.compile(r"^(Conservar ambos|Keep both)$")
 _DUPLICATE_REPLACE = re.compile(r"^(Reemplazar anterior|Replace existing)$")
-_DUPLICATE_REMOVE = re.compile(r"^(Eliminar del lote|Remove from batch)$")
 _VIEW_FULL_NAME = re.compile(r"^(Revisar|Review)$")
 # El botón por fila añade el nombre del archivo a su `aria-label`; este patrón
 # resuelve el nombre accesible completo sin ambigüedad con otros botones.
@@ -481,7 +480,7 @@ def _wait_row_text(page: Any, name: str, expected: str, timeout_s: float = 60.0)
 
 
 def _click_pending_keep_both(page: Any) -> bool:
-    """Pulsa «Cargar nuevamente» en la primera fila duplicada sin decisión."""
+    """Pulsa «Conservar ambos» en la primera fila duplicada sin decisión."""
 
     for row in _duplicate_rows(page).all():
         button = row.get_by_role("button", name=_DUPLICATE_KEEP)
@@ -495,7 +494,7 @@ def _click_pending_keep_both(page: Any) -> bool:
 
 
 def _resolve_duplicates_keep_both(page: Any, timeout_s: float = 120.0) -> int:
-    """Resuelve con «Cargar nuevamente» todos los duplicados del lote vigente.
+    """Resuelve con «Conservar ambos» todos los duplicados del lote vigente.
 
     Las decisiones no sobreviven a una navegación, así que este helper se llama
     justo antes de «Aceptar y guardar todo el lote». Espera a que la consulta
@@ -2235,7 +2234,7 @@ def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
 
         # `IMP7-T03` (CA-03): al volver del visor las decisiones no sobreviven;
         # la boleta B002-00000077 ya existe en la BD confirmada, así que se
-        # elige «Cargar nuevamente» antes de guardar el lote.
+        # elige «Conservar ambos» antes de guardar el lote.
         _resolve_duplicates_keep_both(page)
 
         # Aceptar y guardar todo el lote (acción inferior): confirma todos los
@@ -3581,7 +3580,7 @@ def s57_sequential_progress(ctx: BatteryContext) -> dict[str, Any]:
     "IMP7 CA-03: duplicados confirmados e intra-lote con decisión explícita, RBAC y reemplazo seguro",
 )
 def s58_duplicates(ctx: BatteryContext) -> dict[str, Any]:
-    """Reemplazo de un confirmado, «Cargar nuevamente» intra-lote y RBAC de `user`."""
+    """Reemplazo de un confirmado, «Conservar ambos» intra-lote y RBAC de `user`."""
 
     before = _total(ctx)
     single_folder = _unique_import_folder(
@@ -3624,10 +3623,13 @@ def s58_duplicates(ctx: BatteryContext) -> dict[str, Any]:
         actions = row.locator('[data-testid="import-duplicate-actions"]')
         keep = actions.get_by_role("button", name=_DUPLICATE_KEEP)
         replace = actions.get_by_role("button", name=_DUPLICATE_REPLACE)
-        remove = actions.get_by_role("button", name=_DUPLICATE_REMOVE)
-        assert actions.get_by_role("button").count() == 3
-        assert keep.count() == 1 and replace.count() == 1 and remove.count() == 1
-        assert keep.is_enabled() and replace.is_enabled() and remove.is_enabled()
+        assert actions.get_by_role("button").count() == 2
+        assert keep.count() == 1 and replace.count() == 1
+        assert keep.is_enabled() and replace.is_enabled()
+        assert keep.inner_text().strip() == "Conservar ambos"
+        row_text_before = row.inner_text()
+        assert "Cargar nuevamente" not in row_text_before, row_text_before
+        assert "Eliminar del lote" not in row_text_before, row_text_before
 
         blocked = page.locator('[data-testid="import-save-blocked"]')
         blocked.wait_for(state="visible", timeout=30_000)
@@ -3705,11 +3707,12 @@ def s58_duplicates(ctx: BatteryContext) -> dict[str, Any]:
             assert user_replace.is_disabled(), "user no debe poder reemplazar un comprobante ajeno"
             assert "Sin permiso para reemplazar" in user_row.inner_text(), user_row.inner_text()
             assert user_actions.get_by_role("button", name=_DUPLICATE_KEEP).is_enabled()
-            user_remove = user_actions.get_by_role("button", name=_DUPLICATE_REMOVE)
-            assert user_remove.is_enabled()
+            assert user_actions.get_by_role("button", name=_DUPLICATE_KEEP).inner_text().strip() == (
+                "Conservar ambos"
+            )
 
             user_draft_id = _batch_summary(user_page)["imported_documents"][0]
-            user_remove.click()
+            user_row.get_by_role("button", name=_ROW_DELETE_NAME).click()
             deadline = time.monotonic() + 30
             while (
                 time.monotonic() < deadline
@@ -5199,7 +5202,7 @@ def s65_edited_badge_and_confirm(ctx: BatteryContext) -> dict[str, Any]:
             item["document_id"] for item in batch["imported_items"] if item["name"] == name
         )
         # Duplicados intactos: la boleta B002-77 ya está confirmada y el lote lo
-        # detecta con sus acciones; «Cargar nuevamente» desbloquea el resumen.
+        # detecta con sus acciones; «Conservar ambos» desbloquea el resumen.
         _wait_duplicate_rows(page, 1)
         row = _review_row(page, name)
         assert row.locator(_DUPLICATE_BADGE).count() == 1
@@ -8199,6 +8202,377 @@ def s84_settings_safe_restore(ctx: BatteryContext) -> dict[str, Any]:
         }
     finally:
         context.close()
+
+
+# ---------------------------------------------------------------------------
+# IMP15-T03 (CA-01..CA-03): duplicados simplificados, fechas de texto y
+# formatos SUNAT/EXIF con fixtures sintéticos.
+# ---------------------------------------------------------------------------
+
+
+@scenario(
+    "S85",
+    "IMP15 CA-01: duplicado con «Conservar ambos»/«Reemplazar anterior», fila con Volver a cargar/Eliminar y lote bloqueado",
+)
+def s85_duplicate_actions(ctx: BatteryContext) -> dict[str, Any]:
+    """Verifica las dos acciones de la alerta y el desbloqueo por decisión/eliminación."""
+
+    before = _total(ctx)
+    folder = _unique_import_folder(
+        ctx,
+        "s85",
+        [
+            ("boleta-a.png", ctx.fixture("boleta_png")),
+            ("boleta-b.png", ctx.fixture("boleta_png")),
+        ],
+    )
+    context, page = _ui_context(ctx)
+    imported: list[str] = []
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        _open_import_folder_dialog(page)
+        _select_import_folder(page, folder)
+        _submit_import_dialog(page)
+        _wait_import_review(page)
+        _wait_duplicate_rows(page, 2)
+        imported = list(_batch_summary(page)["imported_documents"])
+        assert len(imported) == 2, imported
+        ids_by_name = {
+            item["name"]: item["document_id"]
+            for item in _batch_summary(page)["imported_items"]
+        }
+        deleted_id = ids_by_name["boleta-b.png"]
+
+        first = _review_row(page, "boleta-a.png")
+        second = _review_row(page, "boleta-b.png")
+        assert first.count() == 1 and second.count() == 1
+        for row in (first, second):
+            actions = row.locator('[data-testid="import-duplicate-actions"]')
+            assert actions.get_by_role("button").count() == 2
+            keep = actions.get_by_role("button", name=_DUPLICATE_KEEP)
+            replace = actions.get_by_role("button", name=_DUPLICATE_REPLACE)
+            assert keep.count() == 1 and replace.count() == 1
+            assert keep.inner_text().strip() == "Conservar ambos"
+            text = row.inner_text()
+            assert "Cargar nuevamente" not in text, text
+            assert "Eliminar del lote" not in text, text
+            row_actions = row.locator(".import-review-actions")
+            assert row_actions.get_by_role("button", name=_RELOAD_NAME).count() == 1
+            assert row_actions.get_by_role("button", name=_ROW_DELETE_NAME).count() == 1
+
+        blocked = page.locator('[data-testid="import-save-blocked"]')
+        blocked.wait_for(state="visible", timeout=30_000)
+        _assert_accept_all_state(page, enabled=False, blocked=True)
+
+        first.get_by_role("button", name=_DUPLICATE_KEEP).click()
+        deadline = time.monotonic() + 20
+        while time.monotonic() < deadline:
+            if (
+                first.get_by_role("button", name=_DUPLICATE_KEEP).get_attribute("aria-pressed")
+                == "true"
+            ):
+                break
+            page.wait_for_timeout(150)
+        assert (
+            first.get_by_role("button", name=_DUPLICATE_KEEP).get_attribute("aria-pressed")
+            == "true"
+        )
+        blocked.wait_for(state="visible", timeout=20_000)
+        _assert_accept_all_state(page, enabled=False, blocked=True)
+
+        second.get_by_role("button", name=_ROW_DELETE_NAME).click()
+        deadline = time.monotonic() + 45
+        while time.monotonic() < deadline and _review_row(page, "boleta-b.png").count() > 0:
+            page.wait_for_timeout(200)
+        assert _review_row(page, "boleta-b.png").count() == 0
+        blocked.wait_for(state="detached", timeout=20_000)
+        _, accept_bottom = _assert_accept_all_state(page, enabled=True, blocked=False)
+        expect(ctx.admin.request("GET", f"/api/v1/documents/{deleted_id}"), 404)
+
+        remaining = list(_batch_summary(page)["imported_documents"])
+        assert len(remaining) == 1, remaining
+        accept_bottom.click()
+        page.wait_for_url(UI_BASE + "/library", timeout=60_000)
+        page.wait_for_selector("table.receipt-table tbody tr", timeout=20_000)
+        _wait_for_review_status(ctx, remaining[0], "confirmed")
+        _delete_documents(ctx, remaining)
+        imported = []
+        assert _total(ctx) == before
+
+        return {
+            "duplicate_alert": {
+                "buttons": 2,
+                "keep": "Conservar ambos",
+                "replace": "Reemplazar anterior",
+                "removed_actions": 0,
+            },
+            "row_actions": {"reload": True, "delete": True},
+            "blocked_before_decision": True,
+            "blocked_with_one_pending": True,
+            "unblocked_after_keep_and_delete": True,
+            "batch_confirmed": True,
+            "cleanup": {"total_restored": True},
+        }
+    finally:
+        context.close()
+        _remove_import_folder(ctx, folder)
+        _discard_documents(ctx, imported)
+
+
+@scenario(
+    "S86",
+    "IMP15 CA-02: fechas de emisión/vencimiento como texto ISO, valor completo, inválida sin PATCH y válida persistida",
+)
+def s86_text_date_inputs(ctx: BatteryContext) -> dict[str, Any]:
+    """Edita fechas ISO sin input nativo y valida la persistencia real."""
+
+    before = _total(ctx)
+    created = expect(_upload(ctx.admin, ctx.fixture("a4_pdf")), 201).json()
+    document_id = str(created["id"])
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        _open_viewer(page, document_id)
+        if page.get_by_role("button", name="Editar", exact=True).count() == 1:
+            page.get_by_role("button", name="Editar", exact=True).click()
+        page.wait_for_selector("input#receipt-issue_date", timeout=30_000)
+        issue = page.locator("#receipt-issue_date")
+        due = page.locator("#receipt-due_date")
+        assert issue.evaluate("(el) => el.tagName") == "INPUT"
+        assert issue.get_attribute("type") == "text"
+        assert due.get_attribute("type") == "text"
+        assert issue.get_attribute("inputmode") == "numeric"
+        assert due.get_attribute("inputmode") == "numeric"
+        assert issue.get_attribute("placeholder") == "AAAA-MM-DD"
+        assert due.get_attribute("placeholder") == "AAAA-MM-DD"
+        assert page.locator(".receipt-editor input[type=date]").count() == 0
+
+        issue.fill("2026-05-22")
+        assert issue.input_value() == "2026-05-22"
+        fit = issue.evaluate(
+            """(el) => ({
+                scrollWidth: el.scrollWidth,
+                clientWidth: el.clientWidth,
+                value: el.value,
+            })"""
+        )
+        assert fit["value"] == "2026-05-22", fit
+        assert fit["scrollWidth"] <= fit["clientWidth"] + 1, fit
+
+        patches: list[str] = []
+        page.on(
+            "request",
+            lambda request: patches.append(request.url)
+            if request.method == "PATCH" and request.url.endswith(f"/documents/{document_id}/receipt")
+            else None,
+        )
+        issue.fill("2026-02-30")
+        page.locator(".receipt-editor").get_by_role(
+            "button", name="Guardar", exact=True
+        ).click()
+        error = page.locator("#receipt-issue_date-error")
+        error.wait_for(state="visible", timeout=20_000)
+        assert "fecha real con formato AAAA-MM-DD" in error.inner_text()
+        assert issue.get_attribute("aria-invalid") == "true"
+        assert issue.get_attribute("aria-describedby") == "receipt-issue_date-error"
+        page.wait_for_timeout(1000)
+        assert patches == [], patches
+
+        issue.fill("2026-05-22")
+        due.fill("2026-06-30")
+        assert page.locator("#receipt-issue_date-error").count() == 0
+        with page.expect_response(
+            lambda response: response.request.method == "PATCH"
+            and response.url.endswith(f"/documents/{document_id}/receipt"),
+            timeout=60_000,
+        ) as patch_info:
+            page.locator(".receipt-editor").get_by_role(
+                "button", name="Guardar", exact=True
+            ).click()
+        assert patch_info.value.status == 200, patch_info.value.status
+        deadline = time.monotonic() + 30
+        detail: dict[str, Any] = {}
+        while time.monotonic() < deadline:
+            detail = expect(
+                ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200
+            ).json()
+            if (
+                detail["receipt"]["issue_date"] == "2026-05-22"
+                and detail["receipt"]["due_date"] == "2026-06-30"
+            ):
+                break
+            time.sleep(0.2)
+        assert detail["receipt"]["issue_date"] == "2026-05-22", detail["receipt"]
+        assert detail["receipt"]["due_date"] == "2026-06-30", detail["receipt"]
+        assert len(patches) == 1, patches
+
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_selector("#receipt-issue_date", timeout=30_000)
+        assert page.locator("#receipt-issue_date").inner_text() == "2026-05-22"
+        assert page.locator("#receipt-due_date").inner_text() == "2026-06-30"
+        return {
+            "type": "text",
+            "inputmode": "numeric",
+            "placeholder": "AAAA-MM-DD",
+            "native_date_inputs": 0,
+            "full_value_visible": True,
+            "invalid_rejected_without_patch": True,
+            "valid_persisted": True,
+            "cleanup": {"total_restored": _total(ctx) == before + 1},
+        }
+    finally:
+        context.close()
+        _discard_documents(ctx, [document_id])
+
+
+def _synthetic_two_column_pdf(path: Path) -> None:
+    """PDF A4 sintético con cabecera a dos columnas, ítems y montos separados."""
+
+    import pymupdf
+
+    document = pymupdf.open()
+    page = document.new_page(width=595, height=842)
+
+    def put(x: float, y: float, text: str, size: float = 9.5) -> None:
+        page.insert_text((x, y), text, fontname="helv", fontsize=size)
+
+    put(40, 50, "FACTURA ELECTRONICA", 12)
+    put(40, 72, "RUC: 20123456786")
+    put(40, 90, "Clinica Sintetica S.A.C.")
+    put(40, 108, "Av. Los Alamos 123, Surco")
+    put(40, 140, "Fecha de Emisión:")
+    put(320, 140, "03/06/2026")
+    put(40, 160, "Fecha de Vencimiento:")
+    put(320, 160, "03/07/2026")
+    put(40, 180, "Moneda:")
+    put(320, 180, "SOL")
+    put(40, 200, "Condición de Pago:")
+    put(320, 200, "CREDITO")
+    put(40, 230, "Señor(es):")
+    put(320, 230, "Constructora Andina S.A.C.")
+    put(40, 250, "Tipo de Doc:")
+    put(320, 250, "RUC")
+    put(40, 270, "N° Documento:")
+    put(320, 270, "20987654326")
+    put(40, 290, "Dirección:")
+    put(320, 290, "Av. Los Alamos 123, Surco")
+    put(40, 320, "Serie E001-00000042")
+    put(40, 350, "Item Cant. Unid. Codigo Descripción P. Unit. Importe", 9)
+    put(40, 370, "1 1.0000 NIU 12345 Servicio de consultoría 100.00 100.00", 9)
+    put(40, 388, "2 2.0000 NIU 67890 Licencia anual 50.00 100.00", 9)
+    put(360, 430, "OPERACIONES GRAVADAS")
+    put(500, 430, "200.00")
+    put(360, 450, "IGV 18%")
+    put(500, 450, "36.00")
+    put(360, 470, "IMPORTE TOTAL")
+    put(500, 470, "236.00")
+    document.save(str(path))
+    document.close()
+
+
+@scenario(
+    "S87",
+    "IMP15 CA-03: PDF A4 sintético a 2 columnas y OCR de imagen rotada con EXIF; campos e ítems correctos",
+)
+def s87_sunat_formats_and_exif(ctx: BatteryContext) -> dict[str, Any]:
+    """Sube fixtures sintéticos generados en el workdir y comprueba la extracción."""
+
+    before = _total(ctx)
+    pdf_path = ctx.env.workdir / "imp15-t03-a4-dos-columnas.pdf"
+    rotated_path = ctx.env.workdir / "imp15-t03-boleta-rotada.png"
+    _synthetic_two_column_pdf(pdf_path)
+
+    from PIL import Image
+
+    source = Image.open(ctx.fixture("boleta_png")).convert("RGB")
+    stored = source.rotate(90, expand=True)
+    exif = Image.Exif()
+    exif[274] = 6
+    stored.save(rotated_path, format="PNG", exif=exif)
+
+    pdf_detail = expect(
+        _upload(ctx.admin, pdf_path, filename="imp15-t03-a4-dos-columnas.pdf"), 201
+    ).json()
+    rotated_detail = expect(
+        _upload(ctx.admin, rotated_path, filename="imp15-t03-boleta-rotada.png"), 201
+    ).json()
+    document_ids = [str(pdf_detail["id"]), str(rotated_detail["id"])]
+    try:
+        pdf_receipt = pdf_detail["receipt"]
+        assert pdf_detail["review_status"] == "confirmed"
+        assert pdf_receipt["receipt_type"] == "factura", pdf_receipt
+        assert pdf_receipt["receipt_number"] == "E001-00000042", pdf_receipt
+        assert pdf_receipt["issue_date"] == "2026-06-03", pdf_receipt
+        assert pdf_receipt["due_date"] == "2026-07-03", pdf_receipt
+        assert pdf_receipt["currency"] == "PEN", pdf_receipt
+        assert pdf_receipt["payment_method"] == "Crédito", pdf_receipt
+        assert pdf_receipt["subtotal"] == "200.00", pdf_receipt
+        assert pdf_receipt["tax_igv"] == "36.00", pdf_receipt
+        assert pdf_receipt["total_amount"] == "236.00", pdf_receipt
+        assert [item["description"] for item in pdf_receipt["items"]] == [
+            "Servicio de consultoría",
+            "Licencia anual",
+        ], pdf_receipt["items"]
+        assert [float(item["quantity"]) for item in pdf_receipt["items"]] == [1.0, 2.0], (
+            pdf_receipt["items"]
+        )
+
+        rotated_receipt = rotated_detail["receipt"]
+        assert rotated_detail["ocr_engine"] == "RapidOCR ONNX CPU", rotated_detail
+        assert rotated_receipt["receipt_number"] == "B002-00000077", rotated_receipt
+        assert rotated_receipt["total_amount"] == "59.00", rotated_receipt
+        assert len(rotated_receipt["items"]) == 2, rotated_receipt
+
+        context, page = _ui_context(ctx)
+        try:
+            _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+            _open_viewer(page, str(pdf_detail["id"]))
+            if page.get_by_role("button", name="Editar", exact=True).count() == 1:
+                page.get_by_role("button", name="Editar", exact=True).click()
+            page.wait_for_selector("input#receipt-issue_date", timeout=30_000)
+            values = _assert_viewer_fields(
+                page,
+                {
+                    "issue_date": "2026-06-03",
+                    "due_date": "2026-07-03",
+                    "currency": "PEN",
+                    "payment_method": "Crédito",
+                    "subtotal": "200.00",
+                    "tax_igv": "36.00",
+                    "total_amount": "236.00",
+                },
+            )
+            assert _assert_viewer_items(page, ["Servicio de consultoría", "Licencia anual"]) == 2
+        finally:
+            context.close()
+
+        return {
+            "pdf": {
+                "number": pdf_receipt["receipt_number"],
+                "issue_date": pdf_receipt["issue_date"],
+                "due_date": pdf_receipt["due_date"],
+                "currency": pdf_receipt["currency"],
+                "payment": pdf_receipt["payment_method"],
+                "subtotal": pdf_receipt["subtotal"],
+                "igv": pdf_receipt["tax_igv"],
+                "total": pdf_receipt["total_amount"],
+                "items": len(pdf_receipt["items"]),
+                "values_in_viewer": values,
+            },
+            "exif": {
+                "orientation": 6,
+                "receipt_number": rotated_receipt["receipt_number"],
+                "total": rotated_receipt["total_amount"],
+                "items": len(rotated_receipt["items"]),
+                "ocr_engine": rotated_detail["ocr_engine"],
+            },
+            "cleanup": {"documents_before": before},
+        }
+    finally:
+        _discard_documents(ctx, document_ids)
+        assert _total(ctx) == before, (_total(ctx), before)
+
 
 
 
