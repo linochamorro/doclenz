@@ -230,9 +230,11 @@ function buildReloadedRow(file: File, detail: DocumentDetailResponse): ReviewRow
 }
 
 /**
- * `CA-03`: alerta y tres acciones de una fila duplicada. La decisión es
- * exclusiva (`aria-pressed`) y «Reemplazar anterior» se deshabilita con motivo
- * cuando ningún match confirmado permite reemplazo.
+ * `CA-03` + `IMP15-T02` (`CA-01`): alerta y dos decisiones de una fila
+ * duplicada. La decisión es exclusiva (`aria-pressed`) y «Reemplazar anterior»
+ * se deshabilita con motivo cuando ningún match confirmado permite reemplazo.
+ * Descartar el borrador o volver a cargar el archivo son acciones exclusivas
+ * de la fila (sin duplicarlas dentro de la alerta).
  */
 function DuplicateResolution({
   documentId,
@@ -240,14 +242,12 @@ function DuplicateResolution({
   batchNames,
   replaceReason,
   onDecision,
-  onRemove,
 }: {
   documentId: string;
   duplicate: DuplicateState;
   batchNames: string[];
   replaceReason: ReplaceBlockReason | null;
   onDecision: (decision: DuplicateDecision) => void;
-  onRemove: () => void;
 }) {
   const { t } = useI18n();
   const canReplace = replaceReason === null;
@@ -320,9 +320,6 @@ function DuplicateResolution({
             </span>
           ) : null}
           {t("view.importReview.duplicates.replace")}
-        </button>
-        <button type="button" className="button-danger" onClick={onRemove}>
-          {t("view.importReview.duplicates.remove")}
         </button>
       </div>
 
@@ -750,8 +747,8 @@ export function ImportReviewView() {
       await deleteDocument.mutateAsync(documentId);
       releaseThumbnail(documentId);
       saveBatch(toSummary(next));
-      // `CA-03`: «Eliminar del lote» no toca el comprobante existente; solo se
-      // re-evalúan los duplicados de las filas restantes.
+      // `CA-03`/`IMP15-T02`: «Eliminar» de la fila descarta el borrador y no
+      // toca el comprobante existente; solo se re-evalúan las filas restantes.
       const nextDuplicates = { ...duplicatesRef.current };
       delete nextDuplicates[documentId];
       duplicatesRef.current = nextDuplicates;
@@ -916,7 +913,6 @@ export function ImportReviewView() {
         batchNames={batchNames}
         replaceReason={replaceReason}
         onDecision={(decision) => setDuplicateDecision(documentId, decision)}
-        onRemove={() => void handleDelete(row)}
       />
     );
   }

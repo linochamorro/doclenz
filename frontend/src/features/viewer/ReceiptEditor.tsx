@@ -140,8 +140,6 @@ const AMOUNT_FIELDS: readonly FieldDef[] = [
   { key: "total_amount", label: "receiptField.total_amount" },
 ];
 
-type AmountFieldKey = (typeof AMOUNT_FIELDS)[number]["key"];
-
 /**
  * `CA-03`: la barra arranca en 10 %, sube suave hasta 92 % mientras el OCR
  * responde y se fija en 100 % (con `flushSync` + frame) antes de limpiarse.
@@ -171,8 +169,41 @@ function validateAmount(value: string): TranslationKey | null {
   return null;
 }
 
-function isAmountField(key: TextFieldKey): key is AmountFieldKey {
-  return AMOUNT_FIELDS.some((field) => field.key === key);
+/**
+ * `IMP15-T02` (`CA-02`): las fechas se validan como ISO real `YYYY-MM-DD`.
+ * Vacío se admite (viaja como `null`); cualquier otra cosa se rechaza antes
+ * del PATCH, incluidos días inexistentes (`2026-02-30`) y meses fuera de rango.
+ */
+const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function validateIsoDate(value: string): TranslationKey | null {
+  const text = value.trim();
+  if (text === "") {
+    return null;
+  }
+  const match = ISO_DATE_PATTERN.exec(text);
+  if (!match) {
+    return "viewer.receipt.dateInvalid";
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) {
+    return "viewer.receipt.dateInvalid";
+  }
+  const candidate = new Date(Date.UTC(year, month - 1, day));
+  if (
+    candidate.getUTCFullYear() !== year ||
+    candidate.getUTCMonth() !== month - 1 ||
+    candidate.getUTCDate() !== day
+  ) {
+    return "viewer.receipt.dateInvalid";
+  }
+  return null;
+}
+
+function isDateField(key: TextFieldKey): boolean {
+  return HEADER_FIELDS.some((field) => field.key === key && field.date === true);
 }
 
 /** Secciones renderizadas de forma uniforme (cabecera, emisor, cliente, montos). */
@@ -231,8 +262,12 @@ function FieldGroup({
                 ) : (
                   <input
                     id={inputId}
-                    type={field.date ? "date" : "text"}
-                    inputMode={field.date ? undefined : "decimal"}
+                    type="text"
+                    inputMode={field.date ? "numeric" : "decimal"}
+                    className={field.date ? "receipt-date-input" : undefined}
+                    placeholder={
+                      field.date ? t("receiptField.datePlaceholder") : undefined
+                    }
                     value={receipt[field.key]}
                     aria-invalid={error ? "true" : undefined}
                     aria-describedby={error ? errorId : undefined}
@@ -366,7 +401,7 @@ export function ReceiptEditor({
   });
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<TranslationKey | null>(null);
-  const [amountErrors, setAmountErrors] = useState<
+  const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<TextFieldKey, TranslationKey>>
   >({});
   const [itemErrors, setItemErrors] = useState<Record<number, TranslationKey>>({});
@@ -404,7 +439,7 @@ export function ReceiptEditor({
     }
     setSaved(false);
     setSaveError(null);
-    setAmountErrors({});
+    setFieldErrors({});
     setItemErrors({});
     setReextractError(null);
   }
@@ -473,17 +508,16 @@ export function ReceiptEditor({
     setSaved(false);
     // `IMP10-T02` Loop 1: editar descarta la confirmación de re-extracción.
     setReextracted(false);
-    if (isAmountField(key)) {
-      // Al corregir un monto, se retira su error hasta el próximo guardado.
-      setAmountErrors((current) => {
-        if (!(key in current)) {
-          return current;
-        }
-        const next = { ...current };
-        delete next[key];
-        return next;
-      });
-    }
+    // Al corregir un monto o una fecha, se retira su error hasta el próximo
+    // guardado (`IMP15-T02`, `CA-02`).
+    setFieldErrors((current) => {
+      if (!(key in current)) {
+        return current;
+      }
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
     setReceipt((current) => ({ ...current, [key]: value }));
   }
 
@@ -563,9 +597,20 @@ export function ReceiptEditor({
         errors[field.key] = error;
       }
     }
-    setAmountErrors(errors);
+    // `IMP15-T02` (`CA-02`): las fechas usan ISO real `YYYY-MM-DD`; vacío es
+    // válido y se enviará como `null` (el vencimiento es opcional).
+    for (const field of HEADER_FIELDS) {
+      if (!isDateField(field.key)) {
+        continue;
+      }
+      const error = validateIsoDate(receipt[field.key]);
+      if (error) {
+        errors[field.key] = error;
+      }
+    }
+    setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
-      // FIX-07 (`U01`): no se emite PATCH con montos inválidos.
+      // FIX-07 (`U01`) + `CA-02`: sin PATCH con montos o fechas inválidas.
       return;
     }
     if (onSave) {
@@ -666,7 +711,7 @@ export function ReceiptEditor({
             <FieldGroup
               receipt={receipt}
               fields={section.fields}
-              errors={amountErrors}
+              errors={fieldErrors}
               onChange={setField}
               editable={editable}
             />

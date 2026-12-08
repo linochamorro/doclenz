@@ -310,7 +310,7 @@ describe("IMP12-T02 · CA-03 · aceptar todo el lote arriba y abajo", () => {
     expect(top).toBeDisabled();
     expect(bottom).toBeDisabled();
 
-    await user.click(screen.getByRole("button", { name: "Cargar nuevamente" }));
+    await user.click(screen.getByRole("button", { name: "Conservar ambos" }));
     await waitFor(() => expect(screen.getByTestId("import-accept-all-top")).toBeEnabled());
     expect(screen.getByTestId("import-accept-all-bottom")).toBeEnabled();
 

@@ -169,6 +169,9 @@ export const es = {
   "viewer.receipt.saved": "Comprobante guardado.",
   "viewer.receipt.saveError": "No se pudo guardar el comprobante.",
   "viewer.receipt.amountInvalid": "El importe debe ser un número mayor o igual a 0.",
+  // IMP15-T02 (CA-02): fecha ISO real, sin selector nativo de calendario.
+  "viewer.receipt.dateInvalid":
+    "La fecha debe ser una fecha real con formato AAAA-MM-DD.",
   "viewer.receipt.itemDescriptionRequired": "Cada ítem necesita una descripción.",
   "viewer.receipt.reextract": "Re-extraer datos",
   "viewer.receipt.reextracting": "Re-extrayendo…",
@@ -184,6 +187,7 @@ export const es = {
   "receiptField.issue_date": "Fecha de emisión",
   "receiptField.issue_time": "Hora",
   "receiptField.due_date": "Vencimiento",
+  "receiptField.datePlaceholder": "AAAA-MM-DD",
   "receiptField.currency": "Moneda",
   "receiptField.payment_method": "Forma de pago",
   "receiptField.issuer_ruc": "RUC del emisor",
@@ -443,15 +447,14 @@ export const es = {
   "view.importReview.duplicates.batchDetail":
     "También aparece en este lote: {names}",
   "view.importReview.duplicates.actions": "Resolver duplicado",
-  "view.importReview.duplicates.keep": "Cargar nuevamente",
+  "view.importReview.duplicates.keep": "Conservar ambos",
   "view.importReview.duplicates.replace": "Reemplazar anterior",
-  "view.importReview.duplicates.remove": "Eliminar del lote",
   "view.importReview.duplicates.replaceBlocked":
     "Sin permiso para reemplazar un comprobante de otro usuario.",
   "view.importReview.duplicates.replaceBlockedBatchOnly":
     "Reemplazar anterior solo aplica a comprobantes ya existentes en la biblioteca.",
   "view.importReview.duplicates.replaceBlockedTaken":
-    "Otra fila ya reemplaza ese comprobante. Elige «Cargar nuevamente» aquí o cambia la decisión de la otra fila.",
+    "Otra fila ya reemplaza ese comprobante. Elige «Conservar ambos» aquí o cambia la decisión de la otra fila.",
   "view.importReview.duplicates.saveBlockedOne": "Queda 1 duplicado sin resolver",
   "view.importReview.duplicates.saveBlockedOther":
     "Quedan {count} duplicados sin resolver",
@@ -938,6 +941,9 @@ export const en: Record<TranslationKey, string> = {
   "viewer.receipt.saved": "Receipt saved.",
   "viewer.receipt.saveError": "The receipt could not be saved.",
   "viewer.receipt.amountInvalid": "The amount must be a number greater than or equal to 0.",
+  // IMP15-T02 (CA-02): real ISO date, without the native calendar picker.
+  "viewer.receipt.dateInvalid":
+    "The date must be a real date in YYYY-MM-DD format.",
   "viewer.receipt.itemDescriptionRequired": "Every line item needs a description.",
   "viewer.receipt.reextract": "Re-extract data",
   "viewer.receipt.reextracting": "Re-extracting…",
@@ -952,6 +958,7 @@ export const en: Record<TranslationKey, string> = {
   "receiptField.issue_date": "Issue date",
   "receiptField.issue_time": "Time",
   "receiptField.due_date": "Due date",
+  "receiptField.datePlaceholder": "YYYY-MM-DD",
   "receiptField.currency": "Currency",
   "receiptField.payment_method": "Payment method",
   "receiptField.issuer_ruc": "Issuer RUC",
@@ -1212,7 +1219,6 @@ export const en: Record<TranslationKey, string> = {
   "view.importReview.duplicates.actions": "Resolve duplicate",
   "view.importReview.duplicates.keep": "Keep both",
   "view.importReview.duplicates.replace": "Replace existing",
-  "view.importReview.duplicates.remove": "Remove from batch",
   "view.importReview.duplicates.replaceBlocked":
     "You do not have permission to replace another user's receipt.",
   "view.importReview.duplicates.replaceBlockedBatchOnly":

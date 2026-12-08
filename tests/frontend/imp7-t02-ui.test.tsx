@@ -500,7 +500,7 @@ describe("IMP7-T02 · CA-03 · duplicados y decisión explícita", () => {
     batch_duplicate_ids: ["draft-2"],
   });
 
-  it("3. badge, 3 acciones, reemplazo bloqueado sin permiso y aceptar todo bloqueado", async () => {
+  it("3. badge, dos decisiones, reemplazo bloqueado sin permiso y aceptar todo bloqueado", async () => {
     storeBatch(["draft-1", "draft-2"]);
     mocks.checkDuplicates.mockResolvedValue({ items: [duplicateItem(false)] });
 
@@ -514,16 +514,22 @@ describe("IMP7-T02 · CA-03 · duplicados y decisión explícita", () => {
     expect(within(duplicateBox).getByText(/F001-00000123/)).toBeInTheDocument();
     expect(within(duplicateBox).getByText(/factura-copia\.pdf/)).toBeInTheDocument();
 
+    // IMP15-T02 (`CA-01`): la alerta solo decide; no repite acciones de fila.
     const actions = screen.getByTestId("import-duplicate-actions");
-    expect(within(actions).getByRole("button", { name: "Cargar nuevamente" })).toBeInTheDocument();
+    expect(within(actions).getAllByRole("button")).toHaveLength(2);
+    expect(
+      within(actions).getByRole("button", { name: "Conservar ambos" }),
+    ).toBeInTheDocument();
     const replace = within(actions).getByRole("button", { name: "Reemplazar anterior" });
     expect(replace).toBeDisabled();
     expect(
       screen.getByText("Sin permiso para reemplazar un comprobante de otro usuario."),
     ).toBeInTheDocument();
-    expect(
-      within(actions).getByRole("button", { name: "Eliminar del lote" }),
-    ).toBeInTheDocument();
+    expect(within(actions).queryByRole("button", { name: /Cargar nuevamente/ })).toBeNull();
+    expect(within(actions).queryByRole("button", { name: /Eliminar del lote/ })).toBeNull();
+    // La fila conserva sus propias acciones para el borrador.
+    expect(screen.getByRole("button", { name: /Volver a cargar factura\.pdf/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Eliminar factura\.pdf/ })).toBeInTheDocument();
 
     // IMP12-T02 (`CA-03`): ambas acciones de aceptar todo el lote se bloquean.
     const save = screen.getByTestId("import-accept-all-bottom");
@@ -533,7 +539,7 @@ describe("IMP7-T02 · CA-03 · duplicados y decisión explícita", () => {
       "Queda 1 duplicado sin resolver",
     );
 
-    const keep = within(actions).getByRole("button", { name: "Cargar nuevamente" });
+    const keep = within(actions).getByRole("button", { name: "Conservar ambos" });
     await userEvent.setup().click(keep);
     expect(keep).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByTestId("import-accept-all-bottom")).toBeEnabled();
@@ -568,16 +574,16 @@ describe("IMP7-T02 · CA-03 · duplicados y decisión explícita", () => {
     });
   });
 
-  it("5. «Eliminar del lote» borra solo el borrador y re-evalúa los restantes", async () => {
+  it("5. «Eliminar» de la fila borra solo el borrador y re-evalúa los restantes", async () => {
     storeBatch(["draft-1", "draft-2"]);
     mocks.checkDuplicates.mockResolvedValue({ items: [duplicateItem(true)] });
 
     withProviders(<ImportReviewView />, ["/import-review"]);
     await waitFor(() => expect(screen.getByTestId("import-duplicate-badge")).toBeInTheDocument());
 
-    const actions = screen.getByTestId("import-duplicate-actions");
+    const row = screen.getByText("factura.pdf").closest("article") as HTMLElement;
     await userEvent.setup().click(
-      within(actions).getByRole("button", { name: "Eliminar del lote" }),
+      within(row).getByRole("button", { name: /Eliminar factura\.pdf/ }),
     );
 
     await waitFor(() => expect(mocks.deleteDocument).toHaveBeenCalledWith("draft-1"));
@@ -774,7 +780,6 @@ describe("IMP7-T02 · i18n, a11y y estilos", () => {
       "view.importReview.duplicates.badge",
       "view.importReview.duplicates.keep",
       "view.importReview.duplicates.replace",
-      "view.importReview.duplicates.remove",
       "view.importReview.duplicates.replaceBlocked",
       "view.importReview.duplicates.replaceBlockedBatchOnly",
       "view.importReview.duplicates.replaceBlockedTaken",

@@ -158,7 +158,7 @@ function replaceButtonOf(name: string): HTMLButtonElement {
 
 function keepButtonOf(name: string): HTMLButtonElement {
   return within(rowOf(name)).getByRole("button", {
-    name: "Cargar nuevamente",
+    name: "Conservar ambos",
   }) as HTMLButtonElement;
 }
 
