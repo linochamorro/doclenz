@@ -183,6 +183,13 @@ export function DocumentView({ documentId }: DocumentViewProps) {
   const [deleteError, setDeleteError] = useState<TranslationKey | null>(null);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<TranslationKey | null>(null);
+  /**
+   * `CA-02` (`IMP16-T01`): resultado del reemplazo de duplicado a nivel de
+   * visor; sobrevive al refresco del detalle para mostrar el mensaje.
+   */
+  const [duplicateOutcome, setDuplicateOutcome] = useState<
+    "replaced" | "replaceError" | null
+  >(null);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<TranslationKey | null>(null);
   // `detail` es `undefined` mientras la consulta está pendiente, por lo que
@@ -266,6 +273,7 @@ export function DocumentView({ documentId }: DocumentViewProps) {
     setDeleteError(null);
     setSaved(false);
     setSaveError(null);
+    setDuplicateOutcome(null);
     setDownloadError(null);
   }, [id, requestedPage, requestedChunk]);
 
@@ -602,6 +610,20 @@ export function DocumentView({ documentId }: DocumentViewProps) {
                 : t("viewer.draft.banner.success")}
             </div>
           ) : null}
+          {duplicateOutcome === "replaced" ? (
+            <p
+              className="form-success"
+              role="status"
+              data-testid="viewer-duplicate-replaced"
+            >
+              {t("viewer.duplicates.replaced")}
+            </p>
+          ) : null}
+          {duplicateOutcome === "replaceError" ? (
+            <p className="form-error" role="alert" data-testid="viewer-duplicate-error">
+              {t("viewer.duplicates.replaceError")}
+            </p>
+          ) : null}
         </div>
         <div className="document-actions">
           <BackButton
@@ -827,6 +849,10 @@ export function DocumentView({ documentId }: DocumentViewProps) {
             onBackToLibrary={handleBackToLibrary}
             backToLibraryKey={fromImportReview ? backArrowKey : undefined}
             batchActions={fromImportReview}
+            duplicateCheck={!fromImportReview && isDraft}
+            onDuplicateResolved={(outcome) => {
+              setDuplicateOutcome(outcome);
+            }}
             onSaved={() => {
               void queryClient.invalidateQueries({ queryKey: keys.document(id) });
               setEditMode(false);

@@ -19,6 +19,7 @@ import {
   useBackup,
   useBackups,
   useDownloadBackup,
+  usePickFolder,
   useQuota,
   useRestoreBackup,
   useSystemSettings,
@@ -126,6 +127,19 @@ export function restoreErrorKey(error: unknown): TranslationKey {
 
 type RestoreSource = "local" | "upload";
 
+/**
+ * `IMP16-T01` (`CA-03`): comparación tolerante de carpetas elegidas (sin
+ * separador final y sin distinguir mayúsculas, como el sistema de archivos
+ * local). Nunca se expone fuera de la vista ni se registra.
+ */
+export function sameFolder(left: string, right: string): boolean {
+  const normalize = (value: string) => value.trim().replace(/[\\/]+$/, "").toLowerCase();
+  return normalize(left) !== "" && normalize(left) === normalize(right);
+}
+
+/** Motivo visible del picker de carpeta de la ruta de almacenamiento. */
+type StoragePickNotice = "unsupported" | "same" | "error" | null;
+
 export function SystemTab() {
   const { t, locale } = useI18n();
   const { user } = useAuth();
@@ -139,6 +153,7 @@ export function SystemTab() {
   const backups = useBackups(canRestore);
   const downloadBackup = useDownloadBackup();
   const restoreBackup = useRestoreBackup();
+  const pickFolder = usePickFolder();
 
   const usedMb = quotaQuery.data?.used_mb ?? 0;
 
@@ -156,8 +171,15 @@ export function SystemTab() {
   const [restoreConfirmOpen, setRestoreConfirmOpen] = useState(false);
   const [restoreResult, setRestoreResult] = useState<RestoreResponse | null>(null);
   const [restoreError, setRestoreError] = useState<TranslationKey | null>(null);
+  // `IMP16-T01` (`CA-03`): la ruta de almacenamiento solo cambia por picker + confirmación.
+  const [storageNotice, setStorageNotice] = useState<StoragePickNotice>(null);
+  const [pendingStoragePath, setPendingStoragePath] = useState<string | null>(null);
+  const [storageConfirmOpen, setStorageConfirmOpen] = useState(false);
+  const [storageSaveError, setStorageSaveError] = useState<TranslationKey | null>(null);
+  const [storageSaved, setStorageSaved] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const restoreDialogRef = useRef<HTMLDivElement>(null);
+  const storageDialogRef = useRef<HTMLDivElement>(null);
 
   const settings = settingsQuery.data;
   const backupItems: BackupArtifact[] = backups.data?.backups ?? [];
@@ -192,6 +214,12 @@ export function SystemTab() {
     onClose: () => setRestoreConfirmOpen(false),
   });
 
+  useFocusTrap({
+    active: storageConfirmOpen,
+    containerRef: storageDialogRef,
+    onClose: closeStorageDialog,
+  });
+
   if (settingsQuery.isPending) {
     return (
       <section className="panel settings-panel-content">
@@ -215,6 +243,8 @@ export function SystemTab() {
 
   const status = quotaStatus(Number(quotaInput), usedMb);
   const location = backupsLocation(settings.storage_path);
+  // Cuota vigente capturada tras validar `settings` (se conserva en el diálogo).
+  const currentQuotaMb = settings.quota_mb;
   const downloadingFilename = downloadBackup.isPending
     ? downloadBackup.variables
     : undefined;
@@ -240,6 +270,67 @@ export function SystemTab() {
       setSaved(true);
     } catch {
       setFormError("settings.system.saveError");
+    }
+  }
+
+  /**
+   * `CA-03`: abre el picker nativo. Sin entorno gráfico (`supported:false`) se
+   * avisa y el campo sigue de solo lectura; nunca se habilita escritura libre.
+   */
+  async function handlePickStorageFolder() {
+    setStorageSaved(false);
+    setStorageSaveError(null);
+    setStorageNotice(null);
+    try {
+      const result = await pickFolder.mutateAsync();
+      if (!result.supported) {
+        setStorageNotice("unsupported");
+        return;
+      }
+      if (result.cancelled || !result.folder_path) {
+        return;
+      }
+      if (sameFolder(result.folder_path, storagePath)) {
+        setStorageNotice("same");
+        return;
+      }
+      setPendingStoragePath(result.folder_path);
+      setStorageConfirmOpen(true);
+    } catch {
+      setStorageNotice("error");
+    }
+  }
+
+  function closeStorageDialog() {
+    if (updateSettings.isPending) {
+      return;
+    }
+    setStorageConfirmOpen(false);
+    setPendingStoragePath(null);
+    setStorageSaveError(null);
+  }
+
+  /** `CA-03`: confirma el cambio conservando la cuota vigente y refresca la vista. */
+  async function handleStorageConfirm() {
+    if (!pendingStoragePath) {
+      return;
+    }
+    const quota = validateQuotaInput(quotaInput) === null ? Number(quotaInput) : currentQuotaMb;
+    setStorageSaveError(null);
+    setStorageSaved(false);
+    try {
+      await updateSettings.mutateAsync({
+        storage_path: pendingStoragePath,
+        quota_mb: quota,
+      });
+      setStoragePath(pendingStoragePath);
+      setStorageConfirmOpen(false);
+      setPendingStoragePath(null);
+      setStorageNotice(null);
+      setStorageSaved(true);
+    } catch {
+      // El diálogo permanece abierto para reintentar o cancelar.
+      setStorageSaveError("settings.system.storagePath.saveError");
     }
   }
 
@@ -299,11 +390,58 @@ export function SystemTab() {
       <form className="settings-system-form" onSubmit={handleSave} noValidate>
         <div className="field">
           <label htmlFor="settings-storage-path">{t("settings.system.storagePath")}</label>
-          <input
-            id="settings-storage-path"
-            value={storagePath}
-            onChange={(event) => setStoragePath(event.target.value)}
-          />
+          {/* `CA-03`: solo lectura; el cambio pasa por el picker + confirmación. */}
+          <div className="readonly-field-row">
+            <input
+              id="settings-storage-path"
+              className="input-readonly"
+              value={storagePath}
+              readOnly
+              aria-readonly="true"
+              aria-describedby="settings-storage-path-hint"
+            />
+            <button
+              className="button-secondary"
+              type="button"
+              data-testid="settings-storage-change"
+              disabled={pickFolder.isPending}
+              aria-busy={pickFolder.isPending}
+              onClick={() => {
+                void handlePickStorageFolder();
+              }}
+            >
+              {pickFolder.isPending
+                ? t("settings.system.storagePath.opening")
+                : t("settings.system.storagePath.change")}
+            </button>
+          </div>
+          <span id="settings-storage-path-hint" className="field-hint">
+            {t("settings.system.storagePath.hint")}
+          </span>
+          {storageNotice === "unsupported" ? (
+            <p
+              className="field-hint"
+              role="status"
+              data-testid="settings-storage-unsupported"
+            >
+              {t("settings.system.storagePath.unsupported")}
+            </p>
+          ) : null}
+          {storageNotice === "same" ? (
+            <p className="field-hint" role="status" data-testid="settings-storage-same">
+              {t("settings.system.storagePath.same")}
+            </p>
+          ) : null}
+          {storageNotice === "error" ? (
+            <p className="form-error" role="alert" data-testid="settings-storage-error">
+              {t("settings.system.storagePath.error")}
+            </p>
+          ) : null}
+          {storageSaved ? (
+            <p className="form-success" role="status" data-testid="settings-storage-saved">
+              {t("settings.system.storagePath.saved")}
+            </p>
+          ) : null}
         </div>
 
         <div className="field">
@@ -348,6 +486,64 @@ export function SystemTab() {
           </button>
         </div>
       </form>
+
+      {storageConfirmOpen && pendingStoragePath ? (
+        <div className="dialog-backdrop">
+          <div
+            className="dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="settings-storage-dialog-title"
+            aria-describedby="settings-storage-dialog-description"
+            tabIndex={-1}
+            ref={storageDialogRef}
+            data-testid="settings-storage-dialog"
+          >
+            <h3 id="settings-storage-dialog-title">
+              {t("settings.system.storagePath.confirmTitle")}
+            </h3>
+            <p id="settings-storage-dialog-description">
+              {t("settings.system.storagePath.confirmDescription")}
+            </p>
+            <dl className="settings-path-compare">
+              <div>
+                <dt>{t("settings.system.storagePath.current")}</dt>
+                <dd className="cell-monospace">{storagePath}</dd>
+              </div>
+              <div>
+                <dt>{t("settings.system.storagePath.new")}</dt>
+                <dd className="cell-monospace">{pendingStoragePath}</dd>
+              </div>
+            </dl>
+            {storageSaveError ? (
+              <p className="form-error" role="alert">
+                {t(storageSaveError)}
+              </p>
+            ) : null}
+            <div className="form-actions">
+              <button
+                className="button-secondary"
+                type="button"
+                disabled={updateSettings.isPending}
+                onClick={closeStorageDialog}
+              >
+                {t("common.cancel")}
+              </button>
+              <button
+                className="button-primary"
+                type="button"
+                disabled={updateSettings.isPending}
+                aria-busy={updateSettings.isPending}
+                onClick={() => {
+                  void handleStorageConfirm();
+                }}
+              >
+                {t("settings.system.storagePath.confirmAction")}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <section className="settings-subsection" aria-labelledby="settings-backup-heading">
         <h3 id="settings-backup-heading">{t("settings.system.backup.title")}</h3>

@@ -108,6 +108,8 @@ vi.mock("../../frontend/src/shared/api/hooks", async (importOriginal) => {
       isError: false,
     }),
     useUpdateSystemSettings: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    // IMP16-T01 (CA-03): la ruta se cambia por picker; estas pruebas no lo usan.
+    usePickFolder: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useBackup: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useBackups: () => ({
       data: { backups: artifacts },

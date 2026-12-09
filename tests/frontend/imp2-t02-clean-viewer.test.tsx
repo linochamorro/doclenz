@@ -98,6 +98,12 @@ vi.mock("../../frontend/src/shared/api/hooks", () => ({
   useDeleteDocument: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateReceipt: () => ({ mutateAsync: mocks.updateReceipt, isPending: false }),
   useReextractReceipt: () => ({ mutateAsync: mocks.reextract, isPending: false }),
+  // IMP16-T01 (CA-02): sin duplicados en estas pruebas (consulta vacía).
+  useCheckDuplicates: () => ({
+    mutateAsync: async () => ({ items: [] }),
+    isPending: false,
+  }),
+  useConfirmBatch: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 vi.mock("../../frontend/src/features/auth/AuthProvider", () => ({

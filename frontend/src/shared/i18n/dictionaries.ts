@@ -92,6 +92,14 @@ export const es = {
   "auth.error.invalidCredentials": "Usuario o contraseña incorrectos.",
   "auth.error.generic": "No se pudo iniciar sesión. Inténtalo de nuevo.",
   "auth.logout": "Cerrar sesión",
+  /* IMP16-T01 (CA-01): hero y propuesta de valor del login dividido. */
+  "auth.hero.eyebrow": "Comprobantes SUNAT · Boletas y facturas",
+  "auth.hero.title": "Tus comprobantes SUNAT, claros y buscables en segundos.",
+  "auth.hero.summary":
+    "OCR local de boletas y facturas, revisión en lote, búsqueda híbrida y exportación a Excel — 100 % en tu equipo.",
+  "auth.hero.point.ocr": "OCR local: tus documentos no salen de tu equipo.",
+  "auth.hero.point.search": "Búsqueda híbrida con citas verificables por página.",
+  "auth.hero.point.batch": "Revisión en lote y exportación a Excel en un paso.",
 
   /* ------------------------- IMP-T02: shell e Inicio ------------------------ */
   "footer.label": "Pie de página",
@@ -173,6 +181,12 @@ export const es = {
   "viewer.receipt.dateInvalid":
     "La fecha debe ser una fecha real con formato AAAA-MM-DD.",
   "viewer.receipt.itemDescriptionRequired": "Cada ítem necesita una descripción.",
+  /* IMP16-T01 (CA-02): duplicado detectado en la carga individual. */
+  "viewer.duplicates.saveBlocked":
+    "Elige Conservar ambos o Reemplazar anterior para poder guardar.",
+  "viewer.duplicates.replaceError":
+    "No se pudo reemplazar el comprobante anterior. El borrador editado se conserva.",
+  "viewer.duplicates.replaced": "Comprobante guardado y anterior reemplazado.",
   "viewer.receipt.reextract": "Re-extraer datos",
   "viewer.receipt.reextracting": "Re-extrayendo…",
   "viewer.receipt.reextracted": "Datos re-extraídos.",
@@ -681,6 +695,23 @@ export const es = {
   "settings.personal.password.error": "No se pudo cambiar la contraseña.",
   "settings.system.title": "Administración del sistema",
   "settings.system.storagePath": "Ruta de almacenamiento",
+  /* IMP16-T01 (CA-03): la ruta solo se cambia con el selector nativo. */
+  "settings.system.storagePath.hint": "Solo puede cambiarse con el selector de carpetas.",
+  "settings.system.storagePath.change": "Cambiar",
+  "settings.system.storagePath.opening": "Abriendo selector…",
+  "settings.system.storagePath.unsupported":
+    "El selector nativo de carpetas requiere un entorno gráfico local. En modo headless la ruta no puede cambiarse desde aquí.",
+  "settings.system.storagePath.same": "La carpeta elegida es la misma que la ruta actual.",
+  "settings.system.storagePath.error": "No se pudo abrir el selector de carpetas.",
+  "settings.system.storagePath.confirmTitle": "Cambiar la ruta de almacenamiento",
+  "settings.system.storagePath.confirmDescription":
+    "¿Estás seguro de cambiar la ruta de almacenamiento? Los comprobantes nuevos se guardarán en la carpeta elegida.",
+  "settings.system.storagePath.current": "Ruta actual",
+  "settings.system.storagePath.new": "Nueva ruta",
+  "settings.system.storagePath.confirmAction": "Confirmar cambio",
+  "settings.system.storagePath.saved": "Ruta de almacenamiento actualizada.",
+  "settings.system.storagePath.saveError":
+    "No se pudo cambiar la ruta de almacenamiento. Verifica que exista, tenga permisos y espacio libre.",
   "settings.system.quota": "Cuota (MB)",
   "settings.system.save": "Guardar cambios",
   "settings.system.saving": "Guardando…",
@@ -864,6 +895,14 @@ export const en: Record<TranslationKey, string> = {
   "auth.error.invalidCredentials": "Invalid username or password.",
   "auth.error.generic": "Could not sign in. Please try again.",
   "auth.logout": "Sign out",
+  /* IMP16-T01 (CA-01): login split hero and value proposition. */
+  "auth.hero.eyebrow": "SUNAT receipts · Invoices and bills",
+  "auth.hero.title": "Your SUNAT receipts, structured and searchable in seconds.",
+  "auth.hero.summary":
+    "Local OCR for receipts and invoices, batch review, hybrid search, and Excel export — 100% on your machine.",
+  "auth.hero.point.ocr": "Local OCR: your documents never leave your machine.",
+  "auth.hero.point.search": "Hybrid search with citations you can verify by page.",
+  "auth.hero.point.batch": "Batch review and Excel export in one step.",
 
   /* ------------------------- IMP-T02: shell e Inicio ------------------------ */
   "footer.label": "Footer",
@@ -945,6 +984,11 @@ export const en: Record<TranslationKey, string> = {
   "viewer.receipt.dateInvalid":
     "The date must be a real date in YYYY-MM-DD format.",
   "viewer.receipt.itemDescriptionRequired": "Every line item needs a description.",
+  /* IMP16-T01 (CA-02): duplicate detected on single-file upload. */
+  "viewer.duplicates.saveBlocked": "Choose Keep both or Replace existing before saving.",
+  "viewer.duplicates.replaceError":
+    "The previous receipt could not be replaced. The edited draft is kept.",
+  "viewer.duplicates.replaced": "Receipt saved and the previous one replaced.",
   "viewer.receipt.reextract": "Re-extract data",
   "viewer.receipt.reextracting": "Re-extracting…",
   "viewer.receipt.reextracted": "Data re-extracted.",
@@ -1448,6 +1492,23 @@ export const en: Record<TranslationKey, string> = {
   "settings.personal.password.error": "Could not change the password.",
   "settings.system.title": "System administration",
   "settings.system.storagePath": "Storage path",
+  /* IMP16-T01 (CA-03): the path can only change through the native picker. */
+  "settings.system.storagePath.hint": "It can only be changed with the folder picker.",
+  "settings.system.storagePath.change": "Change",
+  "settings.system.storagePath.opening": "Opening picker…",
+  "settings.system.storagePath.unsupported":
+    "The native folder picker needs a local graphical environment. In headless mode the path cannot be changed here.",
+  "settings.system.storagePath.same": "The selected folder is the same as the current path.",
+  "settings.system.storagePath.error": "The folder picker could not be opened.",
+  "settings.system.storagePath.confirmTitle": "Change the storage path",
+  "settings.system.storagePath.confirmDescription":
+    "Are you sure you want to change the storage path? New receipts will be stored in the selected folder.",
+  "settings.system.storagePath.current": "Current path",
+  "settings.system.storagePath.new": "New path",
+  "settings.system.storagePath.confirmAction": "Confirm change",
+  "settings.system.storagePath.saved": "Storage path updated.",
+  "settings.system.storagePath.saveError":
+    "The storage path could not be changed. Check that it exists, is writable and has free space.",
   "settings.system.quota": "Quota (MB)",
   "settings.system.save": "Save changes",
   "settings.system.saving": "Saving…",

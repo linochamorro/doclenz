@@ -8,7 +8,7 @@
  * Dirección A Navy, tokens semánticos, 0 gradientes y 0 overflow a 360 px.
  */
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useFocusTrap } from "../../../shared/a11y/useFocusTrap";
 import type {
@@ -98,6 +98,21 @@ export function BulkEditDialog({
   const dialogRef = useRef<HTMLDivElement>(null);
   const [values, setValues] = useState(() => initialValues(reference));
   const [enabled, setEnabled] = useState<Set<BulkEditField>>(() => new Set());
+  /**
+   * `IMP16-T01` (`CA-04`): tras un guardado exitoso se bloquea «Aplicar» hasta
+   * que el usuario modifique algún campo; evita reenvíos accidentales.
+   */
+  const [applied, setApplied] = useState(false);
+
+  useEffect(() => {
+    if (result) {
+      setApplied(true);
+    }
+  }, [result]);
+
+  function markDirty() {
+    setApplied(false);
+  }
 
   useFocusTrap({
     active: true,
@@ -107,6 +122,7 @@ export function BulkEditDialog({
   });
 
   function toggleField(key: BulkEditField, checked: boolean) {
+    markDirty();
     setEnabled((current) => {
       const next = new Set(current);
       if (checked) {
@@ -119,7 +135,7 @@ export function BulkEditDialog({
   }
 
   function handleApply() {
-    if (busy || enabled.size === 0) {
+    if (busy || enabled.size === 0 || applied) {
       return;
     }
     // `customer_doc_type` es un enum del contrato; el resto son textos. El
@@ -186,12 +202,13 @@ export function BulkEditDialog({
                   <select
                     id={inputId}
                     value={values[definition.key]}
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      markDirty();
                       setValues((current) => ({
                         ...current,
                         [definition.key]: event.target.value,
-                      }))
-                    }
+                      }));
+                    }}
                     disabled={busy || !enabled.has(definition.key)}
                   >
                     {DOC_TYPE_OPTIONS.map((option) => (
@@ -205,12 +222,13 @@ export function BulkEditDialog({
                     id={inputId}
                     type="text"
                     value={values[definition.key]}
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      markDirty();
                       setValues((current) => ({
                         ...current,
                         [definition.key]: event.target.value,
-                      }))
-                    }
+                      }));
+                    }}
                     disabled={busy || !enabled.has(definition.key)}
                   />
                 )}
@@ -219,13 +237,14 @@ export function BulkEditDialog({
           })}
         </fieldset>
 
-        {error ? (
+        {/* `CA-04`: error y resultado nunca se pintan a la vez. */}
+        {error && !result ? (
           <p className="form-error" role="alert" data-testid="bulk-error">
             {t("bulk.error")}
           </p>
         ) : null}
 
-        {result ? (
+        {result && !error ? (
           <div className="selection-notice" role="status" data-testid="bulk-result">
             <p className="form-success">{t("bulk.result.title")}</p>
             <p>{t("bulk.result.updated", { count: updated })}</p>
@@ -239,7 +258,7 @@ export function BulkEditDialog({
             type="button"
             className="button-primary"
             data-testid="bulk-apply"
-            disabled={busy || enabled.size === 0}
+            disabled={busy || enabled.size === 0 || applied}
             aria-busy={busy}
             onClick={handleApply}
           >

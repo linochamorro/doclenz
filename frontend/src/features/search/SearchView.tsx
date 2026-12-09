@@ -137,6 +137,12 @@ function SearchResults({
   });
   const [bulkReference, setBulkReference] = useState<SearchReceipt | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
+  /**
+   * `IMP16-T01` (`CA-04`): fotografía de `document_ids` tomada al abrir el
+   * modal. `clearSelection()` vacía la selección tras guardar, pero el modal
+   * sigue abierto y no puede reenviar una lista vacía.
+   */
+  const [bulkDocumentIds, setBulkDocumentIds] = useState<string[]>([]);
   const [bulkResult, setBulkResult] = useState<BulkUpdateResponse | null>(null);
   const [bulkError, setBulkError] = useState(false);
 
@@ -228,22 +234,30 @@ function SearchResults({
   }
 
   /**
-   * `CA-05`: el modal usa el primer seleccionado como referencia y conserva el
-   * conteo/RBAC del momento de apertura.
+   * `CA-05` (`IMP12-T02`) + `IMP16-T01` (`CA-04`): el modal usa el primer
+   * seleccionado como referencia, conserva el conteo/RBAC del momento de
+   * apertura y **congela** los `document_ids` que enviará.
    */
   function openBulkEdit() {
     setBulkContext({ count: selectedIds.length, forbidden: foreignCount });
     setBulkReference(selectedResults[0]?.receipt ?? null);
+    setBulkDocumentIds([...selectedIds]);
     setBulkResult(null);
     setBulkError(false);
     setBulkOpen(true);
   }
 
   async function handleBulkApply(fields: BulkUpdateFields) {
+    // `CA-04`: nunca se envía `[]`; el snapshot es la única fuente de ids.
+    const documentIds = bulkDocumentIds;
+    if (documentIds.length === 0) {
+      return;
+    }
     setBulkError(false);
+    setBulkResult(null);
     try {
       const response = await bulkUpdate.mutateAsync({
-        document_ids: selectedIds,
+        document_ids: documentIds,
         fields,
       });
       setBulkResult({
@@ -251,10 +265,13 @@ function SearchResults({
         forbidden_ids: response.forbidden_ids ?? [],
         not_found_ids: response.not_found_ids ?? [],
       });
+      setBulkError(false);
       // La mutación invalida las búsquedas activas: el refresco conserva los
-      // filtros enviados. Se limpia la selección para no reaplicar ids viejos.
+      // filtros enviados. Se limpia la selección sin tocar el snapshot del modal.
       clearSelection();
     } catch {
+      // `CA-04`: error y resultado son mutuamente excluyentes.
+      setBulkResult(null);
       setBulkError(true);
     }
   }
@@ -263,6 +280,7 @@ function SearchResults({
     setBulkOpen(false);
     setBulkResult(null);
     setBulkError(false);
+    setBulkDocumentIds([]);
   }
 
   function goToPage(next: number) {

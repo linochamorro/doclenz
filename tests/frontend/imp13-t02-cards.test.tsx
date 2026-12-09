@@ -22,6 +22,12 @@ vi.mock(import("../../frontend/src/shared/api/hooks"), async (importOriginal) =>
     ...actual,
     useUpdateReceipt: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useReextractReceipt: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    // IMP16-T01 (CA-02): el editor consulta duplicados solo en borrador individual.
+    useCheckDuplicates: () => ({
+      mutateAsync: vi.fn().mockResolvedValue({ items: [] }),
+      isPending: false,
+    }),
+    useConfirmBatch: () => ({ mutateAsync: vi.fn(), isPending: false }),
   };
 });
 

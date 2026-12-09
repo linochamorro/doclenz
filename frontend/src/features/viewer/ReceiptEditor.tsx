@@ -8,11 +8,13 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
-import { useReextractReceipt, useUpdateReceipt } from "../../shared/api/hooks";
+import { useCheckDuplicates, useConfirmBatch, useReextractReceipt, useUpdateReceipt } from "../../shared/api/hooks";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
+import type { DuplicateMatch } from "../../shared/api/v1-planned-types";
 import { nextPaintFrame } from "../../shared/ui/paint";
 import {
+  formatMoney,
   normalizeReceipt,
   toPatchPayload,
   warningTranslationKey,
@@ -62,6 +64,17 @@ export interface ReceiptEditorProps {
    * `/import-review` con «Aceptar y guardar todo el lote». Fuera del lote el guardado confirma.
    */
   batchActions?: boolean;
+  /**
+   * `IMP16-T01` (`CA-02`): activa la consulta de duplicados del borrador. El
+   * visor solo lo habilita para `review_status === "draft"` abierto fuera del
+   * lote (`sin ?from=import-review`).
+   */
+  duplicateCheck?: boolean;
+  /**
+   * `IMP16-T01` (`CA-02`): resultado del reemplazo a nivel de visor, para que
+   * sobreviva al refresco del detalle y muestre la confirmación/error.
+   */
+  onDuplicateResolved?: (outcome: "replaced" | "replaceError") => void;
 }
 
 type TextFieldKey =
@@ -148,6 +161,12 @@ const REEXTRACT_START = 10;
 const REEXTRACT_CAP = 92;
 const REEXTRACT_STEP = 7;
 const REEXTRACT_TICK_MS = 250;
+
+/**
+ * `IMP16-T01` (`CA-02`): la consulta de duplicados se agrupa mientras el
+ * usuario escribe tipo/serie/correlativo (una sola petición por ráfaga).
+ */
+const DUPLICATE_CHECK_DELAY_MS = 200;
 
 /**
  * FIX-07 (`U01`): validación local por campo antes del PATCH. El modelo admite
@@ -387,11 +406,15 @@ export function ReceiptEditor({
   onBackToLibrary,
   backToLibraryKey,
   batchActions = false,
+  duplicateCheck = false,
+  onDuplicateResolved,
 }: ReceiptEditorProps) {
   const { t } = useI18n();
   const editable = mode === "edit";
   const update = useUpdateReceipt(documentId);
   const reextract = useReextractReceipt(documentId);
+  const checkDuplicates = useCheckDuplicates();
+  const confirmBatch = useConfirmBatch();
   const [receipt, setReceipt] = useState<ReceiptView>(() => {
     const normalized = normalizeReceipt(source);
     if (!normalized) {
@@ -410,10 +433,30 @@ export function ReceiptEditor({
   const [reextractError, setReextractError] = useState<TranslationKey | null>(null);
   // `CA-03`: `null` oculta la barra; 10..92 mientras responde; 100 antes de limpiar.
   const [reextractProgress, setReextractProgress] = useState<number | null>(null);
+  /**
+   * `CA-02` (`IMP16-T01`): coincidencias confirmadas contra la Biblioteca y la
+   * decisión explícita del usuario (`keep` | `replace`). Sin decisión el
+   * guardado queda bloqueado.
+   */
+  const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatch[]>([]);
+  const [duplicateDecision, setDuplicateDecision] = useState<"keep" | "replace" | null>(null);
+  const [replacing, setReplacing] = useState(false);
+  const [duplicateCheckToken, setDuplicateCheckToken] = useState(0);
+  const duplicateSeqRef = useRef(0);
+  const checkDuplicatesRef = useRef(checkDuplicates.mutateAsync);
+  checkDuplicatesRef.current = checkDuplicates.mutateAsync;
   const reextractTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const mountedRef = useRef(true);
   const reextractBusy = reextracting || reextract.isPending;
   const updateBusy = update.isPending;
+  // `CA-02`: identidad SUNAT editada; cualquier cambio re-evalúa duplicados.
+  const duplicateKey = `${receipt.receipt_type}|${receipt.series.trim()}|${receipt.correlative.trim()}`;
+  const duplicateMatchSignature = duplicateMatches.map((match) => match.document_id).join("|");
+  const hasDuplicate = duplicateCheck && duplicateMatches.length > 0;
+  const canReplaceDuplicate = duplicateMatches.some((match) => match.can_replace);
+  const replaceTargetId = duplicateMatches.find((match) => match.can_replace)?.document_id ?? null;
+  const duplicateBlocked = hasDuplicate && duplicateDecision === null;
+  const duplicateSaveBlockedId = `viewer-duplicate-blocked-${documentId}`;
 
   function stopReextractTimer() {
     if (reextractTimerRef.current !== null) {
@@ -456,6 +499,44 @@ export function ReceiptEditor({
     setReextracted(false);
   }, [mode]);
 
+  // `CA-02` (`IMP16-T01`): una tupla SUNAT distinta o un conjunto de
+  // coincidencias distinto invalida la decisión anterior.
+  useEffect(() => {
+    setDuplicateDecision(null);
+  }, [duplicateKey, duplicateMatchSignature]);
+
+  /**
+   * `CA-02` (`IMP16-T01`): consulta `check-duplicates` al cargar, al editar
+   * tipo/serie/correlativo y tras «Re-extraer datos». La respuesta se agrupa
+   * brevemente y una respuesta vieja nunca pisa a la más reciente.
+   */
+  useEffect(() => {
+    if (!duplicateCheck) {
+      setDuplicateMatches([]);
+      duplicateSeqRef.current += 1;
+      return;
+    }
+    const sequence = duplicateSeqRef.current + 1;
+    duplicateSeqRef.current = sequence;
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          const response = await checkDuplicatesRef.current({ document_ids: [documentId] });
+          if (!mountedRef.current || duplicateSeqRef.current !== sequence) {
+            return;
+          }
+          const item = (response.items ?? []).find((entry) => entry.document_id === documentId);
+          setDuplicateMatches(item?.matches ?? []);
+        } catch {
+          // La consulta es informativa: un fallo conserva la última foto.
+        }
+      })();
+    }, DUPLICATE_CHECK_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [duplicateCheck, documentId, duplicateKey, duplicateCheckToken]);
+
   function cancelEdit() {
     setReextracted(false);
     resetFromSource();
@@ -490,6 +571,9 @@ export function ReceiptEditor({
       }
       setReextractProgress(null);
       setReextracted(true);
+      // `CA-02`: la nueva lectura puede cambiar la tupla SUNAT; se re-evalúa
+      // aunque los valores coincidan con los anteriores.
+      setDuplicateCheckToken((current) => current + 1);
     } catch {
       stopReextractTimer();
       if (!mountedRef.current) {
@@ -576,6 +660,53 @@ export function ReceiptEditor({
     }));
   }
 
+  /**
+   * `CA-02` (`IMP16-T01`): guarda el borrador editado (`keep_draft=true`) y
+   * confirma el par de reemplazo en una sola operación de lote. Si el PATCH o
+   * el `confirm-batch` fallan, el borrador editado permanece en la BD.
+   */
+  async function saveReplacing(targetId: string) {
+    setReplacing(true);
+    setSaved(false);
+    setSaveError(null);
+    try {
+      type Vars = Parameters<typeof update.mutateAsync>[0];
+      await update.mutateAsync({
+        ...toPatchPayload(receipt),
+        keep_draft: true,
+      } as unknown as Vars);
+    } catch {
+      setSaveError("viewer.receipt.saveError");
+      if (mountedRef.current) {
+        setReplacing(false);
+      }
+      return;
+    }
+    try {
+      await confirmBatch.mutateAsync({
+        document_ids: [documentId],
+        replace_pairs: [{ document_id: documentId, replace_document_id: targetId }],
+      });
+      if (mountedRef.current) {
+        setSaved(true);
+        setDuplicateDecision(null);
+      }
+      onDuplicateResolved?.("replaced");
+      void onSaved?.("confirmed");
+    } catch {
+      // El PATCH ya se aplicó: el borrador editado se conserva y puede reintentarse.
+      if (onDuplicateResolved) {
+        onDuplicateResolved("replaceError");
+      } else if (mountedRef.current) {
+        setSaveError("viewer.duplicates.replaceError");
+      }
+    } finally {
+      if (mountedRef.current) {
+        setReplacing(false);
+      }
+    }
+  }
+
   async function save(outcome: ReceiptSaveOutcome = "confirmed") {
     setSaved(false);
     setSaveError(null);
@@ -613,6 +744,16 @@ export function ReceiptEditor({
       // FIX-07 (`U01`) + `CA-02`: sin PATCH con montos o fechas inválidas.
       return;
     }
+    // `CA-02` (`IMP16-T01`): un duplicado sin decisión bloquea el guardado.
+    if (hasDuplicate) {
+      if (duplicateDecision === null) {
+        return;
+      }
+      if (duplicateDecision === "replace" && replaceTargetId) {
+        await saveReplacing(replaceTargetId);
+        return;
+      }
+    }
     if (onSave) {
       onSave();
       return;
@@ -649,6 +790,80 @@ export function ReceiptEditor({
           visible={editable}
         />
       </div>
+
+      {/* `CA-02` (`IMP16-T01`): duplicado confirmado en la Biblioteca. */}
+      {hasDuplicate ? (
+        <section
+          className="import-duplicate viewer-duplicate"
+          data-testid="viewer-duplicate"
+          aria-label={t("view.importReview.duplicates.badge")}
+        >
+          <span className="badge badge-warnings">{t("view.importReview.duplicates.badge")}</span>
+          <ul className="import-duplicate-detail">
+            {duplicateMatches.map((match) => (
+              <li key={match.document_id}>
+                {t("view.importReview.duplicates.existingDetail", {
+                  number: match.receipt_number ?? "—",
+                  issuer: match.issuer_name ?? "—",
+                  date: match.issue_date ?? "—",
+                  total: formatMoney(match.total_amount),
+                })}
+              </li>
+            ))}
+          </ul>
+          <div
+            className="import-duplicate-actions"
+            role="group"
+            aria-label={t("view.importReview.duplicates.actions")}
+          >
+            <button
+              type="button"
+              className={duplicateDecision === "keep" ? "button-primary" : "button-secondary"}
+              aria-pressed={duplicateDecision === "keep"}
+              onClick={() => setDuplicateDecision("keep")}
+            >
+              {duplicateDecision === "keep" ? (
+                <span className="duplicate-decision-mark" aria-hidden="true">
+                  ✓
+                </span>
+              ) : null}
+              {t("view.importReview.duplicates.keep")}
+            </button>
+            <button
+              type="button"
+              className={duplicateDecision === "replace" ? "button-primary" : "button-secondary"}
+              aria-pressed={duplicateDecision === "replace"}
+              disabled={!canReplaceDuplicate}
+              aria-describedby={
+                !canReplaceDuplicate ? `viewer-duplicate-reason-${documentId}` : undefined
+              }
+              onClick={() => setDuplicateDecision("replace")}
+            >
+              {duplicateDecision === "replace" ? (
+                <span className="duplicate-decision-mark" aria-hidden="true">
+                  ✓
+                </span>
+              ) : null}
+              {t("view.importReview.duplicates.replace")}
+            </button>
+          </div>
+          {!canReplaceDuplicate ? (
+            <p id={`viewer-duplicate-reason-${documentId}`} className="import-duplicate-reason">
+              {t("view.importReview.duplicates.replaceBlocked")}
+            </p>
+          ) : null}
+          {duplicateBlocked ? (
+            <p
+              id={duplicateSaveBlockedId}
+              className="import-duplicate-reason"
+              data-testid="viewer-duplicate-save-blocked"
+              role="status"
+            >
+              {t("viewer.duplicates.saveBlocked")}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
 
       {receipt.warnings.length > 0 ? (
         <section
@@ -890,8 +1105,9 @@ export function ReceiptEditor({
               <button
                 type="button"
                 className="button-primary"
-                disabled={updateBusy}
-                aria-busy={updateBusy}
+                disabled={updateBusy || replacing || duplicateBlocked}
+                aria-busy={updateBusy || replacing}
+                aria-describedby={duplicateBlocked ? duplicateSaveBlockedId : undefined}
                 onClick={() => {
                   // `CA-02` (`IMP11`): desde el lote el único «Guardar»
                   // conserva el borrador (`keep_draft=true`); confirmar el
@@ -899,7 +1115,9 @@ export function ReceiptEditor({
                   void (batchActions ? save("draft") : save());
                 }}
               >
-                {updateBusy ? t("viewer.receipt.saving") : t("common.save")}
+                {updateBusy || replacing
+                  ? t("viewer.receipt.saving")
+                  : t("common.save")}
               </button>
               {onBackToLibrary ? (
                 <button

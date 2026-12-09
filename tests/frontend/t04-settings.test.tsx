@@ -61,6 +61,7 @@ vi.mock("../../frontend/src/shared/api/hooks", () => ({
     };
   },
   useUpdateSystemSettings: () => ({ mutateAsync: mocks.update, isPending: mocks.updatePending }),
+  usePickFolder: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useBackup: () => ({ mutateAsync: mocks.backup, isPending: mocks.backupPending }),
   useBackups: () => ({
     data: { backups: [] },

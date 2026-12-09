@@ -119,6 +119,8 @@ vi.mock("../../frontend/src/shared/api/hooks", async (importOriginal) => {
     }),
     useQuota: () => ({ data: mocks.quota, isPending: false, isError: false }),
     useUpdateSystemSettings: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    // IMP16-T01 (CA-03): la ruta se cambia por picker; estas pruebas no lo usan.
+    usePickFolder: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useBackup: () => ({ mutateAsync: mocks.backup, isPending: false }),
     useBackups: () => ({
       data: { backups: [] },
@@ -147,6 +149,12 @@ vi.mock("../../frontend/src/shared/api/hooks", async (importOriginal) => {
     }),
     useUpdateReceipt: () => ({ mutateAsync: mocks.updateReceipt, isPending: false }),
     useReextractReceipt: () => ({ mutateAsync: mocks.reextractReceipt, isPending: false }),
+    // IMP16-T01 (CA-02): consulta informativa vacía en estas pruebas.
+    useCheckDuplicates: () => ({
+      mutateAsync: async () => ({ items: [] }),
+      isPending: false,
+    }),
+    useConfirmBatch: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useDiscardDraft: () => ({ mutateAsync: mocks.discardReceipt, isPending: false }),
     // Biblioteca (destino de `/profiles`).
     useDocuments: () => ({
