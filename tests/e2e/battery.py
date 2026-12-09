@@ -2135,7 +2135,9 @@ def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
         assert "Omitido" in nota.inner_text(), nota.inner_text()
         assert "Formato de archivo no admitido" in nota.inner_text(), nota.inner_text()
 
-        # Miniaturas visibles en las filas cargadas.
+        # Miniaturas visibles en las filas cargadas: la descarga del blob es
+        # asíncrona, así que se espera a la primera sin relajar la aserción.
+        page.locator(".import-review-thumb").first.wait_for(state="visible", timeout=30_000)
         assert page.locator(".import-review-thumb").count() >= 1, "falta al menos una miniatura"
 
         # `A04`: «Volver a cargar» en una fila `ok` sube el reemplazo como
@@ -8572,6 +8574,686 @@ def s87_sunat_formats_and_exif(ctx: BatteryContext) -> dict[str, Any]:
     finally:
         _discard_documents(ctx, document_ids)
         assert _total(ctx) == before, (_total(ctx), before)
+
+
+# ---------------------------------------------------------------------------
+# IMP16-T02 (CA-01..CA-04): login dividido, duplicados individuales, ruta de
+# almacenamiento con picker y fix de "Editar en lote".
+# ---------------------------------------------------------------------------
+
+
+def _login_layout(page: Any) -> dict[str, Any]:
+    """Mide columnas, hero, puntos y overflow del Login sin depender del tema."""
+
+    return page.evaluate(
+        """() => {
+            const split = document.querySelector('.login-split');
+            const hero = document.querySelector('[data-testid="login-hero"]');
+            const panel = document.querySelector('.login-panel');
+            const image = document.querySelector('[data-testid="login-hero-image"]');
+            const fallback = document.querySelector('[data-testid="login-hero-fallback"]');
+            const columns = getComputedStyle(split).gridTemplateColumns
+                .split(' ')
+                .filter(Boolean)
+                .map((value) => Number.parseFloat(value));
+            const heroRect = hero.getBoundingClientRect();
+            const panelRect = panel.getBoundingClientRect();
+            return {
+                columns,
+                gap: getComputedStyle(split).gap,
+                heroState: hero.getAttribute('data-hero-state'),
+                hero: {
+                    x: heroRect.x,
+                    y: heroRect.y,
+                    width: heroRect.width,
+                    height: heroRect.height,
+                },
+                panel: {
+                    x: panelRect.x,
+                    y: panelRect.y,
+                    width: panelRect.width,
+                    height: panelRect.height,
+                },
+                image: image
+                    ? {
+                          naturalWidth: image.naturalWidth,
+                          naturalHeight: image.naturalHeight,
+                          complete: image.complete,
+                      }
+                    : null,
+                fallback: Boolean(fallback),
+                title: document.querySelector('#login-hero-title')?.textContent.trim() ?? '',
+                points: Array.from(
+                    document.querySelectorAll('[data-testid="login-hero-point"]'),
+                ).map((node) => node.textContent.trim()),
+                cardTitle: document.querySelector('.login-panel h2')?.textContent.trim() ?? '',
+                brokenImages: Array.from(document.images).filter(
+                    (img) => img.complete && img.naturalWidth === 0 && img.getAttribute('src'),
+                ).length,
+                overflow: Math.max(
+                    document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                    document.body.scrollWidth - document.body.clientWidth,
+                ),
+            };
+        }"""
+    )
+
+
+def _wait_login_hero(page: Any, timeout: int = 30_000) -> None:
+    page.wait_for_selector('[data-testid="login-hero"]', state="visible", timeout=timeout)
+    page.wait_for_function(
+        """() => {
+            const hero = document.querySelector('[data-testid="login-hero"]');
+            if (!hero) return false;
+            const state = hero.getAttribute('data-hero-state');
+            if (state === 'image') {
+                const img = document.querySelector('[data-testid="login-hero-image"]');
+                return Boolean(img && img.complete && img.naturalWidth > 0);
+            }
+            // Mientras el asset sigue cargando el `<img>` permanece montado y el
+            // estado aún es `fallback`. Solo es un fallback válido si React ya
+            // retiró la imagen rota tras `onError`.
+            return !document.querySelector('[data-testid="login-hero-image"]')
+                && Boolean(document.querySelector('[data-testid="login-hero-fallback"]'));
+        }""",
+        timeout=timeout,
+    )
+
+
+@scenario(
+    "S88",
+    "IMP16 CA-01: Login en 2 columnas con hero/fallback, copy ES/EN, tarjeta funcional y 360 sin overflow",
+)
+def s88_login_split(ctx: BatteryContext) -> dict[str, Any]:
+    """Verifica layout, hero real/fallback, i18n, login real y responsive."""
+
+    evidence = ctx.recorder.evidence_dir
+    captures: dict[str, Any] = {}
+    measurements: dict[str, Any] = {}
+
+    # 1440x900 Claro: columnas equilibradas, hero real, copy ES/EN y login real.
+    context, page = _ui_context(ctx)
+    try:
+        page.goto(UI_BASE + "/login", wait_until="domcontentloaded")
+        page.wait_for_selector("footer.footer", timeout=20_000)
+        _wait_login_hero(page)
+        light = _login_layout(page)
+        assert len(light["columns"]) == 2, light
+        assert abs(light["columns"][0] - light["columns"][1]) <= 1, light
+        assert light["hero"]["x"] < light["panel"]["x"], light
+        assert light["heroState"] == "image", light
+        assert light["image"] and light["image"]["naturalWidth"] > 0, light
+        assert light["fallback"] is True, light
+        assert light["brokenImages"] == 0, light
+        assert "Tus comprobantes SUNAT" in light["title"], light
+        assert len(light["points"]) == 3 and all(light["points"]), light
+        assert light["cardTitle"] == "Iniciar sesión", light
+        assert light["overflow"] == 0, light
+        captures["light_1440"] = _capture_evidence(
+            page, evidence / "IMP16-T02-e2e-login-light-1440.png"
+        )
+
+        _language(page, "English")
+        page.wait_for_function("() => document.documentElement.lang === 'en'")
+        english = _login_layout(page)
+        assert "Your SUNAT receipts" in english["title"], english
+        assert len(english["points"]) == 3, english
+        assert all("Local" in point or "Hybrid" in point or "Batch" in point for point in english["points"]), english
+        _language(page, "Español")
+        page.wait_for_function("() => document.documentElement.lang === 'es'")
+
+        # La tarjeta sigue siendo funcional: login real y redirección al Inicio.
+        page.fill("#login-username", ADMIN_USERNAME)
+        page.fill("#login-password", ADMIN_PASSWORD)
+        page.locator(".login-form button[type=submit]").click()
+        page.wait_for_url(UI_BASE + "/", timeout=20_000)
+        page.wait_for_selector(".app-shell .topbar", timeout=20_000)
+        measurements["light_1440"] = {
+            "columns": light["columns"],
+            "gap": light["gap"],
+            "image": light["image"],
+            "points": len(light["points"]),
+            "overflow": light["overflow"],
+            "login_redirect": True,
+        }
+    finally:
+        context.close()
+
+    # 1440x900 Oscuro.
+    context, page = _ui_context(ctx)
+    try:
+        page.goto(UI_BASE + "/login", wait_until="domcontentloaded")
+        page.wait_for_selector("footer.footer", timeout=20_000)
+        _wait_login_hero(page)
+        _theme(page, "dark")
+        assert page.locator("html").get_attribute("data-theme") == "dark"
+        dark = _login_layout(page)
+        assert len(dark["columns"]) == 2, dark
+        assert abs(dark["columns"][0] - dark["columns"][1]) <= 1, dark
+        assert dark["overflow"] == 0, dark
+        assert dark["brokenImages"] == 0, dark
+        assert len(dark["points"]) == 3, dark
+        captures["dark_1440"] = _capture_evidence(
+            page, evidence / "IMP16-T02-e2e-login-dark-1440.png"
+        )
+        measurements["dark_1440"] = {
+            "columns": dark["columns"],
+            "overflow": dark["overflow"],
+            "theme": "dark",
+        }
+    finally:
+        context.close()
+
+    # 360x800 Claro y Oscuro: una columna apilada y 0 overflow.
+    for theme in ("light", "dark"):
+        context, page = _ui_context(ctx, viewport={"width": 360, "height": 800})
+        try:
+            page.goto(UI_BASE + "/login", wait_until="domcontentloaded")
+            page.wait_for_selector("footer.footer", timeout=20_000)
+            _wait_login_hero(page)
+            if theme == "dark":
+                _theme(page, "dark")
+            layout = _login_layout(page)
+            assert len(layout["columns"]) == 1, layout
+            assert layout["panel"]["y"] >= layout["hero"]["y"] + layout["hero"]["height"], layout
+            assert layout["overflow"] == 0, layout
+            assert layout["brokenImages"] == 0, layout
+            assert layout["cardTitle"] == "Iniciar sesión", layout
+            assert len(layout["points"]) == 3, layout
+            captures[f"{theme}_360"] = _capture_evidence(
+                page, evidence / f"IMP16-T02-e2e-login-{theme}-360.png"
+            )
+            measurements[f"{theme}_360"] = {
+                "columns": layout["columns"],
+                "overflow": layout["overflow"],
+                "stacked": True,
+                "viewport": [360, 800],
+            }
+        finally:
+            context.close()
+
+    # Fallback real: se bloquea solo el asset del hero; nunca queda imagen rota.
+    context, page = _ui_context(ctx)
+    try:
+        page.route("**/login-hero.png", lambda route: route.abort())
+        page.goto(UI_BASE + "/login", wait_until="domcontentloaded")
+        page.wait_for_selector("footer.footer", timeout=20_000)
+        page.wait_for_selector('[data-testid="login-hero-fallback"]', state="visible", timeout=20_000)
+        page.wait_for_function(
+            """() => {
+                const hero = document.querySelector('[data-testid="login-hero"]');
+                return Boolean(hero)
+                    && hero.getAttribute('data-hero-state') === 'fallback'
+                    && !document.querySelector('[data-testid="login-hero-image"]');
+            }""",
+            timeout=20_000,
+        )
+        fallback = _login_layout(page)
+        assert fallback["heroState"] == "fallback", fallback
+        assert fallback["image"] is None, fallback
+        assert fallback["fallback"] is True, fallback
+        assert fallback["brokenImages"] == 0, fallback
+        assert len(fallback["columns"]) == 2, fallback
+        assert "Tus comprobantes SUNAT" in fallback["title"], fallback
+        assert fallback["cardTitle"] == "Iniciar sesión", fallback
+        captures["fallback_1440"] = _capture_evidence(
+            page, evidence / "IMP16-T02-e2e-login-fallback-1440.png"
+        )
+        measurements["fallback"] = {
+            "hero_state": fallback["heroState"],
+            "image_nodes": 0,
+            "broken_images": fallback["brokenImages"],
+        }
+        return {
+            "captures": captures,
+            "measurements": measurements,
+            "copy": {"es_points": len(light["points"]), "en_points": len(english["points"])},
+            "fallback_without_broken_image": True,
+            "login_real": True,
+        }
+    finally:
+        context.close()
+
+
+def _upload_file_via_ui(page: Any, path: Path, timeout: int = 120_000) -> str:
+    """Sube cualquier archivo por el DropZone real y devuelve el id del borrador."""
+
+    page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+    page.wait_for_selector(".drop-zone input[type=file]", state="attached", timeout=20_000)
+    _select_file_dropzone(page, str(path))
+    page.locator(".drop-zone-progress progress[role=progressbar]").wait_for(
+        state="visible", timeout=30_000
+    )
+    page.wait_for_url("**/documents/*", timeout=timeout)
+    page.wait_for_selector(".viewer-grid", timeout=30_000)
+    href = page.url
+    assert "/documents/" in href, href
+    return href.rsplit("/", 1)[-1]
+
+
+def _synthetic_single_factura_pdf(path: Path, number: str) -> None:
+    """PDF A4 sintético de una factura con número único para duplicados."""
+
+    import pymupdf
+
+    document = pymupdf.open()
+    page = document.new_page(width=595, height=842)
+
+    def put(x: float, y: float, text: str, size: float = 9.5) -> None:
+        page.insert_text((x, y), text, fontname="helv", fontsize=size)
+
+    put(40, 50, "FACTURA ELECTRONICA", 12)
+    put(40, 72, "RUC: 20123456786")
+    put(40, 90, "Clinica Sintetica S.A.C.")
+    put(40, 108, "Av. Los Alamos 123, Surco")
+    put(40, 140, "Fecha de Emision:")
+    put(320, 140, "09/12/2026")
+    put(40, 160, "Fecha de Vencimiento:")
+    put(320, 160, "09/01/2027")
+    put(40, 180, "Moneda:")
+    put(320, 180, "SOL")
+    put(40, 200, "Condicion de Pago:")
+    put(320, 200, "CREDITO")
+    put(40, 230, "Senor(es):")
+    put(320, 230, "Constructora Andina S.A.C.")
+    put(40, 250, "Tipo de Doc:")
+    put(320, 250, "RUC")
+    put(40, 270, "N Documento:")
+    put(320, 270, "20987654326")
+    put(40, 290, "Direccion:")
+    put(320, 290, "Av. Los Alamos 123, Surco")
+    put(40, 320, "Serie " + number)
+    put(40, 350, "Item Cant. Unid. Codigo Descripcion P. Unit. Importe", 9)
+    put(40, 370, "1 1.0000 NIU 12345 Servicio sintetico IMP16 100.00 100.00", 9)
+    put(360, 430, "OPERACIONES GRAVADAS")
+    put(500, 430, "100.00")
+    put(360, 450, "IGV 18%")
+    put(500, 450, "18.00")
+    put(360, 470, "IMPORTE TOTAL")
+    put(500, 470, "118.00")
+    document.save(str(path))
+    document.close()
+
+
+def _assert_viewer_duplicate_alert(
+    page: Any, number: str, *, replace_enabled: bool, document_id: str
+) -> Any:
+    alert = page.locator('[data-testid="viewer-duplicate"]')
+    alert.wait_for(state="visible", timeout=60_000)
+    text = alert.inner_text()
+    assert "Posible duplicado" in text, text
+    assert number in text, text
+    assert "118.00" in text, text
+    actions = alert.locator(".import-duplicate-actions")
+    assert actions.get_by_role("button").count() == 2, text
+    keep = actions.get_by_role("button", name=_DUPLICATE_KEEP)
+    replace = actions.get_by_role("button", name=_DUPLICATE_REPLACE)
+    assert keep.count() == 1 and replace.count() == 1
+    assert keep.inner_text().strip() == "Conservar ambos"
+    assert keep.is_enabled()
+    if replace_enabled:
+        assert replace.is_enabled(), text
+    else:
+        assert replace.is_disabled(), text
+        assert "Sin permiso para reemplazar" in text, text
+    save = page.locator(".receipt-editor").get_by_role("button", name="Guardar", exact=True)
+    assert save.is_disabled(), "Guardar debe estar bloqueado sin decisión"
+    blocked = page.locator('[data-testid="viewer-duplicate-save-blocked"]')
+    assert blocked.count() == 1
+    assert "Elige Conservar ambos o Reemplazar anterior" in blocked.inner_text()
+    assert save.get_attribute("aria-describedby") is not None
+    return actions
+
+
+@scenario(
+    "S89",
+    "IMP16 CA-02: duplicado individual con Conservar ambos, Reemplazo con confirm-batch y RBAC de user",
+)
+def s89_single_duplicates(ctx: BatteryContext) -> dict[str, Any]:
+    """Sube borradores individuales que chocan con confirmados y verifica decisiones."""
+
+    before = _total(ctx)
+    workdir = ctx.env.workdir
+    keep_pdf = workdir / "imp16-s89-keep.pdf"
+    replace_pdf = workdir / "imp16-s89-replace.pdf"
+    rbac_pdf = workdir / "imp16-s89-rbac.pdf"
+    _synthetic_single_factura_pdf(keep_pdf, "F016-00090001")
+    _synthetic_single_factura_pdf(replace_pdf, "F016-00090002")
+    _synthetic_single_factura_pdf(rbac_pdf, "F016-00090003")
+
+    created: list[str] = []
+    keep_existing = expect(
+        _upload(ctx.admin, keep_pdf, filename="imp16-s89-keep-existing.pdf"), 201
+    ).json()
+    created.append(str(keep_existing["id"]))
+    replace_existing = expect(
+        _upload(ctx.admin, replace_pdf, filename="imp16-s89-replace-existing.pdf"), 201
+    ).json()
+    created.append(str(replace_existing["id"]))
+    rbac_existing = expect(
+        _upload(ctx.admin, rbac_pdf, filename="imp16-s89-rbac-existing.pdf"), 201
+    ).json()
+    created.append(str(rbac_existing["id"]))
+    for detail in (keep_existing, replace_existing, rbac_existing):
+        assert detail["review_status"] == "confirmed", detail
+        assert detail["receipt"]["receipt_number"].startswith("F016-"), detail
+
+    keep_number = keep_existing["receipt"]["receipt_number"]
+    replace_number = replace_existing["receipt"]["receipt_number"]
+    rbac_number = rbac_existing["receipt"]["receipt_number"]
+
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+
+        # Conservar ambos: guarda y confirma el nuevo sin tocar el existente.
+        keep_id = _upload_file_via_ui(page, keep_pdf)
+        created.append(keep_id)
+        keep_actions = _assert_viewer_duplicate_alert(
+            page, keep_number, replace_enabled=True, document_id=keep_id
+        )
+        keep_actions.get_by_role("button", name=_DUPLICATE_KEEP).click()
+        assert (
+            keep_actions.get_by_role("button", name=_DUPLICATE_KEEP).get_attribute("aria-pressed")
+            == "true"
+        )
+        keep_save = page.locator(".receipt-editor").get_by_role(
+            "button", name="Guardar", exact=True
+        )
+        assert keep_save.is_enabled()
+        keep_save.click()
+        _wait_for_review_status(ctx, keep_id, "confirmed")
+        kept = expect(ctx.admin.request("GET", f"/api/v1/documents/{keep_existing['id']}"), 200).json()
+        assert kept["review_status"] == "confirmed", kept
+        assert kept["receipt"]["receipt_number"] == keep_number, kept["receipt"]
+
+        # Reemplazar anterior: PATCH keep_draft + confirm-batch replace_pairs.
+        replace_id = _upload_file_via_ui(page, replace_pdf)
+        created.append(replace_id)
+        replace_actions = _assert_viewer_duplicate_alert(
+            page, replace_number, replace_enabled=True, document_id=replace_id
+        )
+        captured: list[dict[str, Any]] = []
+        page.on(
+            "request",
+            lambda request: captured.append(
+                {
+                    "method": request.method,
+                    "url": request.url,
+                    "json": request.post_data_json,
+                }
+            )
+            if (
+                (request.method == "PATCH" and request.url.endswith(f"/api/v1/documents/{replace_id}/receipt"))
+                or (
+                    request.method == "POST"
+                    and request.url.endswith("/api/v1/documents/confirm-batch")
+                )
+            )
+            else None,
+        )
+        replace_actions.get_by_role("button", name=_DUPLICATE_REPLACE).click()
+        assert (
+            replace_actions.get_by_role("button", name=_DUPLICATE_REPLACE).get_attribute(
+                "aria-pressed"
+            )
+            == "true"
+        )
+        page.locator(".receipt-editor").get_by_role(
+            "button", name="Guardar", exact=True
+        ).click()
+        _wait_for_review_status(ctx, replace_id, "confirmed")
+        expect(ctx.admin.request("GET", f"/api/v1/documents/{replace_existing['id']}"), 404)
+        replaced_notice = page.locator('[data-testid="viewer-duplicate-replaced"]')
+        replaced_notice.wait_for(state="visible", timeout=30_000)
+        assert "anterior reemplazado" in replaced_notice.inner_text()
+
+        patches = [entry for entry in captured if entry["method"] == "PATCH"]
+        confirms = [entry for entry in captured if entry["method"] == "POST"]
+        assert len(patches) == 1, captured
+        assert patches[0]["json"]["keep_draft"] is True, patches[0]
+        assert len(confirms) == 1, captured
+        assert confirms[0]["json"]["document_ids"] == [replace_id], confirms[0]
+        assert confirms[0]["json"]["replace_pairs"] == [
+            {"document_id": replace_id, "replace_document_id": str(replace_existing["id"])}
+        ], confirms[0]
+    finally:
+        context.close()
+
+    # RBAC: user no puede reemplazar un confirmado ajeno, pero sí conservar ambos.
+    user_context, user_page = _ui_context(ctx)
+    try:
+        _login(user_page, USER_USERNAME, USER_PASSWORD)
+        rbac_id = _upload_file_via_ui(user_page, rbac_pdf)
+        created.append(rbac_id)
+        rbac_actions = _assert_viewer_duplicate_alert(
+            user_page, rbac_number, replace_enabled=False, document_id=rbac_id
+        )
+        assert rbac_actions.get_by_role("button", name=_DUPLICATE_KEEP).is_enabled()
+        check = expect(
+            ctx.user.request(
+                "POST",
+                "/api/v1/documents/check-duplicates",
+                json_body={"document_ids": [rbac_id]},
+            ),
+            200,
+        ).json()
+        matches = next(
+            entry for entry in check["items"] if entry["document_id"] == rbac_id
+        )["matches"]
+        assert any(match["can_replace"] is False for match in matches), matches
+        assert expect(
+            ctx.admin.request("GET", f"/api/v1/documents/{rbac_existing['id']}"), 200
+        ).json()["review_status"] == "confirmed"
+    finally:
+        user_context.close()
+        _discard_documents(ctx, created)
+    assert _total(ctx) == before, (_total(ctx), before)
+
+    return {
+        "keep_both": {
+            "existing_still_confirmed": True,
+            "new_confirmed": True,
+            "number": keep_number,
+        },
+        "replace": {
+            "patch_keep_draft": True,
+            "confirm_batch_replace_pairs": True,
+            "old_status": 404,
+            "new_confirmed": True,
+            "number": replace_number,
+        },
+        "rbac": {
+            "replace_disabled": True,
+            "reason": "Sin permiso para reemplazar un comprobante de otro usuario.",
+            "keep_enabled": True,
+            "existing_still_confirmed": True,
+        },
+        "cleanup": {"total_restored": True},
+    }
+
+
+@scenario(
+    "S90",
+    "IMP16 CA-03: ruta de almacenamiento readOnly y «Cambiar» headless con aviso sin PATCH",
+)
+def s90_storage_picker_headless(ctx: BatteryContext) -> dict[str, Any]:
+    """Verifica que la ruta solo se cambie por picker y que headless no habilite edición."""
+
+    settings_before = expect(ctx.admin.request("GET", "/api/v1/settings/system"), 200).json()
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/settings", wait_until="domcontentloaded")
+        page.locator("#settings-tab-system").click()
+        page.locator("#settings-panel-system").wait_for(state="visible", timeout=20_000)
+        storage = page.locator("#settings-storage-path")
+        storage.wait_for(state="visible", timeout=20_000)
+        value_before = storage.input_value()
+        assert value_before.strip() != "", value_before
+        assert storage.evaluate("(el) => el.readOnly") is True
+        assert storage.get_attribute("aria-readonly") == "true"
+        assert "input-readonly" in (storage.get_attribute("class") or "")
+
+        patches: list[str] = []
+        pick_requests: list[str] = []
+        page.on(
+            "request",
+            lambda request: patches.append(request.url)
+            if request.method == "PATCH" and request.url.endswith("/api/v1/settings/system")
+            else None,
+        )
+        page.on(
+            "request",
+            lambda request: pick_requests.append(request.url)
+            if request.method == "POST" and request.url.endswith("/api/v1/system/pick-folder")
+            else None,
+        )
+
+        change = page.locator('[data-testid="settings-storage-change"]')
+        assert change.inner_text().strip() == "Cambiar"
+        assert change.is_enabled()
+        change.click()
+        notice = page.locator('[data-testid="settings-storage-unsupported"]')
+        notice.wait_for(state="visible", timeout=30_000)
+        notice_text = notice.inner_text()
+        assert "entorno gráfico local" in notice_text, notice_text
+        assert "no puede cambiarse" in notice_text, notice_text
+        assert page.locator('[data-testid="settings-storage-dialog"]').count() == 0
+        assert storage.input_value() == value_before
+        assert storage.evaluate("(el) => el.readOnly") is True
+        assert patches == [], patches
+        assert len(pick_requests) == 1, pick_requests
+
+        picked = expect(ctx.admin.request("POST", "/api/v1/system/pick-folder"), 200).json()
+        assert picked == {"supported": False, "cancelled": False, "folder_path": None}, picked
+        settings_after = expect(ctx.admin.request("GET", "/api/v1/settings/system"), 200).json()
+        assert settings_after["storage_path"] == settings_before["storage_path"]
+        assert settings_after["quota_mb"] == settings_before["quota_mb"]
+
+        return {
+            "readonly": True,
+            "manual_write_disabled": True,
+            "change_button": "Cambiar",
+            "headless_notice": notice_text,
+            "dialog_absent": True,
+            "pick_folder_supported": picked["supported"],
+            "patches": len(patches),
+            "settings_unchanged": True,
+            "native_confirmation": "manual_pending",
+        }
+    finally:
+        context.close()
+
+
+@scenario(
+    "S91",
+    "IMP16 CA-04: Editar en lote sin document_ids vacíos, sin error+éxito y con cierre limpio",
+)
+def s91_bulk_edit_snapshot(ctx: BatteryContext) -> dict[str, Any]:
+    """Comprueba el snapshot de ids, la exclusividad de estados y el refresco."""
+
+    before = _total(ctx)
+    ids = _create_temp_documents(
+        ctx, ctx.admin, ("bulk_search_a_pdf", "bulk_search_b_pdf"), "imp16-bulk"
+    )
+    new_issuer = "Emisor Masivo IMP16 S.A.C."
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
+        page.select_option("#search-mode", "lexical")
+        _submit_search(page, _IMP10_SEARCH_TOKEN)
+        page.wait_for_selector(".result-list .result-card", timeout=90_000)
+        assert page.locator(".result-list .result-card").count() == 2
+        for document_id in ids:
+            _search_card(page, document_id).locator(
+                '[data-testid="search-card-select"]'
+            ).check()
+
+        bulk_posts: list[dict[str, Any]] = []
+        page.on(
+            "request",
+            lambda request: bulk_posts.append(request.post_data_json)
+            if request.method == "POST"
+            and request.url.endswith("/api/v1/receipts/bulk-update")
+            else None,
+        )
+        page.locator('[data-testid="search-bulk-edit"]').click()
+        dialog = page.locator(".bulk-edit-dialog")
+        dialog.wait_for(state="visible", timeout=20_000)
+        dialog.locator("#bulk-apply-issuer_name").check()
+        dialog.locator("#bulk-field-issuer_name").fill(new_issuer)
+        dialog.locator('[data-testid="bulk-apply"]').click()
+        result = dialog.locator('[data-testid="bulk-result"]')
+        result.wait_for(state="visible", timeout=60_000)
+        result_text = result.inner_text()
+        assert "2 comprobantes actualizados." in result_text, result_text
+        assert dialog.locator('[data-testid="bulk-error"]').count() == 0
+        assert len(bulk_posts) == 1, bulk_posts
+        assert bulk_posts[0]["document_ids"] == ids, bulk_posts[0]
+        assert all(bulk_posts[0]["document_ids"]), bulk_posts[0]
+
+        apply = dialog.locator('[data-testid="bulk-apply"]')
+        assert apply.is_disabled(), "Aplicar debe quedar deshabilitado tras el éxito"
+        apply.evaluate("(el) => el.click()")
+        page.wait_for_timeout(900)
+        assert len(bulk_posts) == 1, bulk_posts
+        assert all(entry["document_ids"] for entry in bulk_posts), bulk_posts
+
+        dialog.locator("#bulk-apply-payment_method").check()
+        dialog.locator("#bulk-field-payment_method").fill("Contado")
+        assert apply.is_enabled(), "modificar un campo debe rehabilitar Aplicar"
+        dialog.locator('[data-testid="bulk-close"]').click()
+        dialog.wait_for(state="detached", timeout=10_000)
+        assert page.locator('[data-testid="bulk-result"]').count() == 0
+        assert page.locator('[data-testid="bulk-error"]').count() == 0
+
+        assert page.locator("#search-query").input_value() == _IMP10_SEARCH_TOKEN
+        page.wait_for_function(
+            """(issuer) => {
+                const cards = Array.from(document.querySelectorAll('.result-card'));
+                return cards.length === 2
+                    && cards.every((card) => card.textContent.includes(issuer));
+            }""",
+            arg=new_issuer,
+            timeout=60_000,
+        )
+        for document_id in ids:
+            _search_card(page, document_id).locator(
+                '[data-testid="search-card-select"]'
+            ).check()
+        page.locator('[data-testid="search-bulk-edit"]').click()
+        reopened = page.locator(".bulk-edit-dialog")
+        reopened.wait_for(state="visible", timeout=20_000)
+        assert reopened.locator('[data-testid="bulk-result"]').count() == 0
+        assert reopened.locator('[data-testid="bulk-error"]').count() == 0
+        assert reopened.locator('[data-testid="bulk-apply"]').is_disabled()
+        reopened.locator('[data-testid="bulk-close"]').click()
+        reopened.wait_for(state="detached", timeout=10_000)
+
+        for document_id in ids:
+            detail = expect(
+                ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200
+            ).json()
+            assert detail["receipt"]["issuer_name"] == new_issuer, detail["receipt"]
+            assert detail["receipt"]["is_manually_edited"] is True, detail["receipt"]
+
+        return {
+            "posts": len(bulk_posts),
+            "empty_document_ids": 0,
+            "updated": 2,
+            "apply_disabled_after_success": True,
+            "error_with_success": 0,
+            "close_clears": True,
+            "search_preserved": True,
+            "refreshed": True,
+            "cleanup": {"total_restored": _total(ctx) == before + 2},
+        }
+    finally:
+        context.close()
+        _discard_documents(ctx, ids)
+    assert _total(ctx) == before, (_total(ctx), before)
 
 
 
