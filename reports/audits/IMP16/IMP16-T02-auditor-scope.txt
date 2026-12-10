@@ -1,0 +1,48 @@
+IMP16-T02 · Auditor independiente · alcance del diff y estado del árbol
+Base: HEAD 9d17982 (producto 72cd552) sobre 2955c04 · Fecha: 2026-12-09 · P4 = 0
+
+1) git log --oneline -6
+   9d17982 test(IMP16-T02): cover login split, single dupes, storage picker and bulk fix
+   72cd552 feat(IMP16-T01): split login, detect single dupes and fix bulk edit
+   2955c04 docs(IMP15-T01): normalize currency list in architect report
+
+2) git diff --name-only 2955c04..9d17982 (49 archivos)
+   producto/código (8): frontend/public/login-hero.png, features/auth/LoginView.tsx,
+     features/search/SearchView.tsx, features/search/components/BulkEditDialog.tsx,
+     features/settings/components/SystemTab.tsx, features/viewer/DocumentView.tsx,
+     features/viewer/ReceiptEditor.tsx, shared/i18n/dictionaries.ts, styles.css
+   pruebas (13): tests/e2e/battery.py + 4 suites imp16-t01-* + 8 ajustes de mocks existentes
+   documentación: docs/architecture/04-api-and-component-contract.md, paquete P-05-IMP16
+   reportes/evidencias: reports/implementation/IMP16/** (task, designer, e2e, evidence)
+   backend/: 0 archivos
+   contratos (openapi-v1.json, schema.ts, manifest): 0 cambios (solo lectura)
+
+3) Rutas prohibidas / fuera de alcance
+   STATE.md                 : sin cambios
+   docs/sdd/tasks.md        : sin cambios
+   docs/sdd/* (salvo el paquete autorizado): sin cambios
+   docs/images/             : sin cambios
+   temporary/               : no leído, no modificado, no eliminado (G-11)
+   pyproject.toml / uv.lock / package.json / pnpm-lock.yaml: sin cambios
+   docker* / Dockerfile     : inexistente en el diff (G-7)
+   LLM / proveedores        : sin cambios (G-5)
+
+4) git status --porcelain (árbol de trabajo)
+   ?? .pi/
+   ?? reports/implementation/IMP16/IMP16-T02-task.md
+   (el resto del árbol limpio; .pi/ es material local no versionado y el task packet
+    de IMP16-T02 queda pendiente de versionar en el cierre)
+
+5) Archivos binarios nuevos y datos privados
+   frontend/public/login-hero.png (616 621 bytes) inspeccionado visualmente:
+   ilustración vectorial sintética (tableta, comprobantes con barras de texto
+   abstractas, ventanas de datos y sello verde). 0 nombres, 0 RUC, 0 importes,
+   0 firmas, 0 marcas de agua, 0 metadatos legibles de terceros.
+
+6) Evidencias IMP16 (lectura)
+   - IMP16-T02-e2e-results.txt: "Escenarios: 92 PASSED / 0 FAILED"; S88..S91 PASSED.
+   - IMP16-T02-e2e-green.txt: GREEN 92/0.
+   - IMP16-T02-e2e-console.json/.txt: 0 pageerror y 0 respuestas >=500 declaradas.
+   - 0 rutas absolutas del host en las evidencias (solo <PROJECT_ROOT>).
+   Nota: la cabecera de IMP16-T02-e2e-green.txt conserva la frase "Sin page.route"
+   aunque S88 bloquea /login-hero.png de forma deliberada (precisión documental).

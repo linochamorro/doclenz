@@ -2,11 +2,12 @@
 
 - **Bloque:** `P-05-IMP16` · **Tarea:** `IMP16-T02` · **Riesgo:** 2
 - **Rol:** `Tester` independiente en sesión hija separada (sin suplantación).
-- **Base verificada:** `HEAD 9d17982` (`test(IMP16-T02)`), producto `72cd552` (`feat(IMP16-T01)`), base `2955c04` (`P-05-IMP15`). 2 commits locales, sin remoto ni `push`.
+- **Base verificada:** `HEAD 9d17982` (`test(IMP16-T02)`), producto `72cd552` (`feat(IMP16-T01)`), base `2955c04` (`P-05-IMP15`). 2 commits locales, sin remoto ni `push`. **Re-verificado en `HEAD c85a414` (producto `049a763` con `c472abe`) — ver §14.**
 - **Paquete:** `docs/sdd/packages/P-05-IMP16-login-split-single-dupes-storage-picker-bulk-fix.md` · **Criterios:** `CA-01`..`CA-04`.
 - **Fecha:** `2026-12-09` · **Datos:** 100 % sintéticos · **P4 = 0** · sin Docker, sin LLM reales.
 - **G-11 ESTRICTO:** `temporary/` no fue leído, modificado ni eliminado; no se ejecutó ningún `Remove-Item`. Material efímero solo en `tests/.tmp/tester-imp16/`.
-- **Dictamen:** **`NO-PASSED`** — `CA-01`, `CA-03` y `CA-04` `PASSED`; **`CA-02` `NO-PASSED`** porque la re-evaluación al editar `tipo/serie/correlativo` no usa la tupla editada y permite confirmar un duplicado sin alerta ni decisión (reproducido en vivo). Gate E2E **93/93**, backend **905+3**, frontend **632/632**, estáticos/contratos/auditorías/higiene en verde.
+- **Dictamen final:** **`CONFORME / PASSED`** (re-verificación §14, `HEAD c85a414`): `CA-01`..`CA-04` `PASSED`; `M01` y `L01` cerrados en vivo; Gate E2E **93/93**; backend **914+914** (3 skipped); frontend **634/634**.
+- **Dictamen inicial (histórico, superado por §14):** `NO-PASSED` sobre `HEAD 9d17982` por la re-evaluación de la tupla editada (`M01`).
 
 > La conformidad se emite contra el paquete aprobado y la evidencia reproducida en vivo, no contra la interpretación del implementador. No se editó producto, pruebas permanentes, contratos, `STATE.md`, `docs/sdd/` ni `docs/images/`.
 
@@ -187,7 +188,9 @@ Detalle en `IMP16-T02-tester-suites.txt` y `IMP16-T02-tester-static.txt`.
 
 ---
 
-## 12. Dictamen
+## 12. Dictamen (histórico, superado por §14)
+
+> Este dictamen correspondía a `HEAD 9d17982` y quedó **superado** por la re-verificación de §14 sobre `HEAD c85a414`: `M01` y `L01` están cerrados y el bloque es `CONFORME / PASSED`.
 
 **`NO-PASSED`** para `P-05-IMP16` en `HEAD 9d17982`.
 
@@ -206,4 +209,99 @@ Detalle en `IMP16-T02-tester-suites.txt` y `IMP16-T02-tester-static.txt`.
 - `IMP16-T02-tester-e2e-results.json` / `.txt` — 92 escenarios + `S30` con detalle de `S88`..`S91`.
 - `IMP16-T02-tester-e2e-console.json` / `.txt` — consola, `pageerror`, red y teardown.
 - `IMP16-T02-tester-e2e-green.txt`, `IMP16-T02-tester-e2e-pytest.txt` — resumen GREEN y salida del Gate.
-- `IMP16-T02-tester-suites.txt`, `IMP16-T02-tester-static.txt` — suites, estáticos, contratos, auditorías e higiene.
+- `IMP16-T02-tester-suites.txt`, `IMP16-T02-tester-static.txt` - suites, estáticos, contratos, auditorías e higiene.
+
+---
+
+## 14. Re-verificación final tras el loop `M01`/`L01` — `CONFORME / PASSED`
+
+- **Base re-verificada:** `HEAD c85a414` (`test(IMP16-T02): verify duplicate recheck with edited tuple`), producto `049a763` (`fix(IMP16-T01): include duplicate check i18n and styles`) con `c472abe` (`fix(IMP16-T01): detect duplicates with edited receipt tuple`), base `2955c04`. 3 commits locales desde el dictamen inicial, sin remoto ni `push`.
+- **Cambios verificados:** `check-duplicates` acepta `candidates` (tupla local editada) y el visor los envía al cargar, al editar y al re-extraer; aviso `L01` con `Reintentar` y `Guardar` bloqueado si el estado es desconocido; `R01` (i18n/estilos) ya versionado en `049a763`; `S89` ampliado en `c85a414`.
+
+### 14.1 `M01` — tupla editada (en vivo, independiente) — **CERRADO**
+
+Reproducción con un confirmado `(factura, F016, 00092001)` y un borrador `(factura, F016, 00092002)`:
+
+| Paso | Resultado medido |
+|---|---|
+| Borrador inicial | Sin alerta (tupla distinta), `Guardar` habilitado |
+| Editar `#receipt-correlative` → `00092001` **sin guardar** | **Alerta «Posible duplicado»** visible; `Guardar` **deshabilitado** con aviso y `aria-describedby`; **0 `PATCH`**; `POST check-duplicates` con `document_ids=[borrador]` y **`candidates=[{receipt_type:"factura", series:"F016", correlative:"00092001"}]`** |
+| Editar a `00092003` | La alerta **desaparece** y `Guardar` se habilita (re-evaluación real en ambos sentidos) |
+| Editar de nuevo a `00092001` | La alerta **vuelve** y `Guardar` se bloquea |
+| `Conservar ambos` + `Guardar` | Nuevo `confirmed` con la tupla editada; existente **200 / confirmed**; exactamente **1 `PATCH`** en todo el flujo; `duplicate_confirmed_without_alert=false` |
+
+Evidencia: `IMP16-T02-tester-final-live.json → CA-02-REVAL` (`candidates_sent`, `alert_after_edit=true`, `save_enabled_after_edit=false`, `patches_after_edit=0`, `alert_cleared_after_edit=true`, `alert_returned=true`, `patches_total=1`). La causa raíz del dictamen anterior ya no se reproduce: el backend normaliza la tupla del candidato (`DuplicateCandidate` en `schemas.py`) y el visor envía los valores locales (`duplicateCandidateRef`).
+
+### 14.2 `L01` — fallo de la consulta (en vivo) — **CERRADO**
+
+Fault injection **solo de transporte** sobre `check-duplicates` (sin fabricar respuestas ni tocar el backend):
+
+- Al abortar la petición, aparece `[data-testid="viewer-duplicate-check-error"]` con `role="alert"`, el texto «No se pudo comprobar si el comprobante está duplicado…» y el botón **`Reintentar`**; `[data-testid="viewer-duplicate-unknown"]` muestra «No se puede guardar mientras no se confirme…» y `Guardar` está **deshabilitado**.
+- Un clic forzado por DOM **no** confirma: el documento sigue `draft`.
+- Al retirar el fallo y pulsar `Reintentar`, se ejecuta la petición real, el aviso desaparece, no hay alerta de duplicado y `Guardar` se habilita.
+
+Evidencia: `IMP16-T02-tester-final-live.json → CA-02-L01` (`error_alert`, `retry_button="Reintentar"`, `save_blocked_unknown=true`, `forced_click_kept_draft=true`, `retry_recovered=true`). Residual declarado por el Auditor `R02` (LOW): `Guardar` sigue habilitado durante los ~200 ms del debounce + vuelo; preexistente y **diferido a `P-05b`** sin `G-10`.
+
+### 14.3 Gate E2E final
+
+```text
+DOCLENZ_E2E_EVIDENCE_DIR=<PROJECT_ROOT>/reports/implementation/IMP16/evidence
+DOCLENZ_E2E_EVIDENCE_STEM=IMP16-T02-tester-final
+uv run --project backend pytest tests/e2e/test_e2e_battery.py -v --tb=short
+```
+
+| Métrica | Resultado |
+|---|---|
+| Nodos | **93/93 `PASSED`** (91 escenarios + `S30` + `test_e2e_screenshots`; `counts.total=92`, `failed=0`) |
+| Duración | `582.55 s` (0:09:42) |
+| `S88` / `S89` / `S90` / `S91` | `PASSED`; `S89` ampliado con tupla editada (`candidate_sent`, `alert_shown`, `save_blocked_before_decision`, `nothing_confirmed_before_decision`, `persisted_series=F016`, `persisted_correlative=00090005`) |
+| `pageerror` | **0** |
+| HTTP 5xx | **0** |
+| Teardown | `port 8000: 0 listeners` · `port 5173: 0 listeners` · `workdir removed: yes` |
+
+Evidencias: `IMP16-T02-tester-final-{green.txt,results.json,results.txt,console.json,console.txt,e2e-pytest.txt}`. Side effects del arnés (`docs/images`, capturas ajenas `IMP12`/`IMP13` y `IMP16-T02-e2e-login-light-*`) revertidos con `git checkout`, sin diff residual.
+
+### 14.4 Suites, estáticos, contratos, auditorías e higiene
+
+| Check | Resultado |
+|---|---|
+| Backend canónico | **914 passed, 3 skipped** (407.72 s) |
+| Backend invertido | **914 passed, 3 skipped** (418.03 s) |
+| Frontend `pnpm test` | **79 archivos / 634 pruebas PASSED** (75.50 s) |
+| `pnpm typecheck` / `lint` / `build` | 0 / 0 / OK (aviso preexistente de chunk) |
+| `ruff check backend` | `All checks passed!` |
+| `mypy --strict backend/app tools/scripts` | **0 issues en 96 archivos** |
+| Contratos | 0 drift · guardia **4/4** · **42 `operationId` únicos** |
+| `uv audit` | **0 vulnerabilidades** |
+| `pnpm audit` | **1 LOW** `minimatch` (dev) — deuda preexistente de `P-05b`, sin parchear, sin `G-10` |
+| `check-hygiene.py` | **0 findings (P4 = 0)** antes y después de las evidencias finales |
+
+Detalle: `IMP16-T02-tester-final-suites.txt`, `IMP16-T02-tester-final-static.txt`.
+
+### 14.5 `CA-01`, `CA-03` y `CA-04` (re-verificados en la corrida final)
+
+Mismos resultados que §3, §5 y §6 sobre `c85a414`: Login 492/492 px con hero real/fallback en Claro/Oscuro y 360×800 sin overflow; ruta `readOnly` + `Cambiar` headless sin `PATCH` y validación backend 422/409; bulk-edit con 1 POST de 2 ids reales sin `[]`, `Aplicar` deshabilitado, sin error+éxito y búsqueda refrescada. Evidencias `IMP16-T02-tester-final-*` (capturas Claro/Oscuro, alerta/RBAC de duplicados, storage y bulk-edit).
+
+### 14.6 `R01` / `R03` / `R04` y alcance
+
+- **`R01` cerrado:** `049a763` versiona `frontend/src/shared/i18n/dictionaries.ts` (+12) y `frontend/src/styles.css` (+21) con las claves `viewer.duplicates.checkError`, `retry` y `saveBlockedUnknown` en ES/EN y el estilo `.viewer-duplicate-check-error`; `HEAD` aislado compila (`tsc`) y las pruebas pasan.
+- **`R03` cerrado:** `c85a414` versiona la ampliación de `S89` que cubre `M01` en vivo; el Gate final la ejecuta `PASSED`.
+- **`R04` cerrado:** evidencia del Gate normalizada con el stem `IMP16-T02-tester-final`.
+- **Fuera de alcance (sin cambios):** `STATE.md`, `docs/sdd/tasks.md`, `docs/images/`, `temporary/`, dependencias, Docker y LLM. `IMP/` e `IMP2/` intactos.
+- **Teardown:** 0 listeners en 8000/5173, 0 procesos propios; workdir efímero eliminado. **`temporary/` intacto** (0 accesos, 0 `Remove-Item`). **0 commit y 0 push** por parte del Tester.
+
+### 14.7 Dictamen final del bloque
+
+**`CONFORME / PASSED`** para `P-05-IMP16` en `HEAD c85a414`.
+
+- `CA-01`, `CA-02`, `CA-03` y `CA-04`: **`PASSED`**, incluido el requisito de re-evaluación con la tupla editada (`M01`) y el aviso/reintento ante fallo de la consulta (`L01`).
+- Gate **93/93**; backend **914+914** (3 skipped); frontend **634/634**; `typecheck`/`lint`/`build`/`ruff`/`mypy` 0; contratos 0 drift/guardia 4/4 (42 `operationId`); `uv audit` 0; `pnpm audit` 1 LOW dev; higiene 0; teardown 0; `temporary/` intacto; 0 push.
+- **Residuales no bloqueantes:** `R02` (LOW, ventana en vuelo) e `INFO` del Auditor, diferidos a `P-05b`/validación manual de Lino sin `G-10`. La validación manual del picker nativo real sigue pendiente por diseño.
+
+### 14.8 Evidencias finales (`reports/implementation/IMP16/evidence/`)
+
+- `IMP16-T02-tester-final-live.json` / `.txt` — `CA-01`, `CA-02`, **`CA-02-REVAL` (M01)**, **`CA-02-L01`**, `CA-03`, `CA-04`, consola, red y teardown.
+- `IMP16-T02-tester-final-login-{light,dark}-{1440,360}.png`, `IMP16-T02-tester-final-login-fallback-1440.png`.
+- `IMP16-T02-tester-final-duplicates-{alert,rbac}.png`, `IMP16-T02-tester-final-storage-headless.png`, `IMP16-T02-tester-final-bulk-edit.png`.
+- `IMP16-T02-tester-final-results.json` / `.txt`, `IMP16-T02-tester-final-console.json` / `.txt`, `IMP16-T02-tester-final-green.txt`, `IMP16-T02-tester-final-e2e-pytest.txt`.
+- `IMP16-T02-tester-final-suites.txt`, `IMP16-T02-tester-final-static.txt`.

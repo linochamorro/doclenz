@@ -1,0 +1,61 @@
+IMP16-T02 · Reauditoría focalizada `CA-02` · R01 (commit c472abe incompleto)
+2026-12-09 · P4 = 0 · Método: lectura de Git (objetos del commit vs árbol de trabajo)
+
+Comprobaciones (sin ejecutar build ni suites)
+--------------------------------------------
+1) git diff --name-only 9d17982..c472abe
+   Incluye: frontend/src/features/viewer/ReceiptEditor.tsx,
+            frontend/src/shared/api/schema.ts,
+            frontend/src/shared/api/v1-planned-types.ts,
+            backend/..., tests/..., contratos..., reportes IMP16.
+   NO incluye: frontend/src/shared/i18n/dictionaries.ts
+   NO incluye: frontend/src/styles.css
+
+2) El blob de ReceiptEditor.tsx EN c472abe referencia las tres claves nuevas:
+   línea 917  t("viewer.duplicates.checkError")
+   línea 923  t("viewer.duplicates.retry")
+   línea 934  t("viewer.duplicates.saveBlockedUnknown")
+
+3) El blob de dictionaries.ts EN c472abe NO contiene esas claves
+   (búsqueda de "viewer.duplicates.checkError" y "viewer.duplicates.saveBlockedUnknown"
+    sobre `git show c472abe:frontend/src/shared/i18n/dictionaries.ts` -> 0 coincidencias).
+   En el árbol de trabajo sí existen:
+     dictionaries.ts:191-194 (ES) y dictionaries.ts:999-1002 (EN).
+
+4) Tipo del traductor: dictionaries.ts:814  export type TranslationKey = keyof typeof es;
+   I18nProvider.tsx:19  t: (key: TranslationKey, vars?) => string
+   Por tanto, en c472abe las tres llamadas no compilan (`tsc --noEmit` fallaría)
+   y `t(...)` devolvería `undefined` en tiempo de ejecución.
+
+5) La prueba del mismo commit también depende de esas claves:
+   `git show c472abe:tests/frontend/imp16-t01-single-duplicates.test.tsx`
+   líneas 370 y 376 afirman los textos ES de checkError y saveBlockedUnknown.
+
+6) Estado actual del árbol (snapshot durante la reauditoría)
+   git status --porcelain ->
+     M frontend/src/shared/i18n/dictionaries.ts
+     M frontend/src/styles.css
+     M tests/e2e/battery.py            (Tester: extensión de S89 en curso)
+     ?? .pi/
+     ?? reports/audits/IMP16/
+     ?? reports/implementation/IMP16/evidence/IMP16-T02-e2e-loop1-pytest.txt
+   git diff --stat de los dos archivos del loop L01: 33 inserciones (12 i18n + 21 CSS).
+   Los dos primeros son los que faltan en c472abe (R01); battery.py y el .txt son del
+   Gate en curso y no forman parte del commit del fix.
+
+7) Cronología: la evidencia `IMP16-T01-loop1-static-frontend.txt` (typecheck/lint/build
+   EXIT=0) es de 21:39 y `IMP16-T01-loop1-suite-frontend.txt` de 21:38; el commit
+   c472abe es de 21:50:43. El loop se validó con esos dos archivos en disco y el
+   commit no los incluyó.
+
+Consecuencia
+------------
+`HEAD c472abe` aislado no es autoconsistente (typecheck y la prueba 12 fallan);
+el fix L01 completo solo existe en el árbol de trabajo. Un checkout/clon limpio de
+`c472abe` no reproduce lo auditado ni lo que el Gate está ejecutando en disco.
+
+Remediación
+-----------
+Commit local de `frontend/src/shared/i18n/dictionaries.ts` y `frontend/src/styles.css`
+(las 33 líneas del loop L01) y verificación de `git status` limpio salvo `.pi/` antes
+del cierre de `P-05-IMP16`. Sin push (G-12).

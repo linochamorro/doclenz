@@ -1,0 +1,57 @@
+IMP16-T02 · Reauditoría focalizada `CA-02` · checks estáticos (solo lectura)
+Base auditada: HEAD c472abe (producto 72cd552 + fix M01/L01) sobre 9d17982 · 2026-12-09 · P4 = 0
+Sin Gate, sin suites, sin servidores, sin pnpm build.
+
+1) check-hygiene.py
+   Sobre producto y árbol versionado: 0 findings (P4=0, no secrets or prohibited indexed files).
+   Al cierre de esta reauditoría el comando reporta 1 finding transitorio en
+   reports/implementation/IMP16/evidence/IMP16-T02-e2e-loop1-pytest.txt (sin versionar,
+   en escritura por el Gate en curso): cabecera cruda de pytest con rutas del host.
+   Debe normalizarse a <PROJECT_ROOT> antes de versionarse (ver R04 del reporte).
+2) ruff check .      -> All checks passed!            (cwd = backend/)
+3) mypy --strict app -> Success: no issues found in 92 source files
+4) export-contracts.py --check -> Contratos sincronizados y hashes válidos (0 drift)
+
+5) Superficie OpenAPI (cálculo propio sobre docs/architecture/openapi-v1.json)
+   operaciones: 42 · operationId únicos: 42 · duplicados: [] · sin id: []
+   DuplicateCheckRequest.properties : candidates, document_ids
+   DuplicateCheckRequest.required   : document_ids (sin cambios)
+   DuplicateCheckRequest.additionalProperties : (ausente -> se ignoran campos extra)
+   DuplicateCandidate.additionalProperties    : false  (extra="forbid")
+   DuplicateCandidate.required                : document_id
+   candidates.maxItems                        : 200
+   document_ids                               : minItems 1 / maxItems 200 (sin cambios)
+
+6) Guardia de contrato (tests/unit/test_contract_guard.py): 4 defs
+   - test_current_contract_artifacts_match_manifest
+   - test_guard_rejects_mutated_openapi_bytes
+   - test_guard_rejects_mutated_typescript_bytes
+   - test_sha256_is_calculated_from_exact_read_bytes
+   Evidencia del bloque (IMP16-T01-loop1-contracts-hygiene.txt): 4 passed; 42/42 ids; higiene 0.
+
+7) Diff 9d17982..c472abe (43 archivos) — alcance
+   backend (2): modules/ingestion/schemas.py, modules/ingestion/routes.py
+   frontend (3): features/viewer/ReceiptEditor.tsx, shared/api/schema.ts (generado),
+                 shared/api/v1-planned-types.ts
+   contratos (3): docs/architecture/openapi-v1.json, contracts-manifest.json, schema.ts
+   pruebas (3): tests/integration/ingestion/test_duplicate_detection_api.py,
+                tests/unit/test_imp16_contracts.py, tests/frontend/imp16-t01-single-duplicates.test.tsx
+   reportes/evidencias: reports/implementation/IMP16/** (developer, designer, tester, loop1-*)
+   Prohibidos: STATE.md, docs/sdd/tasks.md, docs/images/, temporary/, pyproject.toml,
+               uv.lock, package.json, pnpm-lock.yaml, docker* -> 0 cambios
+   CA-01/CA-03/CA-04: LoginView.tsx, SystemTab.tsx, SearchView.tsx y BulkEditDialog.tsx -> no tocados
+
+8) Higiene del diff de producto
+   0 dangerouslySetInnerHTML / innerHTML / eval / javascript:
+   0 rutas absolutas del host ni prefijos de fs de Vite
+   0 URL externa nueva · 0 console.* / storage nuevo
+   Datos de pruebas: emisor "Duplicados Sinteticos S.A.C." y tuplas sintéticas
+
+9) Estado del árbol durante la reauditoría (no versionado)
+   M frontend/src/shared/i18n/dictionaries.ts   (loop L01; ausente en c472abe -> R01)
+   M frontend/src/styles.css                    (loop L01; ausente en c472abe -> R01)
+   M tests/e2e/battery.py                       (Tester: extensión de S89 para M01 en vivo)
+   ?? reports/implementation/IMP16/evidence/IMP16-T02-e2e-loop1-pytest.txt (Gate en curso)
+   Este Auditor no modificó producto, pruebas ni contratos: solo escribió este archivo,
+   IMP16-T02-auditor-reaudit-m01l01.txt, IMP16-T02-auditor-reaudit-commitgap.txt y el
+   §8 del reporte principal.

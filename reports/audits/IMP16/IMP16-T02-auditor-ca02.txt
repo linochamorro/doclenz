@@ -1,0 +1,68 @@
+IMP16-T02 · Auditor independiente · evidencia estática de M01 (CA-02, tupla editada)
+Fecha: 2026-12-09 · P4 = 0 · Método: lectura de código (CORROBORATED, sin navegador)
+
+Condición auditada
+------------------
+CA-02 exige "consultar check-duplicates con [document.id] y re-evaluar si se editan
+tipo/serie/correlativo o tras «Re-extraer datos»".
+
+Cadena real observada
+---------------------
+1. Frontend · frontend/src/features/viewer/ReceiptEditor.tsx:513-538
+   El efecto depende de `duplicateKey` (tupla editada en el formulario, l.452-453),
+   pero la petición solo transporta el id:
+     l.524  const response = await checkDuplicatesRef.current({ document_ids: [documentId] });
+   Los valores editados (receipt_type/series/correlative) no se envían.
+
+2. Contrato de entrada · backend/app/modules/ingestion/schemas.py:152-155
+   DuplicateCheckRequest solo acepta `document_ids: list[str]` (min 1, max 200).
+   No existe campo para candidato/overrides de tupla.
+
+3. Backend · backend/app/modules/ingestion/routes.py:1186-1197
+   La tupla se recalcula desde la fila persistida del borrador:
+     l.1191-1193 keys[row.id] = normalize_receipt_key(receipt.receipt_type, receipt.series, receipt.correlative)
+   y las coincidencias se buscan contra confirmados con esa clave.
+   Consecuencia: mientras el usuario edita el formulario sin guardar, la BD conserva
+   la tupla anterior y la respuesta es la misma foto; la "re-evaluación" no puede
+   detectar la tupla tecleada.
+
+4. Camino de guardado que queda sin protección
+   ReceiptEditor.tsx:747-756 → sin `hasDuplicate` (l.455) y sin decisión, `save()`
+   sigue a `update.mutateAsync(toPatchPayload(receipt))` (l.762-767), que confirma el
+   documento por defecto (backend, PATCH `/documents/{id}/receipt`: `if not
+   payload.keep_draft:` confirma; routes.py:915).
+
+5. Confianza de la prueba
+   tests/frontend/imp16-t01-single-duplicates.test.tsx:269-282 ("vuelve a consultar al
+   editar serie o correlativo") solo afirma que se repite la llamada y que el cuerpo
+   sigue siendo `{ document_ids: ["doc-1"] }`; el mock devuelve el mismo duplicado
+   independientemente de la tupla, por lo que la prueba no puede revelar el vacío.
+   S89 (tests/e2e/battery.py:8908-9073) cubre duplicado por OCR y reemplazo, no la
+   corrección manual de la tupla.
+
+Escenario reproducible (descriptivo, no ejecutado por este Auditor)
+------------------------------------------------------------------
+a) Existe un confirmado con (factura, F001, 00001234).
+b) Se sube en forma individual un PDF cuyo OCR produce (factura, F001, 00009999):
+   check-duplicates no encuentra coincidencia y no se bloquea Guardar.
+c) En el visor el usuario corrige el correlativo a 00001234 y pulsa Guardar.
+d) Se emite el PATCH sin decision porque no hubo alerta → el borrador se confirma y
+   quedan dos comprobantes confirmados con la misma tupla SUNAT.
+
+Impacto
+-------
+Integridad de datos del dominio: el mecanismo creado para evitar duplicados se puede
+eludir con una edición manual legítima de la tupla; no hay pérdida de archivos, ni
+exposición de datos, ni escalada de privilegios. El reemplazo en sí (confirm-batch +
+replace_pairs) permanece validado y atómico (routes.py:1245-1306, 1330-1388).
+
+Remediación sugerida (no implementada por el Auditor)
+----------------------------------------------------
+- Enviar el candidato editado en la consulta (campo nuevo opcional en
+  DuplicateCheckRequest con la tupla normalizada) y compararlo contra confirmados; o
+- Persistir el borrador con `keep_draft=true` antes de consultar y re-consultar la
+  tupla guardada justo antes de confirmar; o
+- Bloquear el guardado cuando la tupla editada difiera de la persistida hasta
+  re-consultar con la tupla nueva.
+En cualquiera de las opciones: prueba RED que edite la tupla y exija la alerta real
+del existente (no solo un segundo llamado con el mismo cuerpo).

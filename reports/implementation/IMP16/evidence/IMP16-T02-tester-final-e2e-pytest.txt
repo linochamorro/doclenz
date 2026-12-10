@@ -1,0 +1,40 @@
+# IMP16-T02 (re-verificación final) — Gate E2E Human-Like (oficial)
+
+## Comando (literal)
+
+```text
+DOCLENZ_E2E_EVIDENCE_DIR=<PROJECT_ROOT>/reports/implementation/IMP16/evidence
+DOCLENZ_E2E_EVIDENCE_STEM=IMP16-T02-tester-final
+uv run --project backend pytest tests/e2e/test_e2e_battery.py -v --tb=short
+```
+
+## Resultado
+
+```text
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S88] PASSED             [ 93%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S89] PASSED             [ 94%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S90] PASSED             [ 95%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S91] PASSED             [ 96%]
+tests/e2e/test_e2e_battery.py::test_e2e_scenario[S30] PASSED             [ 98%]
+tests/e2e/test_e2e_battery.py::test_e2e_screenshots PASSED               [100%]
+
+======================= 93 passed in 582.55s (0:09:42) ========================
+```
+
+- **93/93 nodos PASSED**: 91 escenarios + `S30` (capturas) + `test_e2e_screenshots`; `counts.total = 92`, `failed = 0`.
+- `S89` ampliado: tupla editada sin guardar → `candidates` enviados, alerta visible, `Guardar` bloqueado y 0 confirmaciones antes de decidir; `Conservar ambos` posterior confirmado con la tupla editada.
+- Navegador real `msedge` headless sobre Uvicorn y Vite reales con SQLite aislada en `tests/.tmp/e2e-<uuid>/`.
+- `0` mocks de API, `0` overrides de rate-limit, `0` clics forzados; único bloqueo de asset permitido por `CA-01` (fallback del hero).
+
+## Consola, red y teardown
+
+| Métrica | Resultado |
+|---|---|
+| `pageerror` | **0** |
+| HTTP 5xx | **0** |
+| `port 8000` | `0 listeners` |
+| `port 5173` | `0 listeners` |
+| workdir efímero | `workdir removed: yes` |
+
+Evidencias asociadas: `IMP16-T02-tester-final-results.{json,txt}`, `IMP16-T02-tester-final-console.{json,txt}`, `IMP16-T02-tester-final-green.txt`.
+Side effects del arnés revertidos con `git checkout`: `docs/images/imp-05-viewer-receipt-items-{light,dark}.png`, capturas ajenas `IMP12-T03-e2e-*` / `IMP13-T03-e2e-*` y `IMP16-T02-e2e-login-light-{1440,360}.png`; sin diff residual.

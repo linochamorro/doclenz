@@ -1,0 +1,69 @@
+IMP16-T02 · Auditor independiente · confirmación de cierre R01/R03/R04
+HEAD c85a414 (producto 049a763, previo c472abe, base 9d17982) · 2026-12-09 · P4 = 0
+Sin Gate, sin suites, sin servidores, sin build.
+
+1) Commits verificados
+   c85a414  test(IMP16-T02): verify duplicate recheck with edited tuple
+            -> tests/e2e/battery.py (+106/-3) + reporte IMP16-T02-e2e.md + evidencias loop1-*
+   049a763  fix(IMP16-T01): include duplicate check i18n and styles
+            -> frontend/src/shared/i18n/dictionaries.ts (+12)
+               frontend/src/styles.css (+21)
+   Árbol de trabajo limpio: solo ?? .pi/ y ?? reports/audits/IMP16/ (Auditor).
+
+2) R01 — clave i18n y estilo presentes en 049a763
+   dictionaries.ts:191  "viewer.duplicates.checkError"   (ES)
+   dictionaries.ts:193  "viewer.duplicates.retry": "Reintentar" (ES)
+   dictionaries.ts:194  "viewer.duplicates.saveBlockedUnknown" (ES)
+   dictionaries.ts:999  "viewer.duplicates.checkError"   (EN)
+   dictionaries.ts:1001 "viewer.duplicates.retry": "Retry" (EN)
+   dictionaries.ts:1002 "viewer.duplicates.saveBlockedUnknown" (EN)
+   ocurrencias por clave = 2 (una por locale, sin duplicados dentro del mismo objeto)
+   styles.css:3521 .viewer-duplicate-check-error { ... }
+   styles.css:3537 .viewer-duplicate-check-error > span { ... }
+   Tokens usados ya definidos: --color-destructive, --color-surface-foreground (Claro/Oscuro)
+   Consistencia de HEAD: ReceiptEditor.tsx:917,923,934 usa las tres claves; TranslationKey =
+   keyof typeof es (dictionaries.ts:814) y en: Record<TranslationKey,string> -> cubiertas.
+
+3) R03 — S89 ampliado en c85a414
+   tests/e2e/battery.py:8980-9056
+     - sube borrador F017-00090004 y confirmado F016-00090005 (sintéticos)
+     - edita en el visor #receipt-series F017->F016 y #receipt-correlative 00090004->00090005
+     - captura POST /api/v1/documents/check-duplicates y exige candidates
+       {document_id, receipt_type:"factura", series:"F016", correlative:"00090005"}
+       con document_ids=[borrador]
+     - alerta "Posible duplicado"; Guardar bloqueado; 0 PATCH antes de decidir (edited_patches==[])
+     - tras "Conservar ambos": 1 PATCH con series/correlative editados; persistido F016/00090005
+   Evidencia normalizada (<PROJECT_ROOT>, sin rutas del host):
+     IMP16-T02-e2e-loop1-pytest.txt  (rootdir: <PROJECT_ROOT>; cachedir: .pytest_cache)
+     IMP16-T02-e2e-loop1-results.txt -> 92 PASSED / 0 FAILED; [S89] PASSED "con tupla editada"
+     IMP16-T02-e2e-loop1-results.json -> edited_tuple {candidate_sent, alert_shown,
+       save_blocked_before_decision, nothing_confirmed_before_decision, resolved_keep_both,
+       persisted_series:"F016", persisted_correlative:"00090005", existing_still_confirmed}
+     IMP16-T02-e2e-loop1-green.txt -> 92/0
+     IMP16-T02-e2e-loop1-console.json -> page_errors: [] ; teardown: port 8000 / 5173: 0 listeners,
+       workdir removed: yes
+     HTTP 5xx: 0 ; 4xx: 401×121, 422×3, 404×3, 415×2
+
+4) R04 — higiene de la evidencia
+   La cabecera de pytest quedó normalizada a <PROJECT_ROOT>; check-hygiene = 0.
+   (En la reauditoría previa había 1 finding transitorio en el archivo sin versionar.)
+
+5) Checks estáticos de cierre
+   check-hygiene.py              -> 0 findings (P4=0)
+   ruff check . (backend/)       -> All checks passed!
+   mypy --strict app (backend/)  -> Success: no issues found in 92 source files
+   export-contracts.py --check   -> Contratos sincronizados y hashes válidos (0 drift)
+   OpenAPI                        -> 42 operaciones / 42 operationId únicos / 0 duplicados
+   Guardia de contrato            -> tests/unit/test_contract_guard.py: 4 pruebas
+
+6) Alcance del bloque 9d17982..HEAD (58 archivos)
+   0 cambios en STATE.md, docs/sdd/tasks.md, docs/images/, temporary/,
+   pyproject.toml, uv.lock, package.json, pnpm-lock.yaml ni Docker.
+   temporary/ no fue leído, modificado ni eliminado (G-11).
+
+7) Residuales (no bloquean)
+   R02 LOW  — Guardar habilitado durante el debounce+vuelo de check-duplicates
+              (ReceiptEditor.tsx:477-479 sin isPending). DEFER a P-05b.
+   I06..I10 — INFO de la reauditoría previa. DEFER a P-05b.
+   I11 INFO — el camino de error de L01 no se fuerza en E2E (declarado en
+              IMP16-T02-e2e.md §11.2; cubierto por vitest prueba 12). DEFER.
