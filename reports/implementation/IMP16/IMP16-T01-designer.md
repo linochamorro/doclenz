@@ -142,3 +142,67 @@ Sonda real con Chromium headless sobre el build de producción servido con `vite
 - `IMP16-T01-suite.txt` — suite completa 632/632.
 - `IMP16-T01-static.txt` — `typecheck`, `lint`, `build`.
 - `IMP16-T01-login-light-1440.png`, `IMP16-T01-login-dark-1440.png`, `IMP16-T01-login-light-360.png`, `IMP16-T01-login-dark-360.png`, `IMP16-T01-login-fallback-en-1440.png`.
+
+---
+
+## §Addendum Loop 1 — `M01` (tupla local) y `L01` (fallo silencioso) en `CA-02`
+
+**Contexto:** Auditor/Tester Loop 1 (HEAD `9d17982`, producto `72cd552`). Defecto `M01`: el visor reenviaba `check-duplicates` solo con `{document_ids:[id]}`, así que editar `receipt_type/series/correlative` **sin guardar** no detectaba el duplicado y se podía confirmar. `L01`: si la consulta fallaba, el error era silencioso (comentario «un fallo conserva la última foto»).
+
+**Alcance:** solo `frontend/` (+ `tests/frontend/` + este reporte). **No** se tocó `backend/`, contratos, `tests/e2e/`, `STATE.md`, `docs/sdd/tasks.md`, `docs/images/` ni `temporary/`. Sin commit ni push. Sin autoaprobación.
+
+### 1. Cambios
+
+| Archivo | Cambio |
+|---|---|
+| `frontend/src/shared/api/v1-planned-types.ts` | Nuevo `DuplicateCandidate { document_id; receipt_type: "boleta" \| "factura"; series; correlative }`; `DuplicateCheckRequest` pasa a `Frozen["DuplicateCheckRequest"] & { candidates?: DuplicateCandidate[] }` (**no** se editó `schema.ts`; el Developer lo regeneró en paralelo con el mismo campo) |
+| `frontend/src/features/viewer/ReceiptEditor.tsx` | Cada consulta (carga, edición agrupada de tupla y tras `Re-extraer datos`) envía `{ document_ids:[documentId], candidates:[{ document_id, receipt_type, series, correlative }] }` con los valores **locales** del formulario vía `duplicateCandidateRef`; nuevo estado `duplicateCheckError`; aviso `role="alert"` con `Reintentar`; `Guardar` bloqueado (`aria-describedby`) mientras el estado es desconocido; `save()` aborta por defensa; el éxito limpia el aviso |
+| `frontend/src/shared/i18n/dictionaries.ts` | ES/EN: `viewer.duplicates.checkError`, `viewer.duplicates.retry`, `viewer.duplicates.saveBlockedUnknown` |
+| `frontend/src/styles.css` | `.viewer-duplicate-check-error` (borde `--color-destructive`, superficie y texto del tema, *wrap* del botón; sin gradientes) |
+| `tests/frontend/imp16-t01-single-duplicates.test.tsx` | Prueba 1 y **prueba 4 endurecida** para exigir `candidates` con la tupla editada; +2 pruebas (11: duplicado detectado tras editar a una tupla confirmada con `Guardar` bloqueado; 12: error de consulta visible, `Guardar` bloqueado y `Reintentar`) |
+
+**Nota de precisión:** el backend del `Loop 1` (paralelo) interpreta `candidates` y normaliza (recorta) la tupla; el frontend no altera lo que el usuario escribió, solo lo envía.
+
+**Defensa añadida al detectar el contrato en paralelo:** la lectura de la respuesta usa `response?.items ?? []`, para que una respuesta vacía/malformada no se confunda con un fallo de red (un fallo real es un rechazo de la promesa y sí activa `L01`).
+
+### 2. TDD RED → GREEN
+
+- **RED** (pruebas nuevas/actualizadas antes del fix): **4 fallidas | 8 aprobadas (12)** → `IMP16-T01-loop1-red-frontend.txt`.
+  - Falla 1 y 4: recibido `{document_ids:["doc-1"]}` sin `candidates` (`M01`).
+  - Falla 11: no se detectaba el duplicado al editar la tupla local.
+  - Falla 12: no existía aviso de error (`L01`).
+- **GREEN** (suite focalizada): **12/12** → `IMP16-T01-loop1-green-frontend.txt`.
+
+### 3. Suite y estáticos
+
+| Comprobación | Resultado | Evidencia |
+|---|---|---|
+| `pnpm test` (79 suites) | **634/634** (antes 632; +2 nuevas) | `IMP16-T01-loop1-suite-frontend.txt` |
+| `pnpm typecheck` | 0 | `IMP16-T01-loop1-static-frontend.txt` |
+| `pnpm lint` | 0 | `IMP16-T01-loop1-static-frontend.txt` |
+| `pnpm build` | 0 (aviso preexistente de *chunk* > 500 kB) | `IMP16-T01-loop1-static-frontend.txt` |
+| `tools/scripts/check-hygiene.py` | **0 findings (P4 = 0)** | salida en este turno |
+| `temporary/` (`G-11`) | **intacto**: no se leyó, escribió ni borró | `git status` sin cambios ahí |
+
+### 4. Límites del Loop 1
+
+- No se ejecutó el Gate E2E ni QA en vivo con Uvicorn: el flujo real de `candidates` extremo a extremo corresponde al Tester independiente (`IMP16-T02`). La prueba 11 usa el contrato del backend (la respuesta depende de `candidates`) pero contra hooks mockeados.
+- `imp-t02-auth-ux` (test 14, ES/EN del footer) falló **una vez** por carga concurrente de otro subagente; pasó aislado (20/20) y en la repetición completa (634/634). Sin relación con `ReceiptEditor`.
+- La consulta en vuelo no bloquea `Guardar` (solo el estado de error); bloquear también el *debounce* rompería pruebas legacy de validación por campo y excede el alcance autorizado de `L01`. Queda como observación para el Auditor.
+- Este addendum **no aprueba** `CA-02`; el dictamen es del Auditor/Tester.
+
+### 5. QA visual del aviso (sin gradientes, tokens vigentes)
+
+- Estructura `flex` con `flex-wrap`, mensaje con `flex: 1 1 240px` y `Reintentar` (`button-secondary button-compact`) al lado o debajo en 320–360 px; sin desbordamiento horizontal.
+- Contraste calculado con los tokens vigentes (texto del borde/mensaje sobre superficie): borde y texto `--color-destructive` sobre `--color-surface` → Claro `#DC2626/#FFFFFF` ≈ **4.83:1**, Oscuro `#F87171/#111C2E` ≈ **6.17:1**. El texto del mensaje usa `--color-surface-foreground` (17.85:1 Claro / 15.59:1 Oscuro). Todo ≥ 4.5:1 (AA).
+- El aviso vive antes de las tarjetas del comprobante, con `role="alert"` (anuncio inmediato) y el bloqueo referenciado por `aria-describedby` desde `Guardar`.
+
+### 6. Evidencias del Loop 1
+
+`reports/implementation/IMP16/evidence/`:
+
+- `IMP16-T01-loop1-red-frontend.txt` — RED 4 fallidas | 8 aprobadas (12).
+- `IMP16-T01-loop1-green-frontend.txt` — 12/12 con nombres de prueba.
+- `IMP16-T01-loop1-suite-frontend.txt` — suite completa 634/634.
+- `IMP16-T01-loop1-static-frontend.txt` — `typecheck`, `lint`, `build`.
+- `IMP16-T01-loop1-{red,green-focused,static-backend,contracts-hygiene-pre}.txt` — evidencia del Developer en paralelo (backend/contratos), conservada sin modificar.

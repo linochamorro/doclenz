@@ -141,6 +141,12 @@ export interface components {
       "title": string;
       "uploaded_by": string;
     };
+    "DuplicateCandidate":     {
+      "correlative"?: string | null;
+      "document_id": string;
+      "receipt_type"?: "boleta" | "factura" | null;
+      "series"?: string | null;
+    };
     "DuplicateCheckItem":     {
       "batch_duplicate_ids"?: Array<string>;
       "correlative"?: string | null;
@@ -150,6 +156,7 @@ export interface components {
       "series"?: string | null;
     };
     "DuplicateCheckRequest":     {
+      "candidates"?: Array<components["schemas"]["DuplicateCandidate"]>;
       "document_ids": Array<string>;
     };
     "DuplicateCheckResponse":     {

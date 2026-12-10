@@ -9,9 +9,9 @@ from typing import Any
 from uuid import uuid4
 
 import pymupdf
+from conftest import StaticOcrAdapter
 
 from app.adapters.db.models import Document, Receipt
-from conftest import StaticOcrAdapter
 
 ISSUER = "Duplicados Sinteticos S.A.C."
 
@@ -109,11 +109,19 @@ def _insert_receipt_document(
     return document_id
 
 
-def _check(api, document_ids: list[str], user: str = "admin-test"):
+def _check(
+    api,
+    document_ids: list[str],
+    user: str = "admin-test",
+    candidates: list[dict[str, Any]] | None = None,
+):
+    payload: dict[str, Any] = {"document_ids": document_ids}
+    if candidates is not None:
+        payload["candidates"] = candidates
     return api.client.post(
         "/api/v1/documents/check-duplicates",
         headers=api.auth(user),
-        json={"document_ids": document_ids},
+        json=payload,
     )
 
 
@@ -318,6 +326,156 @@ def test_omits_foreign_confirmed_missing_and_receiptless_ids(f02_api) -> None:
     payload = json.dumps(response.json())
     for hidden_id in (foreign_draft["id"], own_confirmed["id"], without_receipt, "missing-id"):
         assert hidden_id not in payload
+
+
+def test_candidate_tuple_detects_confirmed_duplicate_of_an_unsaved_edit(f02_api) -> None:
+    """`IMP16-T01/M01`: editar tipo/serie/correlativo sin guardar debe detectarse."""
+
+    existing = _upload(f02_api, review_status="confirmed", name="existing.pdf")
+    draft = _upload(
+        f02_api,
+        review_status="draft",
+        name="draft-edited.pdf",
+        series="F009",
+        correlative="00099999",
+    )
+
+    items = _items(
+        _check(
+            f02_api,
+            [draft["id"]],
+            candidates=[
+                {
+                    "document_id": draft["id"],
+                    "receipt_type": "factura",
+                    "series": " f001 ",
+                    "correlative": " 00012345 ",
+                }
+            ],
+        )
+    )
+
+    assert len(items) == 1
+    item = items[0]
+    assert item["document_id"] == draft["id"]
+    assert item["series"] == "F001"
+    assert item["correlative"] == "00012345"
+    assert [match["document_id"] for match in item["matches"]] == [existing["id"]]
+
+
+def test_candidate_with_a_different_tuple_reports_no_duplicate(f02_api) -> None:
+    _upload(f02_api, review_status="confirmed", name="existing.pdf")
+    draft = _upload(f02_api, review_status="draft", name="draft.pdf")
+
+    items = _items(
+        _check(
+            f02_api,
+            [draft["id"]],
+            candidates=[
+                {
+                    "document_id": draft["id"],
+                    "receipt_type": "factura",
+                    "series": "B001",
+                    "correlative": "00000001",
+                }
+            ],
+        )
+    )
+
+    assert items[0]["matches"] == []
+    assert items[0]["batch_duplicate_ids"] == []
+
+
+def test_without_candidates_the_persisted_tuple_is_used(f02_api) -> None:
+    _upload(f02_api, review_status="confirmed", name="existing.pdf")
+    draft = _upload(f02_api, review_status="draft", name="draft.pdf")
+
+    persisted = _items(_check(f02_api, [draft["id"]]))
+    explicit_empty = _items(_check(f02_api, [draft["id"]], candidates=[]))
+
+    assert len(persisted) == 1
+    assert persisted[0]["matches"]
+    assert explicit_empty == persisted
+
+
+def test_candidates_only_apply_to_requested_and_accessible_ids(f02_api) -> None:
+    _upload(f02_api, review_status="confirmed", name="existing.pdf", user="user-test")
+    requested = _upload(
+        f02_api,
+        review_status="draft",
+        name="requested.pdf",
+        user="user-test",
+        series="B001",
+        correlative="00000005",
+    )
+    unrequested = _upload(
+        f02_api,
+        review_status="draft",
+        name="unrequested.pdf",
+        user="user-test",
+        series="B002",
+        correlative="00000006",
+    )
+    foreign = _upload(
+        f02_api, review_status="draft", name="foreign.pdf", user="admin-test"
+    )
+    hijacked = {
+        "receipt_type": "factura",
+        "series": "F001",
+        "correlative": "00012345",
+    }
+
+    # Un candidato de otro id (o inexistente) no altera al documento solicitado.
+    response = _check(
+        f02_api,
+        [requested["id"]],
+        user="user-test",
+        candidates=[
+            {"document_id": unrequested["id"], **hijacked},
+            {"document_id": "missing-id", **hijacked},
+        ],
+    )
+    items = _items(response)
+    assert [item["document_id"] for item in items] == [requested["id"]]
+    assert items[0]["matches"] == []
+    payload = json.dumps(response.json())
+    assert unrequested["id"] not in payload
+    assert "missing-id" not in payload
+
+    # Un candidato para un id solicitado pero ajeno no se procesa ni se filtra.
+    foreign_items = _items(
+        _check(
+            f02_api,
+            [foreign["id"]],
+            user="user-test",
+            candidates=[{"document_id": foreign["id"], **hijacked}],
+        )
+    )
+    assert foreign_items == []
+
+
+def test_rejects_unknown_candidate_fields_and_invalid_receipt_type(f02_api) -> None:
+    draft = _upload(f02_api, review_status="draft", name="draft.pdf")
+
+    unknown_field = _check(
+        f02_api,
+        [draft["id"]],
+        candidates=[{"document_id": draft["id"], "receipt_type": "factura", "extra": "x"}],
+    )
+    invalid_type = _check(
+        f02_api,
+        [draft["id"]],
+        candidates=[{"document_id": draft["id"], "receipt_type": "nota_venta"}],
+    )
+    too_many = _check(
+        f02_api,
+        [draft["id"]],
+        candidates=[{"document_id": draft["id"]} for _ in range(201)],
+    )
+
+    assert unknown_field.status_code == 422
+    assert invalid_type.status_code == 422
+    assert too_many.status_code == 422
 
 
 def test_validates_input_size_and_requires_authentication(f02_api) -> None:

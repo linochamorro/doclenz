@@ -1,0 +1,10 @@
+CA-01: PASSED (7.53s)
+CA-02: PASSED (16.22s)
+CA-02-REVAL: FAILED (9.38s)
+  {'initial_alert': 0, 'initial_tuple': ('factura', 'F016', '00091006'), 'alert_after_edit': False, 'check_requests': 2, 'check_bodies': [{'document_ids': ['d0eeeef7-ceda-4cea-a7c1-667bf396a8f0']}, {'document_ids': ['d0eeeef7-ceda-4cea-a7c1-667bf396a8f0']}], 'save_enabled_after_edit': True, 'edited_tuple': ('factura', 'F016', '00091005'), 'confirmed_tuples': [('factura', 'F016', '00091005'), ('factura', 'F016', '00091005')], 'duplicate_confirmed_without_alert': True}
+CA-03: PASSED (3.03s)
+CA-04: PASSED (4.72s)
+console_errors=12
+page_errors=0
+http_5xx=0
+teardown=port 8000: 0 listeners | port 5173: 0 listeners | workdir removed: yes

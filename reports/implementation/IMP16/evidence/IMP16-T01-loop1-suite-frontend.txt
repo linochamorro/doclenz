@@ -1,0 +1,18 @@
+# IMP16-T01 · Loop 1 — suite completa frontend (`pnpm test`)
+
+Tras M01 (tupla local en `candidates`) + L01 (error visible, reintento y Guardar bloqueado).
+
+```
+ Test Files  79 passed (79)
+      Tests  634 passed (634)
+   Start at  21:36:37
+   Duration  112.66s (transform 17.69s, setup 111.22s, import 90.63s, tests 159.09s, environment 301.45s)
+```
+
+Nota: `imp-t02-auth-ux` (test 14, cambio ES/EN del footer) falló una vez bajo carga
+concurrente de otro subagente (otra sesión ejecutaba backend/contratos a la vez); pasó
+aislado (20/20) y en la repetición completa (634/634). No está relacionado con
+`ReceiptEditor` ni con M01/L01.
+
+Punto de partida: **632/632** (cierre de `IMP16-T01`); ahora **634/634** (+2 pruebas
+nuevas de M01/L01, con la prueba 4 endurecida para exigir `candidates`).

@@ -11,7 +11,7 @@ import { flushSync } from "react-dom";
 import { useCheckDuplicates, useConfirmBatch, useReextractReceipt, useUpdateReceipt } from "../../shared/api/hooks";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
-import type { DuplicateMatch } from "../../shared/api/v1-planned-types";
+import type { DuplicateCandidate, DuplicateMatch } from "../../shared/api/v1-planned-types";
 import { nextPaintFrame } from "../../shared/ui/paint";
 import {
   formatMoney,
@@ -440,11 +440,29 @@ export function ReceiptEditor({
    */
   const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatch[]>([]);
   const [duplicateDecision, setDuplicateDecision] = useState<"keep" | "replace" | null>(null);
+  /**
+   * `L01` (`IMP16-T01`): si la consulta falla, el estado de duplicados es
+   * **desconocido**; se avisa con `role="alert"`, se ofrece `Reintentar` y el
+   * guardado queda bloqueado hasta confirmarlo, para no confirmar un posible
+   * duplicado a ciegas.
+   */
+  const [duplicateCheckError, setDuplicateCheckError] = useState(false);
   const [replacing, setReplacing] = useState(false);
   const [duplicateCheckToken, setDuplicateCheckToken] = useState(0);
   const duplicateSeqRef = useRef(0);
   const checkDuplicatesRef = useRef(checkDuplicates.mutateAsync);
   checkDuplicatesRef.current = checkDuplicates.mutateAsync;
+  /**
+   * `M01` (`IMP16-T01`): la tupla SUNAT que viaja en `candidates` son los
+   * valores **locales** del formulario, no los persistidos.
+   */
+  const duplicateCandidateRef = useRef<DuplicateCandidate | null>(null);
+  duplicateCandidateRef.current = {
+    document_id: documentId,
+    receipt_type: receipt.receipt_type,
+    series: receipt.series,
+    correlative: receipt.correlative,
+  };
   const reextractTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const mountedRef = useRef(true);
   const reextractBusy = reextracting || reextract.isPending;
@@ -456,7 +474,11 @@ export function ReceiptEditor({
   const canReplaceDuplicate = duplicateMatches.some((match) => match.can_replace);
   const replaceTargetId = duplicateMatches.find((match) => match.can_replace)?.document_id ?? null;
   const duplicateBlocked = hasDuplicate && duplicateDecision === null;
+  /** `L01`: con la consulta caída el estado es desconocido y no se permite guardar. */
+  const duplicateUnknown = duplicateCheck && duplicateCheckError;
+  const saveBlocked = duplicateBlocked || duplicateUnknown;
   const duplicateSaveBlockedId = `viewer-duplicate-blocked-${documentId}`;
+  const duplicateUnknownBlockedId = `viewer-duplicate-unknown-${documentId}`;
 
   function stopReextractTimer() {
     if (reextractTimerRef.current !== null) {
@@ -509,10 +531,15 @@ export function ReceiptEditor({
    * `CA-02` (`IMP16-T01`): consulta `check-duplicates` al cargar, al editar
    * tipo/serie/correlativo y tras «Re-extraer datos». La respuesta se agrupa
    * brevemente y una respuesta vieja nunca pisa a la más reciente.
+   *
+   * `M01`: cada consulta reenvía la tupla SUNAT local en `candidates`.
+   * `L01`: un fallo deja el estado como desconocido (aviso + `Reintentar`) y
+   * bloquea el guardado; solo un éxito limpia el aviso.
    */
   useEffect(() => {
     if (!duplicateCheck) {
       setDuplicateMatches([]);
+      setDuplicateCheckError(false);
       duplicateSeqRef.current += 1;
       return;
     }
@@ -521,14 +548,25 @@ export function ReceiptEditor({
     const timer = setTimeout(() => {
       void (async () => {
         try {
-          const response = await checkDuplicatesRef.current({ document_ids: [documentId] });
+          const candidate = duplicateCandidateRef.current;
+          const response = await checkDuplicatesRef.current({
+            document_ids: [documentId],
+            candidates: candidate ? [candidate] : undefined,
+          });
           if (!mountedRef.current || duplicateSeqRef.current !== sequence) {
             return;
           }
-          const item = (response.items ?? []).find((entry) => entry.document_id === documentId);
+          const item = (response?.items ?? []).find(
+            (entry) => entry.document_id === documentId,
+          );
           setDuplicateMatches(item?.matches ?? []);
+          setDuplicateCheckError(false);
         } catch {
-          // La consulta es informativa: un fallo conserva la última foto.
+          if (!mountedRef.current || duplicateSeqRef.current !== sequence) {
+            return;
+          }
+          // `L01`: sin respuesta no se sabe si es duplicado; se avisa y se bloquea.
+          setDuplicateCheckError(true);
         }
       })();
     }, DUPLICATE_CHECK_DELAY_MS);
@@ -745,6 +783,10 @@ export function ReceiptEditor({
       return;
     }
     // `CA-02` (`IMP16-T01`): un duplicado sin decisión bloquea el guardado.
+    if (duplicateUnknown) {
+      // `L01`: sin estado fiable de duplicados no se confirma nada.
+      return;
+    }
     if (hasDuplicate) {
       if (duplicateDecision === null) {
         return;
@@ -863,6 +905,34 @@ export function ReceiptEditor({
             </p>
           ) : null}
         </section>
+      ) : null}
+
+      {/* `L01` (`IMP16-T01`): la consulta falló; el estado es desconocido. */}
+      {duplicateUnknown ? (
+        <div
+          className="viewer-duplicate-check-error"
+          data-testid="viewer-duplicate-check-error"
+          role="alert"
+        >
+          <span>{t("viewer.duplicates.checkError")}</span>
+          <button
+            type="button"
+            className="button-secondary button-compact"
+            onClick={() => setDuplicateCheckToken((current) => current + 1)}
+          >
+            {t("viewer.duplicates.retry")}
+          </button>
+        </div>
+      ) : null}
+      {duplicateUnknown ? (
+        <p
+          id={duplicateUnknownBlockedId}
+          className="import-duplicate-reason"
+          data-testid="viewer-duplicate-unknown"
+          role="status"
+        >
+          {t("viewer.duplicates.saveBlockedUnknown")}
+        </p>
       ) : null}
 
       {receipt.warnings.length > 0 ? (
@@ -1105,9 +1175,15 @@ export function ReceiptEditor({
               <button
                 type="button"
                 className="button-primary"
-                disabled={updateBusy || replacing || duplicateBlocked}
+                disabled={updateBusy || replacing || saveBlocked}
                 aria-busy={updateBusy || replacing}
-                aria-describedby={duplicateBlocked ? duplicateSaveBlockedId : undefined}
+                aria-describedby={
+                  duplicateBlocked
+                    ? duplicateSaveBlockedId
+                    : duplicateUnknown
+                      ? duplicateUnknownBlockedId
+                      : undefined
+                }
                 onClick={() => {
                   // `CA-02` (`IMP11`): desde el lote el único «Guardar»
                   // conserva el borrador (`keep_draft=true`); confirmar el

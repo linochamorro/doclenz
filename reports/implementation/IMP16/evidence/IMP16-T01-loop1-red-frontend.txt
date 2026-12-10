@@ -1,0 +1,33 @@
+# IMP16-T01 · Loop 1 — TDD RED (frontend, defectos M01/L01)
+
+Run real de `pnpm exec vitest run ../tests/frontend/imp16-t01-single-duplicates.test.tsx`
+con las pruebas **nuevas/actualizadas** y **antes** de implementar `candidates` ni el
+estado `duplicateCheckError`. Resultado observado: **4 fallidas | 8 aprobadas (12)**.
+
+Trazas recortadas (se conservan las aserciones que fallaron; sin rutas del host).
+
+```
+Test Files  1 failed (1)
+     Tests  4 failed | 8 passed (12)
+```
+
+## Fallos y motivo (funcionalidad ausente, no defecto de prueba)
+
+1. `1. consulta al cargar y muestra «Posible duplicado» con los datos del existente`
+   - `expect(mocks.checkDuplicates).toHaveBeenCalledWith(candidatePayload())`
+   - Recibido: `{ document_ids: ["doc-1"] }` — la consulta no reenviaba la tupla SUNAT.
+
+2. `4. vuelve a consultar al editar serie o correlativo con la tupla editada`
+   - `toHaveBeenLastCalledWith(candidatePayload({ series: "B002" }))`
+   - Recibido tras editar: `{ document_ids: ["doc-1"] }` — no viajaba la tupla local (`M01`).
+
+3. `11. detecta el duplicado al editar la tupla local a una confirmada y bloquea Guardar`
+   - `findByTestId("viewer-duplicate")` agotó el tiempo: la respuesta se calcula por
+     `candidates` y, al no enviarse, la tupla editada nunca se evaluaba (`M01`).
+
+4. `12. si la consulta falla, muestra el aviso, bloquea Guardar y permite reintentar`
+   - `findByTestId("viewer-duplicate-check-error")` agotó el tiempo: el `catch` de la
+     consulta era silencioso y no existía estado de error (`L01`).
+
+GREEN: `IMP16-T01-loop1-green-frontend.txt` (12/12) y suite completa en
+`IMP16-T01-loop1-suite-frontend.txt`.

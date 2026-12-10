@@ -80,6 +80,7 @@ from app.modules.ingestion.schemas import (
     DocumentListResponse,
     DocumentPageResponse,
     DocumentSummaryResponse,
+    DuplicateCandidate,
     DuplicateCheckItem,
     DuplicateCheckRequest,
     DuplicateCheckResponse,
@@ -1184,29 +1185,64 @@ def check_duplicates(
     accessible.sort(key=lambda row: order[row.id])
 
     keys: dict[str, ReceiptKey | None] = {}
+    tuple_values: dict[str, tuple[str | None, str | None, str | None]] = {}
+    requested_ids = set(unique_ids)
+    candidates_by_id: dict[str, DuplicateCandidate] = {}
+    for candidate in payload.candidates:
+        # Solo se aceptan candidatos de ids solicitados; los ajenos quedan
+        # fuera porque la iteración se limita a los accesibles (`IMP16-T01/M01`).
+        if candidate.document_id in requested_ids:
+            candidates_by_id.setdefault(candidate.document_id, candidate)
     for row in accessible:
+        effective_candidate = candidates_by_id.get(row.id)
+        if effective_candidate is not None:
+            keys[row.id] = normalize_receipt_key(
+                effective_candidate.receipt_type,
+                effective_candidate.series,
+                effective_candidate.correlative,
+            )
+            candidate_type = (
+                effective_candidate.receipt_type.strip().lower()
+                if effective_candidate.receipt_type
+                else None
+            )
+            candidate_series = (
+                effective_candidate.series.strip().upper()
+                if effective_candidate.series
+                else None
+            )
+            candidate_correlative = (
+                effective_candidate.correlative.strip()
+                if effective_candidate.correlative
+                else None
+            )
+            tuple_values[row.id] = (
+                candidate_type or None,
+                candidate_series or None,
+                candidate_correlative or None,
+            )
+            continue
         receipt = row.receipt
         if receipt is None:  # pragma: no cover -- el JOIN garantiza Receipt
             continue
         keys[row.id] = normalize_receipt_key(
             receipt.receipt_type, receipt.series, receipt.correlative
         )
-    duplicates = batch_duplicate_ids((row.id, keys[row.id]) for row in accessible)
+        raw_type = receipt.receipt_type.strip().lower()
+        series_value = receipt.series.strip().upper() if receipt.series is not None else None
+        correlative_value = (
+            receipt.correlative.strip() if receipt.correlative is not None else None
+        )
+        tuple_values[row.id] = (raw_type, series_value or None, correlative_value or None)
+    duplicates = batch_duplicate_ids((row.id, keys.get(row.id)) for row in accessible)
     matches_by_key = _confirmed_receipt_matches(
         session, {key for key in keys.values() if key is not None}
     )
 
     items: list[DuplicateCheckItem] = []
     for row in accessible:
-        receipt = row.receipt
-        if receipt is None:  # pragma: no cover -- el JOIN garantiza Receipt
-            continue
         key = keys.get(row.id)
-        raw_type = receipt.receipt_type.strip().lower()
-        series_value = receipt.series.strip().upper() if receipt.series is not None else None
-        correlative_value = (
-            receipt.correlative.strip() if receipt.correlative is not None else None
-        )
+        item_type, item_series, item_correlative = tuple_values[row.id]
         matches: list[DuplicateMatch] = []
         if key is not None:
             for existing in matches_by_key.get(key, []):
@@ -1229,12 +1265,12 @@ def check_duplicates(
             DuplicateCheckItem(
                 document_id=row.id,
                 receipt_type=(
-                    cast(Literal["boleta", "factura"], raw_type)
-                    if raw_type in {"boleta", "factura"}
+                    cast(Literal["boleta", "factura"], item_type)
+                    if item_type in {"boleta", "factura"}
                     else None
                 ),
-                series=series_value or None,
-                correlative=correlative_value or None,
+                series=item_series or None,
+                correlative=item_correlative or None,
                 matches=matches,
                 batch_duplicate_ids=duplicates.get(row.id, []),
             )

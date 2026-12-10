@@ -1,0 +1,22 @@
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+ Ô£ô ../tests/frontend/imp16-t01-single-duplicates.test.tsx > IMP16-T01 ┬À CA-02 ┬À detecci├│n en carga individual > 1. consulta al cargar y muestra ┬½Posible duplicado┬╗ con los datos del existente 527ms
+ Ô£ô ../tests/frontend/imp16-t01-single-duplicates.test.tsx > IMP16-T01 ┬À CA-02 ┬À detecci├│n en carga individual > 2. bloquea ┬½Guardar┬╗ mientras no haya decisi├│n y no env├¡a nada 304ms
+ Ô£ô ../tests/frontend/imp16-t01-single-duplicates.test.tsx > IMP16-T01 ┬À CA-02 ┬À detecci├│n en carga individual > 3. el flujo del lote no consulta duplicados (regresi├│n) 47ms
+ Ô£ô ../tests/frontend/imp16-t01-single-duplicates.test.tsx > IMP16-T01 ┬À CA-02 ┬À detecci├│n en carga individual > 4. vuelve a consultar al editar serie o correlativo con la tupla editada 580ms
+ Ô£ô ../tests/frontend/imp16-t01-single-duplicates.test.tsx > IMP16-T01 ┬À CA-02 ┬À detecci├│n en carga individual > 5. vuelve a consultar tras ┬½Re-extraer datos┬╗ 547ms
+ Ô£ô ../tests/frontend/imp16-t01-single-duplicates.test.tsx > IMP16-T01 ┬À CA-02 ┬À M01/L01 ┬À tupla local y fallos > 11. detecta el duplicado al editar la tupla local a una confirmada y bloquea Guardar 626ms
+ Ô£ô ../tests/frontend/imp16-t01-single-duplicates.test.tsx > IMP16-T01 ┬À CA-02 ┬À M01/L01 ┬À tupla local y fallos > 12. si la consulta falla, muestra el aviso, bloquea Guardar y permite reintentar 548ms
+ Ô£ô ../tests/frontend/imp16-t01-single-duplicates.test.tsx > IMP16-T01 ┬À CA-02 ┬À decisiones del duplicado > 6. ┬½Conservar ambos┬╗ guarda y confirma con el flujo normal 373ms
+ Ô£ô ../tests/frontend/imp16-t01-single-duplicates.test.tsx > IMP16-T01 ┬À CA-02 ┬À decisiones del duplicado > 7. ┬½Reemplazar anterior┬╗ hace PATCH con keep_draft y confirm-batch con replace_pairs 359ms
+ Ô£ô ../tests/frontend/imp16-t01-single-duplicates.test.tsx > IMP16-T01 ┬À CA-02 ┬À decisiones del duplicado > 8. ┬½Reemplazar anterior┬╗ se deshabilita con motivo si `can_replace=false` 231ms
+ Ô£ô ../tests/frontend/imp16-t01-single-duplicates.test.tsx > IMP16-T01 ┬À CA-02 ┬À decisiones del duplicado > 9. si falla el reemplazo, el borrador editado permanece 352ms
+ Ô£ô ../tests/frontend/imp16-t01-single-duplicates.test.tsx > IMP16-T01 ┬À CA-02 ┬À decisiones del duplicado > 10. paridad EN de las decisiones del duplicado 237ms
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  21:36:03
+   Duration  8.18s (transform 731ms, setup 459ms, import 1.46s, tests 4.73s, environment 1.21s)
+
+

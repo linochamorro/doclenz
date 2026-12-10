@@ -1,0 +1,15 @@
+=== export-contracts.py --check ===
+EXIT=0
+Contratos sincronizados y hashes vßlidos
+
+=== guardia de contratos ===
+EXIT=0
+....                                                                     [100%]
+4 passed in 0.16s
+
+=== operationId ===
+operationId: 42 total, 42 unicos
+=== check-hygiene.py ===
+EXIT=0
+check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+

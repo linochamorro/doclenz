@@ -149,10 +149,31 @@ class ImportBatchResponse(FolderImportResponse):
     document_ids: list[str] = Field(default_factory=list)
 
 
+class DuplicateCandidate(BaseModel):
+    """Tupla SUNAT editada en el visor antes de guardar (`IMP16-T01/M01`).
+
+    Permite comprobar el borrador con los valores que el usuario ve, sin
+    exigir un ``PATCH`` previo. Los tres componentes son opcionales para que
+    una tupla incompleta simplemente no detecte duplicados.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    document_id: str
+    receipt_type: Literal["boleta", "factura"] | None = None
+    series: str | None = None
+    correlative: str | None = None
+
+
 class DuplicateCheckRequest(BaseModel):
-    """Ids de borradores a comprobar; el servidor deduplica preservando orden."""
+    """Ids de borradores a comprobar; el servidor deduplica preservando orden.
+
+    ``candidates`` es retrocompatible: los clientes que no lo envían conservan
+    la comprobación contra la tupla persistida.
+    """
 
     document_ids: list[str] = Field(min_length=1, max_length=200)
+    candidates: list[DuplicateCandidate] = Field(default_factory=list, max_length=200)
 
 
 class DuplicateMatch(BaseModel):

@@ -396,8 +396,25 @@ export interface ImportBatchSummary extends ImportFolderSummary {
 
 /* ------------- IMP7-T02 (`CA-02`/`CA-03`): duplicados y progreso ------------- */
 
-/** Cuerpo de `POST /api/v1/documents/check-duplicates` (contrato de IMP7-T01). */
-export type DuplicateCheckRequest = Frozen["DuplicateCheckRequest"];
+/**
+ * `IMP16-T01` (`CA-02`, `M01`): tupla SUNAT **local** del formulario que el
+ * visor reenvía junto al id del documento. Sin ella, editar
+ * `receipt_type/series/correlative` sin guardar no detectaba el duplicado.
+ */
+export interface DuplicateCandidate {
+  document_id: string;
+  receipt_type: "boleta" | "factura";
+  series: string;
+  correlative: string;
+}
+
+/**
+ * Cuerpo de `POST /api/v1/documents/check-duplicates` (contrato de IMP7-T01,
+ * ampliado por `IMP16-T01` con `candidates`).
+ */
+export type DuplicateCheckRequest = Frozen["DuplicateCheckRequest"] & {
+  candidates?: DuplicateCandidate[];
+};
 
 /**
  * Comprobante confirmado que coincide con la tupla SUNAT

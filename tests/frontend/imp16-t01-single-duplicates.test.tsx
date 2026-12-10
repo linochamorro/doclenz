@@ -4,8 +4,13 @@
  * RED → GREEN con datos 100 % sintéticos:
  * - un borrador abierto fuera del lote consulta `check-duplicates` al cargar,
  *   al editar `receipt_type/series/correlative` y tras «Re-extraer datos»;
+ * - cada consulta reenvía la tupla SUNAT **local** del formulario en
+ *   `candidates`, de modo que una edición sin guardar también detecta el
+ *   duplicado (defecto `M01` de `CA-02`);
  * - con coincidencia confirmada aparece «Posible duplicado» con los datos del
  *   existente y solo `Conservar ambos` / `Reemplazar anterior`;
+ * - si la consulta falla (`L01`) se muestra un aviso `role="alert"` con
+ *   `Reintentar` y `Guardar` queda bloqueado mientras el estado es desconocido;
  * - `Guardar` queda bloqueado sin decisión y no se envía nada;
  * - `Conservar ambos` guarda y confirma con el flujo normal;
  * - `Reemplazar anterior` hace PATCH con `keep_draft` y después `confirm-batch`
@@ -169,6 +174,29 @@ function duplicateResponse(overrides: AnyRecord = {}): AnyRecord {
   };
 }
 
+function emptyDuplicateResponse(): AnyRecord {
+  return { items: [] };
+}
+
+/**
+ * `M01`: el visor reenvía la tupla SUNAT local del formulario en `candidates`,
+ * no solo el id del documento.
+ */
+function candidatePayload(overrides: AnyRecord = {}): AnyRecord {
+  return {
+    document_ids: ["doc-1"],
+    candidates: [
+      {
+        document_id: "doc-1",
+        receipt_type: "boleta",
+        series: "B001",
+        correlative: "000123",
+        ...overrides,
+      },
+    ],
+  };
+}
+
 function wrap(initialEntry: string, node: ReactNode = <DocumentView documentId="doc-1" />) {
   return render(
     <QueryProvider retry={0}>
@@ -224,7 +252,7 @@ describe("IMP16-T01 · CA-02 · detección en carga individual", () => {
     wrap(DOC_PATH);
 
     const alert = await findDuplicate();
-    expect(mocks.checkDuplicates).toHaveBeenCalledWith({ document_ids: ["doc-1"] });
+    expect(mocks.checkDuplicates).toHaveBeenCalledWith(candidatePayload());
     expect(within(alert).getByText("Posible duplicado")).toBeInTheDocument();
     expect(alert).toHaveTextContent(
       "Ya existe un comprobante confirmado: B001-000123 · Emisor Existente S.A.C. · 2026-01-10 · 100.00",
@@ -266,7 +294,7 @@ describe("IMP16-T01 · CA-02 · detección en carga individual", () => {
     expect(screen.queryByTestId("viewer-duplicate")).toBeNull();
   });
 
-  it("4. vuelve a consultar al editar serie o correlativo", async () => {
+  it("4. vuelve a consultar al editar serie o correlativo con la tupla editada", async () => {
     const user = userEvent.setup();
     wrap(DOC_PATH);
 
@@ -278,7 +306,10 @@ describe("IMP16-T01 · CA-02 · detección en carga individual", () => {
     await user.type(series, "B002");
 
     await waitFor(() => expect(mocks.checkDuplicates).toHaveBeenCalledTimes(2));
-    expect(mocks.checkDuplicates).toHaveBeenLastCalledWith({ document_ids: ["doc-1"] });
+    // `M01`: no basta con reenviar el id; viaja la tupla local editada.
+    expect(mocks.checkDuplicates).toHaveBeenLastCalledWith(
+      candidatePayload({ series: "B002" }),
+    );
   });
 
   it("5. vuelve a consultar tras «Re-extraer datos»", async () => {
@@ -292,6 +323,69 @@ describe("IMP16-T01 · CA-02 · detección en carga individual", () => {
 
     await waitFor(() => expect(mocks.reextractReceipt).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(mocks.checkDuplicates).toHaveBeenCalledTimes(2));
+  });
+});
+
+/* -------------------- M01/L01: tupla local y fallos de la consulta ------------------ */
+
+describe("IMP16-T01 · CA-02 · M01/L01 · tupla local y fallos", () => {
+  it("11. detecta el duplicado al editar la tupla local a una confirmada y bloquea Guardar", async () => {
+    const user = userEvent.setup();
+    mocks.checkDuplicates.mockImplementation(async (payload: AnyRecord) => {
+      const candidate = (payload.candidates ?? [])[0] as AnyRecord | undefined;
+      return candidate?.correlative === "000777"
+        ? duplicateResponse()
+        : emptyDuplicateResponse();
+    });
+    wrap(DOC_PATH);
+
+    await waitFor(() => expect(mocks.checkDuplicates).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId("viewer-duplicate")).toBeNull();
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeEnabled();
+
+    const correlative = screen.getByLabelText("Correlativo");
+    await user.clear(correlative);
+    await user.type(correlative, "000777");
+
+    const alert = await findDuplicate();
+    expect(within(alert).getByText("Posible duplicado")).toBeInTheDocument();
+    // La consulta lleva la tupla editada, no la persistida (`B001-000123`).
+    expect(mocks.checkDuplicates).toHaveBeenLastCalledWith(
+      candidatePayload({ correlative: "000777" }),
+    );
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
+    expect(screen.getByTestId("viewer-duplicate-save-blocked")).toBeInTheDocument();
+  });
+
+  it("12. si la consulta falla, muestra el aviso, bloquea Guardar y permite reintentar", async () => {
+    const user = userEvent.setup();
+    mocks.checkDuplicates
+      .mockRejectedValueOnce(new Error("duplicate-check-down"))
+      .mockResolvedValue(emptyDuplicateResponse());
+    wrap(DOC_PATH);
+
+    const errorAlert = await screen.findByTestId("viewer-duplicate-check-error");
+    expect(errorAlert).toHaveAttribute("role", "alert");
+    expect(errorAlert).toHaveTextContent(
+      "No se pudo comprobar si el comprobante está duplicado.",
+    );
+
+    const save = screen.getByRole("button", { name: "Guardar" });
+    expect(save).toBeDisabled();
+    expect(screen.getByTestId("viewer-duplicate-unknown")).toHaveTextContent(
+      "No se puede guardar mientras no se confirme que el comprobante no está duplicado.",
+    );
+    await user.click(save);
+    expect(mocks.updateReceipt).not.toHaveBeenCalled();
+
+    await user.click(within(errorAlert).getByRole("button", { name: "Reintentar" }));
+    await waitFor(() => expect(mocks.checkDuplicates).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(screen.queryByTestId("viewer-duplicate-check-error")).toBeNull(),
+    );
+    expect(screen.queryByTestId("viewer-duplicate-unknown")).toBeNull();
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeEnabled();
+    expect(mocks.updateReceipt).not.toHaveBeenCalled();
   });
 });
 

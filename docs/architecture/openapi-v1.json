@@ -875,6 +875,58 @@
         "title": "DocumentSummaryResponse",
         "type": "object"
       },
+      "DuplicateCandidate": {
+        "additionalProperties": false,
+        "description": "Tupla SUNAT editada en el visor antes de guardar (`IMP16-T01/M01`).\n\nPermite comprobar el borrador con los valores que el usuario ve, sin\nexigir un ``PATCH`` previo. Los tres componentes son opcionales para que\nuna tupla incompleta simplemente no detecte duplicados.",
+        "properties": {
+          "correlative": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlative"
+          },
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          },
+          "receipt_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "boleta",
+                  "factura"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Type"
+          },
+          "series": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series"
+          }
+        },
+        "required": [
+          "document_id"
+        ],
+        "title": "DuplicateCandidate",
+        "type": "object"
+      },
       "DuplicateCheckItem": {
         "description": "Resultado por borrador solicitado (orden de entrada, sin datos OCR).",
         "properties": {
@@ -941,8 +993,16 @@
         "type": "object"
       },
       "DuplicateCheckRequest": {
-        "description": "Ids de borradores a comprobar; el servidor deduplica preservando orden.",
+        "description": "Ids de borradores a comprobar; el servidor deduplica preservando orden.\n\n``candidates`` es retrocompatible: los clientes que no lo envían conservan\nla comprobación contra la tupla persistida.",
         "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/DuplicateCandidate"
+            },
+            "maxItems": 200,
+            "title": "Candidates",
+            "type": "array"
+          },
           "document_ids": {
             "items": {
               "type": "string"

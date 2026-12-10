@@ -1,0 +1,37 @@
+# IMP16-T01 · Loop 1 — estáticos frontend
+
+Entorno: `frontend/` con el contrato regenerado en paralelo por el Developer
+(`schema.ts` ya expone `DuplicateCandidate` y `DuplicateCheckRequest.candidates`).
+
+## `pnpm typecheck`
+
+```
+EXIT=0
+$ tsc --noEmit
+```
+
+## `pnpm lint`
+
+```
+EXIT=0
+$ eslint src
+```
+
+## `pnpm build`
+
+```
+EXIT=0
+$ tsc --noEmit && vite build
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 2255 modules transformed.
+rendering chunks...
+computing gzip size...
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options#manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 11.60s
+```
+
+El aviso de *chunk* > 500 kB es preexistente (no depende de este cambio).
