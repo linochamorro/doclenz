@@ -99,3 +99,43 @@ Fixtures 100 % sintéticos generados en el workdir con números únicos `F016-00
 ## 10. Conclusión
 
 `IMP16-T02` **CONFORME / PASSED**: el Login se divide en dos columnas equilibradas con hero real y fallback sin imagen rota, copy ES/EN y tarjeta funcional, con 360 px apilado y sin overflow en ambos temas. La carga individual detecta duplicados contra la Biblioteca, bloquea `Guardar` sin decisión y permite `Conservar ambos` o un reemplazo atómico con RBAC. La ruta de almacenamiento es de solo lectura y `Cambiar` degrada con aviso claro en headless sin habilitar escritura ni PATCH. «Editar en lote» usa el snapshot de ids, no reenvía `[]`, mantiene error y éxito excluyentes, refresca la búsqueda y cierra limpio. Gate **93/93**, `0 pageerror`, `0 HTTP 5xx`, higiene 0 y `temporary/` intacto.
+
+---
+
+## 11. Loop 1 — `M01` tupla editada y `L01` consulta caída
+
+- **Base bajo prueba:** `HEAD c472abe` (`fix(IMP16-T01): detect duplicate with edited receipt tuple`), con los textos y estilos L01 ya presentes en el árbol de trabajo. No se modificó producto en este loop.
+- **Alcance modificado:** solo `tests/e2e/battery.py` y este reporte/evidencias.
+- **Dictamen:** **CONFORME / PASSED — 93/93 nodos** · `0 pageerror` · `0 HTTP 5xx`.
+
+### 11.1 `S89` ampliado — `M01` tupla local editada — **PASSED** (`14.03 s`)
+
+- Se crea un confirmado sintético con tupla `F016-00090005` y se sube individualmente un borrador `F017-00090004` distinto, sin duplicado inicial.
+- En el visor, sin guardar, se editan `#receipt-series` (`F017 → F016`) y `#receipt-correlative` (`00090004 → 00090005`).
+- Se espera la petición real `POST /api/v1/documents/check-duplicates` y se verifica que su `candidates` contiene `{document_id, receipt_type: "factura", series: "F016", correlative: "00090005"}` junto a `document_ids: [borrador]`.
+- Aparece «Posible duplicado» con el comprobante existente `F016-00090005`; `Guardar` queda bloqueado y el borrador sigue en `review_status=draft` con **0 PATCH** antes de decidir.
+- Al resolver con `Conservar ambos`, el PATCH persiste `series=F016` y `correlative=00090005`, el borrador pasa a `confirmed` y el existente sigue `confirmed`.
+- Se mantienen intactos los casos previos de `Conservar ambos`, `Reemplazar anterior` con `confirm-batch`/`replace_pairs` y RBAC de `user`.
+
+### 11.2 `L01` consulta caída — cobertura documentada
+
+- No se añadió una simulación forzada de red. Se comprobó que el fallo real disponible (expirar la cookie) deriva en **401 → /login**, por lo que no permite observar el aviso `Reintentar` dentro del visor.
+- No se usó `page.route` para inventar un 500/abort de `check-duplicates`; el caso queda documentado como `documented_not_viable_without_forced_network_mock` y la UI de `viewer-duplicate-check-error`, `viewer-duplicate-unknown` y `viewer.duplicates.saveBlockedUnknown` no se fuerza en E2E.
+- El gate conserva `0 pageerror` y `0 HTTP 5xx`; no se maquilla el estado de error.
+
+### 11.3 Gate Loop 1, consola y teardown
+
+- Comando exacto: `DOCLENZ_E2E_EVIDENCE_STEM=IMP16-T02-e2e-loop1`; **93/93 PASSED** en **603.63 s** (`92 escenarios + test_e2e_screenshots`).
+- Nodos nuevos/afectados: `S89 PASSED (14.03 s)`; `S88`, `S90`, `S91` y los 88 escenarios restantes también `PASSED`.
+- `page_errors`: **0** · `HTTP 5xx`: **0** · red: `401 × 121`, `422 × 3`, `404 × 3`, `415 × 2`.
+- `port 8000: 0 listeners` · `port 5173: 0 listeners` · `workdir removed: yes`.
+- `docs/images/` e `IMP13` restaurados; `temporary/` intacto; `check-hygiene.py = 0 (P4 = 0)`.
+
+### 11.4 Evidencias Loop 1 (`reports/implementation/IMP16/evidence/`)
+
+- `IMP16-T02-e2e-loop1-results.json` / `.txt` — 92 escenarios + `S30`, con el detalle de `edited_tuple`.
+- `IMP16-T02-e2e-loop1-console.json` / `.txt` — consola, `pageerror`, red y teardown.
+- `IMP16-T02-e2e-loop1-pytest.txt` — salida completa normalizada.
+- `IMP16-T02-e2e-loop1-green.txt` — resumen GREEN.
+- `IMP16-T02-e2e-loop1-login-{light,dark}-{1440,360}.png` y `IMP16-T02-e2e-loop1-login-fallback-1440.png`.
+

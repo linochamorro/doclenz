@@ -8907,7 +8907,7 @@ def _assert_viewer_duplicate_alert(
 
 @scenario(
     "S89",
-    "IMP16 CA-02: duplicado individual con Conservar ambos, Reemplazo con confirm-batch y RBAC de user",
+    "IMP16 CA-02: duplicado individual con tupla editada, Conservar ambos, Reemplazo con confirm-batch y RBAC de user",
 )
 def s89_single_duplicates(ctx: BatteryContext) -> dict[str, Any]:
     """Sube borradores individuales que chocan con confirmados y verifica decisiones."""
@@ -8917,9 +8917,13 @@ def s89_single_duplicates(ctx: BatteryContext) -> dict[str, Any]:
     keep_pdf = workdir / "imp16-s89-keep.pdf"
     replace_pdf = workdir / "imp16-s89-replace.pdf"
     rbac_pdf = workdir / "imp16-s89-rbac.pdf"
+    edited_pdf = workdir / "imp16-s89-edited.pdf"
+    edited_existing_pdf = workdir / "imp16-s89-edited-existing.pdf"
     _synthetic_single_factura_pdf(keep_pdf, "F016-00090001")
     _synthetic_single_factura_pdf(replace_pdf, "F016-00090002")
     _synthetic_single_factura_pdf(rbac_pdf, "F016-00090003")
+    _synthetic_single_factura_pdf(edited_pdf, "F017-00090004")
+    _synthetic_single_factura_pdf(edited_existing_pdf, "F016-00090005")
 
     created: list[str] = []
     keep_existing = expect(
@@ -8934,13 +8938,19 @@ def s89_single_duplicates(ctx: BatteryContext) -> dict[str, Any]:
         _upload(ctx.admin, rbac_pdf, filename="imp16-s89-rbac-existing.pdf"), 201
     ).json()
     created.append(str(rbac_existing["id"]))
-    for detail in (keep_existing, replace_existing, rbac_existing):
+    edited_existing = expect(
+        _upload(ctx.admin, edited_existing_pdf, filename="imp16-s89-edited-existing.pdf"), 201
+    ).json()
+    created.append(str(edited_existing["id"]))
+    for detail in (keep_existing, replace_existing, rbac_existing, edited_existing):
         assert detail["review_status"] == "confirmed", detail
-        assert detail["receipt"]["receipt_number"].startswith("F016-"), detail
+        assert detail["receipt"]["receipt_number"].startswith("F01"), detail
 
     keep_number = keep_existing["receipt"]["receipt_number"]
     replace_number = replace_existing["receipt"]["receipt_number"]
     rbac_number = rbac_existing["receipt"]["receipt_number"]
+    edited_number = str(edited_existing["receipt"]["receipt_number"])
+    assert edited_number == "F016-00090005", edited_number
 
     context, page = _ui_context(ctx)
     try:
@@ -8966,6 +8976,86 @@ def s89_single_duplicates(ctx: BatteryContext) -> dict[str, Any]:
         kept = expect(ctx.admin.request("GET", f"/api/v1/documents/{keep_existing['id']}"), 200).json()
         assert kept["review_status"] == "confirmed", kept
         assert kept["receipt"]["receipt_number"] == keep_number, kept["receipt"]
+
+        # `M01`: editar serie/correlativo en el borrador a una tupla ya
+        # confirmada, sin guardar, debe reconsultar con la tupla local.
+        edited_id = _upload_file_via_ui(page, edited_pdf)
+        created.append(edited_id)
+        page.wait_for_selector("#receipt-series", timeout=30_000)
+        assert page.locator("#receipt-series").input_value().strip() == "F017"
+        assert page.locator("#receipt-correlative").input_value().strip() == "00090004"
+        check_requests: list[dict[str, Any]] = []
+        edited_patches: list[dict[str, Any]] = []
+        page.on(
+            "request",
+            lambda request: check_requests.append(request.post_data_json)
+            if request.method == "POST"
+            and request.url.endswith("/api/v1/documents/check-duplicates")
+            else None,
+        )
+        page.on(
+            "request",
+            lambda request: edited_patches.append(request.post_data_json)
+            if request.method == "PATCH"
+            and request.url.endswith(f"/api/v1/documents/{edited_id}/receipt")
+            else None,
+        )
+        page.locator("#receipt-series").fill("F016")
+        page.locator("#receipt-correlative").fill("00090005")
+
+        candidate: dict[str, Any] | None = None
+        candidate_payload: dict[str, Any] | None = None
+        deadline = time.monotonic() + 45
+        while time.monotonic() < deadline:
+            for payload in check_requests:
+                entry = next(
+                    (
+                        item
+                        for item in (payload.get("candidates") or [])
+                        if item.get("document_id") == edited_id
+                        and item.get("series") == "F016"
+                        and item.get("correlative") == "00090005"
+                    ),
+                    None,
+                )
+                if entry is not None:
+                    candidate = entry
+                    candidate_payload = payload
+                    break
+            if candidate is not None:
+                break
+            page.wait_for_timeout(200)
+        assert candidate is not None, check_requests
+        assert candidate["receipt_type"] == "factura", candidate
+        assert candidate_payload is not None
+        assert candidate_payload["document_ids"] == [edited_id], candidate_payload
+
+        edited_actions = _assert_viewer_duplicate_alert(
+            page, edited_number, replace_enabled=True, document_id=edited_id
+        )
+        edited_save = page.locator(".receipt-editor").get_by_role(
+            "button", name="Guardar", exact=True
+        )
+        assert edited_patches == [], edited_patches
+        before_decision = expect(
+            ctx.admin.request("GET", f"/api/v1/documents/{edited_id}"), 200
+        ).json()
+        assert before_decision["review_status"] == "draft", before_decision
+        edited_actions.get_by_role("button", name=_DUPLICATE_KEEP).click()
+        assert edited_save.is_enabled()
+        edited_save.click()
+        _wait_for_review_status(ctx, edited_id, "confirmed")
+        edited_detail = expect(
+            ctx.admin.request("GET", f"/api/v1/documents/{edited_id}"), 200
+        ).json()
+        assert edited_detail["receipt"]["series"] == "F016", edited_detail["receipt"]
+        assert edited_detail["receipt"]["correlative"] == "00090005", edited_detail["receipt"]
+        assert len(edited_patches) == 1, edited_patches
+        assert edited_patches[0]["series"] == "F016", edited_patches[0]
+        assert edited_patches[0]["correlative"] == "00090005", edited_patches[0]
+        assert expect(
+            ctx.admin.request("GET", f"/api/v1/documents/{edited_existing['id']}"), 200
+        ).json()["review_status"] == "confirmed"
 
         # Reemplazar anterior: PATCH keep_draft + confirm-batch replace_pairs.
         replace_id = _upload_file_via_ui(page, replace_pdf)
@@ -9056,6 +9146,19 @@ def s89_single_duplicates(ctx: BatteryContext) -> dict[str, Any]:
             "new_confirmed": True,
             "number": keep_number,
         },
+        "edited_tuple": {
+            "initial": "F017-00090004",
+            "edited": "F016-00090005",
+            "candidate_sent": True,
+            "alert_shown": True,
+            "save_blocked_before_decision": True,
+            "nothing_confirmed_before_decision": True,
+            "resolved_keep_both": True,
+            "persisted_series": "F016",
+            "persisted_correlative": "00090005",
+            "existing_still_confirmed": True,
+        },
+        "query_failure": "documented_not_viable_without_forced_network_mock",
         "replace": {
             "patch_keep_draft": True,
             "confirm_batch_replace_pairs": True,
