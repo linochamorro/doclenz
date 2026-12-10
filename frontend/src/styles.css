@@ -3517,6 +3517,27 @@ p.import-duplicate-detail {
   line-height: 1.4;
 }
 
+/* IMP16-T01 (L01): la consulta de duplicados falló · aviso recuperable. */
+.viewer-duplicate-check-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-destructive);
+  border-left: 4px solid var(--color-destructive);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-surface-foreground);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.viewer-duplicate-check-error > span {
+  flex: 1 1 240px;
+}
+
 .import-save-blocked {
   margin: 12px 0 0;
   color: var(--color-warning);

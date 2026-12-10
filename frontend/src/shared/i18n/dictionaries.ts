@@ -187,6 +187,12 @@ export const es = {
   "viewer.duplicates.replaceError":
     "No se pudo reemplazar el comprobante anterior. El borrador editado se conserva.",
   "viewer.duplicates.replaced": "Comprobante guardado y anterior reemplazado.",
+  /* IMP16-T01 (L01): consulta de duplicados caída · estado desconocido. */
+  "viewer.duplicates.checkError":
+    "No se pudo comprobar si el comprobante está duplicado. Revisa la conexión y vuelve a intentarlo.",
+  "viewer.duplicates.retry": "Reintentar",
+  "viewer.duplicates.saveBlockedUnknown":
+    "No se puede guardar mientras no se confirme que el comprobante no está duplicado.",
   "viewer.receipt.reextract": "Re-extraer datos",
   "viewer.receipt.reextracting": "Re-extrayendo…",
   "viewer.receipt.reextracted": "Datos re-extraídos.",
@@ -989,6 +995,12 @@ export const en: Record<TranslationKey, string> = {
   "viewer.duplicates.replaceError":
     "The previous receipt could not be replaced. The edited draft is kept.",
   "viewer.duplicates.replaced": "Receipt saved and the previous one replaced.",
+  /* IMP16-T01 (L01): duplicate check failed · unknown state. */
+  "viewer.duplicates.checkError":
+    "The receipt could not be checked for duplicates. Review the connection and try again.",
+  "viewer.duplicates.retry": "Retry",
+  "viewer.duplicates.saveBlockedUnknown":
+    "You cannot save until it is confirmed that the receipt is not a duplicate.",
   "viewer.receipt.reextract": "Re-extract data",
   "viewer.receipt.reextracting": "Re-extracting…",
   "viewer.receipt.reextracted": "Data re-extracted.",
