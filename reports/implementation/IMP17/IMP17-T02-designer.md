@@ -154,3 +154,54 @@ Sonda real con Chromium headless sobre `pnpm build` servido con `vite preview` (
 - `IMP17-T02-visual.txt` + `IMP17-T02-visual-probe.json` — Login y visor sticky (mediciones).
 - `IMP17-T02-modal-probe.json` — modal de carpeta (mediciones).
 - Capturas: `IMP17-T02-login-es-light-1440x900.png`, `IMP17-T02-login-en-light-1440x900.png`, `IMP17-T02-login-es-dark-1440x900.png`, `IMP17-T02-login-es-light-1366x768.png`, `IMP17-T02-login-es-light-360x800.png`, `IMP17-T02-login-es-dark-360x800.png`, `IMP17-T02-viewer-sticky-1440-before.png`, `IMP17-T02-viewer-sticky-1440-after.png`, `IMP17-T02-modal-1440x900.png`, `IMP17-T02-modal-1366x768.png`, `IMP17-T02-modal-360x800.png`.
+
+## Addendum Loop 2 (Auditor `M01-R` · 2026-12-11 · HEAD `ecd8521`)
+
+### Defecto y contrato
+
+El export de seleccionados (`CA-06`/`CA-04`) usaba `GET receipts/export.xlsx?document_ids=…&document_ids=…`. Con «Ver todos» la selección puede llegar a **1000 ids** y la URL superaba el límite práctico de cabecera/línea de petición del navegador (fallo real al exportar lotes grandes). El Developer añade en paralelo `POST /api/v1/receipts/export.xlsx` con cuerpo JSON `ExportSelectionRequest{document_ids: string[]}` (1..1000) y conserva el GET global por filtros. Verificado en el árbol: `backend/app/modules/receipts/schemas.py` declara `document_ids: list[str] = Field(min_length=1, max_length=1000)` con `extra="forbid"`, y `routes.py` registra el `POST` en la misma ruta.
+
+### Cambios (solo frontend + pruebas + documentación)
+
+1. **`shared/api/client.ts`** — `requestBlob` acepta `RequestBlobOptions { signal?, method?, body? }`; el método por defecto sigue siendo `GET` y se mantiene el segundo argumento posicional `AbortSignal` (detectado por estructura, sin romper llamadas existentes). Con `body`: `Content-Type: application/json`, `JSON.stringify`, `credentials: "include"`; misma semántica de error (401 notifica `onUnauthorized`, 403 → `forbidden`, resto `http_<status>`).
+2. **`shared/api/endpoints.ts`** — `exportReceiptsXlsx(params)` ya **no serializa `document_ids`** (solo filtros activos); nuevo `exportReceiptsSelected()` que expone la misma ruta para el `POST`.
+3. **`shared/api/v1-planned-types.ts`** — `ExportSelectionRequest` como alias del contrato congelado (`Frozen["ExportSelectionRequest"]` de `schema.ts`, generado por el Developer) y comentario actualizado de `ExportReceiptsParams.document_ids`.
+4. **`shared/api/hooks.ts`** — `useExportReceiptsXlsx` poda ids vacíos y elige transporte: **POST** con `{ document_ids }` si hay selección (1..1000) y **GET** por filtros para el export global. En ambos casos descarga con `saveBlobAs` y conserva el nombre del `Content-Disposition` (o el fallback diario).
+5. **`docs/architecture/04-api-and-component-contract.md`** — bullet nuevo en §19 con el contrato del Loop 2.
+
+No se tocó `backend/`, `schema.ts`, `tests/e2e/`, `STATE.md`, `docs/sdd/tasks.md`, `docs/images/` ni `temporary/`.
+
+### TDD RED → GREEN
+
+- Suite nueva `tests/frontend/imp17-t02-loop2-export.test.tsx` (11 pruebas): `requestBlob` GET/cookie/`AbortSignal`, POST JSON con cabecera y cuerpo, 403 del POST, endpoint global sin ids (1000), endpoint POST, hook con selección (POST + descarga), hook global (GET), 1000 ids en el cuerpo con URL corta, ids vacíos → GET, 422 sin descarga.
+- Actualizada `tests/frontend/imp12-t02-paseb-api.test.tsx` (caso 2): antes afirmaba ids repetidos en la URL; ahora garantiza que el GET **nunca** los serializa (incluidos 1000) y que `exportReceiptsSelected` existe. No se debilita: el envío de ids sigue verificado, en el cuerpo del POST.
+- RED: **7 fallidas | 10 aprobadas (17)** → `IMP17-T02-loop2-red.txt`.
+- GREEN: **39/39** en 4 suites (nueva + `imp12-t02-paseb-api` + `imp6-t02-api` + `f05-t01-download`, estas dos últimas como regresión del cliente y del hook) → `IMP17-T02-loop2-green.txt`; la suite nueva se repitió **5 veces** (11/11 en cada una).
+
+### Post/Get, suite y estáticos
+
+| Comprobación | Resultado | Evidencia |
+|---|---|---|
+| Selección (1..1000 ids) | **POST** `receipts/export.xlsx` con `{document_ids}`; URL sin ids | pruebas 7 y 9 + verde |
+| Export global por filtros | **GET** `receipts/export.xlsx?receipt_type=…`; sin `document_ids` | pruebas 5 y 8 |
+| `pnpm typecheck` / `pnpm lint` / `pnpm build` | 0 errores | `IMP17-T02-loop2-static.txt` |
+| `pnpm test` | **83 suites / 670 pruebas, 0 fallos** (base 659; +11) | `IMP17-T02-loop2-suite.txt`, `IMP17-T02-loop2-suite-run.txt` |
+| `tools/scripts/check-hygiene.py` | **0 findings (P4 = 0)** | salida en este turno |
+| `temporary/` (`G-11`) | intacto: no se leyó, escribió ni borró | `git status` sin cambios ahí |
+
+**Observación de estabilidad:** una corrida completa intermedia (00:28) reportó `1 failed | 669 passed`; el nombre del caso se perdió al recortar la salida. No se reprodujo en las 5 corridas completas posteriores (todas 670/670) ni en 5 corridas consecutivas de la suite nueva. Se deja constancia para que el Tester lo vigile; no hay señal de que provenga de este cambio.
+
+### Límites y handoff (Loop 2)
+
+- El POST se verificó con `fetch` simulado y el contrato real del backend ya presente en el árbol; la prueba extremo a extremo con `Uvicorn` y 1000 ids reales corresponde al Tester/Gate E2E.
+- No se autoaprueba: `M01-R` y el resto del dictamen siguen en manos del Auditor independiente.
+- Sin commit ni push. `temporary/` intacto.
+
+### Evidencias del Loop 2 (`reports/implementation/IMP17/evidence/`)
+
+- `IMP17-T02-loop2-red.txt` — RED (7 fallidas | 10 aprobadas).
+- `IMP17-T02-loop2-green.txt` — 39/39 (4 suites, nombres incluidos).
+- `IMP17-T02-loop2-static.txt` — `typecheck`, `lint`, `build`.
+- `IMP17-T02-loop2-suite.txt` y `IMP17-T02-loop2-suite-run.txt` — suite 670/670 y corridas de estabilidad.
+
+

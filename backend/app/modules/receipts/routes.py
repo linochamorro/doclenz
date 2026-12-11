@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal, InvalidOperation
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
-from app.adapters.db.models import User
+from app.adapters.db.models import Receipt, User
 from app.core.config import Settings
 from app.core.dependencies import (
     current_user,
@@ -28,6 +28,7 @@ from app.modules.receipts.export import (
 from app.modules.receipts.schemas import (
     BulkUpdateRequest,
     BulkUpdateResponse,
+    ExportSelectionRequest,
     ReceiptSummaryResponse,
 )
 from app.modules.receipts.service import build_summary, bulk_update_receipts
@@ -70,18 +71,34 @@ def _parse_date(value: str | None) -> date | None:
         raise HTTPException(status_code=422, detail={"code": "INVALID_DATE"}) from error
 
 
+_EXPORT_RESPONSES: dict[int | str, dict[str, Any]] = {
+    200: {
+        "content": {
+            XLSX_MEDIA_TYPE: {
+                "schema": {"type": "string", "format": "binary"},
+            }
+        }
+    }
+}
+
+
+def _xlsx_response(receipts: list[Receipt]) -> Response:
+    payload = build_workbook(receipts)
+    filename = f"doclenz-comprobantes-{date.today().isoformat()}.xlsx"
+    return Response(
+        content=payload,
+        media_type=XLSX_MEDIA_TYPE,
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
 @receipts_router.get(
     "/export.xlsx",
     response_class=Response,
-    responses={
-        200: {
-            "content": {
-                XLSX_MEDIA_TYPE: {
-                    "schema": {"type": "string", "format": "binary"},
-                }
-            }
-        }
-    },
+    responses=_EXPORT_RESPONSES,
 )
 def export_receipts_xlsx(
     _: Annotated[object, Depends(current_user)],
@@ -121,16 +138,33 @@ def export_receipts_xlsx(
         q=q,
         document_ids=selected_ids,
     )
-    payload = build_workbook(receipts)
-    filename = f"doclenz-comprobantes-{date.today().isoformat()}.xlsx"
-    return Response(
-        content=payload,
-        media_type=XLSX_MEDIA_TYPE,
-        headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
-            "X-Content-Type-Options": "nosniff",
-        },
-    )
+    return _xlsx_response(receipts)
+
+
+@receipts_router.post(
+    "/export.xlsx",
+    response_class=Response,
+    responses=_EXPORT_RESPONSES,
+)
+def export_selected_receipts_xlsx(
+    request: Request,
+    payload: ExportSelectionRequest,
+    _: Annotated[object, Depends(current_user)],
+    session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+) -> Response:
+    """Exporta por POST una selección explícita de hasta 1000 ids.
+
+    Evita el límite de cabecera HTTP del GET cuando «Ver todos» selecciona
+    cientos de comprobantes; comparte normalización y respuesta con el GET.
+    """
+
+    require_cookie_write_origin(request, app_settings)
+    try:
+        selected_ids = normalize_document_ids(payload.document_ids)
+    except DocumentIdSelectionError as error:
+        raise HTTPException(status_code=422, detail={"code": error.code}) from error
+    return _xlsx_response(query_receipts(session, document_ids=selected_ids))
 
 
 @receipts_router.post("/bulk-update", response_model=BulkUpdateResponse)

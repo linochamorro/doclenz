@@ -1,0 +1,48 @@
+
+ RUN  v4.1.12 <PROJECT_ROOT>
+
+ Ô£ô ../tests/frontend/imp12-t02-paseb-api.test.tsx > IMP12-T02 ┬À Pase B ┬À endpoints > 1. expone pick-folder, preview de carpeta y bulk-update 7ms
+ Ô£ô ../tests/frontend/imp12-t02-paseb-api.test.tsx > IMP12-T02 ┬À Pase B ┬À endpoints > 2. el GET global conserva filtros y nunca serializa `document_ids` (POST los lleva) 4ms
+ Ô£ô ../tests/frontend/imp12-t02-paseb-api.test.tsx > IMP12-T02 ┬À Pase B ┬À hooks de picker y preview > 3. `usePickFolder` hace POST y devuelve {supported,cancelled,folder_path} 75ms
+ Ô£ô ../tests/frontend/imp17-t02-loop2-export.test.tsx > IMP17-T02 ┬À Loop 2 ┬À `requestBlob` con m├®todo y cuerpo > 1. conserva el GET por defecto, la cookie y el nombre del archivo 13ms
+ Ô£ô ../tests/frontend/imp17-t02-loop2-export.test.tsx > IMP17-T02 ┬À Loop 2 ┬À `requestBlob` con m├®todo y cuerpo > 2. sigue aceptando un AbortSignal posicional 3ms
+ Ô£ô ../tests/frontend/imp17-t02-loop2-export.test.tsx > IMP17-T02 ┬À Loop 2 ┬À `requestBlob` con m├®todo y cuerpo > 3. con `{ method: POST, body }` env├¡a JSON, cookie y cuerpo exacto 6ms
+ Ô£ô ../tests/frontend/imp17-t02-loop2-export.test.tsx > IMP17-T02 ┬À Loop 2 ┬À `requestBlob` con m├®todo y cuerpo > 4. el POST propaga el 403 como error de permisos 4ms
+ Ô£ô ../tests/frontend/imp17-t02-loop2-export.test.tsx > IMP17-T02 ┬À Loop 2 ┬À endpoints de export > 5. el GET global nunca serializa `document_ids` (ni con 1000 ids) 3ms
+ Ô£ô ../tests/frontend/imp17-t02-loop2-export.test.tsx > IMP17-T02 ┬À Loop 2 ┬À endpoints de export > 6. la selecci├│n usa la misma ruta con POST (sin query) 1ms
+ Ô£ô ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö endpoints de lote y exportaci├│n > 1. expone la ruta relativa del lote de importaci├│n 9ms
+ Ô£ô ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö endpoints de lote y exportaci├│n > 2. exportReceiptsXlsx sin filtros no a├▒ade query 2ms
+ Ô£ô ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö endpoints de lote y exportaci├│n > 3. exportReceiptsXlsx omite filtros vac├¡os y el comod├¡n 'all' 2ms
+ Ô£ô ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö endpoints de lote y exportaci├│n > 4. exportReceiptsXlsx serializa solo los filtros activos 2ms
+ Ô£ô ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö useImportBatch > 5. sube varios archivos como FormData con as_draft=true y cookie de sesi├│n 71ms
+ Ô£ô ../tests/frontend/imp17-t02-loop2-export.test.tsx > IMP17-T02 ┬À Loop 2 ┬À `useExportReceiptsXlsx` > 7. con selecci├│n hace POST con `{ document_ids }` y descarga el archivo 70ms
+ Ô£ô ../tests/frontend/imp17-t02-loop2-export.test.tsx > IMP17-T02 ┬À Loop 2 ┬À `useExportReceiptsXlsx` > 8. sin ids conserva el GET global por filtros 24ms
+ Ô£ô ../tests/frontend/imp17-t02-loop2-export.test.tsx > IMP17-T02 ┬À Loop 2 ┬À `useExportReceiptsXlsx` > 9. con 1000 ids el cuerpo viaja completo y la URL no crece 14ms
+ Ô£ô ../tests/frontend/imp17-t02-loop2-export.test.tsx > IMP17-T02 ┬À Loop 2 ┬À `useExportReceiptsXlsx` > 10. ids vac├¡os caen al GET global sin query 11ms
+ Ô£ô ../tests/frontend/imp17-t02-loop2-export.test.tsx > IMP17-T02 ┬À Loop 2 ┬À `useExportReceiptsXlsx` > 11. un 422 del POST no descarga y expone ApiError 10ms
+ Ô£ô ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö useImportBatch > 6. con recursive apagado descarta archivos de subcarpetas 23ms
+ Ô£ô ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö useImportBatch > 7. con recursive encendido incluye hasta 5 niveles y descarta el sexto 18ms
+ Ô£ô ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö useImportBatch > 8. reenv├¡a el progreso de subida y procesamiento 15ms
+ Ô£ô ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö useImportBatch > 9. expone errores tipados ApiError con el status del backend 26ms
+ Ô£ô ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö useExportReceiptsXlsx > 10. descarga el .xlsx con fetch autenticado y el nombre del backend 15ms
+ Ô£ô ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö useExportReceiptsXlsx > 11. sin respuesta de nombre usa doclenz-comprobantes-YYYY-MM-DD.xlsx 7ms
+ Ô£ô ../tests/frontend/imp12-t02-paseb-api.test.tsx > IMP12-T02 ┬À Pase B ┬À hooks de picker y preview > 4. `useFolderPreview` env├¡a {folder_path, recursive} sin exponer nada m├ís 32ms
+ Ô£ô ../tests/frontend/imp12-t02-paseb-api.test.tsx > IMP12-T02 ┬À Pase B ┬À edici├│n masiva > 5. `useBulkUpdateReceipts` env├¡a solo el lote y los campos indicados 11ms
+ Ô£ô ../tests/frontend/imp12-t02-paseb-api.test.tsx > IMP12-T02 ┬À Pase B ┬À edici├│n masiva > 6. tras aplicar, la b├║squeda activa se vuelve a pedir (mismos filtros) 80ms
+ Ô£ô ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö useExportReceiptsXlsx > 12. mantiene isPending durante la descarga 151ms
+ Ô£ô ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö useExportReceiptsXlsx > 13. un 422 no dispara descarga y expone ApiError 24ms
+ Ô£ô ../tests/frontend/imp6-t02-api.test.tsx > IMP6-T02 ÔÇö rango de montos en la b├║squeda > 14. useSearch reenv├¡a amount_min/amount_max al backend 100ms
+ Ô£ô ../tests/frontend/f05-t01-download.test.tsx > F05-T01 ┬À INFO-01 ┬À descarga autenticada > 1. extrae el nombre UTF-8 del Content-Disposition y sanea separadores 7ms
+ Ô£ô ../tests/frontend/f05-t01-download.test.tsx > F05-T01 ┬À INFO-01 ┬À descarga autenticada > 2. requestBlob env├¡a la cookie y devuelve el Blob con su nombre 4ms
+ Ô£ô ../tests/frontend/f05-t01-download.test.tsx > F05-T01 ┬À INFO-01 ┬À descarga autenticada > 3. requestBlob notifica el 401 y lanza ApiError sin sesi├│n local 6ms
+ Ô£ô ../tests/frontend/f05-t01-download.test.tsx > F05-T01 ┬À INFO-01 ┬À descarga autenticada > 4. requestBlob expone el 403 como error de permisos 2ms
+ Ô£ô ../tests/frontend/f05-t01-download.test.tsx > F05-T01 ┬À INFO-01 ┬À descarga autenticada > 5. el bot├│n del visor descarga con fetch autenticado y el nombre correcto 398ms
+ Ô£ô ../tests/frontend/f05-t01-download.test.tsx > F05-T01 ┬À INFO-01 ┬À descarga autenticada > 6. muestra carga y un error i18n ante el 403 sin disparar descarga 178ms
+ Ô£ô ../tests/frontend/f05-t01-download.test.tsx > F05-T01 ┬À INFO-01 ┬À descarga autenticada > 7. un 401 durante la descarga anuncia la sesi├│n caducada sin token local 207ms
+ Ô£ô ../tests/frontend/f05-t01-download.test.tsx > F05-T01 ┬À INFO-01 ┬À descarga autenticada > 8. el cliente no deja ninguna clave de sesi├│n en localStorage 4ms
+
+ Test Files  4 passed (4)
+      Tests  39 passed (39)
+   Start at  00:38:54
+   Duration  6.94s (transform 1.82s, setup 4.95s, import 4.76s, tests 1.66s, environment 7.79s)
+

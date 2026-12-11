@@ -130,6 +130,14 @@ class BulkUpdateRequest(BaseModel):
     fields: BulkUpdateFields
 
 
+class ExportSelectionRequest(BaseModel):
+    """Selección explícita para exportar por POST (evita cabeceras gigantes)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    document_ids: list[str] = Field(min_length=1, max_length=1000)
+
+
 class BulkUpdateResponse(BaseModel):
     """Resultado ordenado por entrada, separando actualizados, ajenos e inexistentes."""
 
@@ -169,6 +177,7 @@ __all__ = [
     "BulkUpdateRequest",
     "BulkUpdateResponse",
     "CurrencyTotal",
+    "ExportSelectionRequest",
     "ReceiptItemInput",
     "ReceiptItemResponse",
     "ReceiptPatchRequest",

@@ -194,6 +194,9 @@ export interface components {
       "items": Array<components["schemas"]["EvalsRun"]>;
       "total": number;
     };
+    "ExportSelectionRequest":     {
+      "document_ids": Array<string>;
+    };
     "FieldCorrection":     {
       "corrected_value"?: unknown;
       "key": string;

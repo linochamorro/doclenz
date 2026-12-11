@@ -55,11 +55,13 @@ describe("IMP12-T02 · Pase B · endpoints", () => {
     expect(endpoints.bulkUpdateReceipts()).toBe(rel("receipts", "bulk-update"));
   });
 
-  it("2. el export envía `document_ids` repetidos y conserva los filtros", () => {
-    const onlySelected = endpoints.exportReceiptsXlsx({ document_ids: ["doc-1", "doc-2"] });
-    const query = new URLSearchParams(onlySelected.split("?")[1] ?? "");
-    expect(onlySelected.startsWith(rel("receipts", "export.xlsx") + "?")).toBe(true);
-    expect(query.getAll("document_ids")).toEqual(["doc-1", "doc-2"]);
+  it("2. el GET global conserva filtros y nunca serializa `document_ids` (POST los lleva)", () => {
+    // `IMP17-T02` Loop 2 (`M01-R`): 1000 ids en la URL superaban el límite de
+    // cabeceras; la selección viaja por POST y el GET solo lleva filtros.
+    const many = Array.from({ length: 1000 }, (_value, index) => `doc-${index}`);
+    const onlySelected = endpoints.exportReceiptsXlsx({ document_ids: many });
+    expect(onlySelected).toBe(rel("receipts", "export.xlsx"));
+    expect(onlySelected).not.toContain("document_ids");
 
     const withFilters = endpoints.exportReceiptsXlsx({
       document_ids: ["doc-1"],
@@ -67,11 +69,12 @@ describe("IMP12-T02 · Pase B · endpoints", () => {
       date_from: "2026-12-01",
     });
     const filtered = new URLSearchParams(withFilters.split("?")[1] ?? "");
-    expect(filtered.getAll("document_ids")).toEqual(["doc-1"]);
+    expect(filtered.has("document_ids")).toBe(false);
     expect(filtered.get("receipt_type")).toBe("factura");
     expect(filtered.get("date_from")).toBe("2026-12-01");
 
     expect(endpoints.exportReceiptsXlsx({})).toBe(rel("receipts", "export.xlsx"));
+    expect(endpoints.exportReceiptsSelected()).toBe(rel("receipts", "export.xlsx"));
   });
 });
 

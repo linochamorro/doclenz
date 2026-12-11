@@ -1245,6 +1245,26 @@
         "title": "EvalsRunList",
         "type": "object"
       },
+      "ExportSelectionRequest": {
+        "additionalProperties": false,
+        "description": "Selección explícita para exportar por POST (evita cabeceras gigantes).",
+        "properties": {
+          "document_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Document Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "document_ids"
+        ],
+        "title": "ExportSelectionRequest",
+        "type": "object"
+      },
       "FieldCorrection": {
         "additionalProperties": false,
         "properties": {
@@ -5928,6 +5948,85 @@
           }
         ],
         "summary": "Export Receipts Xlsx",
+        "tags": [
+          "receipts"
+        ]
+      },
+      "post": {
+        "description": "Exporta por POST una selección explícita de hasta 1000 ids.\n\nEvita el límite de cabecera HTTP del GET cuando «Ver todos» selecciona\ncientos de comprobantes; comparte normalización y respuesta con el GET.",
+        "operationId": "export_selected_receipts_xlsx_api_v1_receipts_export_xlsx_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportSelectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Origen no permitido o permisos insuficientes para la operación."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Export Selected Receipts Xlsx",
         "tags": [
           "receipts"
         ]

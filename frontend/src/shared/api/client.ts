@@ -292,15 +292,52 @@ export function filenameFromContentDisposition(header: string | null): string | 
 }
 
 /**
+ * Opciones de {@link requestBlob}. El método por defecto es `GET` (compatibilidad
+ * con descargas y vistas previas); `body` se serializa como JSON y exige un
+ * método que lo transporte (p. ej. `POST`).
+ */
+export interface RequestBlobOptions {
+  signal?: AbortSignal;
+  method?: HttpMethod;
+  body?: unknown;
+}
+
+/** Diferencia el segundo argumento posicional antiguo (`AbortSignal`) de las opciones. */
+function isAbortSignal(value: unknown): value is AbortSignal {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as AbortSignal).aborted === "boolean" &&
+    typeof (value as AbortSignal).addEventListener === "function"
+  );
+}
+
+/**
  * Descarga binaria con la misma cookie `HttpOnly` y la misma semántica de
  * error que `request`. No parsea JSON: el cuerpo es el documento original.
+ *
+ * `IMP17-T02` Loop 2 (`M01-R`): acepta `{ method, body }` para no enviar
+ * cientos de ids por query string (límite de cabeceras del navegador). El
+ * segundo argumento posicional `AbortSignal` se conserva.
  */
-export async function requestBlob(path: string, signal?: AbortSignal): Promise<BlobResponse> {
+export async function requestBlob(
+  path: string,
+  options: RequestBlobOptions | AbortSignal = {},
+): Promise<BlobResponse> {
+  const config: RequestBlobOptions = isAbortSignal(options) ? { signal: options } : options;
   const headers = new Headers();
 
-  const init: RequestInit = { method: "GET", headers, credentials: "include" };
-  if (signal) {
-    init.signal = signal;
+  const init: RequestInit = {
+    method: config.method ?? "GET",
+    headers,
+    credentials: "include",
+  };
+  if (config.signal) {
+    init.signal = config.signal;
+  }
+  if (config.body !== undefined) {
+    headers.set("Content-Type", "application/json");
+    init.body = JSON.stringify(config.body);
   }
 
   const response = await fetch(`${API_BASE}${path}`, init);

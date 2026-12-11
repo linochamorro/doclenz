@@ -103,6 +103,9 @@ export const endpoints = {
   /**
    * IMP6-T01 (`CA-05`): libro `.xlsx` de comprobantes confirmados. Solo los
    * filtros activos viajan en la query (`receipt_type` excluye `"all"`).
+   *
+   * `IMP17-T02` Loop 2 (`M01-R`): `document_ids` **nunca** se serializa aquí;
+   * la selección viaja por `POST` con cuerpo JSON (`exportReceiptsSelected`).
    */
   exportReceiptsXlsx: (params?: ExportReceiptsParams) => {
     const search = new URLSearchParams();
@@ -115,18 +118,16 @@ export const endpoints = {
     setIfActive(search, "amount_min", params?.amount_min);
     setIfActive(search, "amount_max", params?.amount_max);
     setIfActive(search, "q", params?.q);
-    // IMP12-T02 (`CA-04`): el contrato acepta el parámetro repetido; los ids
-    // vacíos se omiten para que el export global siga intacto.
-    for (const documentId of params?.document_ids ?? []) {
-      const clean = documentId.trim();
-      if (clean !== "") {
-        search.append("document_ids", clean);
-      }
-    }
     const query = search.toString();
     const path = route("receipts", "export.xlsx");
     return query ? `${path}?${query}` : path;
   },
+
+  /**
+   * `IMP17-T02` Loop 2 (`M01-R`): mismo recurso `.xlsx` para la selección
+   * explícita, por `POST` con `ExportSelectionRequest{document_ids}`.
+   */
+  exportReceiptsSelected: () => route("receipts", "export.xlsx"),
 
   /** IMP12-T02 (`CA-02`): diálogo nativo de carpeta (solo local con display). */
   systemPickFolder: () => route("system", "pick-folder"),

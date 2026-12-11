@@ -47,6 +47,7 @@ import type {
   EvalsRunCreate,
   EvalsRunList,
   ExportReceiptsParams,
+  ExportSelectionRequest,
   FolderPreviewRequest,
   FolderPreviewResponse,
   ImportBatchSummary,
@@ -688,7 +689,18 @@ export function useExportReceiptsXlsx(): UseMutationResult<
 > {
   return useMutation<ExportReceiptsResult, ApiError, ExportReceiptsParams | undefined>({
     mutationFn: async (params) => {
-      const { blob, filename } = await requestBlob(endpoints.exportReceiptsXlsx(params));
+      // `IMP17-T02` Loop 2 (`M01-R`): la selección explícita viaja por POST con
+      // cuerpo JSON; el GET solo lleva filtros y nunca cientos de ids en la URL.
+      const documentIds = (params?.document_ids ?? [])
+        .map((documentId) => documentId.trim())
+        .filter((documentId) => documentId !== "");
+      const { blob, filename } =
+        documentIds.length > 0
+          ? await requestBlob(endpoints.exportReceiptsSelected(), {
+              method: "POST",
+              body: { document_ids: documentIds } satisfies ExportSelectionRequest,
+            })
+          : await requestBlob(endpoints.exportReceiptsXlsx(params));
       const resolved = filename ?? defaultExportFilename();
       saveBlobAs(blob, resolved);
       return { blob, filename: resolved };

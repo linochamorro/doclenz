@@ -508,12 +508,21 @@ export interface ExportReceiptsParams {
   amount_max?: MoneyValue | null;
   q?: string | null;
   /**
-   * IMP12-T02 (`CA-04`): exporta solo los comprobantes confirmados marcados.
-   * El backend acepta el parámetro repetido o separado por comas y aplica el
-   * tope de 200 ids; se omite cuando está vacío para conservar el export global.
+   * `IMP17-T02` Loop 2 (`M01-R`): ids confirmados marcados por el equipo.
+   * `useExportReceiptsXlsx` los envía por **POST** en
+   * `ExportSelectionRequest`; el GET global nunca los serializa en la URL
+   * (1000 ids superaban el límite de cabeceras). Con la lista vacía se mantiene
+   * el export global.
    */
   document_ids?: string[] | null;
 }
+
+/**
+ * `POST /api/v1/receipts/export.xlsx` (`IMP17-T02` Loop 2): exporta solo los
+ * comprobantes seleccionados. Entre 1 y 1000 ids; el servidor aplica RBAC y
+ * filtra los confirmados. Tipo del contrato congelado (`schema.ts`).
+ */
+export type ExportSelectionRequest = Frozen["ExportSelectionRequest"];
 
 /* ------------- IMP12-T02: picker nativo, preview y edición masiva ------------- */
 

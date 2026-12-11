@@ -2,10 +2,10 @@
 
 - **Bloque:** `P-05-IMP17` · **Tarea:** `IMP17-T01` · **Riesgo:** 3
 - **Rol:** Developer (sesión hija independiente, sin suplantación)
-- **Base Git:** `ee7409c` (producto `08579df`) · **Fecha:** `2026-12-10` · **P4 = 0**
-- **Alcance:** `backend/app/modules/search/service.py`, `backend/app/domain/search.py`, `backend/app/modules/search/schemas.py`, `backend/app/modules/ingestion/routes.py`, `backend/app/modules/ingestion/schemas.py`, `backend/app/modules/receipts/export.py`, `backend/app/modules/receipts/schemas.py`, `tests/integration/search/test_imp17_*`, `tests/integration/ingestion/test_imp17_*`, `tests/integration/ingestion/test_imp12_*`, `tests/integration/ingestion/test_bulk_delete.py`, `tests/unit/search/test_filters_and_pagination.py`, contratos generados (`docs/architecture/openapi-v1.json`, `frontend/src/shared/api/schema.ts`, `docs/architecture/contracts-manifest.json`), este reporte y las evidencias `IMP17-T01-*` / `IMP17-T01-loop1-*`.
+- **Base Git:** `ecd8521` (producto `9eeb637`) · **Fecha:** `2026-12-11` · **P4 = 0**
+- **Alcance:** `backend/app/modules/search/service.py`, `backend/app/domain/search.py`, `backend/app/modules/search/schemas.py`, `backend/app/modules/ingestion/routes.py`, `backend/app/modules/ingestion/schemas.py`, `backend/app/modules/receipts/export.py`, `backend/app/modules/receipts/schemas.py`, `backend/app/modules/receipts/routes.py`, `tests/integration/search/test_imp17_*`, `tests/integration/ingestion/test_imp17_*`, `tests/integration/ingestion/test_imp12_*`, `tests/integration/ingestion/test_bulk_delete.py`, `tests/unit/search/test_filters_and_pagination.py`, contratos generados (`docs/architecture/openapi-v1.json`, `frontend/src/shared/api/schema.ts`, `docs/architecture/contracts-manifest.json`), este reporte y las evidencias `IMP17-T01-*` / `IMP17-T01-loop1-*` / `IMP17-T01-loop2-*`.
 - **Fuera de alcance:** `frontend/` (salvo `schema.ts` generado), `tests/e2e/`, `tests/frontend/`, `STATE.md`, `docs/sdd/tasks.md`, `docs/images/` y `temporary/` (`G-11`). Sin commit ni `git push`. Sin autoaprobación.
-- **Estado:** `DONE` (Loop 1) bajo TDD RED → GREEN.
+- **Estado:** `DONE` (Loop 2) bajo TDD RED → GREEN.
 
 ## 1. `CA-07` — fecha efectiva del comprobante
 
@@ -156,4 +156,37 @@ Biblioteca/Búsqueda. Sus topes de 200 y sus pruebas (`test_confirm_batch_valida
 Desglose aritmético: 933 passing del cierre anterior + 6 pruebas nuevas = **939 passing**; los
 3 skipped son preexistentes. Sin `frontend/` tocado, sin `tests/e2e/`, sin commit/push y con
 `temporary/` intacto. No me autoapruebo: la conformidad del loop corresponde al Auditor/Tester/CTO.
+
+## 10. Addendum Loop 2 — `M01-R` (7 campos obligatorios, append-only)
+
+`M01-R` (Auditor): exportar 1000 ids mediante `GET /api/v1/receipts/export.xlsx?document_ids=...`
+supera el límite práctico de cabecera/URL HTTP (~16 KB). `bulk-update` y `bulk-delete` usan POST
+JSON y sí soportan 1000.
+
+| ID | Severidad | Síntoma | Causa raíz | Corrección | Regresión | Evidencia |
+|---|---|---|---|---|---|---|
+| `M01-R` | MEDIUM | Con «Ver todos» y 1000 seleccionados, el export por GET podía fallar por URL/cabecera demasiado larga; solo existía export por query string. | La exportación de selección se resolvía únicamente con `GET /api/v1/receipts/export.xlsx` y `document_ids` en la query (1000 UUID ≈ 37 KB de URL), sin alternativa en el cuerpo. | Nuevo `ExportSelectionRequest` (`document_ids` 1..1000, `extra="forbid"`) y `POST /api/v1/receipts/export.xlsx` con auth, `require_cookie_write_origin`, `normalize_document_ids`, `query_receipts(document_ids=...)` y `build_workbook`; respuesta binaria idéntica al GET (`nosniff` + `Content-Disposition`). El GET se conserva para export global y selecciones cortas. Contratos regenerados. | `test_imp17_loop2_export_post.py` (6: 256 y 1000 UUID → 200 y solo esas filas; 1001 → 422; sin auth → 401; sin Origin → 403; GET intacto). | `IMP17-T01-loop2-red.txt`, `IMP17-T01-loop2-green.txt`, `IMP17-T01-loop2-backend.txt`, `IMP17-T01-loop2-quality.txt` |
+
+**Diseño:** se extrajo `_xlsx_response` y `_EXPORT_RESPONSES` para que GET y POST compartan
+exactamente las mismas cabeceras y el mismo `response_class=Response`; el GET no cambia de
+comportamiento (filtros, export global y `document_ids` por query siguen igual). El POST no acepta
+filtros adicionales: su contrato es una selección explícita de ids.
+
+**Verificación del loop:**
+
+| Comprobación | Resultado | Evidencia |
+|---|---|---|
+| RED focalizado | 6 failed, 0 passed (5 por POST inexistente + 1 aserción de orden del test) | `IMP17-T01-loop2-red.txt` |
+| GREEN focalizado | 18 passed | `IMP17-T01-loop2-green.txt` |
+| Backend canónico | 945 passed, 3 skipped | `IMP17-T01-loop2-backend.txt` |
+| Backend invertido | 945 passed, 3 skipped | `IMP17-T01-loop2-backend.txt` |
+| `ruff` / `mypy --strict` | 0 / 0 (92 archivos) | `IMP17-T01-loop2-quality.txt` |
+| Contratos | 0 drift, guardia 4/4, 43/43 `operationId` | `IMP17-T01-loop2-quality.txt` |
+| `check-hygiene.py` | 0 findings (P4 = 0) | `IMP17-T01-loop2-quality.txt` |
+
+Desglose aritmético: 939 passing del Loop 1 + 6 pruebas nuevas = **945 passing**; los 3 skipped
+son preexistentes. Sin `frontend/` tocado (solo `schema.ts` generado), sin `tests/e2e/`, sin
+commit/push y con `temporary/` intacto. No me autoapruebo: la conformidad del loop corresponde al
+Auditor/Tester/CTO.
+
 

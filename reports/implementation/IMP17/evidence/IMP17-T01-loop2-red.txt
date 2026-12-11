@@ -1,0 +1,21 @@
+IMP17-T01 Loop 2 — RED (TDD antes del endpoint POST)
+Fecha: 2026-12-11 · Base: HEAD ecd8521 · P4 = 0
+
+Comando (raíz del proyecto):
+  uv run --project backend python -m pytest -c backend/pyproject.toml \
+    tests/integration/ingestion/test_imp17_loop2_export_post.py -q \
+    --basetemp tests/.tmp/pytest-imp17-loop2-red
+
+Resultado: 6 failed, 0 passed.
+
+Fallos de comportamiento:
+- test_post_export_accepts_256_uuid_ids_and_excludes_the_rest -> 405 Method Not Allowed.
+- test_post_export_accepts_1000_uuid_ids_and_excludes_the_rest -> 405 Method Not Allowed.
+- test_post_export_rejects_more_than_1000_ids -> 405 Method Not Allowed.
+- test_post_export_requires_authentication -> 405 Method Not Allowed.
+- test_post_export_requires_csrf_origin_for_cookie_session -> 405 en la llamada con Origin.
+- test_get_export_keeps_working_for_global_and_selected_export -> aserción de orden del
+  test (esperaba orden inverso); el GET respondía 200. Se corrigió la aserción a
+  comparación por conjunto antes del GREEN; no hubo cambio de producto para este caso.
+
+Diagnóstico: `POST /api/v1/receipts/export.xlsx` no existía; la ruta solo aceptaba GET.
