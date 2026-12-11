@@ -8592,6 +8592,11 @@ def _login_layout(page: Any) -> dict[str, Any]:
             const panel = document.querySelector('.login-panel');
             const image = document.querySelector('[data-testid="login-hero-image"]');
             const fallback = document.querySelector('[data-testid="login-hero-fallback"]');
+            const media = document.querySelector('.login-hero-media');
+            const mediaStyle = media ? getComputedStyle(media) : null;
+            const splitRect = split.getBoundingClientRect();
+            const main = document.querySelector('.main-content');
+            const mainRect = main ? main.getBoundingClientRect() : null;
             const columns = getComputedStyle(split).gridTemplateColumns
                 .split(' ')
                 .filter(Boolean)
@@ -8614,6 +8619,32 @@ def _login_layout(page: Any) -> dict[str, Any]:
                     width: panelRect.width,
                     height: panelRect.height,
                 },
+                split: {
+                    x: splitRect.x,
+                    y: splitRect.y,
+                    width: splitRect.width,
+                    height: splitRect.height,
+                    centerX: splitRect.x + splitRect.width / 2,
+                },
+                main: mainRect
+                    ? {
+                          x: mainRect.x,
+                          y: mainRect.y,
+                          width: mainRect.width,
+                          height: mainRect.height,
+                          centerX: mainRect.x + mainRect.width / 2,
+                      }
+                    : null,
+                media: media
+                    ? {
+                          height: mediaRect(media),
+                          maxHeight: mediaStyle ? mediaStyle.maxHeight : '',
+                      }
+                    : null,
+                eyebrow:
+                    document.querySelector('.login-hero-eyebrow')?.textContent.trim() ?? '',
+                summary:
+                    document.querySelector('.login-hero-summary')?.textContent.trim() ?? '',
                 image: image
                     ? {
                           naturalWidth: image.naturalWidth,
@@ -8630,11 +8661,19 @@ def _login_layout(page: Any) -> dict[str, Any]:
                 brokenImages: Array.from(document.images).filter(
                     (img) => img.complete && img.naturalWidth === 0 && img.getAttribute('src'),
                 ).length,
+                scrollHeight: Math.max(
+                    document.documentElement.scrollHeight,
+                    document.body.scrollHeight,
+                ),
+                innerHeight: window.innerHeight,
                 overflow: Math.max(
                     document.documentElement.scrollWidth - document.documentElement.clientWidth,
                     document.body.scrollWidth - document.body.clientWidth,
                 ),
             };
+            function mediaRect(node) {
+                return node.getBoundingClientRect().height;
+            }
         }"""
     )
 
@@ -8685,8 +8724,10 @@ def s88_login_split(ctx: BatteryContext) -> dict[str, Any]:
         assert light["image"] and light["image"]["naturalWidth"] > 0, light
         assert light["fallback"] is True, light
         assert light["brokenImages"] == 0, light
-        assert "Tus comprobantes SUNAT" in light["title"], light
-        assert len(light["points"]) == 3 and all(light["points"]), light
+        assert light["title"] == "Organiza tus boletas y facturas en segundos.", light
+        assert light["eyebrow"] == "COMPROBANTES SUNAT · BOLETAS Y FACTURAS", light
+        assert "buscables" not in light["summary"].lower(), light
+        assert light["points"] == [], light
         assert light["cardTitle"] == "Iniciar sesión", light
         assert light["overflow"] == 0, light
         captures["light_1440"] = _capture_evidence(
@@ -8696,9 +8737,10 @@ def s88_login_split(ctx: BatteryContext) -> dict[str, Any]:
         _language(page, "English")
         page.wait_for_function("() => document.documentElement.lang === 'en'")
         english = _login_layout(page)
-        assert "Your SUNAT receipts" in english["title"], english
-        assert len(english["points"]) == 3, english
-        assert all("Local" in point or "Hybrid" in point or "Batch" in point for point in english["points"]), english
+        assert english["title"] == "Organize your receipts and invoices in seconds.", english
+        assert english["eyebrow"] == "SUNAT RECEIPTS · INVOICES & SALES RECEIPTS", english
+        assert "searchable" not in english["summary"].lower(), english
+        assert english["points"] == [], english
         _language(page, "Español")
         page.wait_for_function("() => document.documentElement.lang === 'es'")
 
@@ -8732,7 +8774,7 @@ def s88_login_split(ctx: BatteryContext) -> dict[str, Any]:
         assert abs(dark["columns"][0] - dark["columns"][1]) <= 1, dark
         assert dark["overflow"] == 0, dark
         assert dark["brokenImages"] == 0, dark
-        assert len(dark["points"]) == 3, dark
+        assert dark["points"] == [], dark
         captures["dark_1440"] = _capture_evidence(
             page, evidence / "IMP16-T02-e2e-login-dark-1440.png"
         )
@@ -8759,7 +8801,7 @@ def s88_login_split(ctx: BatteryContext) -> dict[str, Any]:
             assert layout["overflow"] == 0, layout
             assert layout["brokenImages"] == 0, layout
             assert layout["cardTitle"] == "Iniciar sesión", layout
-            assert len(layout["points"]) == 3, layout
+            assert layout["points"] == [], layout
             captures[f"{theme}_360"] = _capture_evidence(
                 page, evidence / f"IMP16-T02-e2e-login-{theme}-360.png"
             )
@@ -8794,7 +8836,7 @@ def s88_login_split(ctx: BatteryContext) -> dict[str, Any]:
         assert fallback["fallback"] is True, fallback
         assert fallback["brokenImages"] == 0, fallback
         assert len(fallback["columns"]) == 2, fallback
-        assert "Tus comprobantes SUNAT" in fallback["title"], fallback
+        assert fallback["title"] == "Organiza tus boletas y facturas en segundos.", fallback
         assert fallback["cardTitle"] == "Iniciar sesión", fallback
         captures["fallback_1440"] = _capture_evidence(
             page, evidence / "IMP16-T02-e2e-login-fallback-1440.png"
@@ -8831,7 +8873,14 @@ def _upload_file_via_ui(page: Any, path: Path, timeout: int = 120_000) -> str:
     return href.rsplit("/", 1)[-1]
 
 
-def _synthetic_single_factura_pdf(path: Path, number: str) -> None:
+def _synthetic_single_factura_pdf(
+    path: Path,
+    number: str,
+    *,
+    issue_date_text: str = "09/12/2026",
+    due_date_text: str = "09/01/2027",
+    description: str = "Servicio sintetico IMP16",
+) -> None:
     """PDF A4 sintético de una factura con número único para duplicados."""
 
     import pymupdf
@@ -8847,9 +8896,9 @@ def _synthetic_single_factura_pdf(path: Path, number: str) -> None:
     put(40, 90, "Clinica Sintetica S.A.C.")
     put(40, 108, "Av. Los Alamos 123, Surco")
     put(40, 140, "Fecha de Emision:")
-    put(320, 140, "09/12/2026")
+    put(320, 140, issue_date_text)
     put(40, 160, "Fecha de Vencimiento:")
-    put(320, 160, "09/01/2027")
+    put(320, 160, due_date_text)
     put(40, 180, "Moneda:")
     put(320, 180, "SOL")
     put(40, 200, "Condicion de Pago:")
@@ -8864,7 +8913,7 @@ def _synthetic_single_factura_pdf(path: Path, number: str) -> None:
     put(320, 290, "Av. Los Alamos 123, Surco")
     put(40, 320, "Serie " + number)
     put(40, 350, "Item Cant. Unid. Codigo Descripcion P. Unit. Importe", 9)
-    put(40, 370, "1 1.0000 NIU 12345 Servicio sintetico IMP16 100.00 100.00", 9)
+    put(40, 370, f"1 1.0000 NIU 12345 {description} 100.00 100.00", 9)
     put(360, 430, "OPERACIONES GRAVADAS")
     put(500, 430, "100.00")
     put(360, 450, "IGV 18%")
@@ -9297,17 +9346,15 @@ def s91_bulk_edit_snapshot(ctx: BatteryContext) -> dict[str, Any]:
         assert bulk_posts[0]["document_ids"] == ids, bulk_posts[0]
         assert all(bulk_posts[0]["document_ids"]), bulk_posts[0]
 
-        apply = dialog.locator('[data-testid="bulk-apply"]')
-        assert apply.is_disabled(), "Aplicar debe quedar deshabilitado tras el éxito"
-        apply.evaluate("(el) => el.click()")
-        page.wait_for_timeout(900)
+        # `CA-05` (`IMP17`): tras el éxito el botón «Aplicar» ya no se renderiza.
+        assert dialog.locator('[data-testid="bulk-apply"]').count() == 0
+        close = dialog.locator('[data-testid="bulk-close"]')
+        assert close.count() == 1
+        assert "button-primary" in (close.get_attribute("class") or "")
+        page.wait_for_timeout(700)
         assert len(bulk_posts) == 1, bulk_posts
-        assert all(entry["document_ids"] for entry in bulk_posts), bulk_posts
 
-        dialog.locator("#bulk-apply-payment_method").check()
-        dialog.locator("#bulk-field-payment_method").fill("Contado")
-        assert apply.is_enabled(), "modificar un campo debe rehabilitar Aplicar"
-        dialog.locator('[data-testid="bulk-close"]').click()
+        close.click()
         dialog.wait_for(state="detached", timeout=10_000)
         assert page.locator('[data-testid="bulk-result"]').count() == 0
         assert page.locator('[data-testid="bulk-error"]').count() == 0
@@ -9346,7 +9393,8 @@ def s91_bulk_edit_snapshot(ctx: BatteryContext) -> dict[str, Any]:
             "posts": len(bulk_posts),
             "empty_document_ids": 0,
             "updated": 2,
-            "apply_disabled_after_success": True,
+            "apply_absent_after_success": True,
+            "close_primary": True,
             "error_with_success": 0,
             "close_clears": True,
             "search_preserved": True,
@@ -9357,6 +9405,752 @@ def s91_bulk_edit_snapshot(ctx: BatteryContext) -> dict[str, Any]:
         context.close()
         _discard_documents(ctx, ids)
     assert _total(ctx) == before, (_total(ctx), before)
+
+
+# ---------------------------------------------------------------------------
+# IMP17-T03 (CA-01..CA-07): Login compacto, modal ancho, visor sticky,
+# "Aplicar" ausente tras el éxito y "Ver todos" con filtros de fecha.
+# ---------------------------------------------------------------------------
+
+
+def _login_copy_es() -> dict[str, str]:
+    return {
+        "eyebrow": "COMPROBANTES SUNAT · BOLETAS Y FACTURAS",
+        "title": "Organiza tus boletas y facturas en segundos.",
+        "summary": (
+            "Extrae datos con OCR local, revisa lotes, encuentra comprobantes al instante "
+            "y exporta a Excel — todo sin salir de tu equipo."
+        ),
+    }
+
+
+def _login_copy_en() -> dict[str, str]:
+    return {
+        "eyebrow": "SUNAT RECEIPTS · INVOICES & SALES RECEIPTS",
+        "title": "Organize your receipts and invoices in seconds.",
+        "summary": (
+            "Extract data with local OCR, review batches, find records instantly, "
+            "and export to Excel — 100% on your machine."
+        ),
+    }
+
+
+@scenario(
+    "S92",
+    "IMP17 CA-01/02: Login compacto sin scroll, copy exacto ES/EN y 360 sin overflow",
+)
+def s92_login_compact(ctx: BatteryContext) -> dict[str, Any]:
+    """Mide el Login en 1440/1366 y 360, en Claro y Oscuro."""
+
+    evidence = ctx.recorder.evidence_dir
+    measurements: dict[str, Any] = {}
+    captures: dict[str, Any] = {}
+    for width, height in ((1440, 900), (1366, 768)):
+        label = f"{width}x{height}"
+        for theme in ("light", "dark"):
+            context, page = _ui_context(ctx, viewport={"width": width, "height": height})
+            try:
+                page.goto(UI_BASE + "/login", wait_until="domcontentloaded")
+                page.wait_for_selector("footer.footer", timeout=20_000)
+                _wait_login_hero(page)
+                if theme == "dark":
+                    _theme(page, "dark")
+                layout = _login_layout(page)
+                assert len(layout["columns"]) == 2, layout
+                assert abs(layout["columns"][0] - layout["columns"][1]) <= 1, layout
+                assert layout["main"] is not None, layout
+                assert abs(layout["split"]["centerX"] - layout["main"]["centerX"]) <= 2, layout
+                assert layout["scrollHeight"] <= layout["innerHeight"], layout
+                assert layout["overflow"] == 0, layout
+                assert layout["media"] is not None, layout
+                assert layout["media"]["height"] <= 290, layout
+                assert layout["points"] == [], layout
+                es = _login_copy_es()
+                assert layout["eyebrow"] == es["eyebrow"], layout
+                assert layout["title"] == es["title"], layout
+                assert layout["summary"] == es["summary"], layout
+                assert "buscables" not in layout["summary"].lower(), layout
+                assert layout["cardTitle"] == "Iniciar sesión", layout
+                assert layout["brokenImages"] == 0, layout
+                captures[f"{label}-{theme}"] = _capture_evidence(
+                    page, evidence / f"IMP17-T03-e2e-login-{label}-{theme}.png"
+                )
+                measurements[f"{label}-{theme}"] = {
+                    "columns": layout["columns"],
+                    "scroll": [layout["scrollHeight"], layout["innerHeight"]],
+                    "overflow": layout["overflow"],
+                    "media_height": layout["media"]["height"],
+                }
+            finally:
+                context.close()
+
+    # Copy EN exacto y sin viñetas en 1440.
+    context, page = _ui_context(ctx)
+    try:
+        page.goto(UI_BASE + "/login", wait_until="domcontentloaded")
+        page.wait_for_selector("footer.footer", timeout=20_000)
+        _wait_login_hero(page)
+        _language(page, "English")
+        page.wait_for_function("() => document.documentElement.lang === 'en'")
+        english = _login_layout(page)
+        en = _login_copy_en()
+        assert english["eyebrow"] == en["eyebrow"], english
+        assert english["title"] == en["title"], english
+        assert english["summary"] == en["summary"], english
+        assert "searchable" not in english["summary"].lower(), english
+        assert english["points"] == [], english
+        measurements["copy_en"] = {
+            "title": english["title"],
+            "points": len(english["points"]),
+        }
+    finally:
+        context.close()
+
+    # 360x800: una columna sin overflow horizontal, Claro y Oscuro.
+    for theme in ("light", "dark"):
+        context, page = _ui_context(ctx, viewport={"width": 360, "height": 800})
+        try:
+            page.goto(UI_BASE + "/login", wait_until="domcontentloaded")
+            page.wait_for_selector("footer.footer", timeout=20_000)
+            _wait_login_hero(page)
+            if theme == "dark":
+                _theme(page, "dark")
+            layout = _login_layout(page)
+            assert len(layout["columns"]) == 1, layout
+            assert layout["overflow"] == 0, layout
+            assert layout["panel"]["y"] >= layout["hero"]["y"] + layout["hero"]["height"], layout
+            assert layout["points"] == [], layout
+            assert layout["cardTitle"] == "Iniciar sesión", layout
+            measurements[f"360-{theme}"] = {
+                "columns": layout["columns"],
+                "overflow": layout["overflow"],
+                "stacked": True,
+            }
+            captures[f"360-{theme}"] = _capture_evidence(
+                page, evidence / f"IMP17-T03-e2e-login-360-{theme}.png"
+            )
+        finally:
+            context.close()
+
+    return {"captures": captures, "measurements": measurements, "no_vertical_scroll": True}
+
+
+def _modal_metrics(page: Any) -> dict[str, Any]:
+    return page.evaluate(
+        """() => {
+            const dialog = document.querySelector('.import-folder-dialog');
+            const rect = dialog.getBoundingClientRect();
+            const style = getComputedStyle(dialog);
+            const limits = dialog.querySelector('.import-limits');
+            const selection = dialog.querySelector(
+                '.import-folder-selection, .import-native-preview',
+            );
+            const actions = dialog.querySelector('.form-actions');
+            const visible = (node) => {
+                if (!node) return false;
+                const box = node.getBoundingClientRect();
+                return box.width > 0 && box.height > 0
+                    && box.top >= rect.top - 1 && box.bottom <= rect.bottom + 1;
+            };
+            return {
+                width: rect.width,
+                height: rect.height,
+                scrollHeight: dialog.scrollHeight,
+                clientHeight: dialog.clientHeight,
+                scrollWidth: dialog.scrollWidth,
+                clientWidth: dialog.clientWidth,
+                overflowY: style.overflowY,
+                limits_visible: visible(limits),
+                selection_visible: visible(selection),
+                actions_visible: visible(actions),
+                buttons: Array.from(dialog.querySelectorAll('.form-actions button')).map(
+                    (button) => ({
+                        text: button.textContent.trim(),
+                        visible: visible(button),
+                    }),
+                ),
+            };
+        }"""
+    )
+
+
+@scenario(
+    "S93",
+    "IMP17 CA-03: modal Importar carpeta ~680 px sin scroll interno y 360 responsive",
+)
+def s93_import_modal_width(ctx: BatteryContext) -> dict[str, Any]:
+    """Mide el modal vacío y con carpeta seleccionada en tres viewports."""
+
+    evidence = ctx.recorder.evidence_dir
+    measurements: dict[str, Any] = {}
+    captures: dict[str, Any] = {}
+    folder = ctx.env.import_path("review_folder")
+    for width, height in ((1440, 900), (1366, 768), (360, 800)):
+        label = f"{width}x{height}"
+        context, page = _ui_context(ctx, viewport={"width": width, "height": height})
+        try:
+            _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+            page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+            _open_import_folder_dialog(page)
+            dialog = page.locator(".import-folder-dialog")
+            dialog.wait_for(state="visible", timeout=20_000)
+            empty = _modal_metrics(page)
+            assert empty["limits_visible"] is True, empty
+            assert empty["actions_visible"] is True, empty
+            assert all(button["visible"] for button in empty["buttons"]), empty
+            assert empty["scrollWidth"] <= empty["clientWidth"] + 1, empty
+            if width >= 1366:
+                assert 660 <= empty["width"] <= 690, empty
+                assert empty["scrollHeight"] <= empty["clientHeight"] + 1, empty
+            else:
+                assert empty["width"] <= 360, empty
+            _select_import_folder(page, folder)
+            page.locator(".import-folder-dialog").get_by_role(
+                "group", name="Carpeta seleccionada", exact=True
+            ).wait_for(state="visible", timeout=30_000)
+            selected = _modal_metrics(page)
+            assert selected["limits_visible"] is True, selected
+            assert selected["selection_visible"] is True, selected
+            assert selected["actions_visible"] is True, selected
+            assert all(button["visible"] for button in selected["buttons"]), selected
+            assert selected["scrollWidth"] <= selected["clientWidth"] + 1, selected
+            if width >= 1366:
+                assert selected["scrollHeight"] <= selected["clientHeight"] + 1, selected
+            captures[label] = _capture_evidence(
+                page, evidence / f"IMP17-T03-e2e-modal-{label}.png"
+            )
+            measurements[label] = {
+                "empty": {k: empty[k] for k in ("width", "height", "scrollHeight", "clientHeight")},
+                "selected": {
+                    k: selected[k]
+                    for k in ("width", "height", "scrollHeight", "clientHeight")
+                },
+                "buttons": selected["buttons"],
+            }
+            page.locator(".import-folder-dialog").get_by_role(
+                "button", name=_CANCEL_NAME
+            ).click()
+            dialog.wait_for(state="detached", timeout=10_000)
+        finally:
+            context.close()
+    return {"captures": captures, "measurements": measurements}
+
+
+def _sticky_metrics(page: Any) -> dict[str, Any]:
+    return page.evaluate(
+        """() => {
+            const left = document.querySelector('.viewer-pages');
+            const right = document.querySelector('.viewer-grid > .receipt-editor');
+            const style = getComputedStyle(left);
+            const leftRect = left.getBoundingClientRect();
+            const rightRect = right.getBoundingClientRect();
+            return {
+                position: style.position,
+                top: style.top,
+                leftTop: leftRect.top,
+                leftBottom: leftRect.bottom,
+                rightTop: rightRect.top,
+                rightHeight: rightRect.height,
+                scrollY: window.scrollY,
+                innerHeight: window.innerHeight,
+            };
+        }"""
+    )
+
+
+@scenario(
+    "S94",
+    "IMP17 CA-04: visor sticky en escritorio con zoom/pan y no sticky en 360",
+)
+def s94_viewer_sticky(ctx: BatteryContext) -> dict[str, Any]:
+    """Comprueba la columna izquierda fija mientras scrollea la derecha."""
+
+    before = _total(ctx)
+    ids = _create_temp_documents(ctx, ctx.admin, ("a4_pdf",), "imp17-sticky")
+    document_id = ids[0]
+    evidence = ctx.recorder.evidence_dir
+    measurements: dict[str, Any] = {}
+    captures: dict[str, Any] = {}
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        _open_viewer(page, document_id)
+        _wait_for_viewer_image(page)
+        page.wait_for_selector(".viewer-grid > .receipt-editor", timeout=30_000)
+        before_scroll = _sticky_metrics(page)
+        assert before_scroll["position"] == "sticky", before_scroll
+        page.evaluate("() => window.scrollTo(0, 650)")
+        page.wait_for_timeout(400)
+        after_scroll = _sticky_metrics(page)
+        assert after_scroll["scrollY"] >= 600, after_scroll
+        assert after_scroll["position"] == "sticky", after_scroll
+        assert 64 <= after_scroll["leftTop"] <= 100, after_scroll
+        assert after_scroll["rightTop"] < before_scroll["rightTop"] - 180, (
+            before_scroll,
+            after_scroll,
+        )
+        assert page.locator('[data-testid="viewer-zoom-controls"]').is_visible()
+        assert page.locator("#viewer-panel-image img").is_visible()
+
+        # Zoom y arrastre siguen funcionando dentro del contenedor fijo.
+        for _ in range(4):
+            page.locator('[data-testid="viewer-zoom-in"]').click()
+        _wait_zoom(page, 200)
+        pan = _pan_state(page)
+        assert pan["canPan"] == "true", pan
+        assert pan["scrollWidth"] > pan["clientWidth"], pan
+        box = page.locator('[data-testid="viewer-image-container"]').bounding_box()
+        assert box is not None, box
+        center = (box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        _drag_image(page, center, (-90.0, -90.0))
+        moved = _pan_state(page)
+        assert moved["scrollLeft"] > pan["scrollLeft"] + 40, (pan, moved)
+        assert moved["scrollTop"] > pan["scrollTop"] + 40, (pan, moved)
+        page.locator('[data-testid="viewer-zoom-reset"]').click()
+        _wait_zoom(page, 100)
+
+        captures["1440-before"] = _capture_evidence(
+            page, evidence / "IMP17-T03-e2e-sticky-1440-before.png"
+        )
+        captures["1440-after"] = _capture_evidence(
+            page, evidence / "IMP17-T03-e2e-sticky-1440-after.png"
+        )
+        measurements["1440"] = {
+            "before": before_scroll,
+            "after": after_scroll,
+            "zoom": 200,
+            "pan": True,
+        }
+    finally:
+        context.close()
+
+    # En 360 no hay sticky y no aparece overflow horizontal.
+    context, page = _ui_context(ctx, viewport={"width": 360, "height": 800})
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        _open_viewer(page, document_id)
+        _wait_for_viewer_image(page)
+        mobile = _sticky_metrics(page)
+        assert mobile["position"] == "static", mobile
+        assert _measure_overflow(page)["overflow"] == 0, _measure_overflow(page)
+        captures["360"] = _capture_evidence(
+            page, evidence / "IMP17-T03-e2e-sticky-360.png"
+        )
+        measurements["360"] = mobile
+    finally:
+        context.close()
+        _discard_documents(ctx, ids)
+    assert _total(ctx) == before, (_total(ctx), before)
+    return {"captures": captures, "measurements": measurements}
+
+
+@scenario(
+    "S95",
+    "IMP17 CA-05: tras éxito de Editar en lote no existe Aplicar; quedan Cerrar y resumen",
+)
+def s95_bulk_apply_absent(ctx: BatteryContext) -> dict[str, Any]:
+    """Verifica la ausencia del botón Aplicar y la exclusividad error/éxito."""
+
+    before = _total(ctx)
+    ids = _create_temp_documents(
+        ctx, ctx.admin, ("bulk_search_a_pdf", "bulk_search_b_pdf"), "imp17-bulk"
+    )
+    context, page = _ui_context(ctx)
+    posts: list[dict[str, Any]] = []
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
+        page.select_option("#search-mode", "lexical")
+        _submit_search(page, _IMP10_SEARCH_TOKEN)
+        page.wait_for_selector(".result-list .result-card", timeout=90_000)
+        for document_id in ids:
+            _search_card(page, document_id).locator(
+                '[data-testid="search-card-select"]'
+            ).check()
+        page.on(
+            "request",
+            lambda request: posts.append(request.post_data_json)
+            if request.method == "POST"
+            and request.url.endswith("/api/v1/receipts/bulk-update")
+            else None,
+        )
+        page.locator('[data-testid="search-bulk-edit"]').click()
+        dialog = page.locator(".bulk-edit-dialog")
+        dialog.wait_for(state="visible", timeout=20_000)
+        dialog.locator("#bulk-apply-issuer_name").check()
+        dialog.locator("#bulk-field-issuer_name").fill("Emisor Masivo IMP17 S.A.C.")
+        dialog.locator('[data-testid="bulk-apply"]').click()
+        result = dialog.locator('[data-testid="bulk-result"]')
+        result.wait_for(state="visible", timeout=60_000)
+        assert "2 comprobantes actualizados." in result.inner_text()
+        assert dialog.locator('[data-testid="bulk-error"]').count() == 0
+        assert dialog.locator('[data-testid="bulk-apply"]').count() == 0
+        close = dialog.locator('[data-testid="bulk-close"]')
+        assert close.inner_text().strip() == "Cerrar"
+        assert "button-primary" in (close.get_attribute("class") or "")
+        page.wait_for_timeout(700)
+        assert len(posts) == 1 and posts[0]["document_ids"] == ids, posts
+        close.click()
+        dialog.wait_for(state="detached", timeout=10_000)
+        assert page.locator('[data-testid="bulk-result"]').count() == 0
+        assert page.locator('[data-testid="bulk-error"]').count() == 0
+        return {
+            "posts": len(posts),
+            "apply_absent": True,
+            "close_primary": True,
+            "error_with_success": 0,
+            "closed_clean": True,
+        }
+    finally:
+        context.close()
+        _discard_documents(ctx, ids)
+    assert _total(ctx) == before, (_total(ctx), before)
+
+
+def _wait_request_payload(
+    page: Any, payloads: list[dict[str, Any]], expected_size: int, timeout_s: float = 40.0
+) -> dict[str, Any]:
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        match = next((entry for entry in payloads if entry.get("page_size") == expected_size), None)
+        if match is not None:
+            return match
+        page.wait_for_timeout(150)
+    raise AssertionError(f"sin request page_size={expected_size}: {payloads}")
+
+
+@scenario(
+    "S96",
+    "IMP17 CA-06: Ver todos en Biblioteca y Búsqueda con page_size 1000, scroll y 360",
+)
+def s96_view_all(ctx: BatteryContext) -> dict[str, Any]:
+    """Comprueba 'Todos', paginación normal, selección/export y responsive."""
+
+    before = _total(ctx)
+    extra = _create_temp_documents(
+        ctx,
+        ctx.admin,
+        tuple(["bulk_search_a_pdf"] * 22),
+        "imp17-all",
+    )
+    evidence = ctx.recorder.evidence_dir
+    captures: dict[str, Any] = {}
+    measurements: dict[str, Any] = {}
+    library_total = expect(
+        ctx.admin.request("GET", "/api/v1/documents?page=1&page_size=1000"), 200
+    ).json()["total"]
+    search_total = _search(
+        ctx, {"query": _IMP10_SEARCH_TOKEN, "mode": "lexical", "page_size": 1000}
+    )["total"]
+    assert search_total >= 22, search_total
+
+    # Biblioteca: 10/25/50/Todos y scroll de la vista completa.
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector("table.receipt-table tbody tr", timeout=30_000)
+        assert page.locator("#library-view-size").input_value() == "10"
+        assert page.locator(".pagination").count() == (1 if library_total > 10 else 0)
+        with page.expect_response(
+            lambda response: response.request.method == "GET"
+            and "/api/v1/documents" in response.url
+            and "page_size=1000" in response.url,
+            timeout=30_000,
+        ) as all_response:
+            page.select_option("#library-view-size", "all")
+        assert all_response.value.status == 200
+        page.wait_for_function(
+            """(expected) => document.querySelectorAll('table.receipt-table tbody tr').length === expected""",
+            arg=min(library_total, 1000),
+            timeout=30_000,
+        )
+        rows = page.locator("table.receipt-table tbody tr").count()
+        assert rows == min(library_total, 1000), (rows, library_total)
+        assert page.locator(".pagination").count() == 0
+        scroll = page.locator('[data-testid="library-table-scroll"]').evaluate(
+            """(node) => ({
+                className: node.className,
+                overflowY: getComputedStyle(node).overflowY,
+                maxHeight: getComputedStyle(node).maxHeight,
+                scrollHeight: node.scrollHeight,
+                clientHeight: node.clientHeight,
+            })"""
+        )
+        assert "table-scroll-all" in scroll["className"], scroll
+        assert scroll["overflowY"] in {"auto", "scroll"}, scroll
+        assert scroll["maxHeight"] != "none", scroll
+        checkboxes = page.locator('[data-testid="library-row-select"]')
+        assert checkboxes.count() == rows, checkboxes.count()
+        page.locator('[data-testid="library-select-all"]').check()
+        assert page.locator('[data-testid="selection-count"]').inner_text().strip() == (
+            f"{rows} seleccionados"
+        )
+        assert page.locator('[data-testid="selection-export"]').is_enabled()
+        page.locator('[data-testid="selection-clear"]').click()
+        captures["library-1440"] = _capture_evidence(
+            page, evidence / "IMP17-T03-e2e-view-all-library-1440.png"
+        )
+
+        for size in (25, 50):
+            tag = f"page_size={size}"
+            with page.expect_response(
+                lambda response, tag=tag: response.request.method == "GET"
+                and "/api/v1/documents" in response.url
+                and tag in response.url,
+                timeout=30_000,
+            ) as sized:
+                page.select_option("#library-view-size", str(size))
+            assert sized.value.status == 200
+            page.wait_for_timeout(300)
+            expected_pagination = 1 if library_total > size else 0
+            assert page.locator(".pagination").count() == expected_pagination, (
+                size,
+                library_total,
+            )
+        measurements["library"] = {
+            "total": library_total,
+            "rows": rows,
+            "scroll": scroll,
+            "pagination_all": 0,
+        }
+
+        page.set_viewport_size({"width": 360, "height": 800})
+        _theme(page, "dark")
+        mobile_overflow = _measure_overflow(page)
+        assert mobile_overflow["overflow"] == 0, mobile_overflow
+        mobile_scroll = page.locator('[data-testid="library-table-scroll"]').evaluate(
+            "(node) => getComputedStyle(node).overflowY"
+        )
+        assert mobile_scroll in {"auto", "scroll"}, mobile_scroll
+        captures["library-360-dark"] = _capture_evidence(
+            page, evidence / "IMP17-T03-e2e-view-all-library-360-dark.png"
+        )
+    finally:
+        context.close()
+
+    # Búsqueda: 20/50/Todos, scroll y selección/export de todos los resultados.
+    context, page = _ui_context(ctx)
+    posts: list[dict[str, Any]] = []
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
+        page.select_option("#search-mode", "lexical")
+        _submit_search(page, _IMP10_SEARCH_TOKEN)
+        page.wait_for_selector(".result-list .result-card", timeout=90_000)
+        assert page.locator(".result-list .result-card").count() == min(search_total, 20)
+        assert page.locator("#search-view-size").input_value() == "20"
+        assert page.locator(".pagination").count() == (1 if search_total > 20 else 0)
+        page.on(
+            "request",
+            lambda request: posts.append(request.post_data_json)
+            if request.method == "POST" and request.url.endswith("/api/v1/search")
+            else None,
+        )
+        page.select_option("#search-view-size", "all")
+        _wait_request_payload(page, posts, 1000)
+        page.wait_for_function(
+            """(expected) => document.querySelectorAll('.result-list .result-card').length === expected""",
+            arg=search_total,
+            timeout=30_000,
+        )
+        assert page.locator(".result-list .result-card").count() == search_total
+        assert page.locator(".pagination").count() == 0
+        search_scroll = page.locator('[data-testid="search-result-list"]').evaluate(
+            """(node) => ({
+                className: node.className,
+                maxHeight: getComputedStyle(node).maxHeight,
+                overflowY: getComputedStyle(node).overflowY,
+                scrollHeight: node.scrollHeight,
+                clientHeight: node.clientHeight,
+            })"""
+        )
+        assert "result-list-scroll" in search_scroll["className"], search_scroll
+        assert search_scroll["maxHeight"] != "none", search_scroll
+        assert search_scroll["overflowY"] in {"auto", "scroll"}, search_scroll
+        page.locator('[data-testid="search-select-all"]').check()
+        assert page.locator('[data-testid="search-selection-count"]').inner_text().strip() == (
+            f"{search_total} seleccionados"
+        )
+        assert page.locator('[data-testid="search-export"]').is_enabled()
+        captures["search-1440"] = _capture_evidence(
+            page, evidence / "IMP17-T03-e2e-view-all-search-1440.png"
+        )
+        page.locator('[data-testid="search-selection-clear"]').click()
+        posts.clear()
+        for size in (20, 50):
+            page.select_option("#search-view-size", str(size))
+            _wait_request_payload(page, posts, size)
+            page.wait_for_timeout(250)
+            expected_pagination = 1 if search_total > size else 0
+            assert page.locator(".pagination").count() == expected_pagination, (
+                size,
+                search_total,
+            )
+        measurements["search"] = {
+            "total": search_total,
+            "scroll": search_scroll,
+            "pagination_all": 0,
+        }
+
+        page.set_viewport_size({"width": 360, "height": 800})
+        _theme(page, "dark")
+        mobile_overflow = _measure_overflow(page)
+        assert mobile_overflow["overflow"] == 0, mobile_overflow
+        captures["search-360-dark"] = _capture_evidence(
+            page, evidence / "IMP17-T03-e2e-view-all-search-360-dark.png"
+        )
+    finally:
+        context.close()
+        _discard_documents(ctx, extra)
+    assert _total(ctx) == before, (_total(ctx), before)
+    return {
+        "captures": captures,
+        "measurements": measurements,
+        "all_page_size": 1000,
+        "selection_export": True,
+        "cleanup": {"total_restored": True},
+    }
+
+
+def _receipt_patch_payload(receipt: dict[str, Any], **overrides: Any) -> dict[str, Any]:
+    keys = (
+        "receipt_type",
+        "series",
+        "correlative",
+        "issue_date",
+        "issue_time",
+        "due_date",
+        "currency",
+        "payment_method",
+        "issuer_ruc",
+        "issuer_name",
+        "issuer_address",
+        "customer_doc_type",
+        "customer_doc_number",
+        "customer_name",
+        "customer_address",
+        "subtotal",
+        "tax_igv",
+        "discount_amount",
+        "other_charges",
+        "total_amount",
+    )
+    payload = {key: receipt.get(key) for key in keys}
+    payload["items"] = [
+        {
+            key: item.get(key)
+            for key in ("line_number", "quantity", "unit", "description", "unit_price", "line_total")
+        }
+        for item in receipt.get("items", [])
+    ]
+    payload.update(overrides)
+    return payload
+
+
+@scenario(
+    "S97",
+    "IMP17 CA-07: filtro de fechas usa issue_date con document_date NULL/desfasado y sincroniza al editar",
+)
+def s97_date_filter_sync(ctx: BatteryContext) -> dict[str, Any]:
+    """Crea un comprobante sintético, desfasa la BD aislada y busca texto + rango."""
+
+    import sqlite3
+
+    before = _total(ctx)
+    needle = "ZZIMP17DATE2026UNICO"
+    pdf = ctx.env.workdir / "imp17-date-filter.pdf"
+    _synthetic_single_factura_pdf(
+        pdf,
+        "F020-00070001",
+        issue_date_text="16/06/2026",
+        due_date_text="16/07/2026",
+        description=f"{needle} servicio sintetico",
+    )
+    detail = expect(
+        _upload(ctx.admin, pdf, filename="imp17-date-filter.pdf"), 201
+    ).json()
+    document_id = str(detail["id"])
+    try:
+        assert detail["receipt"]["issue_date"] == "2026-06-16", detail["receipt"]
+        # La BD aislada del E2E permite reproducir el desfase sin datos reales.
+        connection = sqlite3.connect(ctx.env.db_file, timeout=10)
+        try:
+            connection.execute(
+                "UPDATE documents SET document_date = NULL WHERE id = ?", (document_id,)
+            )
+            connection.commit()
+        finally:
+            connection.close()
+        mismatched = expect(
+            ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200
+        ).json()
+        assert mismatched["document_date"] is None, mismatched["document_date"]
+
+        range_june = {"date_from": "2026-01-01", "date_to": "2026-07-31"}
+        lexical = _search(ctx, {"query": needle, "mode": "lexical", **range_june})
+        assert any(item["document_id"] == document_id for item in lexical["items"]), lexical
+        hybrid = _search(ctx, {"query": needle, "mode": "hybrid", **range_june})
+        assert any(item["document_id"] == document_id for item in hybrid["items"]), hybrid
+        semantic = _search(ctx, {"query": needle, "mode": "semantic", **range_june})
+        semantic_hit = any(item["document_id"] == document_id for item in semantic["items"])
+
+        receipt = mismatched["receipt"]
+        patched = expect(
+            ctx.admin.request(
+                "PATCH",
+                f"/api/v1/documents/{document_id}/receipt",
+                json_body=_receipt_patch_payload(receipt, issue_date="2026-08-20"),
+            ),
+            200,
+        ).json()
+        assert patched["receipt"]["issue_date"] == "2026-08-20", patched["receipt"]
+        after_patch = expect(
+            ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200
+        ).json()
+        assert after_patch["receipt"]["issue_date"] == "2026-08-20", after_patch
+        assert after_patch["document_date"] == "2026-08-20", after_patch["document_date"]
+
+        range_august = {"date_from": "2026-08-01", "date_to": "2026-08-31"}
+        august = _search(ctx, {"query": needle, "mode": "hybrid", **range_august})
+        assert any(item["document_id"] == document_id for item in august["items"]), august
+        july = _search(ctx, {"query": needle, "mode": "hybrid", **range_june})
+        assert not any(item["document_id"] == document_id for item in july["items"]), july
+
+        context, page = _ui_context(ctx)
+        try:
+            _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+            page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
+            page.select_option("#search-mode", "hybrid")
+            page.fill("#search-query", needle)
+            page.fill("#search-date-from", "2026-08-01")
+            page.fill("#search-date-to", "2026-08-31")
+            page.locator(".search-form button[type=submit]").click()
+            page.wait_for_selector(".result-list .result-card", timeout=90_000)
+            assert _search_card(page, document_id).count() == 1, page.locator(
+                ".result-list"
+            ).inner_text()
+        finally:
+            context.close()
+
+        return {
+            "document_id": document_id,
+            "issue_date": "2026-06-16",
+            "document_date_before": None,
+            "text_range": {
+                "lexical": True,
+                "hybrid": True,
+                "semantic": semantic_hit,
+            },
+            "patched_issue_date": "2026-08-20",
+            "document_date_after": after_patch["document_date"],
+            "search_after_patch": True,
+            "ui_hybrid": True,
+            "cleanup": {"total_before": before},
+        }
+    finally:
+        _discard_documents(ctx, [document_id])
+        assert _total(ctx) == before, (_total(ctx), before)
 
 
 
