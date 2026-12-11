@@ -139,13 +139,13 @@
       },
       "BulkDeleteRequest": {
         "additionalProperties": false,
-        "description": "Ids a eliminar en lote; el servidor deduplica preservando orden.",
+        "description": "Ids a eliminar en lote (1..1000); el servidor deduplica preservando orden.",
         "properties": {
           "document_ids": {
             "items": {
               "type": "string"
             },
-            "maxItems": 200,
+            "maxItems": 1000,
             "minItems": 1,
             "title": "Document Ids",
             "type": "array"
@@ -307,13 +307,13 @@
       },
       "BulkUpdateRequest": {
         "additionalProperties": false,
-        "description": "Ids 1..200 y campos explícitos; el servidor aplica RBAC por documento.",
+        "description": "Ids 1..1000 y campos explícitos; el servidor aplica RBAC por documento.",
         "properties": {
           "document_ids": {
             "items": {
               "type": "string"
             },
-            "maxItems": 200,
+            "maxItems": 1000,
             "minItems": 1,
             "title": "Document Ids",
             "type": "array"

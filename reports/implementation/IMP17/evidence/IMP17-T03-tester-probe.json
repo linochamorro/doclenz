@@ -1,0 +1,328 @@
+{
+  "CA-01-02": {
+    "measures": {
+      "1440x900-light": {
+        "columns": [
+          496,
+          496
+        ],
+        "scroll": [
+          900,
+          900
+        ],
+        "overflow": 0,
+        "media_height": 290,
+        "media_max_height": "290px",
+        "vertical_centered_delta": 0.0,
+        "points": 0
+      },
+      "1440x900-dark": {
+        "columns": [
+          496,
+          496
+        ],
+        "scroll": [
+          900,
+          900
+        ],
+        "overflow": 0,
+        "media_height": 290,
+        "media_max_height": "290px",
+        "vertical_centered_delta": 0.0,
+        "points": 0
+      },
+      "1366x768-light": {
+        "columns": [
+          496,
+          496
+        ],
+        "scroll": [
+          768,
+          768
+        ],
+        "overflow": 0,
+        "media_height": 261.109375,
+        "media_max_height": "261.12px",
+        "vertical_centered_delta": -0.02,
+        "points": 0
+      },
+      "1366x768-dark": {
+        "columns": [
+          496,
+          496
+        ],
+        "scroll": [
+          768,
+          768
+        ],
+        "overflow": 0,
+        "media_height": 261.109375,
+        "media_max_height": "261.12px",
+        "vertical_centered_delta": -0.02,
+        "points": 0
+      },
+      "1440x900-en": {
+        "eyebrow": "SUNAT RECEIPTS · INVOICES & SALES RECEIPTS",
+        "title": "Organize your receipts and invoices in seconds.",
+        "points": 0
+      },
+      "360-light": {
+        "columns": 1,
+        "overflow": 0,
+        "scroll": [
+          862,
+          800
+        ]
+      },
+      "360-dark": {
+        "columns": 1,
+        "overflow": 0,
+        "scroll": [
+          862,
+          800
+        ]
+      }
+    },
+    "captures": [
+      "IMP17-T03-tester-login-1440x900-light.png",
+      "IMP17-T03-tester-login-1440x900-dark.png",
+      "IMP17-T03-tester-login-1366x768-light.png",
+      "IMP17-T03-tester-login-1366x768-dark.png",
+      "IMP17-T03-tester-login-en-1440x900.png",
+      "IMP17-T03-tester-login-360-light.png",
+      "IMP17-T03-tester-login-360-dark.png"
+    ],
+    "ok": true
+  },
+  "CA-03": {
+    "measures": {
+      "1440x900": {
+        "width": 680,
+        "empty_scroll": [
+          399,
+          399
+        ],
+        "selected_scroll": [
+          505,
+          505
+        ],
+        "buttons": [
+          "Importar",
+          "Cancelar"
+        ]
+      },
+      "1366x768": {
+        "width": 680,
+        "empty_scroll": [
+          399,
+          399
+        ],
+        "selected_scroll": [
+          505,
+          505
+        ],
+        "buttons": [
+          "Importar",
+          "Cancelar"
+        ]
+      },
+      "360x800": {
+        "width": 331.2,
+        "empty_scroll": [
+          474,
+          474
+        ],
+        "selected_scroll": [
+          580,
+          580
+        ],
+        "buttons": [
+          "Importar",
+          "Cancelar"
+        ]
+      }
+    },
+    "captures": [
+      "IMP17-T03-tester-modal-1440x900.png",
+      "IMP17-T03-tester-modal-1366x768.png",
+      "IMP17-T03-tester-modal-360x800.png"
+    ],
+    "ok": true
+  },
+  "_seed": {
+    "base_id": "7ecff1d5-d869-4956-ba96-348247dc76bc",
+    "base_receipt": "factura",
+    "bulk_count": 45
+  },
+  "CA-04": {
+    "measures": {
+      "desktop": {
+        "before": {
+          "position": "sticky",
+          "top": "80px",
+          "leftTop": 225,
+          "rightTop": 225,
+          "maxHeight": "804px"
+        },
+        "after": {
+          "position": "sticky",
+          "top": "80px",
+          "leftTop": 80,
+          "rightTop": -475
+        },
+        "zoom": "200 % -> 100 %",
+        "can_pan": "true",
+        "pan": [
+          0,
+          0,
+          120,
+          90
+        ]
+      },
+      "mobile": {
+        "position": "static",
+        "overflow": 0
+      }
+    },
+    "captures": [
+      "IMP17-T03-tester-sticky-1440-after.png",
+      "IMP17-T03-tester-sticky-360.png"
+    ],
+    "ok": true
+  },
+  "CA-05": {
+    "measures": {
+      "posts": 1,
+      "apply_absent": true,
+      "close_primary": true,
+      "error_with_success": 0,
+      "result": "2 comprobantes actualizados."
+    },
+    "captures": [
+      "IMP17-T03-tester-bulk-edit-success.png"
+    ],
+    "ok": true
+  },
+  "CA-06": {
+    "measures": {
+      "library": {
+        "total": 46,
+        "rows_all": 46,
+        "pagination_all": 0,
+        "scroll": {
+          "className": "table-scroll table-scroll-all",
+          "overflowY": "auto",
+          "maxHeight": "576px",
+          "scrollHeight": 3195,
+          "clientHeight": 574
+        },
+        "selected": "46 seleccionados",
+        "export_selected_status": 200
+      },
+      "search": {
+        "cards_all": 45,
+        "page_size_all": 1000,
+        "pagination_all": 0,
+        "scroll": {
+          "className": "result-list result-list-scroll",
+          "overflowY": "auto",
+          "maxHeight": "558px"
+        },
+        "selected": "45 seleccionados",
+        "export_selected_status": 200
+      },
+      "mobile_dark": {
+        "overflow": 0
+      }
+    },
+    "captures": [
+      "IMP17-T03-tester-view-all-library-1440.png",
+      "IMP17-T03-tester-view-all-search-1440.png",
+      "IMP17-T03-tester-view-all-library-360-dark.png",
+      "IMP17-T03-tester-view-all-search-360-dark.png",
+      "IMP17-T03-tester-over-200-library-export.png",
+      "IMP17-T03-tester-over-200-search-bulk.png"
+    ],
+    "over_200": {
+      "library_total_after_clone": 256,
+      "library": {
+        "selected": "256 seleccionados",
+        "export_status": 422,
+        "export_error_visible": 1,
+        "export_error_text": "No se pudo exportar el Excel. Inténtalo de nuevo.",
+        "selection_retained": "256 seleccionados",
+        "global_export_status": 200
+      },
+      "search": {
+        "cards": 211,
+        "bulk_status": 422,
+        "bulk_error_visible": 1,
+        "bulk_result_visible": 0,
+        "apply_still_visible": 1
+      }
+    },
+    "ok": true
+  },
+  "CA-07": {
+    "measures": {
+      "issue_date": "2026-06-16",
+      "document_date_forced": "2026-01-05",
+      "text_range": {
+        "lexical": true,
+        "semantic": true,
+        "hybrid": true
+      },
+      "candidate_date": "2026-06-16",
+      "patched_issue_date": "2026-08-20",
+      "document_date_after": "2026-08-20",
+      "august_hit": true,
+      "june_after_patch": false,
+      "ui_hybrid": true
+    },
+    "captures": [
+      "IMP17-T03-tester-date-filter-august.png"
+    ],
+    "ok": true
+  },
+  "_teardown": [
+    "port 8000: 0 listeners",
+    "port 5173: 0 listeners",
+    "workdir removed: yes"
+  ],
+  "_console": {
+    "page_errors": 0,
+    "console_errors": 21,
+    "http_4xx": 21,
+    "http_5xx": 0,
+    "page_error_details": [],
+    "console_error_details": [
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ],
+    "http_5xx_details": [],
+    "http_4xx_details": [
+      "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+      "HTTP 422 http://127.0.0.1:5173/api/v1/receipts/bulk-update",
+      "HTTP 422 http://127.0.0.1:5173/api/v1/receipts/export.xlsx"
+    ]
+  }
+}

@@ -168,7 +168,7 @@ def test_export_without_matching_ids_returns_empty_two_sheet_workbook(f02_api) -
 
 
 def test_export_rejects_too_many_or_blank_document_ids(f02_api) -> None:
-    too_many = [f"missing-{index}" for index in range(201)]
+    too_many = [f"missing-{index}" for index in range(1001)]
     over_limit = _export(f02_api, document_ids=too_many)
     blank = _export(f02_api, document_ids=["", " , "])
 

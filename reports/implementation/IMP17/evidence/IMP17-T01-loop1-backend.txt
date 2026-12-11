@@ -1,0 +1,22 @@
+IMP17-T01 Loop 1 — Backend canónico e invertido
+Fecha: 2026-12-10 · P4 = 0
+
+Backend canónico (desde backend/):
+  uv run python -m pytest ../tests/unit ../tests/integration ../tests/evals -q \
+    --basetemp ../tests/.tmp/pytest-imp17-loop1-canonical
+Resultado: 939 passed, 3 skipped, 0 failed.
+
+Backend invertido (desde backend/):
+  uv run python -m pytest ../tests/evals ../tests/integration ../tests/unit -q \
+    --basetemp ../tests/.tmp/pytest-imp17-loop1-inverted
+Resultado: 939 passed, 3 skipped, 0 failed.
+
+Desglose aritmético: línea base del loop = 933 passing + 6 pruebas nuevas
+(`test_imp17_loop1_bulk_limits.py`) = 939 passing. Los 3 skipped son preexistentes.
+
+Regresiones actualizadas (tope 200 -> 1000, rechazo >1000):
+- test_imp12_export_document_ids.py: caso "too many" de 201 -> 1001.
+- test_imp12_bulk_update.py: caso "too many" de 201 -> 1001.
+- test_bulk_delete.py: aceptado 1000 y rechazado 1001.
+- Los tests de ConfirmBatch/duplicate-check con 201 ids se mantienen intactos
+  porque el flujo de «Ver todos» no usa esos endpoints.

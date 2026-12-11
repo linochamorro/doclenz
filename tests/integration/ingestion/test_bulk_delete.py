@@ -2,7 +2,7 @@
 
 Cubre `POST /api/v1/documents/bulk-delete`: deduplicación ordenada, RBAC
 admin/propietario, tolerancia a archivos ausentes, protección CSRF/Origin,
-límites 1..200 y rollback ante fallo de commit.
+límites 1..1000 y rollback ante fallo de commit.
 """
 
 from __future__ import annotations
@@ -243,8 +243,8 @@ def test_bulk_delete_requires_allowed_origin_for_cookie_session(f02_api) -> None
 
 
 def test_bulk_delete_enforces_list_limits(f02_api) -> None:
-    maximum = [f"missing-{index}" for index in range(200)]
-    over_limit = [*maximum, "missing-200"]
+    maximum = [f"missing-{index}" for index in range(1000)]
+    over_limit = [*maximum, "missing-1000"]
 
     accepted = _bulk(f02_api, maximum)
     rejected_empty = _bulk(f02_api, [])

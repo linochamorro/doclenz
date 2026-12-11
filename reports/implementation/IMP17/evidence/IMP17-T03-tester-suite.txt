@@ -1,0 +1,20 @@
+IMP17-T03 — Tester independiente: suite frontend (vitest)
+Fecha: 2026-12-10 · HEAD ee7409c · P4 = 0
+
+Comando (desde frontend/):
+  pnpm test  ->  vitest run
+
+Resultado final (sin carga concurrente):
+  Test Files  82 passed (82)
+  Tests       659 passed (659)
+  Duration    72.85s (transform 10.35s, setup 73.44s, import 56.35s,
+              tests 117.42s, environment 199.29s)
+
+Línea base P-05-IMP16: 79 suites / 634 pruebas. Delta: +3 suites / +25 pruebas.
+
+Nota de estabilidad (O04): una primera corrida ejecutada en paralelo con la
+batería backend completa (consumo intensivo de CPU por embeddings) produjo
+1 fallo en tests/frontend/imp-t02-auth-ux.test.tsx #14, por el timeout por
+defecto de 1 s de findByRole mientras la ruta /login seguía en «Loading…».
+El mismo archivo pasó 20/20 en aislamiento (7.90 s) y la suite completa pasó
+659/659 en aislamiento. No es una regresión de producto.

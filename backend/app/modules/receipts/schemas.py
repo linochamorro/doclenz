@@ -122,11 +122,11 @@ class BulkUpdateFields(BaseModel):
 
 
 class BulkUpdateRequest(BaseModel):
-    """Ids 1..200 y campos explícitos; el servidor aplica RBAC por documento."""
+    """Ids 1..1000 y campos explícitos; el servidor aplica RBAC por documento."""
 
     model_config = ConfigDict(extra="forbid")
 
-    document_ids: list[str] = Field(min_length=1, max_length=200)
+    document_ids: list[str] = Field(min_length=1, max_length=1000)
     fields: BulkUpdateFields
 
 

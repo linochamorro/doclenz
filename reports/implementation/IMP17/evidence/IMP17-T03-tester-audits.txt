@@ -1,0 +1,14 @@
+IMP17-T03 — Tester independiente: auditorías de dependencias (sin parchear)
+Fecha: 2026-12-10 · HEAD ee7409c · P4 = 0
+
+Backend (desde backend/):
+  uv audit
+  -> Found no known vulnerabilities and no adverse project statuses in 74 packages
+     (75 resueltos; comando experimental).
+
+Frontend (desde frontend/):
+  pnpm audit
+  -> 1 vulnerabilidad LOW (dev): minimatch >=11.0.6 <=11.0.9
+     GHSA-3924-r96c-gp9w (Proto Key Bypasses Cache-Key Weighting)
+     Vía eslint / @eslint/js / @eslint/config-array (33 rutas, toolchain de lint).
+  -> Pre-existente de P-05-IMP12/IMP16; diferida a P-05b sin G-10. No se parcheó.

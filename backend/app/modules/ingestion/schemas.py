@@ -221,11 +221,11 @@ class ConfirmBatchResponse(BaseModel):
 
 
 class BulkDeleteRequest(BaseModel):
-    """Ids a eliminar en lote; el servidor deduplica preservando orden."""
+    """Ids a eliminar en lote (1..1000); el servidor deduplica preservando orden."""
 
     model_config = ConfigDict(extra="forbid")
 
-    document_ids: list[str] = Field(min_length=1, max_length=200)
+    document_ids: list[str] = Field(min_length=1, max_length=1000)
 
 
 class BulkDeleteResponse(BaseModel):

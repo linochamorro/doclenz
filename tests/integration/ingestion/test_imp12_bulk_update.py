@@ -230,7 +230,7 @@ def test_bulk_update_requires_authentication(f02_api) -> None:
 
 def test_bulk_update_validates_payload_limits_and_forbidden_fields(f02_api) -> None:
     empty_ids = _bulk(f02_api, [], {"issuer_name": "X"})
-    too_many = _bulk(f02_api, [f"missing-{index}" for index in range(201)], {"issuer_name": "X"})
+    too_many = _bulk(f02_api, [f"missing-{index}" for index in range(1001)], {"issuer_name": "X"})
     empty_fields = _bulk(f02_api, ["any"], {})
     unknown_field = _bulk(f02_api, ["any"], {"issuer_name": "X", "total_amount": 1})
     extra_top_level = f02_api.client.post(

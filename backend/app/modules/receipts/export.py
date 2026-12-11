@@ -19,7 +19,7 @@ from app.adapters.db.models import Document, Receipt, ReceiptItem
 XLSX_MEDIA_TYPE = (
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 )
-MAX_EXPORT_DOCUMENT_IDS = 200
+MAX_EXPORT_DOCUMENT_IDS = 1000
 MAX_DOCUMENT_ID_LENGTH = 64
 _DANGEROUS_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
