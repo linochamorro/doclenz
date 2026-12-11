@@ -27,6 +27,7 @@ import { selectedDeletableIds } from "../../shared/domain/selection";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import { BackButton } from "../../shared/ui/BackButton";
 import { SelectionBar } from "../../shared/ui/SelectionBar";
+import { ViewSizeSelector, type ViewSizeValue } from "../../shared/ui/ViewSizeSelector";
 import { BulkDeleteDialog } from "../receipts/components/BulkDeleteDialog";
 import { BulkEditDialog } from "./components/BulkEditDialog";
 import { ResultCard } from "./components/ResultCard";
@@ -46,6 +47,9 @@ import {
 } from "./searchState";
 
 const DEFAULT_PAGE_SIZE = 20;
+/** `IMP17-T02` (`CA-06`): «Todos» pide la vista completa (tope seguro del API). */
+const ALL_PAGE_SIZE = 1000;
+const VIEW_SIZES = [20, 50] as const;
 
 interface SubmittedSearch {
   query: string;
@@ -109,7 +113,10 @@ function SearchResults({
   onOpenDocument,
 }: SearchResultsProps) {
   const { t } = useI18n();
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  // `IMP17-T02` (`CA-06`): 20/50/Todos; por defecto 20.
+  const [viewSize, setViewSize] = useState<ViewSizeValue>(DEFAULT_PAGE_SIZE);
+  const pageSize = viewSize === "all" ? ALL_PAGE_SIZE : viewSize;
+  const allView = viewSize === "all";
   // IMP10-T02 (`CA-05`): selección por `document_id` de la página actual, cola
   // de revisión y confirmación del borrado en lote.
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -147,12 +154,16 @@ function SearchResults({
   const [bulkError, setBulkError] = useState(false);
 
   // El backend comunica el tamaño de página efectivo; se adopta para paginar.
+  // `IMP17-T02` (`CA-06`): con «Todos» la selección manda y no se sobrescribe.
   const reportedSize = searchQuery.data?.page_size;
   useEffect(() => {
-    if (reportedSize !== undefined && reportedSize > 0 && reportedSize !== pageSize) {
-      setPageSize(reportedSize);
+    if (viewSize === "all") {
+      return;
     }
-  }, [reportedSize, pageSize]);
+    if (reportedSize !== undefined && reportedSize > 0 && reportedSize !== pageSize) {
+      setViewSize(reportedSize);
+    }
+  }, [reportedSize, pageSize, viewSize]);
 
   const items = searchQuery.data?.items ?? [];
   const total = searchQuery.data?.total ?? 0;
@@ -295,6 +306,19 @@ function SearchResults({
       <div className="toolbar search-results-toolbar">
         <h2>{t("search.results.title")}</h2>
         <div className="toolbar-actions">
+          <ViewSizeSelector
+            id="search-view-size"
+            label={t("search.viewSize.label")}
+            sizes={VIEW_SIZES}
+            value={viewSize}
+            onChange={(next) => {
+              // `CA-06`: cambiar de vista reinicia página y selección.
+              clearSelection();
+              onPageChange(1);
+              setViewSize(next);
+            }}
+            testId="search-view-size"
+          />
           <button
             type="button"
             className="button-secondary"
@@ -438,7 +462,10 @@ function SearchResults({
           <p>{t("search.empty.description")}</p>
         </div>
       ) : (
-        <ol className="result-list">
+        <ol
+          className={allView ? "result-list result-list-scroll" : "result-list"}
+          data-testid="search-result-list"
+        >
           {items.map((result, index) => {
             const domId = resultDomId(result);
             return (
@@ -497,7 +524,7 @@ function SearchResults({
         />
       ) : null}
 
-      {!searchQuery.isPending && !searchQuery.isError && total > 0 ? (
+      {!searchQuery.isPending && !searchQuery.isError && total > pageSize ? (
         <nav className="pagination" aria-label={t("search.pagination.label")}>
           <button type="button" disabled={currentPage <= 1} onClick={() => goToPage(1)}>
             {t("search.pagination.first")}

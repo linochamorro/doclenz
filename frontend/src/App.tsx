@@ -200,7 +200,14 @@ function Shell() {
           />
         ) : null}
 
-        <main id="main-content" className="main-content" tabIndex={-1} aria-label={t("a11y.main")}>
+        <main
+          id="main-content"
+          className={
+            location.pathname === "/login" ? "main-content main-content-login" : "main-content"
+          }
+          tabIndex={-1}
+          aria-label={t("a11y.main")}
+        >
           <AppRoutes />
         </main>
       </div>

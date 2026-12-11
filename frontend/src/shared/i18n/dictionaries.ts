@@ -53,6 +53,8 @@ export const es = {
   "common.no": "No",
   "common.required": "Obligatorio",
   "common.optional": "Opcional",
+  /* IMP17-T02 (CA-06): opción «Ver todos» de los selectores de tamaño de vista. */
+  "common.all": "Todos",
 
   "state.empty.title": "Sin resultados",
   "state.empty.description": "Todavía no hay elementos para mostrar.",
@@ -92,14 +94,11 @@ export const es = {
   "auth.error.invalidCredentials": "Usuario o contraseña incorrectos.",
   "auth.error.generic": "No se pudo iniciar sesión. Inténtalo de nuevo.",
   "auth.logout": "Cerrar sesión",
-  /* IMP16-T01 (CA-01): hero y propuesta de valor del login dividido. */
-  "auth.hero.eyebrow": "Comprobantes SUNAT · Boletas y facturas",
-  "auth.hero.title": "Tus comprobantes SUNAT, claros y buscables en segundos.",
+  /* IMP16-T01 (CA-01) + IMP17-T02 (CA-02): hero breve del login dividido. */
+  "auth.hero.eyebrow": "COMPROBANTES SUNAT · BOLETAS Y FACTURAS",
+  "auth.hero.title": "Organiza tus boletas y facturas en segundos.",
   "auth.hero.summary":
-    "OCR local de boletas y facturas, revisión en lote, búsqueda híbrida y exportación a Excel — 100 % en tu equipo.",
-  "auth.hero.point.ocr": "OCR local: tus documentos no salen de tu equipo.",
-  "auth.hero.point.search": "Búsqueda híbrida con citas verificables por página.",
-  "auth.hero.point.batch": "Revisión en lote y exportación a Excel en un paso.",
+    "Extrae datos con OCR local, revisa lotes, encuentra comprobantes al instante y exporta a Excel — todo sin salir de tu equipo.",
 
   /* ------------------------- IMP-T02: shell e Inicio ------------------------ */
   "footer.label": "Pie de página",
@@ -156,6 +155,8 @@ export const es = {
   "library.filter.all": "Todos",
   "library.filter.boleta": "Boletas",
   "library.filter.factura": "Facturas",
+  /* IMP17-T02 (CA-06): tamaño de vista de la tabla. */
+  "library.viewSize.label": "Comprobantes por vista",
   "library.table.receiptType": "Tipo",
   "library.table.number": "Comprobante",
   "library.table.issuer": "Emisor",
@@ -562,6 +563,8 @@ export const es = {
   "search.mode.lexical": "Léxico",
   "search.mode.semantic": "Semántico",
   "search.results.title": "Resultados",
+  /* IMP17-T02 (CA-06): tamaño de vista de los resultados. */
+  "search.viewSize.label": "Resultados por vista",
   "search.empty.title": "Sin coincidencias",
   "search.empty.description": "Prueba con otros términos o ajusta los filtros.",
   /* IMP6-T03 (A01/A03): estado inicial sin consulta y contexto de coincidencia OCR. */
@@ -862,6 +865,8 @@ export const en: Record<TranslationKey, string> = {
   "common.no": "No",
   "common.required": "Required",
   "common.optional": "Optional",
+  /* IMP17-T02 (CA-06): «View all» option for the view-size selectors. */
+  "common.all": "All",
 
   "state.empty.title": "No results",
   "state.empty.description": "There is nothing to show yet.",
@@ -901,14 +906,11 @@ export const en: Record<TranslationKey, string> = {
   "auth.error.invalidCredentials": "Invalid username or password.",
   "auth.error.generic": "Could not sign in. Please try again.",
   "auth.logout": "Sign out",
-  /* IMP16-T01 (CA-01): login split hero and value proposition. */
-  "auth.hero.eyebrow": "SUNAT receipts · Invoices and bills",
-  "auth.hero.title": "Your SUNAT receipts, structured and searchable in seconds.",
+  /* IMP16-T01 (CA-01) + IMP17-T02 (CA-02): short split-login hero. */
+  "auth.hero.eyebrow": "SUNAT RECEIPTS · INVOICES & SALES RECEIPTS",
+  "auth.hero.title": "Organize your receipts and invoices in seconds.",
   "auth.hero.summary":
-    "Local OCR for receipts and invoices, batch review, hybrid search, and Excel export — 100% on your machine.",
-  "auth.hero.point.ocr": "Local OCR: your documents never leave your machine.",
-  "auth.hero.point.search": "Hybrid search with citations you can verify by page.",
-  "auth.hero.point.batch": "Batch review and Excel export in one step.",
+    "Extract data with local OCR, review batches, find records instantly, and export to Excel — 100% on your machine.",
 
   /* ------------------------- IMP-T02: shell e Inicio ------------------------ */
   "footer.label": "Footer",
@@ -965,6 +967,8 @@ export const en: Record<TranslationKey, string> = {
   "library.filter.all": "All",
   "library.filter.boleta": "Boleta receipts",
   "library.filter.factura": "Invoices",
+  /* IMP17-T02 (CA-06): table view size. */
+  "library.viewSize.label": "Receipts per view",
   "library.table.receiptType": "Type",
   "library.table.number": "Receipt",
   "library.table.issuer": "Issuer",
@@ -1367,6 +1371,8 @@ export const en: Record<TranslationKey, string> = {
   "search.mode.lexical": "Lexical",
   "search.mode.semantic": "Semantic",
   "search.results.title": "Results",
+  /* IMP17-T02 (CA-06): results view size. */
+  "search.viewSize.label": "Results per view",
   "search.empty.title": "No matches",
   "search.empty.description": "Try other terms or adjust the filters.",
   /* IMP6-T03 (A01/A03): initial state without a query and OCR match context. */

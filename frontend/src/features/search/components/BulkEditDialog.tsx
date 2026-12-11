@@ -5,10 +5,12 @@
  * `POST receipts/bulk-update`. Presentacional: la vista ejecuta la mutación y
  * aporta el comprobante de referencia (el primero seleccionado). El foco queda
  * atrapado, Escape cierra y los errores/confirmaciones usan códigos estables.
+ * `IMP17-T02` (`CA-05`): con resultado exitoso solo queda el resumen y «Cerrar»
+ * como acción primaria; «Aplicar a seleccionados» no se renderiza.
  * Dirección A Navy, tokens semánticos, 0 gradientes y 0 overflow a 360 px.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { useFocusTrap } from "../../../shared/a11y/useFocusTrap";
 import type {
@@ -98,21 +100,6 @@ export function BulkEditDialog({
   const dialogRef = useRef<HTMLDivElement>(null);
   const [values, setValues] = useState(() => initialValues(reference));
   const [enabled, setEnabled] = useState<Set<BulkEditField>>(() => new Set());
-  /**
-   * `IMP16-T01` (`CA-04`): tras un guardado exitoso se bloquea «Aplicar» hasta
-   * que el usuario modifique algún campo; evita reenvíos accidentales.
-   */
-  const [applied, setApplied] = useState(false);
-
-  useEffect(() => {
-    if (result) {
-      setApplied(true);
-    }
-  }, [result]);
-
-  function markDirty() {
-    setApplied(false);
-  }
 
   useFocusTrap({
     active: true,
@@ -122,7 +109,6 @@ export function BulkEditDialog({
   });
 
   function toggleField(key: BulkEditField, checked: boolean) {
-    markDirty();
     setEnabled((current) => {
       const next = new Set(current);
       if (checked) {
@@ -135,7 +121,8 @@ export function BulkEditDialog({
   }
 
   function handleApply() {
-    if (busy || enabled.size === 0 || applied) {
+    // `IMP17-T02` (`CA-05`): tras un guardado exitoso el botón no existe.
+    if (busy || enabled.size === 0 || result !== null) {
       return;
     }
     // `customer_doc_type` es un enum del contrato; el resto son textos. El
@@ -203,7 +190,6 @@ export function BulkEditDialog({
                     id={inputId}
                     value={values[definition.key]}
                     onChange={(event) => {
-                      markDirty();
                       setValues((current) => ({
                         ...current,
                         [definition.key]: event.target.value,
@@ -223,7 +209,6 @@ export function BulkEditDialog({
                     type="text"
                     value={values[definition.key]}
                     onChange={(event) => {
-                      markDirty();
                       setValues((current) => ({
                         ...current,
                         [definition.key]: event.target.value,
@@ -254,19 +239,21 @@ export function BulkEditDialog({
         ) : null}
 
         <div className="form-actions">
+          {result === null ? (
+            <button
+              type="button"
+              className="button-primary"
+              data-testid="bulk-apply"
+              disabled={busy || enabled.size === 0}
+              aria-busy={busy}
+              onClick={handleApply}
+            >
+              {busy ? t("bulk.applying") : t("bulk.apply")}
+            </button>
+          ) : null}
           <button
             type="button"
-            className="button-primary"
-            data-testid="bulk-apply"
-            disabled={busy || enabled.size === 0 || applied}
-            aria-busy={busy}
-            onClick={handleApply}
-          >
-            {busy ? t("bulk.applying") : t("bulk.apply")}
-          </button>
-          <button
-            type="button"
-            className="button-secondary"
+            className={result === null ? "button-secondary" : "button-primary"}
             data-testid="bulk-close"
             onClick={onClose}
             disabled={busy}

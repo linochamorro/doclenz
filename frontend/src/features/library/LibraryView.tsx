@@ -22,6 +22,7 @@ import type { TranslationKey } from "../../shared/i18n/dictionaries";
 import { BackButton } from "../../shared/ui/BackButton";
 import { SelectionBar } from "../../shared/ui/SelectionBar";
 import { formatUploadedAt } from "../../shared/ui/timestamp";
+import { ViewSizeSelector, type ViewSizeValue } from "../../shared/ui/ViewSizeSelector";
 import { useAuth } from "../auth/AuthProvider";
 import { BulkDeleteDialog } from "../receipts/components/BulkDeleteDialog";
 import { formatMoney, normalizeReceipt } from "../receipts/receiptModel";
@@ -34,6 +35,9 @@ import { ReceiptDeleteButton } from "./components/ReceiptDeleteButton";
 
 const DEFAULT_QUOTA_MB = 512;
 const PAGE_SIZE = 10;
+/** `IMP17-T02` (`CA-06`): «Todos» pide la vista completa (tope seguro del API). */
+const ALL_PAGE_SIZE = 1000;
+const VIEW_SIZES = [10, 25, 50] as const;
 const FILTERS = ["all", "boleta", "factura"] as const;
 type ReceiptFilter = (typeof FILTERS)[number];
 
@@ -53,6 +57,10 @@ export function LibraryView() {
   const { t } = useI18n();
   const { user } = useAuth();
   const [page, setPage] = useState(1);
+  // `IMP17-T02` (`CA-06`): 10/25/50/Todos; por defecto 10.
+  const [viewSize, setViewSize] = useState<ViewSizeValue>(PAGE_SIZE);
+  const pageSize = viewSize === "all" ? ALL_PAGE_SIZE : viewSize;
+  const allView = viewSize === "all";
   const [filter, setFilter] = useState<ReceiptFilter>("all");
   const [exportState, setExportState] = useState<
     { kind: "idle" } | { kind: "success"; filename: string } | { kind: "error" }
@@ -72,7 +80,7 @@ export function LibraryView() {
 
   const documentsQuery = useDocuments({
     page,
-    page_size: PAGE_SIZE,
+    page_size: pageSize,
     // IMP5-T03 (`M07`): el tipo se filtra en el servidor (`profile_id`) para
     // no limitar el filtro a los 10 documentos de la página actual.
     profile_id: filter === "all" ? null : filter,
@@ -97,7 +105,7 @@ export function LibraryView() {
 
   const documents = (documentsQuery.data?.items ?? []) as LibraryDocument[];
   const total = documentsQuery.data?.total ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
   // Filas seleccionables de la vista actual: solo las que el RBAC permite
   // eliminar. El checkbox ajeno queda deshabilitado y nunca entra al payload.
   const deletableIds = documents
@@ -127,6 +135,16 @@ export function LibraryView() {
   function clearSelection() {
     setSelectedIds([]);
     setConfirmOpen(false);
+  }
+
+  /**
+   * `IMP17-T02` (`CA-06`): cambiar el tamaño de vista reinicia página y
+   * selección para no actuar sobre filas que dejan de estar visibles.
+   */
+  function changeViewSize(next: ViewSizeValue) {
+    clearSelection();
+    setPage(1);
+    setViewSize(next);
   }
 
   function toggleRow(id: string) {
@@ -285,25 +303,35 @@ export function LibraryView() {
 
       <div className="library-toolbar">
         <span className="counter">{t("library.filter.title")}</span>
-        <div className="segmented" role="group" aria-label={t("library.filter.title")}>
-          {FILTERS.map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={filter === value}
-              className={filter === value ? "segmented-active" : undefined}
-              onClick={() => {
-                // IMP5-T03 (`M07`): al cambiar el filtro se vuelve a la
-                // página 1 para no consultar una página fuera del rango.
-                setFilter(value);
-                setPage(1);
-                // IMP10-T02 (`CA-05`): nunca actuar sobre filas no visibles.
-                clearSelection();
-              }}
-            >
-              {t(value === "all" ? "library.filter.all" : `library.filter.${value}` as TranslationKey)}
-            </button>
-          ))}
+        <div className="library-toolbar-controls">
+          <ViewSizeSelector
+            id="library-view-size"
+            label={t("library.viewSize.label")}
+            sizes={VIEW_SIZES}
+            value={viewSize}
+            onChange={changeViewSize}
+            testId="library-view-size"
+          />
+          <div className="segmented" role="group" aria-label={t("library.filter.title")}>
+            {FILTERS.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={filter === value}
+                className={filter === value ? "segmented-active" : undefined}
+                onClick={() => {
+                  // IMP5-T03 (`M07`): al cambiar el filtro se vuelve a la
+                  // página 1 para no consultar una página fuera del rango.
+                  setFilter(value);
+                  setPage(1);
+                  // IMP10-T02 (`CA-05`): nunca actuar sobre filas no visibles.
+                  clearSelection();
+                }}
+              >
+                {t(value === "all" ? "library.filter.all" : `library.filter.${value}` as TranslationKey)}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -356,7 +384,10 @@ export function LibraryView() {
           <p>{t("state.empty.description")}</p>
         </div>
       ) : (
-        <div className="table-scroll">
+        <div
+          className={allView ? "table-scroll table-scroll-all" : "table-scroll"}
+          data-testid="library-table-scroll"
+        >
           <table className="data-table receipt-table">
             <thead>
               <tr>
@@ -434,7 +465,7 @@ export function LibraryView() {
         </div>
       )}
 
-      {total > PAGE_SIZE ? (
+      {total > pageSize ? (
         <nav className="pagination" aria-label={t("library.pagination.label")}>
           <button
             type="button"

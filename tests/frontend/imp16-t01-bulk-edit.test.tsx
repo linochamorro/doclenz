@@ -5,8 +5,8 @@
  * - `document_ids` se congela al abrir el modal y nunca viaja vacío aunque la
  *   selección se limpie tras el primer guardado;
  * - error y resultado son mutuamente excluyentes (nunca ambos a la vez);
- * - tras un éxito, `Aplicar a seleccionados` queda deshabilitado hasta que se
- *   modifique un campo; «Cerrar» limpia el estado por completo.
+ * - tras un éxito (IMP17-T02 · CA-05) solo quedan el resumen y «Cerrar»;
+ *   «Cerrar» limpia el estado por completo.
  *
  * No usa rutas del host ni toca `temporary/`.
  */
@@ -137,7 +137,7 @@ beforeEach(() => {
 });
 
 describe("IMP16-T01 · CA-04 · snapshot de selección y exclusividad", () => {
-  it("1. tras un guardado exitoso, «Aplicar» queda deshabilitado hasta cambiar un campo", async () => {
+  it("1. tras un guardado exitoso solo queda el resumen y «Cerrar» (sin «Aplicar»)", async () => {
     const user = await openBulkEdit();
     const dialog = await applyIssuerName(user, "Emisor Unificado S.A.C.");
 
@@ -146,15 +146,20 @@ describe("IMP16-T01 · CA-04 · snapshot de selección y exclusividad", () => {
       "2 comprobantes actualizados.",
     );
     expect(within(dialog).queryByTestId("bulk-error")).toBeNull();
-    expect(within(dialog).getByTestId("bulk-apply")).toBeDisabled();
+    // `IMP17-T02` (`CA-05`): «Aplicar a seleccionados» desaparece del modal.
+    expect(within(dialog).queryByTestId("bulk-apply")).toBeNull();
+    expect(within(dialog).getByTestId("bulk-close")).toHaveClass("button-primary");
   });
 
-  it("2. cambiar un campo rehabilita el envío sin reenviar una lista vacía", async () => {
+  it("2. un error mantiene «Aplicar» y el reintento envía el snapshot congelado", async () => {
     const user = await openBulkEdit();
+    mocks.bulkUpdate.mockRejectedValueOnce(new Error("boom"));
     const dialog = await applyIssuerName(user, "Emisor Unificado S.A.C.");
-    await waitFor(() => expect(mocks.bulkUpdate).toHaveBeenCalledTimes(1));
-    // La selección visible se limpió tras el guardado.
-    expect(screen.queryByTestId("search-selection-bar")).toBeNull();
+    expect(await within(dialog).findByTestId("bulk-error")).toBeInTheDocument();
+    expect(within(dialog).queryByTestId("bulk-result")).toBeNull();
+
+    // La barra sigue visible: un error no descarta la selección congelada.
+    expect(screen.getByTestId("search-selection-bar")).toBeInTheDocument();
 
     const currencyCheck = within(dialog).getByRole("checkbox", { name: "Aplicar Moneda" });
     await user.click(currencyCheck);
@@ -172,25 +177,7 @@ describe("IMP16-T01 · CA-04 · snapshot de selección y exclusividad", () => {
     expect(secondPayload.fields).toMatchObject({ currency: "USD" });
   });
 
-  it("3. un error posterior retira el resultado anterior (nunca ambos a la vez)", async () => {
-    const user = await openBulkEdit();
-    const dialog = await applyIssuerName(user, "Emisor Unificado S.A.C.");
-    await waitFor(() => expect(mocks.bulkUpdate).toHaveBeenCalledTimes(1));
-    expect(within(dialog).getByTestId("bulk-result")).toBeInTheDocument();
-
-    mocks.bulkUpdate.mockRejectedValueOnce(new Error("boom"));
-    const currencyCheck = within(dialog).getByRole("checkbox", { name: "Aplicar Moneda" });
-    await user.click(currencyCheck);
-    await user.click(within(dialog).getByTestId("bulk-apply"));
-
-    expect(await within(dialog).findByTestId("bulk-error")).toHaveTextContent(
-      "No se pudieron actualizar los comprobantes seleccionados.",
-    );
-    expect(within(dialog).queryByTestId("bulk-result")).toBeNull();
-    expect(within(dialog).queryAllByRole("alert")).toHaveLength(1);
-  });
-
-  it("4. un éxito posterior retira el error anterior", async () => {
+  it("3. un éxito posterior retira el error anterior", async () => {
     const user = await openBulkEdit();
     mocks.bulkUpdate.mockRejectedValueOnce(new Error("boom"));
     const dialog = await applyIssuerName(user, "Emisor Unificado S.A.C.");
@@ -202,6 +189,7 @@ describe("IMP16-T01 · CA-04 · snapshot de selección y exclusividad", () => {
 
     expect(await within(dialog).findByTestId("bulk-result")).toBeInTheDocument();
     expect(within(dialog).queryByTestId("bulk-error")).toBeNull();
+    expect(within(dialog).queryByTestId("bulk-apply")).toBeNull();
   });
 
   it("5. «Cerrar» limpia resultado y error, y reabrir vuelve a congelar la selección", async () => {

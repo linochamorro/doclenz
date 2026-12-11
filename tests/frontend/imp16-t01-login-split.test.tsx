@@ -62,7 +62,7 @@ function loginCssBlock(): string {
   const css = readStyles();
   const start = css.indexOf(".login-split");
   expect(start).toBeGreaterThanOrEqual(0);
-  return css.slice(start, start + 4200);
+  return css.slice(start, start + 6000);
 }
 
 beforeEach(() => {
@@ -72,20 +72,21 @@ beforeEach(() => {
 });
 
 describe("IMP16-T01 · CA-01 · Login dividido (ES)", () => {
-  it("1. muestra el hero, el titular de impacto y los 3 puntos clave", () => {
+  it("1. muestra el hero, el titular de impacto y el copy vigente (IMP17-T02)", () => {
     renderLogin();
 
     const hero = screen.getByTestId("login-hero");
     expect(hero).toHaveAttribute("data-hero-state", "fallback");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Tus comprobantes SUNAT, claros y buscables en segundos.",
+      "Organiza tus boletas y facturas en segundos.",
     );
     expect(
       screen.getByText(
-        "OCR local de boletas y facturas, revisión en lote, búsqueda híbrida y exportación a Excel — 100 % en tu equipo.",
+        "Extrae datos con OCR local, revisa lotes, encuentra comprobantes al instante y exporta a Excel — todo sin salir de tu equipo.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getAllByTestId("login-hero-point")).toHaveLength(3);
+    // IMP17-T02 (`CA-02`): las viñetas largas se retiran del hero.
+    expect(screen.queryAllByTestId("login-hero-point")).toHaveLength(0);
   });
 
   it("2. conserva la tarjeta «Iniciar sesión» con su formulario y validación", async () => {
@@ -162,15 +163,16 @@ describe("IMP16-T01 · CA-01 · Login dividido (EN)", () => {
     renderLogin();
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Your SUNAT receipts, structured and searchable in seconds.",
+      "Organize your receipts and invoices in seconds.",
     );
     expect(
       screen.getByText(
-        "Local OCR for receipts and invoices, batch review, hybrid search, and Excel export — 100% on your machine.",
+        "Extract data with local OCR, review batches, find records instantly, and export to Excel — 100% on your machine.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
-    expect(screen.getAllByTestId("login-hero-point")).toHaveLength(3);
+    // IMP17-T02 (`CA-02`): sin viñetas largas tampoco en inglés.
+    expect(screen.queryAllByTestId("login-hero-point")).toHaveLength(0);
   });
 });

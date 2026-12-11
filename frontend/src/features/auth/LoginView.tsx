@@ -1,11 +1,13 @@
 /**
- * `CA-01` (`IMP16-T01`): acceso en dos columnas equilibradas desde 960 px.
+ * `CA-01` (`IMP16-T01`) + `CA-01`/`CA-02` (`IMP17-T02`): acceso en dos columnas
+ * equilibradas desde 960 px, centrado en el alto entre topbar y footer.
  *
- * Izquierda: panel visual con hero (`/login-hero.png`) y propuesta de valor.
- * Si el recurso no existe o falla (`naturalWidth === 0`) se retira la imagen y
- * queda una ilustración SVG sobria Navy/Slate, de modo que nunca se pinta una
- * imagen rota. Derecha: la tarjeta de «Iniciar sesión» con su validación,
- * estados y accesibilidad intactos. En móvil se apila en una columna.
+ * Izquierda: panel visual con hero (`/login-hero.png`) y propuesta de valor
+ * breve (eyebrow, titular y subtítulo; sin viñetas largas). Si el recurso no
+ * existe o falla (`naturalWidth === 0`) se retira la imagen y queda una
+ * ilustración SVG sobria Navy/Slate, de modo que nunca se pinta una imagen
+ * rota. Derecha: la tarjeta de «Iniciar sesión» con su validación, estados y
+ * accesibilidad intactos. En móvil se apila en una columna.
  *
  * Dirección A · Mesa de trabajo Navy · cero gradientes.
  */
@@ -147,12 +149,6 @@ export function LoginView({ onSuccess }: LoginViewProps) {
     }
   }
 
-  const points: TranslationKey[] = [
-    "auth.hero.point.ocr",
-    "auth.hero.point.search",
-    "auth.hero.point.batch",
-  ];
-
   return (
     <section className="view login-view">
       <div className="login-split">
@@ -186,13 +182,6 @@ export function LoginView({ onSuccess }: LoginViewProps) {
             {t("auth.hero.title")}
           </h1>
           <p className="login-hero-summary">{t("auth.hero.summary")}</p>
-          <ul className="login-hero-points">
-            {points.map((key) => (
-              <li key={key} data-testid="login-hero-point">
-                {t(key)}
-              </li>
-            ))}
-          </ul>
         </aside>
 
         <div className="login-panel">
