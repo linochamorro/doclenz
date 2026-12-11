@@ -9830,7 +9830,7 @@ def s96_view_all(ctx: BatteryContext) -> dict[str, Any]:
     extra = _create_temp_documents(
         ctx,
         ctx.admin,
-        tuple(["bulk_search_a_pdf"] * 22),
+        tuple(["bulk_search_a_pdf"] * 256),
         "imp17-all",
     )
     evidence = ctx.recorder.evidence_dir
@@ -9842,7 +9842,8 @@ def s96_view_all(ctx: BatteryContext) -> dict[str, Any]:
     search_total = _search(
         ctx, {"query": _IMP10_SEARCH_TOKEN, "mode": "lexical", "page_size": 1000}
     )["total"]
-    assert search_total >= 22, search_total
+    assert library_total > 200, library_total
+    assert search_total > 200, search_total
 
     # Biblioteca: 10/25/50/Todos y scroll de la vista completa.
     context, page = _ui_context(ctx)
@@ -9887,6 +9888,13 @@ def s96_view_all(ctx: BatteryContext) -> dict[str, Any]:
             f"{rows} seleccionados"
         )
         assert page.locator('[data-testid="selection-export"]').is_enabled()
+        export_path = _download_selected_xlsx(
+            page, page.locator('[data-testid="selection-export"]')
+        )
+        _header, exported_rows = _workbook_rows(export_path)
+        assert len(exported_rows) == rows, (len(exported_rows), rows)
+        assert len(exported_rows) > 200, len(exported_rows)
+        library_export_rows = len(exported_rows)
         page.locator('[data-testid="selection-clear"]').click()
         captures["library-1440"] = _capture_evidence(
             page, evidence / "IMP17-T03-e2e-view-all-library-1440.png"
@@ -9913,6 +9921,7 @@ def s96_view_all(ctx: BatteryContext) -> dict[str, Any]:
             "rows": rows,
             "scroll": scroll,
             "pagination_all": 0,
+            "export_rows": library_export_rows,
         }
 
         page.set_viewport_size({"width": 360, "height": 800})
@@ -9976,7 +9985,31 @@ def s96_view_all(ctx: BatteryContext) -> dict[str, Any]:
         captures["search-1440"] = _capture_evidence(
             page, evidence / "IMP17-T03-e2e-view-all-search-1440.png"
         )
-        page.locator('[data-testid="search-selection-clear"]').click()
+
+        # Export seleccionado >200: un XLSX con todas las filas, sin 422.
+        export_path = _download_selected_xlsx(
+            page, page.locator('[data-testid="search-export"]')
+        )
+        _header, exported_rows = _workbook_rows(export_path)
+        assert len(exported_rows) == search_total, (len(exported_rows), search_total)
+        assert len(exported_rows) > 200, len(exported_rows)
+
+        # Edición en lote >200: un solo POST aceptado y resumen correcto.
+        page.locator('[data-testid="search-bulk-edit"]').click()
+        dialog = page.locator(".bulk-edit-dialog")
+        dialog.wait_for(state="visible", timeout=20_000)
+        dialog.locator("#bulk-apply-issuer_name").check()
+        dialog.locator("#bulk-field-issuer_name").fill("Emisor Masivo IMP17 M01 S.A.C.")
+        dialog.locator('[data-testid="bulk-apply"]').click()
+        bulk_result = dialog.locator('[data-testid="bulk-result"]')
+        bulk_result.wait_for(state="visible", timeout=120_000)
+        bulk_text = bulk_result.inner_text()
+        assert f"{search_total} comprobantes actualizados." in bulk_text, bulk_text
+        assert dialog.locator('[data-testid="bulk-error"]').count() == 0
+        assert dialog.locator('[data-testid="bulk-apply"]').count() == 0
+        dialog.locator('[data-testid="bulk-close"]').click()
+        dialog.wait_for(state="detached", timeout=10_000)
+
         posts.clear()
         for size in (20, 50):
             page.select_option("#search-view-size", str(size))
@@ -9991,6 +10024,8 @@ def s96_view_all(ctx: BatteryContext) -> dict[str, Any]:
             "total": search_total,
             "scroll": search_scroll,
             "pagination_all": 0,
+            "export_rows": len(exported_rows),
+            "bulk_updated": search_total,
         }
 
         page.set_viewport_size({"width": 360, "height": 800})
@@ -10000,6 +10035,31 @@ def s96_view_all(ctx: BatteryContext) -> dict[str, Any]:
         captures["search-360-dark"] = _capture_evidence(
             page, evidence / "IMP17-T03-e2e-view-all-search-360-dark.png"
         )
+
+        # Borrado en lote >200: vuelve a «Todos», selecciona y confirma.
+        page.set_viewport_size({"width": 1440, "height": 900})
+        _theme(page, "light")
+        posts.clear()
+        page.select_option("#search-view-size", "all")
+        _wait_request_payload(page, posts, 1000)
+        page.wait_for_function(
+            """(expected) => document.querySelectorAll('.result-list .result-card').length === expected""",
+            arg=search_total,
+            timeout=30_000,
+        )
+        page.locator('[data-testid="search-select-all"]').check()
+        assert page.locator('[data-testid="search-selection-count"]').inner_text().strip() == (
+            f"{search_total} seleccionados"
+        )
+        page.locator('[data-testid="search-selection-delete"]').click()
+        confirm = page.locator('[data-testid="selection-confirm"]')
+        confirm.wait_for(state="visible", timeout=20_000)
+        confirm.click()
+        notice = page.locator('[data-testid="search-selection-notice"]')
+        notice.wait_for(state="visible", timeout=180_000)
+        notice_text = notice.inner_text()
+        assert str(search_total) in notice_text, notice_text
+        measurements["search"]["bulk_deleted"] = search_total
     finally:
         context.close()
         _discard_documents(ctx, extra)
@@ -10008,6 +10068,13 @@ def s96_view_all(ctx: BatteryContext) -> dict[str, Any]:
         "captures": captures,
         "measurements": measurements,
         "all_page_size": 1000,
+        "over_200": {
+            "library": library_total,
+            "search": search_total,
+            "export_rows": library_export_rows,
+            "bulk_updated": search_total,
+            "bulk_deleted": search_total,
+        },
         "selection_export": True,
         "cleanup": {"total_restored": True},
     }

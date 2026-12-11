@@ -109,3 +109,40 @@ uv run --project backend pytest tests/e2e/test_e2e_battery.py -v --tb=short
 ## 11. Conclusión
 
 `IMP17-T03` **CONFORME / PASSED**: el Login cabe sin scroll vertical en 1440×900 y 1366×768, mantiene 2 columnas centradas, hero acotado y copy exacto ES/EN sin «buscables» ni viñetas, con 360 apilado sin overflow X. El modal de carpeta mide 680 px y no scrollea internamente en escritorio; el visor fija la imagen en escritorio sin romper zoom/pan y no es sticky en móvil; «Aplicar» desaparece tras el éxito de lote; «Ver todos» carga 1000 con scroll, selección y export en ambas vistas; y el filtro de fechas usa `issue_date` aunque `document_date` sea NULL/desfasado, sincronizándose al editar. Gate **99/99**, `0 pageerror`, `0 HTTP 5xx`, higiene 0 y `temporary/` intacto.
+
+---
+
+## 12. Loop 1 — `M01` export/bulk por encima de 200
+
+- **Base bajo prueba:** `HEAD 9eeb637` (`fix(IMP17-T01): align bulk caps with view-all page size`), con el fix `L02` documentado.
+- **Alcance modificado:** solo `tests/e2e/battery.py` y este reporte/evidencias.
+- **Dictamen:** **CONFORME / PASSED — 99/99 nodos** · `0 pageerror` · `0 HTTP 5xx`.
+
+### 12.1 `S96` ampliado — selección >200 con «Ver todos» — **PASSED** (`65.88 s`)
+
+- Se siembran **256 comprobantes sintéticos** por API real (fixture de lote, sin datos reales), además de los documentos previos del Gate.
+- Biblioteca: **279** filas con `Todos` (`page_size=1000`), paginación oculta, `table-scroll-all` con `overflow-y:auto` y `scrollHeight=19156`; selección de las 279 y export XLSX con **279 filas** (sin 422).
+- Búsqueda: **256** resultados con `Todos` (`page_size=1000`), paginación oculta, `result-list-scroll` con `scrollHeight=76148`; selección de los 256 y export XLSX con **256 filas** (sin 422).
+- **Edición en lote >200:** `POST /api/v1/receipts/bulk-update` con 256 ids responde éxito y el diálogo muestra «256 comprobantes actualizados.»; `bulk-apply` ausente y `bulk-error` = 0.
+- **Borrado en lote >200:** `POST /api/v1/documents/bulk-delete` con 256 ids responde éxito; el aviso confirma **256** eliminados y no hay 422.
+- Con 201+ se mantiene `page_size=1000`, scroll vertical y paginación oculta; `25/50` en Biblioteca y `20/50` en Búsqueda conservan la paginación normal (visible cuando `total > tamaño`).
+- Teardown: los 256 documentos sintéticos se eliminan y el total vuelve al valor inicial.
+
+### 12.2 Gate Loop 1, consola y red
+
+- Comando exacto: `DOCLENZ_E2E_EVIDENCE_STEM=IMP17-T03-e2e-loop1`; **99/99 PASSED** en **817.26 s** (`98 escenarios + test_e2e_screenshots`).
+- Nodos: `S96 PASSED (65.88 s)`; `S00`..`S97` y `S30`/capturas también `PASSED`.
+- `page_errors`: **0** · `HTTP 5xx`: **0** · red: `401 × 138`, `404 × 4`, `422 × 3`, `415 × 2` (los 422 son rechazos esperados de otros escenarios; export/bulk >200 respondieron 200).
+- `port 8000: 0 listeners` · `port 5173: 0 listeners` · `workdir removed: yes`.
+- `docs/images/`, `IMP12` e `IMP13` restaurados; `temporary/` intacto; `check-hygiene.py = 0 (P4 = 0)`.
+
+### 12.3 Evidencias Loop 1 (`reports/implementation/IMP17/evidence/`)
+
+- `IMP17-T03-e2e-loop1-results.json` / `.txt` — 98 escenarios + `S30`, con `over_200` de `S96`.
+- `IMP17-T03-e2e-loop1-console.json` / `.txt` — consola, `pageerror`, red y teardown.
+- `IMP17-T03-e2e-loop1-pytest.txt` — salida completa normalizada.
+- `IMP17-T03-e2e-loop1-green.txt` — resumen GREEN.
+- `IMP17-T03-e2e-loop1-login-*`, `IMP17-T03-e2e-loop1-modal-*`, `IMP17-T03-e2e-loop1-sticky-*`, `IMP17-T03-e2e-loop1-view-all-*` — capturas del loop.
+- `IMP17-T03-e2e-loop1-s88-login-*` — capturas de regresión de `S88`.
+- `IMP17-T03-e2e-loop1-IMP5-T04-dev-bootstrap.*` — sonda real de `S29` (nombre histórico conservado).
+
