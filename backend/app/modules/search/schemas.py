@@ -23,7 +23,7 @@ class SearchRequest(BaseModel):
     phrase: str | None = None
     mode: SearchMode = "hybrid"
     page: int = Field(default=1, ge=1)
-    page_size: int = Field(default=20, ge=1, le=200)
+    page_size: int = Field(default=20, ge=1, le=1000)
 
 
 class SearchReceiptItem(BaseModel):

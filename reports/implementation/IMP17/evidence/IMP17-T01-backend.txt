@@ -1,0 +1,29 @@
+IMP17-T01 — Backend canónico e invertido
+Fecha: 2026-12-10 · P4 = 0
+
+Integración completa (raíz del proyecto):
+  uv run --project backend python -m pytest -c backend/pyproject.toml \
+    tests/integration -q --basetemp tests/.tmp/pytest-imp17-integration-probe2
+Resultado: 377 passed, 1 skipped, 0 failed.
+
+Backend canónico (desde backend/):
+  uv run python -m pytest ../tests/unit ../tests/integration ../tests/evals -q \
+    --basetemp ../tests/.tmp/pytest-imp17-canonical
+Resultado: 933 passed, 3 skipped, 0 failed.
+
+Backend invertido (desde backend/):
+  uv run python -m pytest ../tests/evals ../tests/integration ../tests/unit -q \
+    --basetemp ../tests/.tmp/pytest-imp17-inverted
+Resultado: 933 passed, 3 skipped, 0 failed.
+
+Desglose aritmético: línea base P-05-IMP16 = 914 passing + 19 pruebas nuevas =
+933 passing. Los 3 skipped son preexistentes.
+
+Pruebas nuevas (19):
+- CA-07 búsqueda: 9 (3 modos × fecha ausente, 3 modos × fecha desfasada,
+  date_eq desfasado, filter-only date_eq con fallback, filter-only rango).
+- CA-06 search: 3 (1000 aceptado, 1001 rechazado, default 20).
+- CA-06 documents: 3 (1000 aceptado, 1001 rechazado, default 50).
+- CA-07 sincronización: 3 (ingesta, PATCH, reextracción).
+- Paginación de dominio: 1 nueva (1000 aceptado); la existente de rechazo se
+  actualizó de 201 a 1001.

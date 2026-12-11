@@ -1,0 +1,62 @@
+{
+  "modal-1440x900": {
+    "width": 680,
+    "cssWidth": "680px",
+    "cssMaxWidth": "680px",
+    "height": 401,
+    "maxHeight": "868px",
+    "scrollHeight": 399,
+    "clientHeight": 399,
+    "innerScroll": false,
+    "viewportHeight": 900,
+    "bottomInsideViewport": true,
+    "docScrollHeight": 900,
+    "docClientHeight": 900,
+    "docOverflowX": false,
+    "buttons": [
+      "Importar",
+      "Cancelar"
+    ],
+    "pageErrors": []
+  },
+  "modal-1366x768": {
+    "width": 680,
+    "cssWidth": "680px",
+    "cssMaxWidth": "680px",
+    "height": 401,
+    "maxHeight": "736px",
+    "scrollHeight": 399,
+    "clientHeight": 399,
+    "innerScroll": false,
+    "viewportHeight": 768,
+    "bottomInsideViewport": true,
+    "docScrollHeight": 794,
+    "docClientHeight": 768,
+    "docOverflowX": false,
+    "buttons": [
+      "Importar",
+      "Cancelar"
+    ],
+    "pageErrors": []
+  },
+  "modal-360x800": {
+    "width": 331,
+    "cssWidth": "331.188px",
+    "cssMaxWidth": "680px",
+    "height": 476,
+    "maxHeight": "768px",
+    "scrollHeight": 474,
+    "clientHeight": 474,
+    "innerScroll": false,
+    "viewportHeight": 800,
+    "bottomInsideViewport": true,
+    "docScrollHeight": 1072,
+    "docClientHeight": 800,
+    "docOverflowX": false,
+    "buttons": [
+      "Importar",
+      "Cancelar"
+    ],
+    "pageErrors": []
+  }
+}

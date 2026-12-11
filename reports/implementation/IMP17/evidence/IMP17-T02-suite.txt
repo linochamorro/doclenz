@@ -1,0 +1,9 @@
+IMP17-T02 · suite completa de frontend (2026-12-10, base 05abd03)
+Comando: pnpm test   (cwd: frontend/)
+
+Test Files  82 passed (82)
+      Tests  659 passed (659)
+   Duration  77.29s (transform 11.32s, setup 72.94s, import 62.92s, tests 134.27s, environment 197.77s)
+
+Linea base previa a esta tarea: 79 archivos / 634 pruebas (todas en verde).
+Delta: +3 archivos de pruebas y +25 pruebas (659 - 634).

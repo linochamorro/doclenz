@@ -139,7 +139,16 @@ def test_pagination_rejects_invalid_page_and_size() -> None:
     with pytest.raises(ValueError, match="page_size"):
         paginate(items, page=1, page_size=0)
     with pytest.raises(ValueError, match="page_size"):
-        paginate(items, page=1, page_size=201)
+        paginate(items, page=1, page_size=1001)
+
+
+def test_pagination_accepts_page_size_1000() -> None:
+    items = [candidate(str(index)) for index in range(5)]
+
+    page = paginate(items, page=1, page_size=1000)
+
+    assert [item.document_id for item in page] == [str(index) for index in range(5)]
+
 
 
 def test_build_search_page_reports_real_totals() -> None:

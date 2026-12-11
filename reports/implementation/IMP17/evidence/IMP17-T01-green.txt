@@ -1,0 +1,19 @@
+IMP17-T01 — GREEN focalizado (después del cambio mínimo)
+Fecha: 2026-12-10 · P4 = 0
+
+Comando 1 (raíz del proyecto):
+  uv run --project backend python -m pytest -c backend/pyproject.toml \
+    tests/integration/search/test_imp17_date_filter.py \
+    tests/integration/search/test_imp17_page_size.py -q \
+    --basetemp tests/.tmp/pytest-imp17-green-search
+
+Resultado: 12 passed, 0 failed (9 CA-07 + 3 CA-06).
+
+Comando 2 (raíz del proyecto):
+  uv run --project backend python -m pytest -c backend/pyproject.toml \
+    tests/integration/ingestion/test_imp17_documents_page_size.py \
+    tests/integration/ingestion/test_imp17_document_date_sync.py \
+    tests/unit/search/test_filters_and_pagination.py -q \
+    --basetemp tests/.tmp/pytest-imp17-green-ingest
+
+Resultado: 15 passed, 0 failed (3 CA-06 documentos + 3 sincronización + 9 unitarios de paginación/filtros).

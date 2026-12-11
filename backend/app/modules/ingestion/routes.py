@@ -660,7 +660,7 @@ def list_documents(
     session: Annotated[Session, Depends(database_session)],
     profile_id: Annotated[str | None, Query(max_length=100)] = None,
     page: Annotated[int, Query(ge=1)] = 1,
-    page_size: Annotated[int, Query(ge=1, le=200)] = 50,
+    page_size: Annotated[int, Query(ge=1, le=1000)] = 50,
 ) -> DocumentListResponse:
     """Listado paginado que consume la Biblioteca (admin y user).
 

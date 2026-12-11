@@ -21,7 +21,7 @@ MatchType = Literal["lexical", "semantic", "hybrid"]
 
 RRF_K = 60
 DEFAULT_PAGE_SIZE = 20
-MAX_PAGE_SIZE = 200
+MAX_PAGE_SIZE = 1000
 
 
 @dataclass(frozen=True)
@@ -225,7 +225,7 @@ def paginate(
     if page < 1:
         raise ValueError("page must be >= 1")
     if page_size < 1 or page_size > MAX_PAGE_SIZE:
-        raise ValueError("page_size must be between 1 and 200")
+        raise ValueError("page_size must be between 1 and 1000")
     start = (page - 1) * page_size
     return list(items[start : start + page_size])
 

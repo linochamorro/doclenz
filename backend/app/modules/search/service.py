@@ -7,7 +7,7 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
 import numpy as np
-from sqlalchemy import case, select, text
+from sqlalchemy import case, func, select, text
 from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.orm import Session
 
@@ -32,7 +32,8 @@ from app.ports import EmbeddingPort
 _FTS_TOKEN = re.compile(r"\w+", re.UNICODE)
 
 _LEXICAL_SQL = text(
-    "SELECT c.id, c.document_id, d.title, d.profile_id, d.document_date, "
+    "SELECT c.id, c.document_id, d.title, d.profile_id, "
+    "COALESCE(r.issue_date, d.document_date) AS document_date, "
     "c.page_number, c.chunk_index, c.char_start, c.char_end, c.content, r.total_amount "
     "FROM document_chunks_fts "
     "JOIN document_chunks AS c ON c.id = document_chunks_fts.document_chunk_id "
@@ -46,7 +47,8 @@ _LEXICAL_SQL = text(
 )
 
 _SUMMARY_RECALL_SQL = text(
-    "SELECT c.document_id, d.title, d.profile_id, d.document_date, c.content, "
+    "SELECT c.document_id, d.title, d.profile_id, "
+    "COALESCE(r.issue_date, d.document_date) AS document_date, c.content, "
     "r.total_amount "
     "FROM document_chunks_fts "
     "JOIN document_chunks AS c ON c.id = document_chunks_fts.document_chunk_id "
@@ -267,6 +269,10 @@ def _filter_only_candidates(
 
     if not _filters_active(filters):
         return []
+    # IMP17/CA-07: la fecha efectiva del comprobante es la de emisión; solo si
+    # falta se usa la del documento, de modo que una edición o re-extracción no
+    # quede invisible para los filtros por fecha.
+    effective_date = func.coalesce(Receipt.issue_date, Document.document_date)
     statement = (
         select(Receipt, Document)
         .join(Document, Document.id == Receipt.document_id)
@@ -275,11 +281,11 @@ def _filter_only_candidates(
     if filters.profile_id is not None:
         statement = statement.where(Receipt.receipt_type == filters.profile_id)
     if filters.date_eq is not None:
-        statement = statement.where(Receipt.issue_date == filters.date_eq)
+        statement = statement.where(effective_date == filters.date_eq)
     if filters.date_from is not None:
-        statement = statement.where(Receipt.issue_date >= filters.date_from)
+        statement = statement.where(effective_date >= filters.date_from)
     if filters.date_to is not None:
-        statement = statement.where(Receipt.issue_date <= filters.date_to)
+        statement = statement.where(effective_date <= filters.date_to)
     if filters.amount_min is not None:
         statement = statement.where(Receipt.total_amount >= filters.amount_min)
     if filters.amount_max is not None:
@@ -287,8 +293,8 @@ def _filter_only_candidates(
     rows = session.execute(
         statement.order_by(
             Receipt.receipt_type.asc(),
-            case((Receipt.issue_date.is_(None), 1), else_=0).asc(),
-            Receipt.issue_date.desc(),
+            case((effective_date.is_(None), 1), else_=0).asc(),
+            effective_date.desc(),
             Receipt.issuer_name.asc(),
             Receipt.receipt_number.asc(),
             Document.id.asc(),
@@ -331,7 +337,7 @@ def _filter_only_candidates(
                 document_id=document.id,
                 document_title=document.title,
                 profile_id=document.profile_id,
-                document_date=document.document_date,
+                document_date=receipt.issue_date or document.document_date,
                 review_status=document.review_status,
                 page_number=first_chunk.page_number,
                 chunk_index=first_chunk.chunk_index,
@@ -395,12 +401,12 @@ def _semantic_candidates(
     scored: list[tuple[float, RetrievalCandidate]] = []
     summary_scores: dict[str, float] = {}
     rows = session.execute(
-        select(DocumentChunk, Document, Receipt.total_amount)
+        select(DocumentChunk, Document, Receipt.total_amount, Receipt.issue_date)
         .join(Document, DocumentChunk.document_id == Document.id)
         .join(Receipt, Receipt.document_id == Document.id)
         .where(Document.review_status == "confirmed")
     ).all()
-    for chunk, document, total_amount in rows:
+    for chunk, document, total_amount, issue_date in rows:
         raw_vector = chunk.embedding_vector
         if raw_vector is None:
             continue
@@ -420,7 +426,7 @@ def _semantic_candidates(
                     document_id=document.id,
                     document_title=document.title,
                     profile_id=document.profile_id,
-                    document_date=document.document_date,
+                    document_date=issue_date or document.document_date,
                     review_status=document.review_status,
                     page_number=chunk.page_number,
                     chunk_index=chunk.chunk_index,
