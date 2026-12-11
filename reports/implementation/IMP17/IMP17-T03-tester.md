@@ -2,11 +2,12 @@
 
 - **Bloque:** `P-05-IMP17` · **Tarea:** `IMP17-T03` · **Riesgo:** 3
 - **Rol:** `Tester` independiente en sesión hija separada (sin suplantación).
-- **Base verificada:** `HEAD ee7409c` (`test(IMP17-T03)`) · producto `08579df` (`feat(IMP17-T02)`, backend `d2ca0a5`) · base `05abd03` (`P-05-IMP16` cerrado). Sin remoto configurado y **0 `git push`**.
+- **Base verificada:** `HEAD ee7409c` (`test(IMP17-T03)`) · producto `08579df` (`feat(IMP17-T02)`, backend `d2ca0a5`) · base `05abd03` (`P-05-IMP16` cerrado). Sin remoto configurado y **0 `git push`**. **Re-verificado en `HEAD 3d3b2f6` (producto `0a698dc`) — ver §15.**
 - **Paquete:** `docs/sdd/packages/P-05-IMP17-ux-polish-sticky-viewer-view-all-date-filter.md` · **Criterios:** `CA-01`..`CA-07`.
-- **Fecha:** `2026-12-10` · **Datos:** 100 % sintéticos · `P4 = 0` · sin Docker · sin LLM reales · sin dependencias nuevas.
+- **Fecha:** `2026-12-10` (inicial) / `2026-12-11` (re-verificación) · **Datos:** 100 % sintéticos · `P4 = 0` · sin Docker · sin LLM reales · sin dependencias nuevas.
 - **G-11 ESTRICTO:** `temporary/` no fue leído, modificado ni eliminado; no se ejecutó `Remove-Item`. Material efímero solo en `tests/.tmp/tester-imp17/`.
-- **Dictamen final:** **`NO-PASSED`** — `CA-01`, `CA-02`, `CA-03`, `CA-04`, `CA-05` y `CA-07` **`PASSED`**; `CA-06` **`NO-PASSED` (parcial)** por `M01`: con «Todos» y **> 200 seleccionados**, «exportar seleccionados» y «editar en lote» responden `422` (límite backend de 200) y la UI muestra un error genérico. El resto del DoD (Gate E2E, suites, estáticos, contratos, audits, higiene, teardown y alcance) está en verde.
+- **Dictamen final (re-verificación §15):** **`CONFORME / PASSED`** sobre `HEAD 3d3b2f6`: `CA-01`..`CA-07` `PASSED`; `M01` y `M01-R` cerrados (topes a 1000 y export por `POST`); Gate E2E **99/99**; backend **945+945**; frontend **670/670**; `0 pageerror` / `0 HTTP 5xx`.
+- **Dictamen inicial (histórico, superado por §15):** **`NO-PASSED`** sobre `HEAD ee7409c` por `M01` (con «Todos» y > 200 seleccionados, export/bulk respondían `422`).
 
 > La conformidad se emite contra el paquete aprobado y la evidencia reproducida en vivo, no contra la interpretación del implementador. No se editó producto, pruebas permanentes, contratos, `STATE.md`, `docs/sdd/`, `docs/images/` ni `temporary/`.
 
@@ -43,7 +44,7 @@
 | **`CA-03`** — Modal «Importar carpeta» ~680 px sin scroll interno y responsive a 360 | **`PASSED`** | `IMP17-T03-tester-probe.json` (`CA-03`), `IMP17-T03-tester-modal-*.png`, Gate `S93` |
 | **`CA-04`** — Visor sticky en escritorio con scroll de la derecha; zoom/pan; estático en 360 | **`PASSED`** | `IMP17-T03-tester-probe.json` (`CA-04`), `IMP17-T03-tester-sticky-*.png`, Gate `S94` |
 | **`CA-05`** — Tras éxito de «Editar en lote» no existe `Aplicar`; solo resumen + `Cerrar`, sin error simultáneo | **`PASSED`** | `IMP17-T03-tester-probe.json` (`CA-05`), `IMP17-T03-tester-bulk-edit-success.png`, Gate `S95` |
-| **`CA-06`** — «Ver todos» (Biblioteca `10/25/50/Todos`, Búsqueda `20/50/Todos`), `page_size=1000`, scroll, paginación oculta, selección/export/edición | **`NO-PASSED` (parcial)** — carga y selección OK en volúmenes normales (45/46); con **> 200** seleccionados (211/256) `export.xlsx` y `bulk-update` responden **422** (`M01`) | `IMP17-T03-tester-probe.json` (`CA-06`), `IMP17-T03-tester-view-all-*.png`, `IMP17-T03-tester-over-200-*.png`, Gate `S96` |
+| **`CA-06`** — «Ver todos» (Biblioteca `10/25/50/Todos`, Búsqueda `20/50/Todos`), `page_size=1000`, scroll, paginación oculta, selección/export/edición | **`NO-PASSED` (parcial; superado por §15 → `PASSED`)** — carga y selección OK en volúmenes normales (45/46); con **> 200** seleccionados (211/256) `export.xlsx` y `bulk-update` respondían **422** (`M01`) | `IMP17-T03-tester-probe.json` (`CA-06`), `IMP17-T03-tester-view-all-*.png`, `IMP17-T03-tester-over-200-*.png`, Gate `S96` |
 | **`CA-07`** — Fecha efectiva `COALESCE(issue_date, document_date)` en léxico/semántico/híbrido y sincronización al editar | **`PASSED`** | `IMP17-T03-tester-probe.json` (`CA-07`), `IMP17-T03-tester-date-filter-august.png`, Gate `S97` |
 
 ---
@@ -263,3 +264,71 @@ Evidencias: `IMP17-T03-tester-e2e-{pytest,results,console,green}.{txt,json}`. La
 - Capturas del Gate: nombres fijos `IMP17-T03-e2e-*` (login/modal/sticky/view-all); se restauraron a HEAD tras la corrida para preservar la evidencia del implementador. Las capturas del Tester con `IMP17-T03-tester-*` cubren los mismos estados en Claro/Oscuro.
 
 Sin rutas absolutas del host, sin secretos y con datos 100 % sintéticos (**P4 = 0**).
+
+---
+
+## 15. Re-verificación final tras el loop `M01`/`M01-R` (2026-12-11)
+
+- **Base verificada:** `HEAD 3d3b2f6` (`test(IMP17-T03): verify POST export for large selections`) · producto `0a698dc` (`fix IMP17-T02`) · base `05abd03` · commits del loop `9eeb637`, `ecd8521`, `0a698dc`, `3d3b2f6`. Sin remoto, **0 push**, árbol limpio salvo `.pi/` y estos reportes/evidencias.
+- **Alcance del loop (revisado):** `MAX_EXPORT_DOCUMENT_IDS = 1000`; `BulkUpdateRequest`/`BulkDeleteRequest` con `max_length=1000`; nuevo `ExportSelectionRequest` y **`POST /api/v1/receipts/export.xlsx`** (auth + CSRF + `normalize_document_ids` + misma respuesta binaria); cliente con `requestBlob({ method, body })`, `document_ids` fuera del GET y POST solo para selección; `S96` ampliado; docs `L02` y pruebas nuevas. Sin cambios en `STATE.md`, `docs/sdd/tasks.md`, `docs/images/`, dependencias ni Docker.
+- **Dictamen de la re-verificación:** **`CONFORME / PASSED`**.
+
+### 15.1 `M01` / `M01-R` — cerrados en vivo
+
+| ID | Estado | Evidencia en vivo (sonda propia, Uvicorn+Vite+SQLite aislada) |
+|---|---|---|
+| `M01` (topes de 200) | **CERRADO** | Biblioteca con **260** comprobantes: «Todos» → 260 filas, paginación oculta y scroll; «Seleccionar todos» → **260 seleccionados**; «Exportar seleccionados» → **POST 200** con XLSX de **260 filas**. Búsqueda con **215** facturas: «Editar en lote» → 1 POST con 215 ids → **«215 comprobantes actualizados.»**, `bulk-error=0`, `bulk-apply` ausente y emisor persistido en la API. |
+| `M01-R` (URL gigante) | **CERRADO** | Export seleccionado viaja por **`POST /api/v1/receipts/export.xlsx`**: URL de **49 caracteres** sin `document_ids`; cuerpo JSON de **10.158** caracteres con 260 ids y **39.018** caracteres con 1000 ids. Descarga XLSX correcta en ambos casos. El **GET global** sigue funcionando sin selección (260 filas, sin ids en la URL). |
+| `CA-06` (resultado) | **`PASSED`** | «Ver todos» con **1000** filas reales: paginación visible solo porque el total (1020) supera 1000; selección de **1000**; export **POST** con 1000 ids → **200** y XLSX de **1000 filas**. Por API real: export 1000 → 200/1000 filas; **1001 → 422**; `bulk-update` 1000 → 200/1000 y emisor persistido; `bulk-delete` 1000 → 200/1000 (quedan 20 documentos del dataset). |
+| `L02` (doc) | **CERRADO** | `docs/architecture/04-api-and-component-contract.md §19` ya describe el CSS real (`flex-direction: column`, `justify-content: center` por media query, `top: calc(64px + 1rem)`, paginación cuando `total > pageSize`) y documenta el POST de selección. |
+| `L04` (URL de export) | **CERRADO** | Verificado en el navegador: con 260 y 1000 seleccionados la URL del export no contiene ids y el cuerpo JSON los transporta completos; sin 422 ni recorte de cabecera. |
+
+**Consola/red de la sonda:** `pageerror` **0** · HTTP 5xx **0** · 4 `401` de `auth/me` antes del login (esperados). Teardown: `port 8000/5173: 0 listeners`, `workdir removed: yes`.
+
+Capturas nuevas (Claro/Oscuro): `IMP17-T03-tester-final-library-260-light.png`, `-library-260-selected-light.png`, `-library-260-selected-dark.png`, `-library-1000-light.png`, `-library-1000-dark.png`, `-search-bulk-260.png`. Datos completos en `IMP17-T03-tester-final-probe.json`.
+
+### 15.2 Gate E2E final
+
+```text
+DOCLENZ_E2E_EVIDENCE_DIR=<PROJECT_ROOT>/reports/implementation/IMP17/evidence
+DOCLENZ_E2E_EVIDENCE_STEM=IMP17-T03-tester-final
+uv run --project backend pytest tests/e2e/test_e2e_battery.py -v --tb=short
+```
+
+| Comprobación | Resultado |
+|---|---|
+| Nodos | **99** (98 escenarios + `test_e2e_screenshots`) |
+| Resultado | **99 passed, 0 failed** en **728,31 s** (0:12:08) |
+| `S96` ampliado | **PASSED**: Biblioteca **279** filas (279 exportadas por **POST**, GET global 265), Búsqueda **256** resultados (256 exportados por **POST**), `bulk-update` 256 y `bulk-delete` 256, `page_size=1000`, scroll y paginación oculta |
+| `pageerror` | **0** |
+| HTTP 5xx | **0** (146 eventos: `401`×137, `404`×4, `422`×3, `415`×2; esperados) |
+| Teardown | `port 8000: 0 listeners` · `port 5173: 0 listeners` · `workdir removed: yes` |
+| `docs/images/`, `IMP12`, `IMP13` | Capturas del Gate restauradas a HEAD con `git checkout --`; árbol sin cambios versionados |
+
+Evidencias: `IMP17-T03-tester-final-e2e-pytest.txt` (normalizado) y `IMP17-T03-tester-final-{results,console}.{json,txt}` + `-green.txt`. Las capturas del Gate usan nombres fijos `IMP17-T03-e2e-*` y se restauraron a HEAD; las capturas propias llevan `IMP17-T03-tester-final-*`.
+
+### 15.3 Suites, estáticos, contratos y audits (re-ejecutados)
+
+| Comprobación | Resultado | Evidencia |
+|---|---|---|
+| Backend canónico | **945 passed, 3 skipped** (533,03 s) | `IMP17-T03-tester-final-backend.txt` |
+| Backend invertido | **945 passed, 3 skipped** (579,81 s) | `IMP17-T03-tester-final-backend.txt` |
+| Frontend | **670 passed / 670** en **83 suites** (107,23 s) | `IMP17-T03-tester-final-suite.txt` |
+| `tsc` / `eslint` / `pnpm build` | 0 / 0 / 0 (aviso preexistente de chunk > 500 kB) | `IMP17-T03-tester-final-static.txt` |
+| `ruff` / `mypy --strict` | 0 / 0 en **92** archivos | `IMP17-T03-tester-final-static.txt` |
+| Contratos | **0 drift**; guardia **4/4** (+ rutas 4/4 = 8 passed); **43/43** `operationId` | `IMP17-T03-tester-final-static.txt` |
+| `uv audit` / `pnpm audit` | 0 / 1 **LOW** dev (`minimatch`, preexistente; no se parcheó) | `IMP17-T03-tester-final-audits.txt` |
+| `check-hygiene.py` | **0 findings (P4 = 0)** | `IMP17-T03-tester-final-static.txt` |
+| `temporary/` (G-11) | **Intacto** (sin leer/escribir/borrar; mtime previo a la sesión) | `git status` |
+| Puertos/procesos | **0 listeners** en 8000/5173; sin procesos residuales | sonda + Gate |
+| `git push` | **0** (sin remoto) | `git remote -v` |
+
+### 15.4 Dictamen final del bloque
+
+**`CONFORME / PASSED`** para `P-05-IMP17` sobre `HEAD 3d3b2f6`:
+
+- `CA-01`..`CA-07` **`PASSED`**, incluido `CA-06` con «Ver todos» hasta 1000 y export/edición/borrado por encima de 200.
+- `M01` y `M01-R` **cerrados** con evidencia real en navegador y API (260, 279, 1000 ids) y con regresiones backend/frontend.
+- Gate E2E **99/99**, backend **945+945**, frontend **670/670**, estáticos/contratos en 0, `uv audit` 0, higiene 0, teardown 0 y `temporary/` intacto.
+- Residuales que no bloquean: `pnpm audit` 1 LOW dev (`minimatch`) y las observaciones informativas `O02`/`O03` ya declaradas, diferidas a `P-05b` sin `G-10`.
+

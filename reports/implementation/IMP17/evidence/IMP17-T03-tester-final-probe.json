@@ -1,0 +1,122 @@
+{
+  "baseline_login": {
+    "desktop": {
+      "columns": [
+        496,
+        496
+      ],
+      "scroll": [
+        900,
+        900
+      ],
+      "overflow": 0,
+      "mediaHeight": 290,
+      "eyebrow": "COMPROBANTES SUNAT · BOLETAS Y FACTURAS",
+      "title": "Organiza tus boletas y facturas en segundos.",
+      "summary": "Extrae datos con OCR local, revisa lotes, encuentra comprobantes al instante y exporta a Excel — todo sin salir de tu equipo.",
+      "points": 0
+    },
+    "ok": true
+  },
+  "export_260": {
+    "measures": {
+      "library_260": {
+        "rows": 260,
+        "pagination": 0,
+        "scroll": [
+          "auto",
+          "576px"
+        ],
+        "selected": "260 seleccionados",
+        "export_method": "POST",
+        "url_has_ids": false,
+        "body_ids": 260,
+        "url_length": 49,
+        "body_length": 10158,
+        "xlsx_rows": 260,
+        "sheet_header": [
+          "Tipo",
+          "Serie",
+          "Correlativo",
+          "N.º Comprobante"
+        ]
+      },
+      "global_get": {
+        "method": "GET",
+        "url_has_ids": false,
+        "xlsx_rows": 260
+      }
+    },
+    "captures": [
+      "IMP17-T03-tester-final-library-260-light.png",
+      "IMP17-T03-tester-final-library-260-selected-light.png",
+      "IMP17-T03-tester-final-library-260-selected-dark.png"
+    ],
+    "ok": true
+  },
+  "bulk_260": {
+    "measures": {
+      "cards": 215,
+      "selected": "215 seleccionados",
+      "bulk_posts": 1,
+      "bulk_ids": 215,
+      "result": "215 comprobantes actualizados.",
+      "issuer_persisted": "Emisor Tester Final IMP17 S.A.C."
+    },
+    "captures": [
+      "IMP17-T03-tester-final-search-bulk-260.png"
+    ],
+    "ok": true
+  },
+  "thousand": {
+    "measures": {
+      "ui_1000": {
+        "rows": 1000,
+        "pagination": 1,
+        "selected": "1000 seleccionados",
+        "export_method": "POST",
+        "url_has_ids": false,
+        "url_length": 49,
+        "body_length": 39018,
+        "xlsx_rows": 1000
+      },
+      "api_1000": {
+        "export_status": 200,
+        "export_rows": 1000,
+        "export_url_has_ids": false,
+        "too_many_status": 422,
+        "bulk_updated": 1000,
+        "issuer_persisted": "Emisor Tester 1000 IMP17 S.A.C.",
+        "bulk_deleted": 1000,
+        "remaining_total": 20
+      }
+    },
+    "captures": [
+      "IMP17-T03-tester-final-library-1000-light.png",
+      "IMP17-T03-tester-final-library-1000-dark.png"
+    ],
+    "ok": true
+  },
+  "_teardown": [
+    "port 8000: 0 listeners",
+    "port 5173: 0 listeners",
+    "workdir removed: yes"
+  ],
+  "_console": {
+    "page_errors": 0,
+    "console_errors": 4,
+    "http_4xx": 4,
+    "http_5xx": 0,
+    "page_error_details": [],
+    "console_error_details": [
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ],
+    "http_5xx_details": [],
+    "http_4xx_details": [
+      "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me"
+    ]
+  }
+}

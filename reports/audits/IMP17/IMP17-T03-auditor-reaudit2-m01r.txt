@@ -1,0 +1,67 @@
+IMP17-T03-auditor - Reauditoria 2 M01-R: export POST 1..1000
+HEAD: 0a698dc - base: 9eeb637 - P4 = 0
+
+[Schema ExportSelectionRequest]
+backend/app/modules/receipts/schemas.py:60: model_config = ConfigDict(extra="forbid")
+backend/app/modules/receipts/schemas.py:73: model_config = ConfigDict(extra="forbid")
+backend/app/modules/receipts/schemas.py:105: model_config = ConfigDict(extra="forbid")
+backend/app/modules/receipts/schemas.py:127: model_config = ConfigDict(extra="forbid")
+backend/app/modules/receipts/schemas.py:129: document_ids: list[str] = Field(min_length=1, max_length=1000)
+backend/app/modules/receipts/schemas.py:133: class ExportSelectionRequest(BaseModel):
+backend/app/modules/receipts/schemas.py:136: model_config = ConfigDict(extra="forbid")
+backend/app/modules/receipts/schemas.py:138: document_ids: list[str] = Field(min_length=1, max_length=1000)
+
+[POST endpoint: auth, CSRF, normalizacion, respuesta]
+backend/app/modules/receipts/routes.py:19: require_cookie_write_origin,
+backend/app/modules/receipts/routes.py:25: normalize_document_ids,
+backend/app/modules/receipts/routes.py:85: def _xlsx_response(receipts: list[Receipt]) -> Response:
+backend/app/modules/receipts/routes.py:127: selected_ids = normalize_document_ids(document_ids)
+backend/app/modules/receipts/routes.py:141: return _xlsx_response(receipts)
+backend/app/modules/receipts/routes.py:144: @receipts_router.post(
+backend/app/modules/receipts/routes.py:149: def export_selected_receipts_xlsx(
+backend/app/modules/receipts/routes.py:162: require_cookie_write_origin(request, app_settings)
+backend/app/modules/receipts/routes.py:164: selected_ids = normalize_document_ids(payload.document_ids)
+backend/app/modules/receipts/routes.py:167: return _xlsx_response(query_receipts(session, document_ids=selected_ids))
+backend/app/modules/receipts/routes.py:170: @receipts_router.post("/bulk-update", response_model=BulkUpdateResponse)
+backend/app/modules/receipts/routes.py:180: require_cookie_write_origin(request, app_settings)
+
+[GET global intacto]
+backend/app/modules/receipts/routes.py:98: @receipts_router.get(
+backend/app/modules/receipts/routes.py:103: def export_receipts_xlsx(
+backend/app/modules/receipts/routes.py:106: receipt_type: Annotated[
+backend/app/modules/receipts/routes.py:109: date_from: Annotated[str | None, Query(max_length=10)] = None,
+backend/app/modules/receipts/routes.py:110: date_to: Annotated[str | None, Query(max_length=10)] = None,
+backend/app/modules/receipts/routes.py:111: amount_min: Annotated[str | None, Query(max_length=32)] = None,
+backend/app/modules/receipts/routes.py:112: amount_max: Annotated[str | None, Query(max_length=32)] = None,
+backend/app/modules/receipts/routes.py:113: q: Annotated[str | None, Query(max_length=200)] = None,
+backend/app/modules/receipts/routes.py:114: document_ids: Annotated[list[str] | None, Query()] = None,
+
+[Solo confirmados + headers]
+backend/app/modules/receipts/export.py:184: .where(Document.review_status == "confirmed")
+backend/app/modules/receipts/routes.py:90: media_type=XLSX_MEDIA_TYPE,
+backend/app/modules/receipts/routes.py:92: "Content-Disposition": f'attachment; filename="{filename}"',
+backend/app/modules/receipts/routes.py:93: "X-Content-Type-Options": "nosniff",
+
+[Pruebas 256 / 1000 UUID / 1001 / auth / CSRF / GET]
+test_imp17_loop2_export_post.py:19: _SELECTION = 256
+test_imp17_loop2_export_post.py:21: _FULL_SELECTION = 1000
+test_imp17_loop2_export_post.py:23: _LIMIT = 1001
+test_imp17_loop2_export_post.py:91: def test_post_export_accepts_256_uuid_ids_and_excludes_the_rest(f02_api) -> None:
+test_imp17_loop2_export_post.py:105: def test_post_export_accepts_1000_uuid_ids_and_excludes_the_rest(f02_api) -> None:
+test_imp17_loop2_export_post.py:117: def test_post_export_rejects_more_than_1000_ids(f02_api) -> None:
+test_imp17_loop2_export_post.py:123: def test_post_export_requires_authentication(f02_api) -> None:
+test_imp17_loop2_export_post.py:131: def test_post_export_requires_csrf_origin_for_cookie_session(f02_api) -> None:
+test_imp17_loop2_export_post.py:150: def test_get_export_keeps_working_for_global_and_selected_export(f02_api) -> None:
+
+[Evidencia del loop: RED/GREEN]
+Resultado: 6 failed, 0 passed.
+- test_post_export_accepts_256_uuid_ids_and_excludes_the_rest -> 405 Method Not Allowed.
+- test_post_export_accepts_1000_uuid_ids_and_excludes_the_rest -> 405 Method Not Allowed.
+- test_post_export_rejects_more_than_1000_ids -> 405 Method Not Allowed.
+- test_post_export_requires_authentication -> 405 Method Not Allowed.
+Resultado: 18 passed, 0 failed.
+- POST con 1000 UUID sintéticos: 200, 1000 filas y solo las seleccionadas (1005 sembradas).
+- POST con 1001 ids: 422.
+- POST sin autenticación: 401.
+- POST con cookie y sin Origin: 403 ORIGIN_NOT_ALLOWED; con Origin permitido: 200.
+- Cabeceras del POST: X-Content-Type-Options: nosniff y Content-Disposition .xlsx.

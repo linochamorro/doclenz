@@ -1,0 +1,76 @@
+IMP17-T03-auditor - Reauditoria 2: alcance 0a698dc (base 9eeb637)
+P4 = 0 - rutas relativas
+
+[remotos] 
+[branch] * main 0a698dc fix(IMP17-T02): export selected receipts via POST for large selections
+
+[archivos del rango] 55
+backend/app/modules/receipts/routes.py
+backend/app/modules/receipts/schemas.py
+docs/architecture/04-api-and-component-contract.md
+docs/architecture/contracts-manifest.json
+docs/architecture/openapi-v1.json
+frontend/src/shared/api/client.ts
+frontend/src/shared/api/endpoints.ts
+frontend/src/shared/api/hooks.ts
+frontend/src/shared/api/schema.ts
+frontend/src/shared/api/v1-planned-types.ts
+reports/implementation/IMP17/IMP17-T01-developer.md
+reports/implementation/IMP17/IMP17-T02-designer.md
+reports/implementation/IMP17/IMP17-T03-e2e.md
+reports/implementation/IMP17/evidence/IMP17-T01-loop2-backend.txt
+reports/implementation/IMP17/evidence/IMP17-T01-loop2-green.txt
+reports/implementation/IMP17/evidence/IMP17-T01-loop2-quality.txt
+reports/implementation/IMP17/evidence/IMP17-T01-loop2-red.txt
+reports/implementation/IMP17/evidence/IMP17-T02-loop2-green.txt
+reports/implementation/IMP17/evidence/IMP17-T02-loop2-red.txt
+reports/implementation/IMP17/evidence/IMP17-T02-loop2-static.txt
+reports/implementation/IMP17/evidence/IMP17-T02-loop2-suite-run.txt
+reports/implementation/IMP17/evidence/IMP17-T02-loop2-suite.txt
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-IMP5-T04-dev-bootstrap.json
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-IMP5-T04-dev-bootstrap.txt
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-console.json
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-console.txt
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-green.txt
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-login-1366x768-dark.png
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-login-1366x768-light.png
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-login-1440x900-dark.png
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-login-1440x900-light.png
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-login-360-dark.png
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-login-360-light.png
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-modal-1366x768.png
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-modal-1440x900.png
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-modal-360x800.png
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-pytest.txt
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-results.json
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-results.txt
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-s88-login-dark-1440.png
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-s88-login-dark-360.png
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-s88-login-fallback-1440.png
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-s88-login-light-1440.png
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-s88-login-light-360.png
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-sticky-1440-after.png
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-sticky-1440-before.png
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-sticky-360.png
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-view-all-library-1440.png
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-view-all-library-360-dark.png
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-view-all-search-1440.png
+reports/implementation/IMP17/evidence/IMP17-T03-e2e-loop1-view-all-search-360-dark.png
+tests/e2e/battery.py
+tests/frontend/imp12-t02-paseb-api.test.tsx
+tests/frontend/imp17-t02-loop2-export.test.tsx
+tests/integration/ingestion/test_imp17_loop2_export_post.py
+
+[rutas prohibidas]
+0 coincidencias
+
+[dependencias / Docker / CI]
+0 coincidencias
+
+[git diff --check del rango]
+reports/implementation/IMP17/IMP17-T01-developer.md:191: new blank line at EOF.
+reports/implementation/IMP17/IMP17-T02-designer.md:206: new blank line at EOF.
+reports/implementation/IMP17/IMP17-T03-e2e.md:148: new blank line at EOF.
+reports/implementation/IMP17/evidence/IMP17-T02-loop2-green.txt:48: new blank line at EOF.
+reports/implementation/IMP17/evidence/IMP17-T02-loop2-red.txt:33: new blank line at EOF.
+exit=2

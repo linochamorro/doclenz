@@ -1,0 +1,74 @@
+IMP17-T03-auditor - Reauditoria 3 L04: cierre Tester/evidencias
+HEAD: 3d3b2f6 - producto: 0a698dc - P4 = 0
+
+[battery.py commiteado en 3d3b2f6]
+3d3b2f6 test(IMP17-T03): verify POST export for large selections
+ tests/e2e/battery.py | 104 ++++++++++++++++++++++++++++++++++++++++++++++-----
+ 1 file changed, 95 insertions(+), 9 deletions(-)
+HEAD:tests/e2e/battery.py: selected_posts = [entry for entry in export_requests if entry["method"] == "POST"]
+HEAD:tests/e2e/battery.py: assert len(selected_posts) == 1, export_requests
+HEAD:tests/e2e/battery.py: selected_post = selected_posts[0]
+HEAD:tests/e2e/battery.py: global_gets = [entry for entry in export_requests if entry["method"] == "GET"]
+HEAD:tests/e2e/battery.py: assert len(global_gets) == 1, export_requests
+
+[Tester report: dictamen y §15]
+IMP17-T03-tester.md:9: - **Dictamen final (re-verificación §15):** **`CONFORME / PASSED`** sobre `HEAD 3d3b2f6`: `CA-01`..`CA-07` `PASSED`; `M01` y `M01-R` cerrados (topes a 1000 y export por `POST`); Gate E2E **99/99**; backend **945+945**; frontend **670/670**; `0 pageerror` / `0 HTTP 5xx`.
+IMP17-T03-tester.md:10: - **Dictamen inicial (histórico, superado por §15):** **`NO-PASSED`** sobre `HEAD ee7409c` por `M01` (con «Todos» y > 200 seleccionados, export/bulk respondían `422`).
+IMP17-T03-tester.md:189: | Resultado | **99 passed, 0 failed** en **610,32 s** (0:10:10) |
+IMP17-T03-tester.md:270: ## 15. Re-verificación final tras el loop `M01`/`M01-R` (2026-12-11)
+IMP17-T03-tester.md:274: - **Dictamen de la re-verificación:** **`CONFORME / PASSED`**.
+IMP17-T03-tester.md:301: | Resultado | **99 passed, 0 failed** en **728,31 s** (0:12:08) |
+IMP17-T03-tester.md:314: | Backend canónico | **945 passed, 3 skipped** (533,03 s) | `IMP17-T03-tester-final-backend.txt` |
+IMP17-T03-tester.md:315: | Backend invertido | **945 passed, 3 skipped** (579,81 s) | `IMP17-T03-tester-final-backend.txt` |
+IMP17-T03-tester.md:316: | Frontend | **670 passed / 670** en **83 suites** (107,23 s) | `IMP17-T03-tester-final-suite.txt` |
+IMP17-T03-tester.md:328: **`CONFORME / PASSED`** para `P-05-IMP17` sobre `HEAD 3d3b2f6`:
+
+[HEAD vs arbol: el §15 esta en working tree, no en HEAD]
+HEAD NO contiene §15 (actualizacion en working tree)
+
+[Evidencias finales normalizadas]
+IMP17-T03-tester-final-audits.txt
+IMP17-T03-tester-final-backend.txt
+IMP17-T03-tester-final-console.json
+IMP17-T03-tester-final-console.txt
+IMP17-T03-tester-final-e2e-pytest.txt
+IMP17-T03-tester-final-green.txt
+IMP17-T03-tester-final-library-1000-dark.png
+IMP17-T03-tester-final-library-1000-light.png
+IMP17-T03-tester-final-library-260-light.png
+IMP17-T03-tester-final-library-260-selected-dark.png
+IMP17-T03-tester-final-library-260-selected-light.png
+IMP17-T03-tester-final-probe.json
+IMP17-T03-tester-final-results.json
+IMP17-T03-tester-final-results.txt
+IMP17-T03-tester-final-search-bulk-260.png
+IMP17-T03-tester-final-static.txt
+IMP17-T03-tester-final-suite.txt
+
+[git status --porcelain]
+ M STATE.md
+ M docs/sdd/tasks.md
+ M reports/implementation/IMP17/IMP17-T03-tester.md
+?? .pi/
+?? reports/audits/IMP17/
+?? reports/implementation/IMP17/IMP17-T01-architect.md
+?? reports/implementation/IMP17/IMP17-T02-architect.md
+?? reports/implementation/IMP17/IMP17-T03-architect.md
+?? reports/implementation/IMP17/evidence/IMP17-T03-tester-final-audits.txt
+?? reports/implementation/IMP17/evidence/IMP17-T03-tester-final-backend.txt
+?? reports/implementation/IMP17/evidence/IMP17-T03-tester-final-console.json
+?? reports/implementation/IMP17/evidence/IMP17-T03-tester-final-console.txt
+?? reports/implementation/IMP17/evidence/IMP17-T03-tester-final-e2e-pytest.txt
+?? reports/implementation/IMP17/evidence/IMP17-T03-tester-final-green.txt
+?? reports/implementation/IMP17/evidence/IMP17-T03-tester-final-library-1000-dark.png
+?? reports/implementation/IMP17/evidence/IMP17-T03-tester-final-library-1000-light.png
+?? reports/implementation/IMP17/evidence/IMP17-T03-tester-final-library-260-light.png
+?? reports/implementation/IMP17/evidence/IMP17-T03-tester-final-library-260-selected-dark.png
+?? reports/implementation/IMP17/evidence/IMP17-T03-tester-final-library-260-selected-light.png
+?? reports/implementation/IMP17/evidence/IMP17-T03-tester-final-probe.json
+?? reports/implementation/IMP17/evidence/IMP17-T03-tester-final-results.json
+?? reports/implementation/IMP17/evidence/IMP17-T03-tester-final-results.txt
+?? reports/implementation/IMP17/evidence/IMP17-T03-tester-final-search-bulk-260.png
+?? reports/implementation/IMP17/evidence/IMP17-T03-tester-final-static.txt
+?? reports/implementation/IMP17/evidence/IMP17-T03-tester-final-suite.txt
+?? reports/verification/P05-IMP17-architect.md

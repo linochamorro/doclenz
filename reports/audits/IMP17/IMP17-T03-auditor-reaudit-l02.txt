@@ -1,0 +1,21 @@
+IMP17-T03-auditor - Reauditoria L02 (docs/architecture/04 §19 vs CSS real)
+P4 = 0 - rutas relativas
+
+[Documento §19]
+docs/architecture/04-api-and-component-contract.md:201: - **`CA-01`/`CA-02` Login en una pantalla (`LoginView.tsx` + `App.tsx` + `styles.css`):** `Shell` añade la clase `main-content-login` al `<main>` solo en `/login`; la regla base es `display: flex; flex-direction: column; justify-content: flex-start; padding: 16px` y, desde `@media (min-width: 960px)`, `justify-content: center`, de modo que la vista queda centrada en el alto disponible. `.login-view` ocupa `width: 100%` y `.login-hero-media` se acota con `max-height: clamp(190px, 34vh, 290px)` (16/9 en móvil, 4/3 desde 960 px) y `object-fit: contain`; se retiran la `min-height` fija y las viñetas `.login-hero-points`. El copy ES/EN es exactamente: eyebrow `COMPROBANTES SUNAT · BOLETAS Y FACTURAS` / `SUNAT RECEIPTS · INVOICES & SALES RECEIPTS`, titular `Organiza tus boletas y facturas en segundos.` / `Organize your receipts and invoices in seconds.` y subtítulo corto (`auth.hero.summary`), sin la palabra «buscables». El hero conserva `[data-testid="login-hero-image"]` (`/login-hero.png`, `naturalWidth > 0`) y el SVG `login-hero-fallback`; la tarjeta mantiene `h2` «Iniciar sesión», `#login-username`/`#login-password`, validación y `role="alert"`.
+docs/architecture/04-api-and-component-contract.md:203: - **`CA-04` Visor sticky (`DocumentView.tsx` + `styles.css`):** en `@media (min-width: 768px)` `.viewer-pages` es `position: sticky; top: calc(64px + 1rem); align-self: start; display: flex; flex-direction: column; max-height: calc(100vh - 6rem); overflow: hidden`, y `.viewer-pages .image-container`/`.ocr-panel` reciben `flex: 1 1 auto; min-height: 0; overflow: auto`. La pestaña Imagen conserva el zoom 50-300 % (`ZOOM_MIN`/`ZOOM_MAX`), `data-can-pan` y el arrastre con puntero dentro del contenedor. En móvil (regla base, una columna) no hay `sticky`.
+docs/architecture/04-api-and-component-contract.md:205: - **`CA-06` «Ver todos» (`ViewSizeSelector.tsx` + `LibraryView.tsx` + `SearchView.tsx`):** componente compartido `ViewSizeSelector` (`<label for>` + `<select>`, `ViewSizeValue = number | "all"`) con opciones Biblioteca `10 · 25 · 50 · Todos` (default 10) y Búsqueda `20 · 50 · Todos` (default 20). «Todos» traduce a `page_size=1000` (`ALL_PAGE_SIZE`), reinicia página y selección, oculta la paginación cuando `total <= pageSize` y aplica `table-scroll-all` / `result-list-scroll` (scroll vertical `64vh` / `62vh` con `overscroll-behavior: contain`). La selección, el export de seleccionados (`document_ids`) y la edición/borrado en lote operan sobre todas las filas cargadas (topes backend alineados a 1000). Se conservan filtros, export global, paginación normal y «← Atrás».
+
+[CSS real]
+frontend/src/styles.css:649: .main-content-login {
+frontend/src/styles.css:652: justify-content: flex-start;
+frontend/src/styles.css:756: .main-content-login {
+frontend/src/styles.css:757: justify-content: center;
+frontend/src/styles.css:1323: top: calc(64px + 1rem);
+
+[Paginacion real]
+frontend/src/features/library/LibraryView.tsx:468: {total > pageSize ? (
+frontend/src/features/search/SearchView.tsx:527: {!searchQuery.isPending && !searchQuery.isError && total > pageSize ? (
+
+[Residuos de la redaccion anterior]
+0 coincidencias

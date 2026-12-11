@@ -1,0 +1,27 @@
+IMP17-T03-auditor - Reauditoria: residuales L01/L03/INFO sin cambios
+P4 = 0 - rutas relativas
+
+[L01 /query sigue usando documents.document_date]
+backend/app/modules/search/query_service.py:46: "SELECT c.id, c.document_id, d.title, d.profile_id, d.document_date, "
+backend/app/modules/search/query_service.py:303: document.document_date,
+
+[L03 N+1 en /documents sin selectinload]
+backend/app/modules/ingestion/routes.py:695: receipt=receipt_response(row.receipt, include_items=False)
+backend/app/adapters/db/models.py:167: receipt: Mapped[Receipt | None] = relationship(
+
+[Archivos del fix que tocarian esos residuales]
+0 coincidencias: L01/L03 siguen intactos
+
+[INFO: sticky literal, seleccion de Biblioteca, S96, S97, 360, EOF]
+styles.css:1323: top: calc(64px + 1rem);
+LibraryView.tsx:111: const deletableIds = documents
+LibraryView.tsx:402: setSelectedIds(event.target.checked ? deletableIds : []);
+battery.py:9886: page.locator('[data-testid="library-select-all"]').check()
+battery.py:9980: page.locator('[data-testid="search-select-all"]').check()
+battery.py:10050: page.locator('[data-testid="search-select-all"]').check()
+battery.py:10163: semantic_hit = any(item["document_id"] == document_id for item in semantic["items"])
+
+[git diff --check del fix]
+reports/implementation/IMP17/IMP17-T01-developer.md:159: new blank line at EOF.
+reports/implementation/IMP17/evidence/IMP17-T03-tester-e2e-pytest.txt:109: new blank line at EOF.
+exit=2

@@ -1,0 +1,40 @@
+IMP17-T03-auditor - CA-07: fecha efectiva COALESCE y sincronizacion document_date
+P4 = 0 - rutas relativas
+
+[Caminos corregidos]
+backend/app/modules/search/service.py:36: "COALESCE(r.issue_date, d.document_date) AS document_date, "
+backend/app/modules/search/service.py:51: "COALESCE(r.issue_date, d.document_date) AS document_date, c.content, "
+backend/app/modules/search/service.py:275: effective_date = func.coalesce(Receipt.issue_date, Document.document_date)
+backend/app/modules/search/service.py:284: statement = statement.where(effective_date == filters.date_eq)
+backend/app/modules/search/service.py:286: statement = statement.where(effective_date >= filters.date_from)
+backend/app/modules/search/service.py:288: statement = statement.where(effective_date <= filters.date_to)
+backend/app/modules/search/service.py:340: document_date=receipt.issue_date or document.document_date,
+backend/app/modules/search/service.py:429: document_date=issue_date or document.document_date,
+
+[Sincronizacion en receipts/service.py]
+backend/app/modules/receipts/service.py:224: document.document_date = data.issue_date
+backend/app/modules/receipts/service.py:285: document.document_date = data.issue_date
+backend/app/modules/receipts/service.py:442: document.document_date = payload.issue_date
+
+[Residual /query: sigue usando documents.document_date]
+backend/app/modules/search/query_service.py:46: "SELECT c.id, c.document_id, d.title, d.profile_id, d.document_date, "
+backend/app/modules/search/query_service.py:303: document.document_date,
+frontend/src/features/search/SearchView.tsx:9: * `IMP14-T02` (`CA-01`): el panel «Consulta / Preguntar» ya no se expone en
+frontend/src/features/search/SearchView.tsx:11: * Evals, pero no tiene superficie en esta vista.
+
+[TDD de fechas]
+tests/integration/search/test_imp17_date_filter.py:92: @pytest.mark.parametrize("mode", ["lexical", "semantic", "hybrid"])
+tests/integration/search/test_imp17_date_filter.py:93: def test_text_search_range_uses_issue_date_when_document_date_is_missing(
+tests/integration/search/test_imp17_date_filter.py:115: @pytest.mark.parametrize("mode", ["lexical", "semantic", "hybrid"])
+tests/integration/search/test_imp17_date_filter.py:116: def test_text_search_range_uses_issue_date_when_document_date_is_stale(
+tests/integration/search/test_imp17_date_filter.py:138: def test_text_search_date_eq_uses_issue_date_when_document_date_is_stale(
+tests/integration/search/test_imp17_date_filter.py:154: def test_filter_only_date_eq_uses_issue_date_or_document_date_fallback(
+tests/integration/search/test_imp17_date_filter.py:177: def test_filter_only_range_uses_issue_date_when_document_date_is_missing(
+tests/integration/ingestion/test_imp17_document_date_sync.py:69: def test_ingestion_syncs_document_date_with_issue_date(f02_api: F02ApiContext) -> None:
+tests/integration/ingestion/test_imp17_document_date_sync.py:78: def test_patch_issue_date_syncs_document_date(f02_api: F02ApiContext) -> None:
+tests/integration/ingestion/test_imp17_document_date_sync.py:100: def test_reextract_syncs_document_date_with_issue_date(f02_api: F02ApiContext) -> None:
+
+[E2E S97: el hit semantico se registra pero no se asevera]
+tests/e2e/battery.py:10095: semantic = _search(ctx, {"query": needle, "mode": "semantic", **range_june})
+tests/e2e/battery.py:10096: semantic_hit = any(item["document_id"] == document_id for item in semantic["items"])
+tests/e2e/battery.py:10143: "semantic": semantic_hit,
