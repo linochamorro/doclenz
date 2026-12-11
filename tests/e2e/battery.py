@@ -9883,6 +9883,19 @@ def s96_view_all(ctx: BatteryContext) -> dict[str, Any]:
         assert scroll["maxHeight"] != "none", scroll
         checkboxes = page.locator('[data-testid="library-row-select"]')
         assert checkboxes.count() == rows, checkboxes.count()
+        export_requests: list[dict[str, Any]] = []
+        page.on(
+            "request",
+            lambda request: export_requests.append(
+                {
+                    "method": request.method,
+                    "url": request.url,
+                    "json": request.post_data_json,
+                }
+            )
+            if "receipts/export.xlsx" in request.url
+            else None,
+        )
         page.locator('[data-testid="library-select-all"]').check()
         assert page.locator('[data-testid="selection-count"]').inner_text().strip() == (
             f"{rows} seleccionados"
@@ -9895,7 +9908,43 @@ def s96_view_all(ctx: BatteryContext) -> dict[str, Any]:
         assert len(exported_rows) == rows, (len(exported_rows), rows)
         assert len(exported_rows) > 200, len(exported_rows)
         library_export_rows = len(exported_rows)
+        selected_posts = [entry for entry in export_requests if entry["method"] == "POST"]
+        assert len(selected_posts) == 1, export_requests
+        selected_post = selected_posts[0]
+        assert "document_ids" not in selected_post["url"], selected_post["url"]
+        assert len(selected_post["json"]["document_ids"]) == rows, selected_post
         page.locator('[data-testid="selection-clear"]').click()
+
+        # GET global por filtro, sin selección: sigue funcionando y sin ids.
+        with page.expect_response(
+            lambda response: response.request.method == "GET"
+            and "/api/v1/documents" in response.url
+            and "profile_id=boleta" in response.url,
+            timeout=30_000,
+        ):
+            page.locator(".library-toolbar .segmented button").filter(
+                has_text="Boletas"
+            ).click()
+        page.wait_for_timeout(400)
+        export_requests.clear()
+        global_path = _download_selected_xlsx(
+            page, page.get_by_role("button", name="Exportar a Excel", exact=True)
+        )
+        _global_header, global_rows = _workbook_rows(global_path)
+        assert len(global_rows) > 200, len(global_rows)
+        global_gets = [entry for entry in export_requests if entry["method"] == "GET"]
+        assert len(global_gets) == 1, export_requests
+        assert "document_ids" not in global_gets[0]["url"], global_gets[0]["url"]
+        assert "receipt_type=boleta" in global_gets[0]["url"], global_gets[0]["url"]
+        with page.expect_response(
+            lambda response: response.request.method == "GET"
+            and "/api/v1/documents" in response.url,
+            timeout=30_000,
+        ):
+            page.locator(".library-toolbar .segmented button").filter(
+                has_text="Todos"
+            ).click()
+        page.wait_for_timeout(300)
         captures["library-1440"] = _capture_evidence(
             page, evidence / "IMP17-T03-e2e-view-all-library-1440.png"
         )
@@ -9922,8 +9971,23 @@ def s96_view_all(ctx: BatteryContext) -> dict[str, Any]:
             "scroll": scroll,
             "pagination_all": 0,
             "export_rows": library_export_rows,
+            "export_method": "POST",
+            "global_export_rows": len(global_rows),
+            "global_get_filter": "receipt_type=boleta",
         }
 
+        with page.expect_response(
+            lambda response: response.request.method == "GET"
+            and "/api/v1/documents" in response.url
+            and "page_size=1000" in response.url,
+            timeout=30_000,
+        ):
+            page.select_option("#library-view-size", "all")
+        page.wait_for_function(
+            """(expected) => document.querySelectorAll('table.receipt-table tbody tr').length === expected""",
+            arg=min(library_total, 1000),
+            timeout=30_000,
+        )
         page.set_viewport_size({"width": 360, "height": 800})
         _theme(page, "dark")
         mobile_overflow = _measure_overflow(page)
@@ -9987,12 +10051,29 @@ def s96_view_all(ctx: BatteryContext) -> dict[str, Any]:
         )
 
         # Export seleccionado >200: un XLSX con todas las filas, sin 422.
+        export_requests: list[dict[str, Any]] = []
+        page.on(
+            "request",
+            lambda request: export_requests.append(
+                {
+                    "method": request.method,
+                    "url": request.url,
+                    "json": request.post_data_json,
+                }
+            )
+            if "receipts/export.xlsx" in request.url
+            else None,
+        )
         export_path = _download_selected_xlsx(
             page, page.locator('[data-testid="search-export"]')
         )
         _header, exported_rows = _workbook_rows(export_path)
         assert len(exported_rows) == search_total, (len(exported_rows), search_total)
         assert len(exported_rows) > 200, len(exported_rows)
+        selected_posts = [entry for entry in export_requests if entry["method"] == "POST"]
+        assert len(selected_posts) == 1, export_requests
+        assert "document_ids" not in selected_posts[0]["url"], selected_posts[0]["url"]
+        assert len(selected_posts[0]["json"]["document_ids"]) == search_total, selected_posts[0]
 
         # Edición en lote >200: un solo POST aceptado y resumen correcto.
         page.locator('[data-testid="search-bulk-edit"]').click()
@@ -10025,20 +10106,12 @@ def s96_view_all(ctx: BatteryContext) -> dict[str, Any]:
             "scroll": search_scroll,
             "pagination_all": 0,
             "export_rows": len(exported_rows),
+            "export_method": "POST",
             "bulk_updated": search_total,
         }
 
         page.set_viewport_size({"width": 360, "height": 800})
         _theme(page, "dark")
-        mobile_overflow = _measure_overflow(page)
-        assert mobile_overflow["overflow"] == 0, mobile_overflow
-        captures["search-360-dark"] = _capture_evidence(
-            page, evidence / "IMP17-T03-e2e-view-all-search-360-dark.png"
-        )
-
-        # Borrado en lote >200: vuelve a «Todos», selecciona y confirma.
-        page.set_viewport_size({"width": 1440, "height": 900})
-        _theme(page, "light")
         posts.clear()
         page.select_option("#search-view-size", "all")
         _wait_request_payload(page, posts, 1000)
@@ -10047,6 +10120,15 @@ def s96_view_all(ctx: BatteryContext) -> dict[str, Any]:
             arg=search_total,
             timeout=30_000,
         )
+        mobile_overflow = _measure_overflow(page)
+        assert mobile_overflow["overflow"] == 0, mobile_overflow
+        captures["search-360-dark"] = _capture_evidence(
+            page, evidence / "IMP17-T03-e2e-view-all-search-360-dark.png"
+        )
+
+        # Borrado en lote >200: vuelve a 1440, selecciona y confirma.
+        page.set_viewport_size({"width": 1440, "height": 900})
+        _theme(page, "light")
         page.locator('[data-testid="search-select-all"]').check()
         assert page.locator('[data-testid="search-selection-count"]').inner_text().strip() == (
             f"{search_total} seleccionados"
@@ -10072,8 +10154,12 @@ def s96_view_all(ctx: BatteryContext) -> dict[str, Any]:
             "library": library_total,
             "search": search_total,
             "export_rows": library_export_rows,
+            "export_transport": "POST",
+            "global_get_filter": True,
             "bulk_updated": search_total,
             "bulk_deleted": search_total,
+            "e2e_seed": 256,
+            "thousand_ids": "backend_integration_documented",
         },
         "selection_export": True,
         "cleanup": {"total_restored": True},

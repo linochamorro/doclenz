@@ -143,6 +143,43 @@ uv run --project backend pytest tests/e2e/test_e2e_battery.py -v --tb=short
 - `IMP17-T03-e2e-loop1-pytest.txt` — salida completa normalizada.
 - `IMP17-T03-e2e-loop1-green.txt` — resumen GREEN.
 - `IMP17-T03-e2e-loop1-login-*`, `IMP17-T03-e2e-loop1-modal-*`, `IMP17-T03-e2e-loop1-sticky-*`, `IMP17-T03-e2e-loop1-view-all-*` — capturas del loop.
-- `IMP17-T03-e2e-loop1-s88-login-*` — capturas de regresión de `S88`.
-- `IMP17-T03-e2e-loop1-IMP5-T04-dev-bootstrap.*` — sonda real de `S29` (nombre histórico conservado).
+- `IMP17-T03-e2e-loop1-s88-login-*` - capturas de regresión de `S88`.
+- `IMP17-T03-e2e-loop1-IMP5-T04-dev-bootstrap.*` - sonda real de `S29` (nombre histórico conservado).
+
+---
+
+## 13. Loop 2 — `M01-R` exportación por POST para selecciones grandes
+
+- **Base bajo prueba:** `HEAD 0a698dc` (`fix(IMP17-T02): export selected receipts via POST for large selections`).
+- **Alcance modificado:** solo `tests/e2e/battery.py` y este reporte/evidencias.
+- **Dictamen:** **CONFORME / PASSED — 99/99 nodos** · `0 pageerror` · `0 HTTP 5xx`.
+
+### 13.1 `S96` ampliado — `M01-R` — **PASSED** (`70.67 s`)
+
+- Se siembran **256 comprobantes sintéticos** por API real; Biblioteca queda con **279** filas y Búsqueda con **256** resultados.
+- **Export seleccionado >200 desde Biblioteca:** se captura **`POST /api/v1/receipts/export.xlsx`**, con `body.document_ids` de **279** ids, sin `document_ids` en la query; el XLSX descargado contiene **279 filas**.
+- **Export seleccionado >200 desde Búsqueda:** **`POST /api/v1/receipts/export.xlsx`** con **256** ids y XLSX de **256 filas**; sin 422 ni límite de URL.
+- **GET global por filtro sin selección:** con el filtro `Boletas`, se captura **`GET /api/v1/receipts/export.xlsx?receipt_type=boleta`**, sin `document_ids`; el XLSX contiene **265 filas**. El filtro vuelve a `Todos` después.
+- Edición en lote >200: `POST /api/v1/receipts/bulk-update` con 256 ids → éxito; borrado en lote >200: `POST /api/v1/documents/bulk-delete` con 256 ids → éxito.
+- «Ver todos» mantiene `page_size=1000`, scroll vertical y paginación oculta; `25/50` y `20/50` conservan la paginación normal.
+- **1000 ids:** el E2E se limita a 279 para no alargar el Gate con 1000 subidas; el backend cubre el tope de 1000 en pruebas de integración y el contrato `ExportSelectionRequest` lo declara (`min_length=1, max_length=1000`). Queda documentado como `backend_integration_documented`.
+
+### 13.2 Gate Loop 2, consola y red
+
+- Comando exacto: `DOCLENZ_E2E_EVIDENCE_STEM=IMP17-T03-e2e-loop2`; **99/99 PASSED** en **701.81 s** (`98 escenarios + test_e2e_screenshots`).
+- Nodos: `S96 PASSED (70.67 s)`; `S00`..`S97` y `S30`/capturas también `PASSED`.
+- `page_errors`: **0** · `HTTP 5xx`: **0** · red: `401 × 137`, `404 × 4`, `422 × 3`, `415 × 2` (los 422 son rechazos esperados de otros escenarios; export POST y bulk >200 respondieron 200).
+- `port 8000: 0 listeners` · `port 5173: 0 listeners` · `workdir removed: yes`.
+- `docs/images/`, `IMP12` e `IMP13` restaurados; `temporary/` intacto; `check-hygiene.py = 0 (P4 = 0)`.
+
+### 13.3 Evidencias Loop 2 (`reports/implementation/IMP17/evidence/`)
+
+- `IMP17-T03-e2e-loop2-results.json` / `.txt` — 98 escenarios + `S30`, con `over_200` y `export_method=POST`.
+- `IMP17-T03-e2e-loop2-console.json` / `.txt` — consola, `pageerror`, red y teardown.
+- `IMP17-T03-e2e-loop2-pytest.txt` — salida completa normalizada.
+- `IMP17-T03-e2e-loop2-green.txt` — resumen GREEN.
+- `IMP17-T03-e2e-loop2-login-*`, `IMP17-T03-e2e-loop2-modal-*`, `IMP17-T03-e2e-loop2-sticky-*`, `IMP17-T03-e2e-loop2-view-all-*` — capturas del loop.
+- `IMP17-T03-e2e-loop2-s88-login-*` — capturas de regresión de `S88`.
+- `IMP17-T03-e2e-loop2-IMP5-T04-dev-bootstrap.*` — sonda real de `S29` (nombre histórico conservado).
+
 
