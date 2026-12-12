@@ -1,0 +1,26 @@
+IMP18-T03 — Backend canónico e invertido (reejecutado por el Tester independiente)
+Fecha: 2026-12-11 · HEAD 9c77cc4 · P4 = 0
+
+Backend canónico (desde backend/):
+  uv run python -m pytest -q ../tests/unit ../tests/integration ../tests/evals \
+    --basetemp ../tests/.tmp/tester-imp18/canonical
+Resultado: 973 passed, 3 skipped, 0 failed (528,25 s).
+
+Backend invertido (desde backend/):
+  uv run python -m pytest -q ../tests/evals ../tests/integration ../tests/unit \
+    --basetemp ../tests/.tmp/tester-imp18/inverted
+Resultado: 973 passed, 3 skipped, 0 failed (521,69 s).
+
+Ambos órdenes terminan con exit code 0. La línea base P-05-IMP17 era 945 passing;
+28 pruebas nuevas de IMP18 (21 de patrón/nombre + 4 de nombres/concurrencia + 3 de
+restore/preventivo) explican 973; los 3 skipped son preexistentes.
+
+[Resumen canónico]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+973 passed, 3 skipped, 14 warnings in 528.25s (0:08:48)
+
+[Resumen invertido]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+973 passed, 3 skipped, 14 warnings in 521.69s (0:08:41)

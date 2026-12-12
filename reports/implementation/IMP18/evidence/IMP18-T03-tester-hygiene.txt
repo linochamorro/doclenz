@@ -1,0 +1,10 @@
+IMP18-T03 — Higiene (Tester independiente)
+Fecha: 2026-12-11 · HEAD 9c77cc4
+
+uv run --project backend python tools/scripts/check-hygiene.py:
+check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+HYGIENE=0
+
+Nota de transparencia: una comprobación intermedia (mientras el Auditor terminaba sus
+evidencias) marcó `reports/audits/IMP18/IMP18-T03-auditor-scope.txt` por un literal de
+ruta de host; el archivo se normalizó después (21:18) y el árbol final queda en 0.

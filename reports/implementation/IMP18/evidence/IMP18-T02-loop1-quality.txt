@@ -1,0 +1,17 @@
+pnpm typecheck
+
+$ tsc --noEmit
+
+pnpm lint
+
+$ eslint src
+
+pnpm build
+
+
+dist/index.html                   0.51 kB Ôöé gzip:   0.31 kB
+dist/assets/index-CEDkB1GR.css   58.26 kB Ôöé gzip:   9.56 kB
+dist/assets/index-Clj9g-UX.js   568.75 kB Ôöé gzip: 162.81 kB
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+Ô£ô built in 6.20s
+

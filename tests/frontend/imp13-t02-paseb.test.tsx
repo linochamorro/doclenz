@@ -255,6 +255,33 @@ describe("IMP13-T02 · CA-03 · Recuperación", () => {
     expect(screen.getByText(/Los datos de DocLenz cambiaron/)).toBeInTheDocument();
   });
 
+  it("5b. el respaldo preventivo interno conservado no se muestra como descargable", async () => {
+    const user = userEvent.setup();
+    mocks.restore.mockResolvedValue({
+      ...restoreResult,
+      pre_restore_backup: ".pre-restore-abc123.zip",
+    });
+    wrap(<SystemTab />);
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Respaldo local" }),
+      artifacts[0].filename,
+    );
+    await user.click(screen.getByRole("button", { name: "Restaurar" }));
+    const dialog = screen.getByRole("dialog", {
+      name: "Advertencia: sobrescribir la base de datos",
+    });
+    await user.click(
+      within(dialog).getByRole("button", { name: "Sí, sobrescribir y restaurar" }),
+    );
+
+    expect(await screen.findByText(/3 documentos y 4 comprobantes/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/respaldo preventivo interno se conservó/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/\.pre-restore-abc123\.zip/)).not.toBeInTheDocument();
+  });
+
   it("6. cancelar la confirmación no restaura y restaurar por archivo envía el File", async () => {
     const user = userEvent.setup();
     wrap(<SystemTab />);
@@ -355,6 +382,8 @@ describe("IMP13-T02 · CA-03 · Recuperación", () => {
       "settings.system.restore.confirmAction",
       "settings.system.restore.starting",
       "settings.system.restore.success",
+      "settings.system.restore.success.cleaned",
+      "settings.system.restore.success.preRestoreInternal",
       "settings.system.restore.changed",
       "settings.system.restore.error",
       "settings.system.restore.error.unauthorized",

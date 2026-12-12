@@ -8,7 +8,7 @@
  * `UNSUPPORTED_MEDIA_TYPE`.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import {
   useDocuments,
@@ -57,10 +57,16 @@ export function LibraryView() {
   const { t } = useI18n();
   const { user } = useAuth();
   const [page, setPage] = useState(1);
+  // `IMP18-T02` Loop 1 (`M01`): último total confirmado por el servidor. Se
+  // actualiza antes de pintar para calcular `currentPage` sin consultar una
+  // página fuera de rango cuando el total baja tras un borrado.
+  const [knownTotal, setKnownTotal] = useState(0);
   // `IMP17-T02` (`CA-06`): 10/25/50/Todos; por defecto 10.
   const [viewSize, setViewSize] = useState<ViewSizeValue>(PAGE_SIZE);
   const pageSize = viewSize === "all" ? ALL_PAGE_SIZE : viewSize;
   const allView = viewSize === "all";
+  const totalPages = Math.max(1, Math.ceil(knownTotal / pageSize));
+  const currentPage = Math.min(page, totalPages);
   const [filter, setFilter] = useState<ReceiptFilter>("all");
   const [exportState, setExportState] = useState<
     { kind: "idle" } | { kind: "success"; filename: string } | { kind: "error" }
@@ -79,7 +85,10 @@ export function LibraryView() {
   const selectAllRef = useRef<HTMLInputElement>(null);
 
   const documentsQuery = useDocuments({
-    page,
+    // `IMP18-T02` Loop 1 (`M01`): nunca se consulta una página fuera de rango.
+    // Si el total baja tras borrar, `currentPage` acota la consulta a la última
+    // página válida en el mismo render.
+    page: currentPage,
     page_size: pageSize,
     // IMP5-T03 (`M07`): el tipo se filtra en el servidor (`profile_id`) para
     // no limitar el filtro a los 10 documentos de la página actual.
@@ -104,8 +113,7 @@ export function LibraryView() {
   const exportingAll = exporting === "all" || (exporting === null && exportReceipts.isPending);
 
   const documents = (documentsQuery.data?.items ?? []) as LibraryDocument[];
-  const total = documentsQuery.data?.total ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const total = documentsQuery.data?.total ?? knownTotal;
   // Filas seleccionables de la vista actual: solo las que el RBAC permite
   // eliminar. El checkbox ajeno queda deshabilitado y nunca entra al payload.
   const deletableIds = documents
@@ -115,6 +123,24 @@ export function LibraryView() {
   const selectedCount = selectedIds.length;
   const allSelected = deletableIds.length > 0 && selectedCount === deletableIds.length;
   const someSelected = selectedCount > 0 && !allSelected;
+
+  /**
+   * `IMP18-T02` Loop 1 (`M01`): el total del servidor se aplica antes del
+   * pintado para que `currentPage` se acote en el mismo commit. Sin bucle: solo
+   * actualiza cuando el total cambia de forma real.
+   */
+  useLayoutEffect(() => {
+    const nextTotal = documentsQuery.data?.total;
+    if (nextTotal !== undefined && nextTotal !== knownTotal) {
+      setKnownTotal(nextTotal);
+    }
+  }, [documentsQuery.data, knownTotal]);
+
+  // `M01`: sincroniza el estado `page` con la última página válida. Si ya está
+  // dentro de rango devuelve el mismo valor y no provoca un render extra.
+  useEffect(() => {
+    setPage((current) => (current > totalPages ? totalPages : current));
+  }, [totalPages]);
 
   // Poda defensiva: si la consulta cambia (borrado, filtro o página), ninguna
   // selección puede apuntar a una fila que ya no está visible.
@@ -491,7 +517,7 @@ export function LibraryView() {
         <nav className="pagination" aria-label={t("library.pagination.label")}>
           <button
             type="button"
-            disabled={page <= 1}
+            disabled={currentPage <= 1}
             onClick={() => {
               clearSelection();
               setPage((current) => Math.max(1, current - 1));
@@ -500,11 +526,11 @@ export function LibraryView() {
             {t("library.pagination.prev")}
           </button>
           <span>
-            {page} / {totalPages}
+            {currentPage} / {totalPages}
           </span>
           <button
             type="button"
-            disabled={page >= totalPages}
+            disabled={currentPage >= totalPages}
             onClick={() => {
               clearSelection();
               setPage((current) => Math.min(totalPages, current + 1));

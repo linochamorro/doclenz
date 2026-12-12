@@ -125,3 +125,79 @@ Evidencia: `IMP18-T02-quality.txt`.
 - `temporary/` intacto; `IMP`/`IMP2` y `docs/images/` sin tocar; **0 push** y sin commit.
 
 **No me autoapruebo.** La verificación independiente de CA-01, CA-02 y CA-04 queda para Tester/Auditor.
+
+---
+
+## §Addendum Loop 1 — M01 (CA-04) y L03 (restore interno)
+
+- **Fecha:** `2026-12-11` · **HEAD producto:** `4262ad0` · **Sin commit ni push**.
+- **Alcance:** solo `frontend/src/features/library/LibraryView.tsx`,
+  `frontend/src/features/settings/components/SystemTab.tsx`,
+  `frontend/src/shared/i18n/dictionaries.ts`,
+  `tests/frontend/imp18-t02-designer.test.tsx` y `tests/frontend/imp13-t02-paseb.test.tsx`.
+  Sin tocar `backend/`, contratos, `tests/e2e/`, `STATE.md`, `docs/sdd/tasks.md`,
+  `docs/images/` ni `temporary/`.
+
+### M01 — página fuera de rango al borrar la última fila
+
+**Causa comprobada:** `page` no se acotaba a `totalPages`. Con 11 comprobantes y
+vista de 10, la página 2 tenía 1 fila. Tras borrarla, el total bajaba a 10 pero la
+consulta seguía pidiendo la página 2: `items = []`, el contador usaba el total
+como si todo cupiera («Mostrando 10 comprobantes») y la paginación desaparecía.
+
+**Corrección:**
+- `knownTotal` conserva el último total confirmado; `totalPages` y
+  `currentPage = min(page, totalPages)` se calculan antes de la consulta.
+- `useDocuments` consulta **`currentPage`**, y la paginación usa `currentPage`
+  para habilitar/deshabilitar y mostrar `Página actual / total`.
+- `useLayoutEffect` aplica el total del servidor antes del pintado (sin flash).
+- `useEffect` sincroniza `page` con `currentPage`; si ya está en rango devuelve el
+  mismo valor y no genera renders extra (sin bucles).
+
+**Verificación real (navegador, SQLite aislada):**
+
+| Estado | Contador | Filas | Paginación | Vacío |
+|---|---|---|---|---|
+| Página 2, antes de borrar | `Mostrando 1 de 11` | 1 | `Anterior 2 / 2 Siguiente` | no |
+| Tras borrar la única fila | `Mostrando 10 comprobantes` | **10** | desaparece (1 sola página) | no |
+
+`docOverflow = 0` en ambos estados. Capturas:
+`IMP18-T02-loop1-m01-page2-before.png` y `IMP18-T02-loop1-m01-page1-after.png`.
+
+### L03 — respaldo preventivo interno conservado no debe parecer descargable
+
+**Causa comprobada:** si la limpieza del preventivo falla, `pre_restore_backup`
+puede empezar por `.pre-restore`; la UI lo interpolaba como si fuera un respaldo
+visible y descargable.
+
+**Corrección:** `SystemTab` detecta el prefijo `.pre-restore` y muestra la clave
+nueva `settings.system.restore.success.preRestoreInternal` (ES/EN):
+«El respaldo preventivo interno se conservó para diagnóstico». No se pinta el
+nombre interno. El caso `null` normal sigue mostrando `success.cleaned` y un
+respaldo visible normal conserva el texto anterior.
+
+**Verificación:** prueba `5b` con `pre_restore_backup = '.pre-restore-abc123.zip'`
+comprueba el mensaje y la ausencia del nombre interno. Captura de la sección
+Recuperación: `IMP18-T02-loop1-l03-preventivo-interno.png` (sin mostrar rutas del
+host). El texto medido confirma `showsInternalName = false` y
+`showsCompleted = true`.
+
+### TDD, suite y estáticos
+
+- **RED:** 24 tests, **2 failed / 22 passed** (M01 y L03). Evidencia:
+  `IMP18-T02-loop1-red.txt`.
+- **GREEN focalizado:** **24/24**.
+- **Suite completa:** **684/684** (682 previos + 2 nuevas).
+- **`pnpm typecheck`:** 0. **`pnpm lint`:** 0. **`pnpm build`:** OK (solo warning
+  preexistente de chunk > 500 kB).
+- **`check-hygiene.py`:** **0 findings (P4 = 0)**.
+- **Teardown:** 0 listeners en 8000/5173; workdir aislado eliminado.
+
+### Evidencias Loop 1
+
+`IMP18-T02-loop1-red.txt`, `IMP18-T02-loop1-green.txt`,
+`IMP18-T02-loop1-suite.txt`, `IMP18-T02-loop1-quality.txt`,
+`IMP18-T02-loop1-hygiene.txt`, `IMP18-T02-loop1-measurements.json` y las tres
+capturas `IMP18-T02-loop1-*.png`.
+
+**No me autoapruebo.** La re-verificación de M01/L03 queda para Tester/Auditor.

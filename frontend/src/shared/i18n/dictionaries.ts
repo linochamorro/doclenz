@@ -785,6 +785,8 @@ export const es = {
     "Recuperación completada: {documents} documentos y {receipts} comprobantes restaurados. Respaldo preventivo: {backup}.",
   "settings.system.restore.success.cleaned":
     "Recuperación completada: {documents} documentos y {receipts} comprobantes restaurados.",
+  "settings.system.restore.success.preRestoreInternal":
+    "Recuperación completada: {documents} documentos y {receipts} comprobantes restaurados. El respaldo preventivo interno se conservó para diagnóstico.",
   "settings.system.restore.changed":
     "Los datos de DocLenz cambiaron. Las listas y búsquedas se actualizarán.",
   "settings.system.restore.error": "No se pudo restaurar el respaldo.",
@@ -1596,6 +1598,8 @@ export const en: Record<TranslationKey, string> = {
     "Recovery complete: {documents} documents and {receipts} receipts restored. Preventive backup: {backup}.",
   "settings.system.restore.success.cleaned":
     "Recovery complete: {documents} documents and {receipts} receipts restored.",
+  "settings.system.restore.success.preRestoreInternal":
+    "Recovery complete: {documents} documents and {receipts} receipts restored. The internal preventive backup was kept for diagnostics.",
   "settings.system.restore.changed":
     "DocLenz data changed. Lists and searches will be refreshed.",
   "settings.system.restore.error": "Could not restore the backup.",

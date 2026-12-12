@@ -1,0 +1,699 @@
+{
+  "CA-01": {
+    "measures": {
+      "1440x900-light": {
+        "100": {
+          "tabsHeight": 42,
+          "zoomHeight": 40,
+          "zoomText": "− 100 % + Restablecer",
+          "stage": {
+            "overflowY": "auto",
+            "scrollHeight": 664,
+            "clientHeight": 664,
+            "scrollWidth": 550,
+            "clientWidth": 550
+          },
+          "pageScrollHeight": 1952,
+          "horizontalOverflow": 0
+        },
+        "125": {
+          "tabsHeight": 42,
+          "zoomHeight": 40,
+          "zoomText": "− 125 % + Restablecer",
+          "stage": {
+            "overflowY": "auto",
+            "scrollHeight": 954,
+            "clientHeight": 638,
+            "scrollWidth": 682,
+            "clientWidth": 550
+          },
+          "pageScrollHeight": 1952,
+          "horizontalOverflow": 0
+        },
+        "200": {
+          "tabsHeight": 42,
+          "zoomHeight": 40,
+          "zoomText": "− 200 % + Restablecer",
+          "stage": {
+            "overflowY": "auto",
+            "scrollHeight": 1513,
+            "clientHeight": 638,
+            "scrollWidth": 1076,
+            "clientWidth": 550
+          },
+          "pageScrollHeight": 1952,
+          "horizontalOverflow": 0
+        },
+        "300": {
+          "tabsHeight": 42,
+          "zoomHeight": 40,
+          "zoomText": "− 300 % + Restablecer",
+          "stage": {
+            "overflowY": "auto",
+            "scrollHeight": 2257,
+            "clientHeight": 638,
+            "scrollWidth": 1602,
+            "clientWidth": 550
+          },
+          "pageScrollHeight": 1952,
+          "horizontalOverflow": 0
+        },
+        "pan": {
+          "before": [
+            0,
+            0
+          ],
+          "after": [
+            120,
+            120
+          ]
+        }
+      },
+      "1440x900-dark": {
+        "100": {
+          "tabsHeight": 42,
+          "zoomHeight": 40,
+          "zoomText": "− 100 % + Restablecer",
+          "stage": {
+            "overflowY": "auto",
+            "scrollHeight": 664,
+            "clientHeight": 664,
+            "scrollWidth": 550,
+            "clientWidth": 550
+          },
+          "pageScrollHeight": 1952,
+          "horizontalOverflow": 0
+        },
+        "125": {
+          "tabsHeight": 42,
+          "zoomHeight": 40,
+          "zoomText": "− 125 % + Restablecer",
+          "stage": {
+            "overflowY": "auto",
+            "scrollHeight": 954,
+            "clientHeight": 638,
+            "scrollWidth": 682,
+            "clientWidth": 550
+          },
+          "pageScrollHeight": 1952,
+          "horizontalOverflow": 0
+        },
+        "200": {
+          "tabsHeight": 42,
+          "zoomHeight": 40,
+          "zoomText": "− 200 % + Restablecer",
+          "stage": {
+            "overflowY": "auto",
+            "scrollHeight": 1513,
+            "clientHeight": 638,
+            "scrollWidth": 1076,
+            "clientWidth": 550
+          },
+          "pageScrollHeight": 1952,
+          "horizontalOverflow": 0
+        },
+        "300": {
+          "tabsHeight": 42,
+          "zoomHeight": 40,
+          "zoomText": "− 300 % + Restablecer",
+          "stage": {
+            "overflowY": "auto",
+            "scrollHeight": 2257,
+            "clientHeight": 638,
+            "scrollWidth": 1602,
+            "clientWidth": 550
+          },
+          "pageScrollHeight": 1952,
+          "horizontalOverflow": 0
+        },
+        "pan": {
+          "before": [
+            0,
+            0
+          ],
+          "after": [
+            120,
+            120
+          ]
+        }
+      },
+      "360x800-light": {
+        "100": {
+          "tabsHeight": 42,
+          "zoomHeight": 40,
+          "zoomText": "− 100 % + Restablecer",
+          "stage": {
+            "overflowY": "auto",
+            "scrollHeight": 451,
+            "clientHeight": 451,
+            "scrollWidth": 326,
+            "clientWidth": 326
+          },
+          "pageScrollHeight": 3242,
+          "horizontalOverflow": 0
+        },
+        "125": {
+          "tabsHeight": 42,
+          "zoomHeight": 40,
+          "zoomText": "− 125 % + Restablecer",
+          "stage": {
+            "overflowY": "auto",
+            "scrollHeight": 558,
+            "clientHeight": 558,
+            "scrollWidth": 402,
+            "clientWidth": 326
+          },
+          "pageScrollHeight": 3349,
+          "horizontalOverflow": 0
+        },
+        "200": {
+          "tabsHeight": 42,
+          "zoomHeight": 40,
+          "zoomText": "− 200 % + Restablecer",
+          "stage": {
+            "overflowY": "auto",
+            "scrollHeight": 879,
+            "clientHeight": 638,
+            "scrollWidth": 628,
+            "clientWidth": 326
+          },
+          "pageScrollHeight": 3429,
+          "horizontalOverflow": 0
+        },
+        "300": {
+          "tabsHeight": 42,
+          "zoomHeight": 40,
+          "zoomText": "− 300 % + Restablecer",
+          "stage": {
+            "overflowY": "auto",
+            "scrollHeight": 1306,
+            "clientHeight": 638,
+            "scrollWidth": 930,
+            "clientWidth": 326
+          },
+          "pageScrollHeight": 3429,
+          "horizontalOverflow": 0
+        },
+        "pan": {
+          "before": [
+            0,
+            0
+          ],
+          "after": [
+            120,
+            120
+          ]
+        }
+      },
+      "360x800-dark": {
+        "100": {
+          "tabsHeight": 42,
+          "zoomHeight": 40,
+          "zoomText": "− 100 % + Restablecer",
+          "stage": {
+            "overflowY": "auto",
+            "scrollHeight": 451,
+            "clientHeight": 451,
+            "scrollWidth": 326,
+            "clientWidth": 326
+          },
+          "pageScrollHeight": 3242,
+          "horizontalOverflow": 0
+        },
+        "125": {
+          "tabsHeight": 42,
+          "zoomHeight": 40,
+          "zoomText": "− 125 % + Restablecer",
+          "stage": {
+            "overflowY": "auto",
+            "scrollHeight": 558,
+            "clientHeight": 558,
+            "scrollWidth": 402,
+            "clientWidth": 326
+          },
+          "pageScrollHeight": 3349,
+          "horizontalOverflow": 0
+        },
+        "200": {
+          "tabsHeight": 42,
+          "zoomHeight": 40,
+          "zoomText": "− 200 % + Restablecer",
+          "stage": {
+            "overflowY": "auto",
+            "scrollHeight": 879,
+            "clientHeight": 638,
+            "scrollWidth": 628,
+            "clientWidth": 326
+          },
+          "pageScrollHeight": 3429,
+          "horizontalOverflow": 0
+        },
+        "300": {
+          "tabsHeight": 42,
+          "zoomHeight": 40,
+          "zoomText": "− 300 % + Restablecer",
+          "stage": {
+            "overflowY": "auto",
+            "scrollHeight": 1306,
+            "clientHeight": 638,
+            "scrollWidth": 930,
+            "clientWidth": 326
+          },
+          "pageScrollHeight": 3429,
+          "horizontalOverflow": 0
+        },
+        "pan": {
+          "before": [
+            0,
+            0
+          ],
+          "after": [
+            120,
+            120
+          ]
+        }
+      }
+    },
+    "captures": [
+      "IMP18-T03-tester-viewer-zoom300-1440x900-light.png",
+      "IMP18-T03-tester-viewer-zoom300-1440x900-dark.png",
+      "IMP18-T03-tester-viewer-zoom300-360x800-light.png",
+      "IMP18-T03-tester-viewer-zoom300-360x800-dark.png"
+    ],
+    "checks": {
+      "levels": [
+        100,
+        125,
+        200,
+        300
+      ],
+      "viewports": [
+        "1440x900",
+        "360x800"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "tabs_complete": true,
+      "zoom_complete": true,
+      "internal_scroll_desktop_only": true,
+      "pan_at_200": true,
+      "horizontal_overflow": 0
+    },
+    "ok": true
+  },
+  "CA-02": {
+    "measures": {
+      "1440x900": {
+        "empty": {
+          "width": 760,
+          "height": 305.796875,
+          "top": 297.09375,
+          "bottom": 602.890625,
+          "scrollHeight": 304,
+          "clientHeight": 304,
+          "scrollWidth": 758,
+          "clientWidth": 758,
+          "overflowY": "auto",
+          "maxHeight": "868px",
+          "columns": 2,
+          "limitsVisible": true,
+          "selectionVisible": false,
+          "actionsVisible": true,
+          "progressVisible": false,
+          "buttons": [
+            {
+              "text": "Importar",
+              "visible": true
+            },
+            {
+              "text": "Cancelar",
+              "visible": true
+            }
+          ],
+          "horizontalOverflow": 0,
+          "viewportHeight": 900
+        },
+        "selected": {
+          "width": 760,
+          "height": 409.796875,
+          "top": 245.09375,
+          "bottom": 654.890625,
+          "scrollHeight": 408,
+          "clientHeight": 408,
+          "scrollWidth": 758,
+          "clientWidth": 758,
+          "overflowY": "auto",
+          "maxHeight": "868px",
+          "columns": 2,
+          "limitsVisible": true,
+          "selectionVisible": true,
+          "actionsVisible": true,
+          "progressVisible": false,
+          "buttons": [
+            {
+              "text": "Importar",
+              "visible": true
+            },
+            {
+              "text": "Cancelar",
+              "visible": true
+            }
+          ],
+          "horizontalOverflow": 0,
+          "viewportHeight": 900
+        },
+        "importing": {
+          "width": 760,
+          "height": 527.296875,
+          "top": 186.34375,
+          "bottom": 713.640625,
+          "scrollHeight": 525,
+          "clientHeight": 525,
+          "scrollWidth": 758,
+          "clientWidth": 758,
+          "overflowY": "auto",
+          "maxHeight": "868px",
+          "columns": 2,
+          "limitsVisible": true,
+          "selectionVisible": true,
+          "actionsVisible": true,
+          "progressVisible": true,
+          "buttons": [
+            {
+              "text": "Importando…",
+              "visible": true
+            },
+            {
+              "text": "Cancelar",
+              "visible": true
+            }
+          ],
+          "horizontalOverflow": 0,
+          "viewportHeight": 900
+        },
+        "no_vertical_scroll": true,
+        "two_columns": 2
+      },
+      "1366x768": {
+        "empty": {
+          "width": 760,
+          "height": 305.796875,
+          "top": 231.09375,
+          "bottom": 536.890625,
+          "scrollHeight": 304,
+          "clientHeight": 304,
+          "scrollWidth": 758,
+          "clientWidth": 758,
+          "overflowY": "auto",
+          "maxHeight": "736px",
+          "columns": 2,
+          "limitsVisible": true,
+          "selectionVisible": false,
+          "actionsVisible": true,
+          "progressVisible": false,
+          "buttons": [
+            {
+              "text": "Importar",
+              "visible": true
+            },
+            {
+              "text": "Cancelar",
+              "visible": true
+            }
+          ],
+          "horizontalOverflow": 0,
+          "viewportHeight": 768
+        },
+        "selected": {
+          "width": 760,
+          "height": 409.796875,
+          "top": 179.09375,
+          "bottom": 588.890625,
+          "scrollHeight": 408,
+          "clientHeight": 408,
+          "scrollWidth": 758,
+          "clientWidth": 758,
+          "overflowY": "auto",
+          "maxHeight": "736px",
+          "columns": 2,
+          "limitsVisible": true,
+          "selectionVisible": true,
+          "actionsVisible": true,
+          "progressVisible": false,
+          "buttons": [
+            {
+              "text": "Importar",
+              "visible": true
+            },
+            {
+              "text": "Cancelar",
+              "visible": true
+            }
+          ],
+          "horizontalOverflow": 0,
+          "viewportHeight": 768
+        },
+        "importing": {
+          "width": 760,
+          "height": 527.296875,
+          "top": 120.34375,
+          "bottom": 647.640625,
+          "scrollHeight": 525,
+          "clientHeight": 525,
+          "scrollWidth": 758,
+          "clientWidth": 758,
+          "overflowY": "auto",
+          "maxHeight": "736px",
+          "columns": 2,
+          "limitsVisible": true,
+          "selectionVisible": true,
+          "actionsVisible": true,
+          "progressVisible": true,
+          "buttons": [
+            {
+              "text": "Importando…",
+              "visible": true
+            },
+            {
+              "text": "Cancelar",
+              "visible": true
+            }
+          ],
+          "horizontalOverflow": 0,
+          "viewportHeight": 768
+        },
+        "no_vertical_scroll": true,
+        "two_columns": 2
+      },
+      "360x800": {
+        "empty": {
+          "width": 328,
+          "height": 457.125,
+          "top": 171.4375,
+          "bottom": 628.5625,
+          "scrollHeight": 455,
+          "clientHeight": 455,
+          "scrollWidth": 326,
+          "clientWidth": 326,
+          "overflowY": "auto",
+          "maxHeight": "768px",
+          "columns": 1,
+          "limitsVisible": true,
+          "selectionVisible": false,
+          "actionsVisible": true,
+          "progressVisible": false,
+          "buttons": [
+            {
+              "text": "Importar",
+              "visible": true
+            },
+            {
+              "text": "Cancelar",
+              "visible": true
+            }
+          ],
+          "horizontalOverflow": 0,
+          "viewportHeight": 800
+        },
+        "selected": {
+          "width": 328,
+          "height": 561.125,
+          "top": 119.4375,
+          "bottom": 680.5625,
+          "scrollHeight": 559,
+          "clientHeight": 559,
+          "scrollWidth": 326,
+          "clientWidth": 326,
+          "overflowY": "auto",
+          "maxHeight": "768px",
+          "columns": 1,
+          "limitsVisible": true,
+          "selectionVisible": true,
+          "actionsVisible": true,
+          "progressVisible": false,
+          "buttons": [
+            {
+              "text": "Importar",
+              "visible": true
+            },
+            {
+              "text": "Cancelar",
+              "visible": true
+            }
+          ],
+          "horizontalOverflow": 0,
+          "viewportHeight": 800
+        },
+        "importing": {
+          "width": 328,
+          "height": 678.625,
+          "top": 60.6875,
+          "bottom": 739.3125,
+          "scrollHeight": 677,
+          "clientHeight": 677,
+          "scrollWidth": 326,
+          "clientWidth": 326,
+          "overflowY": "auto",
+          "maxHeight": "768px",
+          "columns": 1,
+          "limitsVisible": true,
+          "selectionVisible": true,
+          "actionsVisible": true,
+          "progressVisible": true,
+          "buttons": [
+            {
+              "text": "Importando…",
+              "visible": true
+            },
+            {
+              "text": "Cancelar",
+              "visible": true
+            }
+          ],
+          "horizontalOverflow": 0,
+          "viewportHeight": 800
+        },
+        "no_vertical_scroll": true,
+        "columns": 1
+      }
+    },
+    "captures": [
+      "IMP18-T03-tester-modal-1440x900-selected.png",
+      "IMP18-T03-tester-modal-1440x900-importing.png",
+      "IMP18-T03-tester-modal-1366x768-selected.png",
+      "IMP18-T03-tester-modal-1366x768-importing.png",
+      "IMP18-T03-tester-modal-360x800-selected.png",
+      "IMP18-T03-tester-modal-360x800-importing.png"
+    ],
+    "ok": true
+  },
+  "CA-03-CA-05": {
+    "captures": [
+      "IMP18-T03-tester-backup-first-created-1440-light.png",
+      "IMP18-T03-tester-restore-success-1440-light.png"
+    ],
+    "measures": {
+      "download": {
+        "status": 200,
+        "content_type": "application/zip",
+        "filename_header": "attachment; filename=\"doclenz-backup-20261211-01.zip\""
+      },
+      "restore": {
+        "status": 200,
+        "pre_restore_backup": null,
+        "visible_backups": 2,
+        "pre_restore_files": 0,
+        "success_copy_cleaned": true,
+        "document_restored": true
+      },
+      "first": "doclenz-backup-20261211-01.zip",
+      "first_backup_id": "20261211-01",
+      "second": "doclenz-backup-20261211-02.zip",
+      "second_backup_id": "20261211-02",
+      "first_confirmation": "Respaldo 20261211-01 creado. Integridad verificada: Sí.SHA-256: 24dfc593ec2ff6bc…",
+      "second_confirmation": "Respaldo 20261211-02 creado. Integridad verificada: Sí.SHA-256: 86cdd028b0cc2923…",
+      "legacy_uuid": "doclenz-backup-8f5834fe60624eeeb7b266ab91ce87a6.zip",
+      "legacy_restore": {
+        "status": 200,
+        "pre_restore_backup": null,
+        "visible_backups": 3,
+        "pre_restore_files": 0,
+        "document_restored": true
+      }
+    },
+    "ok": true
+  },
+  "CA-05-failure": {
+    "restore_status": 409,
+    "restore_code": "RESTORE_APPLY_FAILED",
+    "hidden_pre_restore_files": 1,
+    "hidden_name_prefix": ".pre-restore-",
+    "visible_backups_unchanged": 3,
+    "document_intact": true,
+    "hidden_cleaned_after_check": true,
+    "ok": true
+  },
+  "CA-04": {
+    "captures": [
+      "IMP18-T03-tester-counter-boletas-1440-light.png",
+      "IMP18-T03-tester-counter-singular-1440-light.png",
+      "IMP18-T03-tester-counter-360-dark.png"
+    ],
+    "measures": {
+      "total": 12,
+      "paged_10": "Mostrando 10 de 12",
+      "all": "Mostrando 12 comprobantes",
+      "boletas": "Mostrando 3 comprobantes",
+      "facturas": "Mostrando 9 comprobantes",
+      "english": "Showing 12 receipts",
+      "singular": "Mostrando 1 comprobante",
+      "aria_live": "polite",
+      "overflow_360": 0
+    },
+    "ok": true
+  },
+  "CA-04-edge": {
+    "captures": [
+      "IMP18-T03-tester-counter-edge-page2-deleted-1440-light.png"
+    ],
+    "counter": "Mostrando 10 comprobantes",
+    "rows": 0,
+    "empty": "Sin resultadosTodavía no hay elementos para mostrar.",
+    "pagination": "",
+    "paginationControls": 0,
+    "selection_before_delete": "1 seleccionados",
+    "total_before_delete": 11,
+    "ok": true
+  },
+  "_teardown": [
+    "port 8000: 0 listeners",
+    "port 5173: 0 listeners",
+    "workdir removed: yes"
+  ],
+  "_console": {
+    "page_errors": 0,
+    "console_errors": 10,
+    "http_4xx": 10,
+    "http_5xx": 0,
+    "page_error_details": [],
+    "console_error_details": [
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ],
+    "http_5xx_details": [],
+    "http_4xx_details": [
+      "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me"
+    ]
+  },
+  "_duration_seconds": 100.5
+}

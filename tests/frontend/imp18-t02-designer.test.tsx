@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ReactNode } from "react";
 
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -34,6 +34,7 @@ interface AnyRecord {
 const mocks = vi.hoisted(() => ({
   detail: null as AnyRecord | null,
   items: [] as AnyRecord[],
+  pages: [] as number[],
   requestBlob: vi.fn(),
   updateFields: vi.fn(),
   deleteDocument: vi.fn(),
@@ -51,6 +52,7 @@ vi.mock(import("../../frontend/src/shared/api/hooks"), async (importOriginal) =>
       page_size: number;
       profile_id: string | null;
     }) => {
+      mocks.pages.push(args.page);
       const pageSize = Math.max(1, Number(args.page_size) || 10);
       const filtered = args.profile_id
         ? mocks.items.filter((item) => item.profile_id === args.profile_id)
@@ -225,6 +227,7 @@ beforeEach(() => {
   window.localStorage.setItem("doclenz.locale", "es");
   mocks.detail = makeDetail();
   mocks.items = [];
+  mocks.pages.length = 0;
   mocks.requestBlob.mockResolvedValue({
     blob: new Blob(["preview-sintetica"], { type: "image/png" }),
   });
@@ -239,7 +242,10 @@ beforeEach(() => {
     value: () => undefined,
   });
   mocks.updateFields.mockResolvedValue(undefined);
-  mocks.deleteDocument.mockResolvedValue(undefined);
+  mocks.deleteDocument.mockReset();
+  mocks.deleteDocument.mockImplementation(async (id: string) => {
+    mocks.items = mocks.items.filter((item) => item.id !== id);
+  });
 });
 
 describe("IMP18-T02 · CA-01 — pestañas y zoom nunca se comprimen", () => {
@@ -457,5 +463,37 @@ describe("IMP18-T02 · CA-04 — contador de comprobantes en Biblioteca", () => 
     );
     view.rerender(wrap(<LibraryView />));
     expect(counter()).toHaveTextContent("Showing 10 of 25");
+  });
+
+  it("13. al borrar la única fila de la última página vuelve a la página válida", async () => {
+    const user = userEvent.setup();
+    mocks.items = Array.from({ length: 11 }, (_value, index) =>
+      makeDocument(index + 1, "boleta"),
+    );
+    const view = renderLibrary();
+
+    expect(counter()).toHaveTextContent("Mostrando 10 de 11");
+    expect(screen.getAllByTestId("library-row-select")).toHaveLength(10);
+
+    await user.click(screen.getByRole("button", { name: "Siguiente" }));
+    expect(counter()).toHaveTextContent("Mostrando 1 de 11");
+    expect(screen.getAllByTestId("library-row-select")).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: "Eliminar comprobante" }));
+    const dialog = screen.getByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Eliminar" }));
+    await waitFor(() => expect(mocks.deleteDocument).toHaveBeenCalledTimes(1));
+
+    // La invalidación de la consulta provoca un render con total = 10.
+    view.rerender(wrap(<LibraryView />));
+
+    await waitFor(() => expect(mocks.pages.at(-1)).toBe(1));
+    await waitFor(() =>
+      expect(screen.getAllByTestId("library-row-select")).toHaveLength(10),
+    );
+    expect(counter()).toHaveTextContent("Mostrando 10 comprobantes");
+    expect(
+      screen.queryByRole("navigation", { name: "Paginación de comprobantes" }),
+    ).not.toBeInTheDocument();
   });
 });
