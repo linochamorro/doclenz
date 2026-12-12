@@ -3020,10 +3020,11 @@ def s51_m03_backup(ctx: BatteryContext) -> dict[str, Any]:
         assert "SHA-256:" in text, text
         assert "Integridad verificada: Sí" in text, text
         assert re.search(r"Respaldo \S{8,} creado", text), text
-
-        # `CA-03`: el artefacto es un respaldo v2 completo y descargable.
         created = response_info.value.json()
         artifact = str(created["artifact_name"])
+        assert re.fullmatch(r"doclenz-backup-\d{8}-\d{2,}\.zip", artifact), artifact
+        assert str(created["backup_id"]) in artifact, created
+        assert str(created["backup_id"]) in text, text
         listing = expect(ctx.admin.request("GET", "/api/v1/settings/backups"), 200).json()
         assert any(item["filename"] == artifact for item in listing["backups"]), listing
         download = expect(
@@ -7268,7 +7269,7 @@ def s78_backup_restore(ctx: BatteryContext) -> dict[str, Any]:
         ).first
         row.wait_for(state="visible", timeout=20_000)
         row_text = row.inner_text()
-        assert re.search(r"doclenz-backup-[0-9a-f]{32}\.zip", row_text), row_text
+        assert re.search(r"doclenz-backup-\d{8}-\d{2,}\.zip", row_text), row_text
         assert "·" in row_text, row_text
         assert re.search(r"\d+(?:[.,]\d+)? (?:B|KB|MB|GB|TB)", row_text), row_text
 
@@ -7311,8 +7312,7 @@ def s78_backup_restore(ctx: BatteryContext) -> dict[str, Any]:
         restored_body = restored.json()
         assert restored_body["restored_documents"] >= 1, restored_body
         assert restored_body["restored_receipts"] >= 1, restored_body
-        pre_backup = str(restored_body["pre_restore_backup"])
-        assert pre_backup.strip() != "", restored_body
+        assert restored_body["pre_restore_backup"] is None, restored_body
 
         restore_section = page.locator('[data-testid="settings-restore-section"]')
         success = restore_section.locator(".form-success[role=status]")
@@ -7321,18 +7321,19 @@ def s78_backup_restore(ctx: BatteryContext) -> dict[str, Any]:
         assert "Recuperación completada:" in success_text, success_text
         assert str(restored_body["restored_documents"]) in success_text, success_text
         assert str(restored_body["restored_receipts"]) in success_text, success_text
-        assert pre_backup in success_text, success_text
+        assert "Respaldo preventivo:" not in success_text, success_text
 
         page.wait_for_function(
             """(name) => {
                 const list = document.querySelector('[data-testid="settings-backups"]');
-                return !!list && list.textContent.includes(name);
+                return !!list && list.textContent.includes(name)
+                    && !list.textContent.includes('.pre-restore');
             }""",
-            arg=pre_backup,
+            arg=artifact,
             timeout=120_000,
         )
         rows_after = page.locator('[data-testid="settings-backups"] li.backup-row').count()
-        assert rows_after > rows_before, (rows_before, rows_after)
+        assert rows_after == rows_before + 1, (rows_before, rows_after)
         assert _total(ctx) == before_total, (_total(ctx), before_total)
         assert (
             expect(ctx.admin.request("GET", "/api/v1/receipts/summary"), 200).json()[
@@ -7394,9 +7395,9 @@ def s78_backup_restore(ctx: BatteryContext) -> dict[str, Any]:
         "restore": {
             "documents": restored_body["restored_documents"],
             "receipts": restored_body["restored_receipts"],
-            "pre_restore_backup": pre_backup,
+            "pre_restore_backup": None,
             "success_visible": True,
-            "list_refreshed": rows_after > rows_before,
+            "list_refreshed": rows_after == rows_before + 1,
             "coherent": _total(ctx) == before_total,
         },
         "rbac_user_403": {"list": True, "download": True, "restore": True},
@@ -8165,18 +8166,20 @@ def s84_settings_safe_restore(ctx: BatteryContext) -> dict[str, Any]:
         restored_body = restored.json()
         assert restored_body["restored_documents"] >= 1, restored_body
         assert restored_body["restored_receipts"] >= 1, restored_body
-        pre_backup = str(restored_body["pre_restore_backup"])
-        assert pre_backup.strip() != ""
+        assert restored_body["pre_restore_backup"] is None, restored_body
 
         success = restore_section.locator(".form-success[role=status]")
         success.wait_for(state="visible", timeout=120_000)
-        assert "Recuperación completada:" in success.inner_text()
+        success_text = success.inner_text()
+        assert "Recuperación completada:" in success_text, success_text
+        assert "Respaldo preventivo:" not in success_text, success_text
         page.wait_for_function(
             """(name) => {
                 const list = document.querySelector('[data-testid="settings-backups"]');
-                return !!list && list.textContent.includes(name);
+                return !!list && list.textContent.includes(name)
+                    && !list.textContent.includes('.pre-restore');
             }""",
-            arg=pre_backup,
+            arg=artifact,
             timeout=120_000,
         )
 
@@ -8195,7 +8198,7 @@ def s84_settings_safe_restore(ctx: BatteryContext) -> dict[str, Any]:
             "restore": {
                 "documents": restored_body["restored_documents"],
                 "receipts": restored_body["restored_receipts"],
-                "pre_restore_backup": pre_backup,
+                "pre_restore_backup": None,
                 "operational_overwritten": True,
                 "settings_preserved": True,
                 "list_refreshed": True,
@@ -9546,6 +9549,11 @@ def _modal_metrics(page: Any) -> dict[str, Any]:
                 '.import-folder-selection, .import-native-preview',
             );
             const actions = dialog.querySelector('.form-actions');
+            const layout = dialog.querySelector('.import-folder-layout');
+            const progress = dialog.querySelector('.import-progress, progress');
+            const columns = layout
+                ? getComputedStyle(layout).gridTemplateColumns.split(' ').filter(Boolean).length
+                : 0;
             const visible = (node) => {
                 if (!node) return false;
                 const box = node.getBoundingClientRect();
@@ -9560,9 +9568,11 @@ def _modal_metrics(page: Any) -> dict[str, Any]:
                 scrollWidth: dialog.scrollWidth,
                 clientWidth: dialog.clientWidth,
                 overflowY: style.overflowY,
+                columns,
                 limits_visible: visible(limits),
                 selection_visible: visible(selection),
                 actions_visible: visible(actions),
+                progress_visible: visible(progress),
                 buttons: Array.from(dialog.querySelectorAll('.form-actions button')).map(
                     (button) => ({
                         text: button.textContent.trim(),
@@ -9576,16 +9586,26 @@ def _modal_metrics(page: Any) -> dict[str, Any]:
 
 @scenario(
     "S93",
-    "IMP17 CA-03: modal Importar carpeta ~680 px sin scroll interno y 360 responsive",
+    "IMP18 CA-02: modal Importar carpeta 760 px sin scroll también al importar y 360 en 1 columna",
 )
 def s93_import_modal_width(ctx: BatteryContext) -> dict[str, Any]:
-    """Mide el modal vacío y con carpeta seleccionada en tres viewports."""
+    """Mide el modal vacío, seleccionado e importando en tres viewports."""
 
     evidence = ctx.recorder.evidence_dir
     measurements: dict[str, Any] = {}
     captures: dict[str, Any] = {}
     folder = ctx.env.import_path("review_folder")
-    for width, height in ((1440, 900), (1366, 768), (360, 800)):
+
+    def assert_desktop(metrics: dict[str, Any], label: str) -> None:
+        assert 740 <= metrics["width"] <= 770, (label, metrics)
+        assert metrics["columns"] == 2, (label, metrics)
+        assert metrics["scrollWidth"] <= metrics["clientWidth"] + 1, (label, metrics)
+        assert metrics["scrollHeight"] <= metrics["clientHeight"] + 1, (label, metrics)
+        assert metrics["limits_visible"] is True, (label, metrics)
+        assert metrics["actions_visible"] is True, (label, metrics)
+        assert all(button["visible"] for button in metrics["buttons"]), (label, metrics)
+
+    for width, height in ((1440, 900), (1366, 768)):
         label = f"{width}x{height}"
         context, page = _ui_context(ctx, viewport={"width": width, "height": height})
         try:
@@ -9595,44 +9615,74 @@ def s93_import_modal_width(ctx: BatteryContext) -> dict[str, Any]:
             dialog = page.locator(".import-folder-dialog")
             dialog.wait_for(state="visible", timeout=20_000)
             empty = _modal_metrics(page)
-            assert empty["limits_visible"] is True, empty
-            assert empty["actions_visible"] is True, empty
-            assert all(button["visible"] for button in empty["buttons"]), empty
-            assert empty["scrollWidth"] <= empty["clientWidth"] + 1, empty
-            if width >= 1366:
-                assert 660 <= empty["width"] <= 690, empty
-                assert empty["scrollHeight"] <= empty["clientHeight"] + 1, empty
-            else:
-                assert empty["width"] <= 360, empty
+            assert_desktop(empty, f"{label}-empty")
             _select_import_folder(page, folder)
             page.locator(".import-folder-dialog").get_by_role(
                 "group", name="Carpeta seleccionada", exact=True
             ).wait_for(state="visible", timeout=30_000)
             selected = _modal_metrics(page)
-            assert selected["limits_visible"] is True, selected
+            assert_desktop(selected, f"{label}-selected")
             assert selected["selection_visible"] is True, selected
-            assert selected["actions_visible"] is True, selected
-            assert all(button["visible"] for button in selected["buttons"]), selected
-            assert selected["scrollWidth"] <= selected["clientWidth"] + 1, selected
-            if width >= 1366:
-                assert selected["scrollHeight"] <= selected["clientHeight"] + 1, selected
-            captures[label] = _capture_evidence(
-                page, evidence / f"IMP17-T03-e2e-modal-{label}.png"
+            captures[f"{label}-selected"] = _capture_evidence(
+                page, evidence / f"IMP18-T03-e2e-modal-{label}-selected.png"
+            )
+
+            _submit_import_dialog(page)
+            page.wait_for_selector(
+                ".import-folder-dialog .import-progress, .import-folder-dialog progress",
+                state="visible",
+                timeout=30_000,
+            )
+            importing = _modal_metrics(page)
+            assert_desktop(importing, f"{label}-importing")
+            assert importing["progress_visible"] is True, importing
+            assert importing["selection_visible"] is True, importing
+            captures[f"{label}-importing"] = _capture_evidence(
+                page, evidence / f"IMP18-T03-e2e-modal-{label}-importing.png"
             )
             measurements[label] = {
-                "empty": {k: empty[k] for k in ("width", "height", "scrollHeight", "clientHeight")},
-                "selected": {
-                    k: selected[k]
-                    for k in ("width", "height", "scrollHeight", "clientHeight")
-                },
-                "buttons": selected["buttons"],
+                "empty": empty,
+                "selected": selected,
+                "importing": importing,
             }
-            page.locator(".import-folder-dialog").get_by_role(
-                "button", name=_CANCEL_NAME
-            ).click()
-            dialog.wait_for(state="detached", timeout=10_000)
+            _wait_import_review(page)
+            imported = list(_batch_summary(page)["imported_documents"])
+            _discard_documents(ctx, imported)
         finally:
             context.close()
+
+    # 360x800: una columna, sin overflow horizontal y sin scroll interno.
+    context, page = _ui_context(ctx, viewport={"width": 360, "height": 800})
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        _open_import_folder_dialog(page)
+        dialog = page.locator(".import-folder-dialog")
+        dialog.wait_for(state="visible", timeout=20_000)
+        empty = _modal_metrics(page)
+        assert empty["width"] <= 360, empty
+        assert empty["columns"] == 1, empty
+        assert empty["scrollWidth"] <= empty["clientWidth"] + 1, empty
+        _select_import_folder(page, folder)
+        page.locator(".import-folder-dialog").get_by_role(
+            "group", name="Carpeta seleccionada", exact=True
+        ).wait_for(state="visible", timeout=30_000)
+        selected = _modal_metrics(page)
+        assert selected["width"] <= 360, selected
+        assert selected["columns"] == 1, selected
+        assert selected["scrollWidth"] <= selected["clientWidth"] + 1, selected
+        assert selected["scrollHeight"] <= selected["clientHeight"] + 1, selected
+        assert selected["actions_visible"] is True, selected
+        captures["360x800-selected"] = _capture_evidence(
+            page, evidence / "IMP18-T03-e2e-modal-360x800-selected.png"
+        )
+        measurements["360x800"] = {"empty": empty, "selected": selected}
+        page.locator(".import-folder-dialog").get_by_role(
+            "button", name=_CANCEL_NAME
+        ).click()
+        dialog.wait_for(state="detached", timeout=10_000)
+    finally:
+        context.close()
     return {"captures": captures, "measurements": measurements}
 
 
@@ -10304,6 +10354,397 @@ def s97_date_filter_sync(ctx: BatteryContext) -> dict[str, Any]:
     finally:
         _discard_documents(ctx, [document_id])
         assert _total(ctx) == before, (_total(ctx), before)
+
+
+# ---------------------------------------------------------------------------
+# IMP18-T03 (CA-01..CA-05): pestañas con zoom, modal 760, contador y respaldos
+# diarios con preventivo oculto.
+# ---------------------------------------------------------------------------
+
+
+def _viewer_zoom_metrics(page: Any) -> dict[str, Any]:
+    return page.evaluate(
+        """() => {
+            const tabs = document.querySelector('.viewer-tabs');
+            const zoom = document.querySelector('[data-testid="viewer-zoom-controls"]');
+            const stage = document.querySelector('#viewer-panel-image');
+            const stageStyle = stage ? getComputedStyle(stage) : null;
+            return {
+                tabsHeight: tabs ? tabs.getBoundingClientRect().height : 0,
+                tabsText: tabs ? tabs.innerText : '',
+                zoomHeight: zoom ? zoom.getBoundingClientRect().height : 0,
+                zoomText: zoom ? zoom.innerText : '',
+                stageOverflow: stageStyle ? stageStyle.overflowY : '',
+                stageScrollHeight: stage ? stage.scrollHeight : 0,
+                stageClientHeight: stage ? stage.clientHeight : 0,
+                stageScrollWidth: stage ? stage.scrollWidth : 0,
+                stageClientWidth: stage ? stage.clientWidth : 0,
+                overflow: Math.max(
+                    document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                    document.body.scrollWidth - document.body.clientWidth,
+                ),
+            };
+        }"""
+    )
+
+
+@scenario(
+    "S98",
+    "IMP18 CA-01: pestañas y zoom visibles a 100/125/200/300 con scroll interno del stage",
+)
+def s98_zoom_tabs(ctx: BatteryContext) -> dict[str, Any]:
+    """Recorre los niveles de zoom en 1440/360 y Claro/Oscuro."""
+
+    before = _total(ctx)
+    ids = _create_temp_documents(ctx, ctx.admin, ("a4_pdf",), "imp18-zoom")
+    document_id = ids[0]
+    evidence = ctx.recorder.evidence_dir
+    measurements: dict[str, Any] = {}
+    captures: dict[str, Any] = {}
+    try:
+        for width, height in ((1440, 900), (360, 800)):
+            for theme in ("light", "dark"):
+                label = f"{width}x{height}-{theme}"
+                context, page = _ui_context(
+                    ctx, viewport={"width": width, "height": height}
+                )
+                try:
+                    _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+                    if theme == "dark":
+                        _theme(page, "dark")
+                    _open_viewer(page, document_id)
+                    _wait_for_viewer_image(page)
+                    assert _zoom_value(page) == 100
+                    steps = {100: 0, 125: 1, 200: 4, 300: 8}
+                    clicks = 0
+                    for level in (100, 125, 200, 300):
+                        while clicks < steps[level]:
+                            page.locator('[data-testid="viewer-zoom-in"]').click()
+                            clicks += 1
+                        _wait_zoom(page, level)
+                        metrics = _viewer_zoom_metrics(page)
+                        assert metrics["tabsHeight"] > 0, (label, level, metrics)
+                        assert metrics["zoomHeight"] > 0, (label, level, metrics)
+                        assert "Imagen" in metrics["tabsText"], metrics
+                        assert "Texto OCR" in metrics["tabsText"], metrics
+                        assert f"{level} %" in metrics["zoomText"], metrics
+                        assert metrics["stageOverflow"] in {"auto", "scroll"}, metrics
+                        assert metrics["overflow"] == 0, metrics
+                        if level >= 125:
+                            assert (
+                                metrics["stageScrollHeight"] > metrics["stageClientHeight"] + 1
+                                or metrics["stageScrollWidth"] > metrics["stageClientWidth"] + 1
+                            ), (label, level, metrics)
+                        if level == 200:
+                            pan = _pan_state(page)
+                            assert pan["canPan"] == "true", (label, pan)
+                            box = page.locator(
+                                '[data-testid="viewer-image-container"]'
+                            ).bounding_box()
+                            assert box is not None, box
+                            center = (
+                                box["x"] + box["width"] / 2,
+                                box["y"] + box["height"] / 2,
+                            )
+                            _drag_image(page, center, (-80.0, -80.0))
+                            moved = _pan_state(page)
+                            assert moved["scrollLeft"] > pan["scrollLeft"] + 30, (pan, moved)
+                            assert moved["scrollTop"] > pan["scrollTop"] + 30, (pan, moved)
+                        if level == 300:
+                            captures[label] = _capture_evidence(
+                                page,
+                                evidence / f"IMP18-T03-e2e-zoom300-{label}.png",
+                            )
+                        measurements.setdefault(label, {})[str(level)] = metrics
+                    page.locator('[data-testid="viewer-zoom-reset"]').click()
+                    _wait_zoom(page, 100)
+                finally:
+                    context.close()
+    finally:
+        _discard_documents(ctx, ids)
+    assert _total(ctx) == before, (_total(ctx), before)
+    return {"captures": captures, "measurements": measurements}
+
+
+@scenario(
+    "S99",
+    "IMP18 CA-04: contador Mostrando 10 de N / N comprobantes con filtros, EN y 360",
+)
+def s99_library_counter(ctx: BatteryContext) -> dict[str, Any]:
+    """Verifica el contador junto a Filtrar por tipo en todos sus estados."""
+
+    before = _total(ctx)
+    keys = tuple(["bulk_search_a_pdf"] * 8 + ["factura_pdf"] * 4)
+    ids = _create_temp_documents(ctx, ctx.admin, keys, "imp18-counter")
+    evidence = ctx.recorder.evidence_dir
+    captures: dict[str, Any] = {}
+    measurements: dict[str, Any] = {}
+    library_total = expect(
+        ctx.admin.request("GET", "/api/v1/documents?page=1&page_size=1000"), 200
+    ).json()["total"]
+    boleta_total = expect(
+        ctx.admin.request(
+            "GET", "/api/v1/documents?profile_id=boleta&page=1&page_size=1000"
+        ),
+        200,
+    ).json()["total"]
+    factura_total = expect(
+        ctx.admin.request(
+            "GET", "/api/v1/documents?profile_id=factura&page=1&page_size=1000"
+        ),
+        200,
+    ).json()["total"]
+    assert library_total > 10, library_total
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector("table.receipt-table tbody tr", timeout=30_000)
+        counter = page.locator('[data-testid="library-counter"]')
+        counter.wait_for(state="visible", timeout=20_000)
+        assert counter.get_attribute("aria-live") == "polite"
+        assert counter.inner_text().strip() == f"Mostrando 10 de {library_total}"
+        assert page.locator("#library-view-size").input_value() == "10"
+
+        with page.expect_response(
+            lambda response: response.request.method == "GET"
+            and "/api/v1/documents" in response.url
+            and "page_size=1000" in response.url,
+            timeout=30_000,
+        ):
+            page.select_option("#library-view-size", "all")
+        page.wait_for_function(
+            """(expected) => document.querySelector('[data-testid="library-counter"]')
+                ?.textContent.trim() === expected""",
+            arg=f"Mostrando {library_total} comprobantes",
+            timeout=30_000,
+        )
+        assert counter.inner_text().strip() == f"Mostrando {library_total} comprobantes"
+
+        with page.expect_response(
+            lambda response: response.request.method == "GET"
+            and "/api/v1/documents" in response.url
+            and "profile_id=boleta" in response.url,
+            timeout=30_000,
+        ):
+            page.locator(".library-toolbar .segmented button").filter(
+                has_text="Boletas"
+            ).click()
+        page.wait_for_function(
+            """(expected) => document.querySelector('[data-testid="library-counter"]')
+                ?.textContent.trim() === expected""",
+            arg=f"Mostrando {boleta_total} comprobantes",
+            timeout=30_000,
+        )
+
+        with page.expect_response(
+            lambda response: response.request.method == "GET"
+            and "/api/v1/documents" in response.url
+            and "profile_id=factura" in response.url,
+            timeout=30_000,
+        ):
+            page.locator(".library-toolbar .segmented button").filter(
+                has_text="Facturas"
+            ).click()
+        page.wait_for_function(
+            """(expected) => document.querySelector('[data-testid="library-counter"]')
+                ?.textContent.trim() === expected""",
+            arg=f"Mostrando {factura_total} comprobantes",
+            timeout=30_000,
+        )
+        singular = factura_total == 1 or boleta_total == 1
+        if factura_total == 1:
+            assert counter.inner_text().strip() == "Mostrando 1 comprobante"
+        elif boleta_total == 1:
+            with page.expect_response(
+                lambda response: response.request.method == "GET"
+                and "/api/v1/documents" in response.url
+                and "profile_id=boleta" in response.url,
+                timeout=30_000,
+            ):
+                page.locator(".library-toolbar .segmented button").filter(
+                    has_text="Boletas"
+                ).click()
+            page.wait_for_function(
+                """(expected) => document.querySelector('[data-testid="library-counter"]')
+                    ?.textContent.trim() === expected""",
+                arg="Mostrando 1 comprobante",
+                timeout=30_000,
+            )
+
+        with page.expect_response(
+            lambda response: response.request.method == "GET"
+            and "/api/v1/documents" in response.url,
+            timeout=30_000,
+        ):
+            page.locator(".library-toolbar .segmented button").filter(
+                has_text="Todos"
+            ).click()
+        page.wait_for_function(
+            """(expected) => document.querySelector('[data-testid="library-counter"]')
+                ?.textContent.trim() === expected""",
+            arg=f"Mostrando {library_total} comprobantes",
+            timeout=30_000,
+        )
+        _language(page, "English")
+        page.wait_for_function("() => document.documentElement.lang === 'en'")
+        assert counter.inner_text().strip() == f"Showing {library_total} receipts"
+        _language(page, "Español")
+        page.wait_for_function("() => document.documentElement.lang === 'es'")
+
+        with page.expect_response(
+            lambda response: response.request.method == "GET"
+            and "/api/v1/documents" in response.url
+            and "page_size=25" in response.url,
+            timeout=30_000,
+        ):
+            page.select_option("#library-view-size", "25")
+        page.wait_for_timeout(300)
+        expected_25 = (
+            f"Mostrando 25 de {library_total}"
+            if library_total > 25
+            else f"Mostrando {library_total} comprobantes"
+        )
+        assert counter.inner_text().strip() == expected_25
+
+        page.set_viewport_size({"width": 360, "height": 800})
+        _theme(page, "dark")
+        overflow = _measure_overflow(page)
+        assert overflow["overflow"] == 0, overflow
+        assert counter.is_visible()
+        captures["360-dark"] = _capture_evidence(
+            page, evidence / "IMP18-T03-e2e-counter-360-dark.png"
+        )
+        measurements["counter"] = {
+            "total": library_total,
+            "boleta": boleta_total,
+            "factura": factura_total,
+            "singular": singular,
+            "paged_10": f"Mostrando 10 de {library_total}",
+            "all": f"Mostrando {library_total} comprobantes",
+            "en": f"Showing {library_total} receipts",
+        }
+        return {
+            "captures": captures,
+            "measurements": measurements,
+            "singular": singular,
+            "overflow_360": overflow["overflow"],
+        }
+    finally:
+        context.close()
+        _discard_documents(ctx, ids)
+    assert _total(ctx) == before, (_total(ctx), before)
+
+
+@scenario(
+    "S100",
+    "IMP18 CA-05: respaldo -01, restore por UI, preventivo oculto, 1 visible y segundo -02",
+)
+def s100_backup_restore_daily(ctx: BatteryContext) -> dict[str, Any]:
+    """Crea un respaldo diario, restaura y comprueba el preventivo invisible."""
+
+    before = _total(ctx)
+    current_settings = expect(
+        ctx.admin.request("GET", "/api/v1/settings/system"), 200
+    ).json()
+    backups_dir = Path(current_settings["storage_path"]) / ".backups"
+    if backups_dir.exists():
+        for path in backups_dir.iterdir():
+            if path.is_file():
+                path.unlink()
+    today = datetime.now().strftime("%Y%m%d")
+    expected_first = f"doclenz-backup-{today}-01.zip"
+    expected_second = f"doclenz-backup-{today}-02.zip"
+
+    created = expect(_upload(ctx.admin, ctx.fixture("boleta_png")), 201).json()
+    document_id = str(created["id"])
+    backup = expect(ctx.admin.request("POST", "/api/v1/settings/backup"), 200).json()
+    artifact = str(backup["artifact_name"])
+    assert artifact == expected_first, artifact
+    assert str(backup["backup_id"]) == f"{today}-01", backup
+    _delete_documents(ctx, [document_id])
+
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.goto(UI_BASE + "/settings", wait_until="domcontentloaded")
+        page.locator("#settings-tab-system").click()
+        page.locator("#settings-panel-system").wait_for(state="visible", timeout=20_000)
+        restore_section = page.locator('[data-testid="settings-restore-section"]')
+        restore_section.wait_for(state="visible", timeout=20_000)
+        page.wait_for_function(
+            """(artifact) => {
+                const select = document.querySelector('#settings-restore-backup');
+                return !!select && Array.from(select.options).some(
+                    (option) => option.value === artifact,
+                );
+            }""",
+            arg=artifact,
+            timeout=60_000,
+        )
+        page.locator("#settings-restore-backup").select_option(artifact)
+        page.locator('[data-testid="restore-selected"]').wait_for(state="visible", timeout=20_000)
+        page.get_by_role("button", name="Restaurar", exact=True).click()
+        dialog = page.locator(".dialog-backdrop")
+        dialog.wait_for(state="visible", timeout=20_000)
+        with page.expect_response(
+            lambda response: response.url.endswith("/api/v1/settings/restore")
+            and response.request.method == "POST",
+            timeout=240_000,
+        ) as restore_info:
+            dialog.get_by_role(
+                "button", name="Sí, sobrescribir y restaurar", exact=True
+            ).click()
+        restored = restore_info.value
+        assert restored.status == 200, restored.status
+        restored_body = restored.json()
+        assert restored_body["pre_restore_backup"] is None, restored_body
+        assert restored_body["restored_documents"] >= 1, restored_body
+        success = restore_section.locator(".form-success[role=status]")
+        success.wait_for(state="visible", timeout=120_000)
+        success_text = success.inner_text()
+        assert "Recuperación completada:" in success_text, success_text
+        assert "Respaldo preventivo:" not in success_text, success_text
+
+        backups = expect(ctx.admin.request("GET", "/api/v1/settings/backups"), 200).json()
+        assert len(backups["backups"]) == 1, backups
+        assert backups["backups"][0]["filename"] == artifact, backups
+        assert not any(".pre-restore" in item["filename"] for item in backups["backups"])
+        assert page.locator('[data-testid="settings-backups"] li.backup-row').count() == 1
+        assert ".pre-restore" not in page.locator(
+            '[data-testid="settings-backups"]'
+        ).inner_text()
+        expect(ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200)
+
+        second = expect(ctx.admin.request("POST", "/api/v1/settings/backup"), 200).json()
+        assert second["artifact_name"] == expected_second, second
+        assert str(second["backup_id"]) == f"{today}-02", second
+        backups_after = expect(
+            ctx.admin.request("GET", "/api/v1/settings/backups"), 200
+        ).json()
+        assert {item["filename"] for item in backups_after["backups"]} == {
+            expected_first,
+            expected_second,
+        }, backups_after
+
+        _delete_documents(ctx, [document_id])
+        return {
+            "first": expected_first,
+            "second": expected_second,
+            "restore": {
+                "pre_restore_backup": None,
+                "visible_backups": 1,
+                "document_restored": True,
+                "success_cleaned": True,
+            },
+            "second_sequence": f"{today}-02",
+            "backups_after_second": 2,
+            "cleanup": {"total_restored": _total(ctx) == before},
+        }
+    finally:
+        context.close()
+        _discard_documents(ctx, [document_id])
+    assert _total(ctx) == before, (_total(ctx), before)
 
 
 
