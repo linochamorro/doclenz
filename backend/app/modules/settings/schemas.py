@@ -72,4 +72,4 @@ class BackupListResponse(StrictSettingsSchema):
 class RestoreResponse(StrictSettingsSchema):
     restored_documents: int
     restored_receipts: int
-    pre_restore_backup: str
+    pre_restore_backup: str | None

@@ -1,0 +1,16 @@
+IMP18-T01 — Backend canónico e invertido
+Fecha: 2026-12-11 · P4 = 0
+
+Backend canónico (desde backend/):
+  uv run python -m pytest ../tests/unit ../tests/integration ../tests/evals -q \
+    --basetemp ../tests/.tmp/pytest-imp18-canonical
+Resultado: 973 passed, 3 skipped, 0 failed (495,62 s).
+
+Backend invertido (desde backend/):
+  uv run python -m pytest ../tests/evals ../tests/integration ../tests/unit -q \
+    --basetemp ../tests/.tmp/pytest-imp18-inverted-final
+Resultado: 973 passed, 3 skipped, 0 failed (508,97 s).
+
+Desglose aritmético: línea base `P-05-IMP17` = 945 passing + 28 pruebas nuevas
+(21 unitarias de patrón + 4 de nombres/concurrencia + 3 de restore/preventivo) = 973 passing.
+Los 3 skipped son preexistentes y ajenos a esta tarea.

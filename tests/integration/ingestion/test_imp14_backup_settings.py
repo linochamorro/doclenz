@@ -22,7 +22,7 @@ from app.adapters.db.models import (
 )
 from sqlalchemy import func, select
 
-BACKUP_NAME = re.compile(r"^doclenz-backup-[0-9a-f]{32}\.zip$")
+BACKUP_NAME = re.compile(r"^doclenz-backup-(?:\d{8}-\d{2,}|[0-9a-f]{32})\.zip$")
 PDF_CONTENT = b"synthetic receipt body"
 OPERATIONAL_TABLES = {
     "users",
@@ -234,8 +234,8 @@ def test_restore_preserves_local_settings_and_restores_files_in_current_root(
     payload = response.json()
     assert payload["restored_documents"] == 1
     assert payload["restored_receipts"] == 1
-    assert BACKUP_NAME.fullmatch(payload["pre_restore_backup"])
-    assert (new_root / ".backups" / payload["pre_restore_backup"]).is_file()
+    assert payload["pre_restore_backup"] is None
+    assert list((new_root / ".backups").glob(".pre-restore-*.zip")) == []
 
     with f02_api.sessions() as session:
         rows = session.scalars(select(SystemSettings)).all()

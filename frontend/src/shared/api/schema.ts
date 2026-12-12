@@ -420,7 +420,7 @@ export interface components {
       "replace_document_id": string;
     };
     "RestoreResponse":     {
-      "pre_restore_backup": string;
+      "pre_restore_backup": string | null;
       "restored_documents": number;
       "restored_receipts": number;
     };

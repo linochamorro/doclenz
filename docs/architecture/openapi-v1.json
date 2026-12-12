@@ -2934,8 +2934,15 @@
         "additionalProperties": false,
         "properties": {
           "pre_restore_backup": {
-            "title": "Pre Restore Backup",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pre Restore Backup"
           },
           "restored_documents": {
             "title": "Restored Documents",

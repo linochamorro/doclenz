@@ -17,6 +17,7 @@ import sqlite3
 import stat
 import threading
 import zipfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -34,7 +35,12 @@ from app.adapters.storage.local_quota import (
 )
 
 BACKUP_FORMAT_VERSION = 2
-BACKUP_NAME_PATTERN = re.compile(r"^doclenz-backup-[0-9a-f]{32}\.zip$")
+BACKUP_ARTIFACT_PREFIX = "doclenz-backup-"
+BACKUP_DATED_NAME_PATTERN = re.compile(r"^doclenz-backup-\d{8}-\d{2,}\.zip$")
+# El respaldo preventivo de `restore` usa un nombre interno (`.pre-restore-<hex>.zip`)
+# que no cumple el patrón público: no se lista ni se puede descargar.
+PRE_RESTORE_NAME_PREFIX = ".pre-restore-"
+BACKUP_NAME_PATTERN = re.compile(r"^doclenz-backup-(?:\d{8}-\d{2,}|[0-9a-f]{32})\.zip$")
 DATABASE_ENTRY = "database/doclenz.db"
 FILES_PREFIX = "files/"
 METADATA_ENTRY = "metadata.json"
@@ -232,7 +238,61 @@ def _write_json(value: dict[str, Any]) -> bytes:
     ).encode("utf-8")
 
 
-def create_local_backup(session: Session, storage: LocalQuotaStorageAdapter) -> dict[str, Any]:
+def _backup_day_stamp() -> str:
+    """Fecha local del respaldo con formato `AAAAMMDD`."""
+
+    return datetime.now().strftime("%Y%m%d")
+
+
+def _next_daily_sequence(backup_dir: Path, day: str) -> int:
+    """Siguiente correlativo entero libre del día (mínimo `1`)."""
+
+    highest = 0
+    try:
+        entries = list(backup_dir.iterdir())
+    except OSError:
+        return 1
+    for entry in entries:
+        if BACKUP_DATED_NAME_PATTERN.fullmatch(entry.name) is None:
+            continue
+        stem = entry.name.removeprefix(BACKUP_ARTIFACT_PREFIX).removesuffix(".zip")
+        entry_day, _, sequence = stem.partition("-")
+        if entry_day == day:
+            highest = max(highest, int(sequence))
+    return highest + 1
+
+
+def _allocate_daily_backup_name(backup_dir: Path) -> tuple[str, str]:
+    day = _backup_day_stamp()
+    sequence = _next_daily_sequence(backup_dir, day)
+    while True:
+        artifact_name = f"{BACKUP_ARTIFACT_PREFIX}{day}-{sequence:02d}.zip"
+        temp_name = f".{artifact_name}.part"
+        if not (backup_dir / artifact_name).exists() and not (backup_dir / temp_name).exists():
+            return artifact_name, temp_name
+        sequence += 1
+
+
+def _allocate_pre_restore_name(backup_dir: Path) -> tuple[str, str]:
+    while True:
+        artifact_name = f"{PRE_RESTORE_NAME_PREFIX}{uuid4().hex}.zip"
+        temp_name = f"{artifact_name}.part"
+        if not (backup_dir / artifact_name).exists() and not (backup_dir / temp_name).exists():
+            return artifact_name, temp_name
+
+
+@dataclass(frozen=True, slots=True)
+class _BackupPayload:
+    metadata: bytes
+    manifest: bytes
+    database: bytes
+    objects: list[dict[str, Any]]
+    estimated_bytes: int
+
+
+def _build_backup_payload(
+    session: Session, storage: LocalQuotaStorageAdapter
+) -> _BackupPayload:
     snapshot = _sqlite_snapshot(session)
     try:
         metadata = _metadata_from_snapshot(snapshot)
@@ -261,32 +321,46 @@ def create_local_backup(session: Session, storage: LocalQuotaStorageAdapter) -> 
         + sum(int(item["size_bytes"]) for item in objects)
         + 8192
     )
+    return _BackupPayload(
+        metadata=metadata_bytes,
+        manifest=manifest_bytes,
+        database=database_bytes,
+        objects=objects,
+        estimated_bytes=estimated_bytes,
+    )
 
-    backup_id = uuid4().hex
-    artifact_name = f"doclenz-backup-{backup_id}.zip"
-    temp_name = f".doclenz-backup-{backup_id}.zip.part"
-    final_path: Path | None = None
-    temp_path: Path | None = None
+
+def _write_backup_artifact(
+    storage: LocalQuotaStorageAdapter,
+    payload: _BackupPayload,
+    allocate_name: Callable[[Path], tuple[str, str]],
+) -> tuple[str, Path]:
+    """Escribe el ZIP bajo `storage._lock` con un nombre asignado atómicamente."""
 
     with storage._lock:
-        storage.check_disk_reserve(estimated_bytes)
+        storage.check_disk_reserve(payload.estimated_bytes)
         backup_dir = _ensure_backup_directory(storage, create=True)
+        artifact_name, temp_name = allocate_name(backup_dir)
         temp_path = backup_dir / temp_name
         final_path = backup_dir / artifact_name
         if temp_path.exists() or final_path.exists():
             raise FileExistsError("El identificador del respaldo ya existe")
-        flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0)
-        descriptor = os.open(temp_path, flags, 0o600)
+        created_final = False
+        descriptor = os.open(
+            temp_path,
+            os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0),
+            0o600,
+        )
         try:
             with os.fdopen(descriptor, "w+b", closefd=False) as output:
                 with zipfile.ZipFile(
                     output, mode="w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
                 ) as archive:
-                    archive.writestr(METADATA_ENTRY, metadata_bytes)
-                    archive.writestr(MANIFEST_ENTRY, manifest_bytes)
-                    archive.writestr(DATABASE_ENTRY, database_bytes)
+                    archive.writestr(METADATA_ENTRY, payload.metadata)
+                    archive.writestr(MANIFEST_ENTRY, payload.manifest)
+                    archive.writestr(DATABASE_ENTRY, payload.database)
                     archive.writestr(FILES_PREFIX, b"")
-                    for item in objects:
+                    for item in payload.objects:
                         object_key = str(item["object_key"])
                         archive.write(storage.root / object_key, FILES_PREFIX + object_key)
                 output.flush()
@@ -301,10 +375,12 @@ def create_local_backup(session: Session, storage: LocalQuotaStorageAdapter) -> 
             storage.check_disk_reserve(0)
             try:
                 os.link(temp_path, final_path)
+                created_final = True
             except OSError:
                 # FAT32/exFAT/SMB may not support hardlinks; a same-directory
                 # rename is still atomic because the artifact name is unique.
                 os.replace(temp_path, final_path)
+                created_final = True
             else:
                 try:
                     temp_path.unlink()
@@ -312,14 +388,21 @@ def create_local_backup(session: Session, storage: LocalQuotaStorageAdapter) -> 
                     pass
             storage.check_disk_reserve(0)
         except Exception:
-            if final_path is not None and final_path.exists():
+            if created_final and final_path.exists():
                 final_path.unlink()
-            if temp_path is not None:
-                temp_path.unlink(missing_ok=True)
+            temp_path.unlink(missing_ok=True)
             raise
         finally:
             if descriptor >= 0:
                 os.close(descriptor)
+    return artifact_name, final_path
+
+
+def create_local_backup(session: Session, storage: LocalQuotaStorageAdapter) -> dict[str, Any]:
+    payload = _build_backup_payload(session, storage)
+    artifact_name, final_path = _write_backup_artifact(
+        storage, payload, _allocate_daily_backup_name
+    )
 
     digest = hashlib.sha256()
     artifact_size = 0
@@ -328,14 +411,23 @@ def create_local_backup(session: Session, storage: LocalQuotaStorageAdapter) -> 
             artifact_size += len(chunk)
             digest.update(chunk)
     return {
-        "backup_id": backup_id,
+        "backup_id": artifact_name.removeprefix(BACKUP_ARTIFACT_PREFIX).removesuffix(".zip"),
         "artifact_name": artifact_name,
         "size_bytes": artifact_size,
         "sha256": digest.hexdigest(),
-        "objects_checked": len(objects),
+        "objects_checked": len(payload.objects),
         "integrity_verified": True,
         "retained": True,
     }
+
+
+def _create_pre_restore_backup(
+    session: Session, storage: LocalQuotaStorageAdapter
+) -> tuple[str, Path]:
+    """Crea el respaldo preventivo interno, invisible para el listado público."""
+
+    payload = _build_backup_payload(session, storage)
+    return _write_backup_artifact(storage, payload, _allocate_pre_restore_name)
 
 
 def list_local_backups(storage: LocalQuotaStorageAdapter) -> list[dict[str, Any]]:
@@ -792,17 +884,26 @@ def _restore_local_backup_locked(
         raise RestoreError("RESTORE_ZIP_BOMB")
 
     staging = _make_staging_directory(storage)
+    pre_restore_backup: str | None = None
     try:
         try:
             with zipfile.ZipFile(archive_path) as archive:
                 extracted = _validate_and_extract(archive, staging)
         except zipfile.BadZipFile as error:
             raise RestoreError("RESTORE_INVALID_ZIP") from error
-        preventive = create_local_backup(session, storage)
+        preventive_name, preventive_path = _create_pre_restore_backup(session, storage)
         counts = _restore_database_and_files(session, storage, extracted, staging)
+        try:
+            preventive_path.unlink()
+        except FileNotFoundError:
+            pass
+        except OSError:
+            # Si la limpieza falla, el preventivo se conserva para diagnóstico y
+            # se informa su nombre interno (nunca es descargable).
+            pre_restore_backup = preventive_name
     finally:
         shutil.rmtree(staging, ignore_errors=True)
-    return {**counts, "pre_restore_backup": preventive["artifact_name"]}
+    return {**counts, "pre_restore_backup": pre_restore_backup}
 
 
 def restore_local_backup(

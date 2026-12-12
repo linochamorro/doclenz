@@ -1,0 +1,25 @@
+IMP18-T02 · Designer — evidencia RED (antes de implementar)
+================================================================
+
+Comando: pnpm --dir frontend exec vitest run ../tests/frontend/imp18-t02-designer.test.tsx
+Resultado: 12 tests | 9 failed | 3 passed
+
+Fallos RED (comportamiento nuevo ausente):
+1.  CA-01 · .viewer-tabs sin flex-shrink ni min-height 2.5rem.
+2.  CA-01 · botones de pestaña sin inline-flex/centrado/line-height 1.2.
+6.  CA-02 · .import-folder-dialog conservaba width min(680px, 92vw).
+7.  CA-02 · no existía .import-folder-layout ni la grilla de 2 columnas.
+8.  CA-02 · el DOM no agrupaba límites y selección/progreso en columnas.
+9.  CA-04 · no existía el contador de comprobantes en Biblioteca.
+10. CA-04 · faltaba «Mostrando {shown} de {total}» y su actualización.
+11. CA-04 · faltaba la actualización del contador al refrescar/borrar.
+12. CA-04 · faltaban las variantes EN «Showing …».
+
+Pruebas que ya pasaban (sin debilitarlas):
+3.  CA-01 · el contenedor de imagen ya era el único con flex/scroll interno.
+4.  CA-01 · a 300 % las pestañas y el zoom ya seguían en el DOM.
+5.  CA-01 · zoom 50–300 y drag-to-pan ya existían.
+
+Nota: la prueba heredada imp17-t02-layout.test.tsx se actualizó al nuevo
+contrato de ancho (760 px) sin eliminar aserciones; su helper `ruleFor` ahora
+exige coincidencia al inicio de línea para no capturar selectores compuestos.

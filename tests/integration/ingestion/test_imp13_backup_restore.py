@@ -16,7 +16,7 @@ from app.adapters.db.models import Document, Receipt, ReceiptItem, SystemSetting
 from app.modules.settings import backup as backup_module
 from sqlalchemy import func, select
 
-BACKUP_NAME = re.compile(r"^doclenz-backup-[0-9a-f]{32}\.zip$")
+BACKUP_NAME = re.compile(r"^doclenz-backup-(?:\d{8}-\d{2,}|[0-9a-f]{32})\.zip$")
 PDF_CONTENT = b"synthetic receipt body"
 
 
@@ -280,8 +280,8 @@ def test_admin_restores_complete_state_with_a_preventive_backup(f02_api) -> None
     payload = response.json()
     assert payload["restored_documents"] == 1
     assert payload["restored_receipts"] == 1
-    assert BACKUP_NAME.fullmatch(payload["pre_restore_backup"])
-    assert (f02_api.storage_root / ".backups" / payload["pre_restore_backup"]).is_file()
+    assert payload["pre_restore_backup"] is None
+    assert list((f02_api.storage_root / ".backups").glob(".pre-restore-*.zip")) == []
     with f02_api.sessions() as session:
         document_ids = session.scalars(select(Document.id)).all()
         receipt = session.get(Receipt, "receipt-1")
