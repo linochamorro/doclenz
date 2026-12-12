@@ -1,0 +1,94 @@
+{
+  "M01": {
+    "captures": [
+      "IMP18-T03-tester-final-m01-page1-before.png",
+      "IMP18-T03-tester-final-m01-page2-before.png",
+      "IMP18-T03-tester-final-m01-page1-after-light.png",
+      "IMP18-T03-tester-final-m01-page1-after-dark.png"
+    ],
+    "measures": {
+      "total_before": 11,
+      "page1_before": {
+        "counter": "Mostrando 10 de 11",
+        "rows": 10,
+        "pagination": "Anterior 1 / 2 Siguiente",
+        "paginationCount": 1,
+        "sinResultados": false,
+        "overflow": 0
+      },
+      "page2_before": {
+        "counter": "Mostrando 1 de 11",
+        "rows": 1,
+        "pagination": "Anterior 2 / 2 Siguiente",
+        "paginationCount": 1,
+        "sinResultados": false,
+        "overflow": 0
+      },
+      "after_delete": {
+        "counter": "Mostrando 10 comprobantes",
+        "rows": 10,
+        "pagination": "",
+        "paginationCount": 0,
+        "sinResultados": false,
+        "overflow": 0
+      },
+      "documents_after": 10,
+      "pages_requested_after_delete": [
+        "2",
+        "1"
+      ],
+      "filters": {
+        "boletas": "Mostrando 10 comprobantes"
+      }
+    },
+    "ok": true
+  },
+  "CA-05-L03": {
+    "captures": [
+      "IMP18-T03-tester-final-ca05-restore-success.png",
+      "IMP18-T03-tester-final-l03-backups-listing.png"
+    ],
+    "measures": {
+      "restore_success": {
+        "pre_restore_backup": null,
+        "visible_backups": 1,
+        "pre_restore_files": 0,
+        "document_restored": true
+      },
+      "l03": {
+        "captured_by_watcher": ".pre-restore-d6a8a5bccfe145cf929a29ccef6bc687.zip",
+        "restore_status": 200,
+        "pre_restore_backup": ".pre-restore-d6a8a5bccfe145cf929a29ccef6bc687.zip",
+        "hidden_files": [
+          ".pre-restore-d6a8a5bccfe145cf929a29ccef6bc687.zip"
+        ],
+        "ui_listing_without_internal_name": true,
+        "download_status": 422,
+        "reproduced": true
+      }
+    },
+    "ok": true
+  },
+  "_teardown": [
+    "port 8000: 0 listeners",
+    "port 5173: 0 listeners",
+    "workdir removed: yes"
+  ],
+  "_console": {
+    "page_errors": 0,
+    "console_errors": 3,
+    "http_4xx": 3,
+    "http_5xx": 0,
+    "page_error_details": [],
+    "console_error_details": [
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ],
+    "http_5xx_details": [],
+    "http_4xx_details": [
+      "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me"
+    ]
+  },
+  "_duration_seconds": 46.0
+}

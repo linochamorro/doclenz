@@ -1,0 +1,31 @@
+IMP18-T03-auditor - Reauditoria L01 (docs) y L03 (preventivo interno)
+Fecha: 2026-12-11 - P4 = 0 - HEAD: a3a41f0
+
+[L01 - docs/architecture/04-api-and-component-contract.md]
+:188  Recuperacion: "Exito muestra documentos/restaurados...; pre_restore_backup es null cuando el
+      preventivo ya se limpio (y si la limpieza falla se muestra un aviso de preventivo interno
+      conservado, nunca el nombre interno como respaldo descargable)". Ya no dice "los tres datos".
+:202  Modal: width: min(760px, 94vw), max-width: calc(100vw - 32px), grilla de 2 columnas >=768,
+      sin scroll vertical en 1366x768/1440x900, 1 columna en 360. Ya no dice 680/92vw.
+:203  Visor: .viewer-tabs/.viewer-zoom con flex-shrink:0 + min-height:2.5rem y botones inline-flex;
+      solo .viewer-pages .image-container/.ocr-panel absorben con flex:1 1 auto.
+:212-218  "## 20. Contratos de UI consolidados en IMP18": documenta CA-01 (tabs), CA-02 (modal 760),
+      CA-04 (contador + clamp de pagina), CA-03 (nombres AAAAMMDD-XX + UUID historico) y
+      CA-05 (preventivo oculto/eliminado/conservado; fallo de limpieza = aviso, no respaldo).
+Comprobacion: 0 coincidencias de "680px"/"min(680px"/"92vw"/"tres datos" en docs/architecture.
+(La unica mencion de 680 en docs/ esta en el paquete historico P-05-IMP17, append-only de la fase previa.)
+
+[L03 - frontend/src/features/settings/components/SystemTab.tsx]
+:785-789  pre_restore_backup?.startsWith(".pre-restore") -> copy preRestoreInternal SIN nombre interno.
+:790-795  pre_restore_backup visible distinto del interno -> copy anterior con {backup}.
+:796-799  null -> copy "cleaned" (caso normal tras restore exitoso).
+frontend/src/shared/i18n/dictionaries.ts:788-789 (ES) y 1601-1602 (EN):
+  "El respaldo preventivo interno se conservo para diagnostico." / "The internal preventive backup was
+  kept for diagnostics." - ninguno interpola el nombre.
+Prueba: tests/frontend/imp13-t02-paseb.test.tsx:258-284 (5b) con pre_restore_backup=".pre-restore-abc123.zip":
+  exige el aviso interno y `queryByText(/\.pre-restore-abc123\.zip/)` ausente; paridad i18n ampliada en :384-387.
+Evidencia visual: IMP18-T02-loop1-l03-preventivo-interno.png (texto sin nombre) y
+IMP18-T02-loop1-measurements.json l03 {showsInternalName:false, showsCompleted:true}.
+
+[Estado]
+L01 RESUELTO. L03 RESUELTO (nombre interno nunca renderizado como respaldo descargable).

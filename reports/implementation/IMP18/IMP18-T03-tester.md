@@ -7,6 +7,7 @@
 - **Fecha:** `2026-12-11` · **Datos:** 100 % sintéticos · `P4 = 0` · sin Docker · sin LLM reales · sin dependencias nuevas.
 - **G-11 ESTRICTO:** `temporary/` no fue leído, modificado ni eliminado; no se ejecutó `Remove-Item`. Material efímero solo en `tests/.tmp/tester-imp18/`.
 - **Dictamen:** **`NO-PASSED`** — `CA-01`, `CA-02`, `CA-03` y `CA-05` `PASSED`; `CA-04` `NO-PASSED (parcial)` por `M01` (contador incorrecto al borrar la última fila de una página), reproducido en vivo.
+- **Re-verificación final (`HEAD c25fbf8`, §15):** **`CONFORME / PASSED`** — `M01`, `L01` y `L03` cerrados y verificados en vivo; Gate **102/102**; backend **973+973**; frontend **684/684**; estáticos, contratos y audits en verde.
 
 > La conformidad se emite contra el paquete aprobado y la evidencia reproducida en vivo, no contra la interpretación del implementador. No se editó producto, pruebas permanentes, contratos, `STATE.md`, `docs/sdd/`, `docs/images/` ni `temporary/`.
 
@@ -302,3 +303,96 @@ Sin riesgos aceptados (`G-10` no aplica).
 - Capturas propias Claro/Oscuro: `IMP18-T03-tester-viewer-zoom300-*` (4), `IMP18-T03-tester-modal-*` (6), `IMP18-T03-tester-backup-first-created-1440-light.png`, `IMP18-T03-tester-restore-success-1440-light.png`, `IMP18-T03-tester-counter-{boletas,singular,edge-page2-deleted}-1440-light.png` y `IMP18-T03-tester-counter-360-dark.png`.
 
 Sin rutas absolutas del host, sin secretos y con datos 100 % sintéticos (**P4 = 0**).
+
+---
+
+## 15. Re-verificación final tras el loop `M01`/`L01`/`L03` (2026-12-11)
+
+- **Base verificada:** `HEAD c25fbf8` (`test(IMP18-T03): verify page clamp after deleting last row`) · producto `a3a41f0` (`fix: clamp library page and hide internal pre-restore name`) · base del bloque `c0f21e0`. 2 commits locales nuevos, **0 push**, árbol sin archivos versionados modificados.
+- **Alcance del loop:** `frontend/src/features/library/LibraryView.tsx`, `frontend/src/features/settings/components/SystemTab.tsx`, `frontend/src/shared/i18n/dictionaries.ts`, `docs/architecture/04-api-and-component-contract.md`, `tests/e2e/battery.py` (S99 ampliado), `tests/frontend/imp18-t02-designer.test.tsx` (+1 RTL de clamp) y `tests/frontend/imp13-t02-paseb.test.tsx` (+1 RTL del aviso interno), más reportes/evidencias. Sin cambios en `STATE.md`, `docs/sdd/tasks.md`, `docs/images/`, dependencias ni `temporary/`.
+- **Dictamen de la re-verificación:** **`CONFORME / PASSED`**.
+
+### 15.1 `M01` — CERRADO en vivo
+
+Sonda propia (`IMP18-T03-tester-final-probe.json`), SQLite aislada, 11 comprobantes reales (1 boleta + 10 clones), 1440×900, Claro/Oscuro:
+
+| Paso | Medición real |
+|---|---|
+| Página 1 inicial | 10 filas · `Mostrando 10 de 11` · paginación `1 / 2` · sin «Sin resultados» |
+| Página 2 | 1 fila · `Mostrando 1 de 11` · paginación `2 / 2` |
+| Borrar la única fila (selección + «Eliminar seleccionados» + confirmar) | `POST /api/v1/documents/bulk-delete` **200**; total real 10 |
+| Estado final | **10 filas** · **`Mostrando 10 comprobantes`** · **sin paginación** · **sin «Sin resultados»** · 0 overflow |
+| Consultas posteriores al borrado | `page=2` (transitoria de la invalidación) → **`page=1` (final)**; nunca queda una página fuera de rango |
+| Filtro `Boletas` tras el clamp | `Mostrando 10 comprobantes` (sin regresión) |
+
+- Capturas: `IMP18-T03-tester-final-m01-page1-before.png`, `-m01-page2-before.png`, `-m01-page1-after-{light,dark}.png`.
+- El Gate `S99` ampliado reproduce el mismo caso de forma determinista (`clamp`: antes 1 fila / `2 / 2` → después 10 filas / `Mostrando 10 comprobantes` / sin paginación).
+
+### 15.2 `L03` — CERRADO en vivo (UI real)
+
+Se retuvo el `.pre-restore-*.zip` con un handle abierto durante la restauración lanzada **desde la UI** (sharing violation real de Windows → `OSError` en el `unlink` del backend), sin mocks ni parches de producto:
+
+| Medición | Resultado |
+|---|---|
+| `POST /api/v1/settings/restore` | **200** con `pre_restore_backup = ".pre-restore-<hex>.zip"` (el preventivo se conservó) |
+| Copy de la UI | **«… El respaldo preventivo interno se conservó para diagnóstico.»** |
+| Nombre interno en la UI | **no aparece** (`.pre-restore-*` ausente del texto de éxito y del listado) |
+| `GET /api/v1/settings/backups` | no lista el preventivo; descarga por nombre → **422** |
+| `pageerror` | **0** |
+
+- Captura: `IMP18-T03-tester-final-l03-internal-notice-1440-light.png`; datos en `IMP18-T03-tester-final-l03-ui-probe.json`.
+- La rama de copy queda además cubierta por la prueba determinista `imp13-t02-paseb` (5b), reejecutada en la suite (684/684).
+
+### 15.3 `L01` / `L04` — CERRADOS
+
+- **`L01` (documentación):** `docs/architecture/04-api-and-component-contract.md` ya describe el modal de 760 px con grilla de 2 columnas (§19), el `flex-shrink` del visor, `RestoreResponse.pre_restore_backup` nullable con aviso de preventivo interno (§17) y añade §20 con `CA-01`/`CA-02`/`CA-04`/`CA-03`/`CA-05` de IMP18, incluida la acotación de página del contador.
+- **`L04` (evidencia):** `reports/audits/IMP18/IMP18-T03-auditor-scope.txt` quedó normalizado; `check-hygiene.py = 0` en el árbol final, incluidas las evidencias nuevas de esta re-verificación.
+
+### 15.4 Gate E2E final
+
+```text
+DOCLENZ_E2E_EVIDENCE_DIR=<PROJECT_ROOT>/reports/implementation/IMP18/evidence
+DOCLENZ_E2E_EVIDENCE_STEM=IMP18-T03-tester-final
+uv run --project backend pytest tests/e2e/test_e2e_battery.py -v --tb=short
+```
+
+| Comprobación | Resultado |
+|---|---|
+| Nodos | **102** (101 escenarios + `test_e2e_screenshots`) |
+| Resultado | **102 passed, 0 failed** en **707,89 s** (0:11:47) |
+| `CA-01` | `S98` **PASSED** (14,42 s) |
+| `CA-02` | `S93` **PASSED** (17,77 s) |
+| `CA-03` | `S51` (3,06 s) `-01`, `S78` (6,80 s) `-02` + restore sin preventivo visible, `S84` (7,76 s) settings-safe |
+| `CA-04` | `S99` **PASSED** (8,42 s) con 35/17/18 comprobantes y el **clamp** 11→10 en página 2 → página 1 |
+| `CA-05` | `S100` **PASSED** (8,30 s): 1 respaldo visible, `pre_restore_backup = null` |
+| `pageerror` / HTTP 5xx | **0 / 0** (153 eventos: `401` ×143, `415` ×2, `422` ×3, `404` ×5; todos esperados) |
+| Teardown | `port 8000: 0 listeners` · `port 5173: 0 listeners` · `workdir removed: yes` |
+
+Evidencias: `IMP18-T03-tester-final-results.{json,txt}`, `-console.{json,txt}`, `-e2e-pytest.txt`, `-green.txt`. Las capturas fijas de fases previas reescritas por el Gate se restauraron a `HEAD` (`git checkout --`); 0 archivos versionados modificados.
+
+### 15.5 Suites, estáticos, contratos y audits (reejecutados)
+
+| Comprobación | Resultado | Evidencia |
+|---|---|---|
+| Backend canónico | **973 passed + 3 skipped** (518,72 s) | `IMP18-T03-tester-final-backend.txt` |
+| Backend invertido | **973 passed + 3 skipped** (510,81 s) | `IMP18-T03-tester-final-backend.txt` |
+| Frontend | **684 passed / 684** en **84 suites** (77,05 s) | `IMP18-T03-tester-final-suite.txt` |
+| `tsc` / `eslint` / `pnpm build` | 0 / 0 / 0 (aviso preexistente de chunk > 500 kB) | `IMP18-T03-tester-final-suite.txt` |
+| `ruff` (canónico) / `mypy --strict` | 0 / 0 en **92** archivos | `IMP18-T03-tester-final-static.txt` |
+| Contratos / guardia | **0 drift** · guardia **4/4** (8 passed) · **43/43** `operationId` | `IMP18-T03-tester-final-static.txt` |
+| `uv audit` / `pnpm audit` | 0 (74 paquetes) / 1 **LOW** dev (`minimatch`, no parcheado) | `IMP18-T03-tester-final-audits.txt` |
+| `check-hygiene.py` | **0 findings (P4 = 0)** | `IMP18-T03-tester-final-hygiene.txt` |
+| Puertos / procesos | **0 listeners** en 8000/5173 | sonda + Gate |
+| `temporary/` (G-11) | **Intacto** (mtime 2026-12-06 20:22:29, 50 entradas; sin `Remove-Item`) | `git status` |
+| `git push` | **0** (sin remoto) | `git remote -v` |
+
+### 15.6 Dictamen final del bloque
+
+**`CONFORME / PASSED`** para `P-05-IMP18` sobre `HEAD c25fbf8`:
+
+- **`CA-01`..`CA-05` `PASSED`**, incluido `CA-04` con el clamp 11→10 verificado en vivo y dentro del Gate.
+- **`M01` cerrado** (página acotada a `totalPages`, 10 filas visibles y contador correcto sin «Sin resultados»).
+- **`L03` cerrado** con reproducción real del `OSError`: aviso interno, nunca el nombre `.pre-restore-*` como respaldo.
+- **`L01` y `L04` cerrados** (documentación alineada e higiene 0).
+- Gate **102/102**, backend **973+973**, frontend **684/684**, estáticos/contratos/audits en verde, higiene 0, teardown 0 y `temporary/` intacto; 0 push.
+- Residual no bloqueante: `pnpm audit` 1 LOW dev preexistente (`minimatch`), diferido a `P-05b` sin `G-10`.

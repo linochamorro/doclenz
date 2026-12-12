@@ -1,0 +1,40 @@
+IMP18-T03-auditor - Alcance del diff c0f21e0..9c77cc4 (solo lectura)
+Fecha: 2026-12-11 - P4 = 0 - HEAD: 9c77cc4
+
+[Volumen]
+95 archivos: 6 de producto (backend 2, frontend 4 + styles.css/schema.ts), 3 de contratos,
+1 paquete docs/sdd/packages, 6 reportes de implementacion, evidencias IMP18, 8 archivos de tests.
+Sin cambios en pyproject.toml, backend/uv.lock, package.json, frontend/package.json ni lockfiles
+del frontend: 0 dependencias nuevas. Sin docker-compose.yml/Dockerfile. Sin llamadas LLM nuevas.
+
+[Producto tocado]
+backend/app/modules/settings/backup.py
+backend/app/modules/settings/schemas.py
+frontend/src/features/library/LibraryView.tsx
+frontend/src/features/library/components/ImportFolderDialog.tsx
+frontend/src/features/settings/components/SystemTab.tsx
+frontend/src/shared/api/schema.ts (generado)
+frontend/src/shared/i18n/dictionaries.ts
+frontend/src/styles.css
+
+[Contratos]
+docs/architecture/openapi-v1.json (solo RestoreResponse.pre_restore_backup -> anyOf string|null)
+docs/architecture/contracts-manifest.json (solo hashes)
+frontend/src/shared/api/schema.ts (solo el mismo campo)
+
+[Rutas prohibidas o sensibles: 0 cambios]
+STATE.md -> ausente del diff
+docs/sdd/tasks.md -> ausente del diff
+docs/images/ -> ausente del diff
+temporary/ -> ausente del diff (G-11 respetado)
+Unico archivo bajo docs/sdd: el paquete P-05-IMP18-...md (esperado, autoriza el bloque).
+
+[Patrones peligrosos en el diff de producto/tests: 0]
+dangerouslySetInnerHTML / innerHTML / eval( / new Function / document.write -> 0
+Rutas absolutas de host o de home (patrones Windows/POSIX) / localhost con puerto en producto -> 0
+Secrets (asignaciones de API key, claves privadas, password literal) -> 0
+
+[Seguridad de respaldos]
+Backup/restore siguen detras de require_admin + require_cookie_write_origin (routes.py:225-374, sin cambios).
+Patron publico estricto: ^doclenz-backup-(?:\d{8}-\d{2,}|[0-9a-f]{32})\.zip$ (backup.py:43).
+El preventivo .pre-restore-<hex>.zip no cumple el patron: no se lista ni se resuelve (backup.py:433-468).
