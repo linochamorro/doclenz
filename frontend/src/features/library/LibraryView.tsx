@@ -226,6 +226,18 @@ export function LibraryView() {
     return { document, receipt, type: (receipt?.receipt_type ?? inferred) as ReceiptFilter };
   });
 
+  /**
+   * `IMP18-T02` (`CA-04`): el total filtrado viene del servidor y `documents`
+   * es la página vigente. Si todo cabe en la vista se muestra el total; si hay
+   * paginación se muestran las filas visibles y el total. Cambia al filtrar,
+   * al cambiar el tamaño de vista, al borrar y al refrescar.
+   */
+  const visibleCount = documents.length;
+  const allFilteredVisible = total <= pageSize;
+  const counterText = allFilteredVisible
+    ? t(total === 1 ? "library.counter.one" : "library.counter.all", { total })
+    : t("library.counter.paged", { shown: visibleCount, total });
+
   return (
     <section className="view">
       <header className="view-header library-header">
@@ -302,7 +314,17 @@ export function LibraryView() {
       </div>
 
       <div className="library-toolbar">
-        <span className="counter">{t("library.filter.title")}</span>
+        <div className="library-toolbar-summary">
+          <span className="counter">{t("library.filter.title")}</span>
+          <span
+            className="library-counter"
+            data-testid="library-counter"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {counterText}
+          </span>
+        </div>
         <div className="library-toolbar-controls">
           <ViewSizeSelector
             id="library-view-size"

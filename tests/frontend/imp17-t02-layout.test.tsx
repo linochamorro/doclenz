@@ -52,7 +52,14 @@ function mediaBlock(css: string, query: string, needle: string): string {
 }
 
 function ruleFor(css: string, selector: string): string {
-  const start = css.indexOf(`${selector} {`);
+  // Busca la regla en su propia línea para no capturar selectores compuestos
+  // como `.import-folder-column .import-summary { ... }`.
+  let start = css.indexOf(`\n${selector} {`);
+  if (start === -1) {
+    start = css.indexOf(`${selector} {`);
+  } else {
+    start += 1;
+  }
   expect(start).toBeGreaterThanOrEqual(0);
   const end = css.indexOf("}", start);
   return css.slice(start, end + 1);
@@ -63,14 +70,15 @@ beforeEach(() => {
 });
 
 describe("IMP17-T02 · CA-03 · modal «Importar carpeta» más ancho y compacto", () => {
-  it("1. declara width: min(680px, 92vw) sin el tope de 520 px", () => {
+  it("1. declara width: min(760px, 94vw) sin el tope de 680 px (IMP18-T02)", () => {
     const css = readStyles();
     const rule = ruleFor(css, ".import-folder-dialog");
 
-    expect(rule).toMatch(/width: min\(680px, 92vw\)/);
-    expect(rule).toMatch(/max-width: 680px/);
+    expect(rule).toMatch(/width: min\(760px, 94vw\)/);
+    expect(rule).toMatch(/max-width: calc\(100vw - 32px\)/);
     expect(rule).toMatch(/max-height: calc\(100vh - 32px\)/);
     expect(rule).toMatch(/overflow-y: auto/);
+    expect(rule).not.toMatch(/max-width: 680px/);
     expect(rule).not.toMatch(/max-height: min\(90vh, 760px\)/);
   });
 

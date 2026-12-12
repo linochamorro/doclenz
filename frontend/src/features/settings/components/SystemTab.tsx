@@ -782,11 +782,16 @@ export function SystemTab() {
           {restoreResult ? (
             <div className="form-success" role="status">
               <p>
-                {t("settings.system.restore.success", {
-                  documents: restoreResult.restored_documents,
-                  receipts: restoreResult.restored_receipts,
-                  backup: restoreResult.pre_restore_backup,
-                })}
+                {restoreResult.pre_restore_backup
+                  ? t("settings.system.restore.success", {
+                      documents: restoreResult.restored_documents,
+                      receipts: restoreResult.restored_receipts,
+                      backup: restoreResult.pre_restore_backup,
+                    })
+                  : t("settings.system.restore.success.cleaned", {
+                      documents: restoreResult.restored_documents,
+                      receipts: restoreResult.restored_receipts,
+                    })}
               </p>
               <p>{t("settings.system.restore.changed")}</p>
             </div>

@@ -352,217 +352,240 @@ export function ImportFolderDialog({
         <p id="import-folder-description" className="cell-secondary">
           {t("library.importFolder.description")}
         </p>
-        <div
-          className="import-limits"
-          role="note"
-          aria-label={t("library.importFolder.limits.title")}
-        >
-          <strong>{t("library.importFolder.limits.title")}</strong>
-          <p>{t("library.importFolder.limits.text")}</p>
-        </div>
 
-        <form onSubmit={handleSubmit}>
-          <div className="import-origin">
-            <div
-              className="import-folder-picker"
-              data-testid="import-folder-picker"
-              data-picker-source={pickerSource}
-            >
-              <button
-                ref={selectFolderRef}
-                type="button"
-                className="button-secondary"
-                data-testid="import-folder-select"
-                onClick={() => {
-                  void handleSelectFolder();
-                }}
-                disabled={busy || picking}
-                aria-describedby="import-folder-hint"
+        <form className="import-folder-form" onSubmit={handleSubmit}>
+          {/*
+            `IMP18-T02` (`CA-02`): en escritorio los límites ocupan la columna
+            izquierda y la selección/resumen/progreso la derecha. Así el modal
+            completo y los botones inferiores caben sin scroll vertical.
+          */}
+          <div
+            className="import-folder-layout"
+            data-testid="import-folder-layout"
+          >
+            <div className="import-folder-column import-folder-column-side">
+              <div
+                className="import-limits"
+                role="note"
+                aria-label={t("library.importFolder.limits.title")}
               >
-                {picking
-                  ? t("library.importFolder.native.picking")
-                  : t("library.importFolder.selectFolder")}
-              </button>
-              <input
-                ref={fileInputRef}
-                data-testid="import-folder-input"
-                className="visually-hidden-file"
-                type="file"
-                multiple
-                aria-hidden="true"
-                tabIndex={-1}
-                disabled={busy}
-                onChange={handleFolderChange}
-                {...DIRECTORY_INPUT_ATTRIBUTES}
-              />
-            </div>
-            <p className="import-origin-note" id="import-folder-hint">
-              {pickerSource === "native"
-                ? t("library.importFolder.native.hint")
-                : t("library.importFolder.folderPermissionNote")}
-            </p>
-          </div>
-
-          {nativeErrorKey ? (
-            <p className="form-error" role="alert" data-testid="import-native-error">
-              {t(nativeErrorKey)}
-            </p>
-          ) : null}
-
-          {nativePreview ? (
-            <div
-              className="import-folder-selection import-native-preview"
-              role="group"
-              aria-label={t("library.importFolder.selection.label")}
-              data-testid="import-native-preview"
-            >
-              <p className="import-folder-name" data-testid="import-native-preview-name">
-                {t("library.importFolder.selection.folder", {
-                  name: nativePreview.folderName,
-                })}
-              </p>
-              <p className="import-count" data-testid="import-native-preview-supported">
-                {t("library.importFolder.selection.supported", {
-                  count: nativePreview.supportedCount,
-                })}
-              </p>
-              <p className="import-count" data-testid="import-native-preview-ignored">
-                {t("library.importFolder.selection.ignored", {
-                  count: nativePreview.ignoredCount,
-                })}
-              </p>
-              <IssueList
-                issues={nativePreview.issues}
-                labelKey="library.importFolder.native.issues"
-              />
-            </div>
-          ) : null}
-
-          {selection ? (
-            <div
-              className="import-folder-selection"
-              role="group"
-              aria-label={t("library.importFolder.selection.label")}
-            >
-              {selection.folderName ? (
-                <p className="import-folder-name">
-                  {t("library.importFolder.selection.folder", {
-                    name: selection.folderName,
-                  })}
-                </p>
-              ) : null}
-              <p className="import-count">
-                {t("library.importFolder.selection.supported", {
-                  count: selection.supportedCount,
-                })}
-              </p>
-              <p className="import-count">
-                {t("library.importFolder.selection.ignored", {
-                  count: selection.ignoredCount,
-                })}
-              </p>
-              {selection.errorKey ? (
-                <p className="form-error" role="alert">
-                  {t(selection.errorKey)}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-
-          <div className="field inline-check">
-            <input
-              id="import-folder-recursive"
-              type="checkbox"
-              checked={recursive}
-              onChange={(event) => handleRecursiveChange(event.target.checked)}
-              disabled={busy}
-            />
-            <label htmlFor="import-folder-recursive">
-              {t("library.importFolder.field.recursive")}
-            </label>
-          </div>
-
-          <details className="import-folder-manual">
-            <summary>{t("library.importFolder.manual.toggle")}</summary>
-            <p className="field-hint">{t("library.importFolder.manual.hint")}</p>
-            <div className="field">
-              <label htmlFor="import-folder-path">
-                {t("library.importFolder.field.folderPath")}
-              </label>
-              <input
-                id="import-folder-path"
-                type="text"
-                value={folderPath}
-                onChange={(event) => setFolderPath(event.target.value)}
-                disabled={busy}
-                aria-describedby="import-folder-path-hint"
-              />
-              <span id="import-folder-path-hint" className="field-hint">
-                {t("library.importFolder.field.folderPathHint")}
-              </span>
-            </div>
-          </details>
-
-          {state.kind === "loading" ? (
-            state.progress ? (
-              <div role="status">
-                <p className="state-loading">{t("library.importFolder.submitting")}</p>
-                <BatchProgressMeter progress={state.progress} />
+                <strong>{t("library.importFolder.limits.title")}</strong>
+                <p>{t("library.importFolder.limits.text")}</p>
               </div>
-            ) : (
-              <div className="import-progress" role="status" aria-live="polite">
-                <p className="state-loading">{t("library.importFolder.submitting")}</p>
-                {/*
-                  Ruta manual: la API devuelve el resumen en una sola respuesta,
-                  así que el avance real es desconocido. La barra es
-                  indeterminada (sin `value`/`aria-valuenow`, nunca fija en 0) y
-                  anuncia la etapa con `aria-valuetext`.
-                */}
-                <progress
-                  className="import-progress-bar"
-                  aria-label={t("library.importFolder.progress.label")}
-                  aria-valuetext={t("library.importFolder.progress.text")}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
+            </div>
+
+            <div className="import-folder-column import-folder-column-main">
+              <div className="import-origin">
+                <div
+                  className="import-folder-picker"
+                  data-testid="import-folder-picker"
+                  data-picker-source={pickerSource}
+                >
+                  <button
+                    ref={selectFolderRef}
+                    type="button"
+                    className="button-secondary"
+                    data-testid="import-folder-select"
+                    onClick={() => {
+                      void handleSelectFolder();
+                    }}
+                    disabled={busy || picking}
+                    aria-describedby="import-folder-hint"
+                  >
+                    {picking
+                      ? t("library.importFolder.native.picking")
+                      : t("library.importFolder.selectFolder")}
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    data-testid="import-folder-input"
+                    className="visually-hidden-file"
+                    type="file"
+                    multiple
+                    aria-hidden="true"
+                    tabIndex={-1}
+                    disabled={busy}
+                    onChange={handleFolderChange}
+                    {...DIRECTORY_INPUT_ATTRIBUTES}
+                  />
+                </div>
+                <p className="import-origin-note" id="import-folder-hint">
+                  {pickerSource === "native"
+                    ? t("library.importFolder.native.hint")
+                    : t("library.importFolder.folderPermissionNote")}
+                </p>
+              </div>
+
+              <div className="field inline-check">
+                <input
+                  id="import-folder-recursive"
+                  type="checkbox"
+                  checked={recursive}
+                  onChange={(event) => handleRecursiveChange(event.target.checked)}
+                  disabled={busy}
                 />
-                <span className="import-progress-text">
-                  {t("library.importFolder.progress.text")}
-                </span>
+                <label htmlFor="import-folder-recursive">
+                  {t("library.importFolder.field.recursive")}
+                </label>
               </div>
-            )
-          ) : null}
 
-          {state.kind === "error" ? (
-            <p className="form-error" role="alert">
-              {t(state.messageKey)}
-            </p>
-          ) : null}
+              <details className="import-folder-manual">
+                <summary>{t("library.importFolder.manual.toggle")}</summary>
+                <p className="field-hint">{t("library.importFolder.manual.hint")}</p>
+                <div className="field">
+                  <label htmlFor="import-folder-path">
+                    {t("library.importFolder.field.folderPath")}
+                  </label>
+                  <input
+                    id="import-folder-path"
+                    type="text"
+                    value={folderPath}
+                    onChange={(event) => setFolderPath(event.target.value)}
+                    disabled={busy}
+                    aria-describedby="import-folder-path-hint"
+                  />
+                  <span id="import-folder-path-hint" className="field-hint">
+                    {t("library.importFolder.field.folderPathHint")}
+                  </span>
+                </div>
+              </details>
 
-          {state.kind === "success" ? (
-            <div className="import-summary" role="status" data-testid="import-folder-summary">
-              <p className="form-success">{t("library.importFolder.success")}</p>
-              <p className="import-count">
-                {t("library.importFolder.summary.total", { count: state.summary.total_found })}
-              </p>
-              <p className="import-count">
-                {t("library.importFolder.summary.imported", { count: state.summary.imported })}
-              </p>
-              <p className="import-count">
-                {t("library.importFolder.summary.skipped", { count: state.summary.skipped.length })}
-              </p>
-              <p className="import-count">
-                {t("library.importFolder.summary.failed", { count: state.summary.failed.length })}
-              </p>
-              <IssueList
-                issues={state.summary.skipped}
-                labelKey="library.importFolder.summary.skippedList"
-              />
-              <IssueList
-                issues={state.summary.failed}
-                labelKey="library.importFolder.summary.failedList"
-              />
+              {nativeErrorKey ? (
+                <p className="form-error" role="alert" data-testid="import-native-error">
+                  {t(nativeErrorKey)}
+                </p>
+              ) : null}
+
+              {nativePreview ? (
+                <div
+                  className="import-folder-selection import-native-preview"
+                  role="group"
+                  aria-label={t("library.importFolder.selection.label")}
+                  data-testid="import-native-preview"
+                >
+                  <p className="import-folder-name" data-testid="import-native-preview-name">
+                    {t("library.importFolder.selection.folder", {
+                      name: nativePreview.folderName,
+                    })}
+                  </p>
+                  <p className="import-count" data-testid="import-native-preview-supported">
+                    {t("library.importFolder.selection.supported", {
+                      count: nativePreview.supportedCount,
+                    })}
+                  </p>
+                  <p className="import-count" data-testid="import-native-preview-ignored">
+                    {t("library.importFolder.selection.ignored", {
+                      count: nativePreview.ignoredCount,
+                    })}
+                  </p>
+                  <IssueList
+                    issues={nativePreview.issues}
+                    labelKey="library.importFolder.native.issues"
+                  />
+                </div>
+              ) : null}
+
+              {selection ? (
+                <div
+                  className="import-folder-selection"
+                  role="group"
+                  aria-label={t("library.importFolder.selection.label")}
+                >
+                  {selection.folderName ? (
+                    <p className="import-folder-name">
+                      {t("library.importFolder.selection.folder", {
+                        name: selection.folderName,
+                      })}
+                    </p>
+                  ) : null}
+                  <p className="import-count">
+                    {t("library.importFolder.selection.supported", {
+                      count: selection.supportedCount,
+                    })}
+                  </p>
+                  <p className="import-count">
+                    {t("library.importFolder.selection.ignored", {
+                      count: selection.ignoredCount,
+                    })}
+                  </p>
+                  {selection.errorKey ? (
+                    <p className="form-error" role="alert">
+                      {t(selection.errorKey)}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {state.kind === "loading" ? (
+                state.progress ? (
+                  <div role="status">
+                    <p className="state-loading">{t("library.importFolder.submitting")}</p>
+                    <BatchProgressMeter progress={state.progress} />
+                  </div>
+                ) : (
+                  <div className="import-progress" role="status" aria-live="polite">
+                    <p className="state-loading">{t("library.importFolder.submitting")}</p>
+                    {/*
+                      Ruta manual: la API devuelve el resumen en una sola respuesta,
+                      así que el avance real es desconocido. La barra es
+                      indeterminada (sin `value`/`aria-valuenow`, nunca fija en 0) y
+                      anuncia la etapa con `aria-valuetext`.
+                    */}
+                    <progress
+                      className="import-progress-bar"
+                      aria-label={t("library.importFolder.progress.label")}
+                      aria-valuetext={t("library.importFolder.progress.text")}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                    />
+                    <span className="import-progress-text">
+                      {t("library.importFolder.progress.text")}
+                    </span>
+                  </div>
+                )
+              ) : null}
+
+              {state.kind === "error" ? (
+                <p className="form-error" role="alert">
+                  {t(state.messageKey)}
+                </p>
+              ) : null}
+
+              {state.kind === "success" ? (
+                <div className="import-summary" role="status" data-testid="import-folder-summary">
+                  <p className="form-success">{t("library.importFolder.success")}</p>
+                  <p className="import-count">
+                    {t("library.importFolder.summary.total", {
+                      count: state.summary.total_found,
+                    })}
+                  </p>
+                  <p className="import-count">
+                    {t("library.importFolder.summary.imported", {
+                      count: state.summary.imported,
+                    })}
+                  </p>
+                  <p className="import-count">
+                    {t("library.importFolder.summary.skipped", {
+                      count: state.summary.skipped.length,
+                    })}
+                  </p>
+                  <p className="import-count">
+                    {t("library.importFolder.summary.failed", {
+                      count: state.summary.failed.length,
+                    })}
+                  </p>
+                  <IssueList
+                    issues={state.summary.skipped}
+                    labelKey="library.importFolder.summary.skippedList"
+                  />
+                  <IssueList
+                    issues={state.summary.failed}
+                    labelKey="library.importFolder.summary.failedList"
+                  />
+                </div>
+              ) : null}
             </div>
-          ) : null}
+          </div>
 
           <div className="form-actions">
             <button type="submit" className="button-primary" disabled={!canSubmit}>

@@ -155,6 +155,10 @@ export const es = {
   "library.filter.all": "Todos",
   "library.filter.boleta": "Boletas",
   "library.filter.factura": "Facturas",
+  /* IMP18-T02 (CA-04): contador de comprobantes visibles junto al filtro. */
+  "library.counter.all": "Mostrando {total} comprobantes",
+  "library.counter.one": "Mostrando 1 comprobante",
+  "library.counter.paged": "Mostrando {shown} de {total}",
   /* IMP17-T02 (CA-06): tamaño de vista de la tabla. */
   "library.viewSize.label": "Comprobantes por vista",
   "library.table.receiptType": "Tipo",
@@ -779,6 +783,8 @@ export const es = {
   "settings.system.restore.starting": "Restaurando…",
   "settings.system.restore.success":
     "Recuperación completada: {documents} documentos y {receipts} comprobantes restaurados. Respaldo preventivo: {backup}.",
+  "settings.system.restore.success.cleaned":
+    "Recuperación completada: {documents} documentos y {receipts} comprobantes restaurados.",
   "settings.system.restore.changed":
     "Los datos de DocLenz cambiaron. Las listas y búsquedas se actualizarán.",
   "settings.system.restore.error": "No se pudo restaurar el respaldo.",
@@ -967,6 +973,10 @@ export const en: Record<TranslationKey, string> = {
   "library.filter.all": "All",
   "library.filter.boleta": "Boleta receipts",
   "library.filter.factura": "Invoices",
+  /* IMP18-T02 (CA-04): visible receipt counter next to the filter. */
+  "library.counter.all": "Showing {total} receipts",
+  "library.counter.one": "Showing 1 receipt",
+  "library.counter.paged": "Showing {shown} of {total}",
   /* IMP17-T02 (CA-06): table view size. */
   "library.viewSize.label": "Receipts per view",
   "library.table.receiptType": "Type",
@@ -1584,6 +1594,8 @@ export const en: Record<TranslationKey, string> = {
   "settings.system.restore.starting": "Restoring…",
   "settings.system.restore.success":
     "Recovery complete: {documents} documents and {receipts} receipts restored. Preventive backup: {backup}.",
+  "settings.system.restore.success.cleaned":
+    "Recovery complete: {documents} documents and {receipts} receipts restored.",
   "settings.system.restore.changed":
     "DocLenz data changed. Lists and searches will be refreshed.",
   "settings.system.restore.error": "Could not restore the backup.",
