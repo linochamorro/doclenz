@@ -85,3 +85,45 @@ uv run --project backend pytest tests/e2e/test_e2e_battery.py -v --tb=short
 ## 9. Conclusión
 
 `IMP18-T03` **CONFORME / PASSED**: las pestañas y la barra de zoom permanecen visibles y completas en 100/125/200/300 % con scroll solo dentro del stage; el modal de carpeta mide 760 px, usa 2 columnas y no scrollea en 1440/1366 incluso importando, con 360 en 1 columna; el contador de Biblioteca refleja vista, filtros y EN/360; y los respaldos usan `AAAAMMDD-01/-02`, el preventivo queda oculto/limpiado, `pre_restore_backup` es `null` y tras restaurar se ve exactamente un respaldo. Gate **102/102**, `0 pageerror`, `0 HTTP 5xx`, higiene 0 y `temporary/` intacto.
+
+---
+
+## 10. Loop 1 — `M01` clamp de página al borrar la última fila
+
+- **Base bajo prueba:** `HEAD a3a41f0` (`fix(IMP18-T02): clamp library page and hide internal pre-restore name`).
+- **Alcance modificado:** solo `tests/e2e/battery.py` y este reporte/evidencias.
+- **Dictamen:** **CONFORME / PASSED — 102/102 nodos** · `0 pageerror` · `0 HTTP 5xx`.
+
+### 10.1 `S99` ampliado — página 2 → borrar última fila → página 1 — **PASSED** (`8.14 s`)
+
+- Se conservan los estados del contador con 35 / 17 / 18 comprobantes.
+- Para reproducir el defecto sin tocar datos reales, se ajusta temporalmente `review_status` en la **BD aislada del workdir E2E**: 11 comprobantes confirmados y el resto en `draft` (estado original guardado y restaurado en `finally`).
+- Vista 10, página 1: **10 filas**, `Mostrando 10 de 11`, paginación `1 / 2`.
+- Página 2: **1 fila**, `Mostrando 1 de 11`, paginación `2 / 2`.
+- Se marca esa fila, «Eliminar seleccionados» y se confirma: el total baja a 10 y la vista vuelve a la **página 1** con **10 filas**, contador **`Mostrando 10 comprobantes`**, paginación **ausente**, sin «Sin resultados» y con **0 overflow**.
+- Capturas: `IMP18-T03-e2e-loop1-clamp-page2-before.png` y `IMP18-T03-e2e-loop1-clamp-page1-after.png`.
+- El dataset y los estados se restauran al final; los 12 documentos sintéticos de S99 se eliminan y el total vuelve al inicial.
+
+### 10.2 `L03` — copy del preventivo interno
+
+- El caso de limpieza fallida del preventivo (`.pre-restore`) requiere forzar un fallo de IO del backend; no se añadió una simulación de red/IO al E2E. La UI de `SystemTab` para ese caso queda cubierta por la prueba determinista de `IMP18-T02` (copy `preRestoreInternal`, sin mostrar el nombre interno).
+- `S100` sigue verificando el caso normal: `pre_restore_backup = null`, copy «cleaned» y exactamente 1 respaldo visible.
+
+### 10.3 Gate Loop 1, consola y red
+
+- Comando exacto: `DOCLENZ_E2E_EVIDENCE_STEM=IMP18-T03-e2e-loop1`; **102/102 PASSED** en **748.98 s** (`101 escenarios + test_e2e_screenshots`).
+- Nodos: `S99 PASSED (8.14 s)`; `S00`..`S100` y `S30`/capturas también `PASSED`.
+- `page_errors`: **0** · `HTTP 5xx`: **0** · red: `401 × 143`, `404 × 4`, `422 × 3`, `415 × 2` (rechazos esperados de otros escenarios).
+- `port 8000: 0 listeners` · `port 5173: 0 listeners` · `workdir removed: yes`.
+- `docs/images/`, `IMP12` e `IMP13` restaurados; `temporary/` intacto; `check-hygiene.py = 0 (P4 = 0)`.
+
+### 10.4 Evidencias Loop 1 (`reports/implementation/IMP18/evidence/`)
+
+- `IMP18-T03-e2e-loop1-results.json` / `.txt` — 101 escenarios + `S30`, con el bloque `clamp` de `S99`.
+- `IMP18-T03-e2e-loop1-console.json` / `.txt` — consola, `pageerror`, red y teardown.
+- `IMP18-T03-e2e-loop1-pytest.txt` — salida completa normalizada.
+- `IMP18-T03-e2e-loop1-green.txt` — resumen GREEN.
+- `IMP18-T03-e2e-loop1-clamp-*` — capturas página 2 antes y página 1 después.
+- `IMP18-T03-e2e-loop1-{modal,zoom300,counter}-*` — capturas del loop.
+- `IMP18-T03-e2e-loop1-IMP16-T02-e2e-login-*`, `IMP18-T03-e2e-loop1-IMP17-T03-e2e-*` e `IMP18-T03-e2e-loop1-IMP5-T04-dev-bootstrap.*` — capturas/sonda de regresión con prefijos históricos.
+

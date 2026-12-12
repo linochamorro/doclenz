@@ -10615,6 +10615,87 @@ def s99_library_counter(ctx: BatteryContext) -> dict[str, Any]:
         captures["360-dark"] = _capture_evidence(
             page, evidence / "IMP18-T03-e2e-counter-360-dark.png"
         )
+
+        # `M01`: con 11 comprobantes y vista 10, borrar la única fila de la
+        # página 2 debe volver a la página 1 con 10 filas reales.
+        import sqlite3
+
+        page.set_viewport_size({"width": 1440, "height": 900})
+        _theme(page, "light")
+        connection = sqlite3.connect(ctx.env.db_file, timeout=10)
+        original_statuses: dict[str, str] = {}
+        try:
+            original_statuses = {
+                str(row[0]): str(row[1])
+                for row in connection.execute(
+                    "SELECT id, review_status FROM documents"
+                ).fetchall()
+            }
+            keep = ids[:11]
+            placeholders = ",".join("?" for _ in keep)
+            connection.execute(
+                f"UPDATE documents SET review_status = 'draft' WHERE id NOT IN ({placeholders})",
+                keep,
+            )
+            connection.commit()
+            page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+            page.wait_for_selector("table.receipt-table tbody tr", timeout=30_000)
+            assert page.locator("table.receipt-table tbody tr").count() == 10
+            assert counter.inner_text().strip() == "Mostrando 10 de 11"
+            pagination = page.locator(".pagination")
+            assert pagination.count() == 1
+            assert "1 / 2" in pagination.inner_text()
+            page.get_by_role("button", name="Siguiente", exact=True).click()
+            page.wait_for_function(
+                """() => document.querySelectorAll('table.receipt-table tbody tr').length === 1""",
+                timeout=30_000,
+            )
+            assert "2 / 2" in pagination.inner_text()
+            page.wait_for_function(
+                """(expected) => document.querySelector('[data-testid="library-counter"]')
+                    ?.textContent.trim() === expected""",
+                arg="Mostrando 1 de 11",
+                timeout=30_000,
+            )
+            assert counter.inner_text().strip() == "Mostrando 1 de 11"
+            captures["clamp-page2-before"] = _capture_evidence(
+                page, evidence / "IMP18-T03-e2e-clamp-page2-before.png"
+            )
+            page.locator('[data-testid="library-row-select"]').check()
+            page.locator('[data-testid="selection-delete"]').click()
+            confirm = page.locator('[data-testid="selection-confirm"]')
+            confirm.wait_for(state="visible", timeout=20_000)
+            confirm.click()
+            page.wait_for_function(
+                """() => document.querySelectorAll('table.receipt-table tbody tr').length === 10""",
+                timeout=60_000,
+            )
+            page.wait_for_function(
+                """(expected) => document.querySelector('[data-testid="library-counter"]')
+                    ?.textContent.trim() === expected""",
+                arg="Mostrando 10 comprobantes",
+                timeout=30_000,
+            )
+            assert counter.inner_text().strip() == "Mostrando 10 comprobantes"
+            assert page.locator(".pagination").count() == 0
+            assert page.get_by_text("Sin resultados").count() == 0
+            assert _measure_overflow(page)["overflow"] == 0
+            captures["clamp-page1-after"] = _capture_evidence(
+                page, evidence / "IMP18-T03-e2e-clamp-page1-after.png"
+            )
+            measurements["clamp"] = {
+                "before": {"rows": 1, "counter": "Mostrando 1 de 11", "pagination": "2 / 2"},
+                "after": {"rows": 10, "counter": "Mostrando 10 comprobantes", "pagination": 0},
+            }
+        finally:
+            for document_id, status in original_statuses.items():
+                connection.execute(
+                    "UPDATE documents SET review_status = ? WHERE id = ?",
+                    (status, document_id),
+                )
+            connection.commit()
+            connection.close()
+
         measurements["counter"] = {
             "total": library_total,
             "boleta": boleta_total,
