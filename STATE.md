@@ -2,20 +2,22 @@
 
 | Campo | Valor |
 |---|---|
-| **Última actualización** | `2026-12-11` (`P-05-IMP18` **CERRADO — CONFORME / PASSED**: pestañas intactas en zoom, modal 760, respaldos diarios, preventivo oculto y contador con clamp; Gate E2E **102/102**, backend 973+973, frontend 684/684) |
+| **Última actualización** | `2026-12-12` (`P-05-IMP19` **CERRADO — CONFORME / PASSED**: Login sin SUNAT, progreso real al importar carpeta, fechas DD-MM-AAAA, orden por emisión y respaldo con fecha/hora; Gate E2E **106/106**, backend 988+988, frontend 709/709) |
 | **Estructura del proyecto** | `Canónica completa` |
-| **Fase actual** | `P-05-IMP18 CERRADO (CONFORME / PASSED) — PAUSA PARA VALIDACIÓN DE LINO` |
-| **Única tarea o bloque autorizado** | `Validación manual de Lino con reports/verification/P05-IMP18-architect.md §4; después P-05b (L02 de IMP18, L01/L03 de IMP17, residuales IMP7-IMP16, pnpm audit LOW dev, F05-T05, limpieza tests/.tmp y capturas, LICENSE/badge/README, playwright a dev, G-11 y G-12)` |
-| **Último dictamen verificado** | `P-05-IMP18 CONFORME / PASSED (Architect OpenCode): IMP18-T01..T03; pestañas del visor intactas a 50-300%, modal 760 sin scroll, respaldos AAAAMMDD-XX con preventivo oculto/limpiado y contador con clamp de pagina; Auditor sin CRITICAL/HIGH/MEDIUM (L02 a P-05b), Tester CA-01..05 PASSED, Gate 102/102, backend 973+973, frontend 684/684, contratos 0 drift/guardia 4/4 (43 operationId), uv audit 0, pnpm audit 1 LOW dev, higiene 0, temporary intacto, 0 push` |
+| **Fase actual** | `P-05-IMP19 CERRADO (CONFORME / PASSED) — PAUSA PARA VALIDACIÓN DE LINO` |
+| **Única tarea o bloque autorizado** | `Validación manual de Lino con reports/verification/P05-IMP19-architect.md §4; después P-05b (L01/L02/L03/L04 de IMP19, L02 de IMP18, L01/L03 de IMP17, residuales IMP7-IMP16, pnpm audit LOW dev, F05-T05, limpieza tests/.tmp y capturas, LICENSE/badge/README, playwright a dev, G-11 y G-12)` |
+| **Último dictamen verificado** | `P-05-IMP19 CONFORME / PASSED (Architect OpenCode): IMP19-T01..T03; Login sin SUNAT, stream NDJSON con progreso archivo por archivo y 100% antes de navegar, fechas DD-MM-AAAA con ISO en API, Biblioteca por COALESCE(issue_date, document_date) DESC y selector de respaldo con fecha/hora; Auditor READY_WITH_CONCERNS 0 CRITICAL/HIGH/MEDIUM (L01-L04 LOW a P-05b), Tester CONFORME, Gate 106/106 (107 nodos), backend 988+988, frontend 709/709, contratos 0 drift/guardia 4/4 (44 operationId), uv audit 0, pnpm audit 1 LOW dev, higiene 0, temporary intacto, 0 push` |
 | **Último dictamen verificado** | `P-05-IMP8 CONFORME / PASSED (Architect OpenCode): IMP8-T01..T02; accesos rápidos reales en Inicio (subir/importar/buscar), progreso individual por fases 0-35-92-100 sin texto duplicado, campos largos completos (textarea/pre-wrap) y modal de carpeta exclusivo; Auditor READY_WITH_CONCERNS sin CRITICAL/HIGH/MEDIUM (A01/A02/A03/I01 corregidos), Tester CA-01..CA-04 PASSED, Gate E2E 64/64, backend 693+693, frontend 404/404, contratos 0 drift/guardia 4/4, uv/pnpm audit 0, higiene 0, IMP/IMP2 intactos, 0 push` |
 | **Harness en curso** | `OpenCode Harness (P-05-IMP11 CERRADO)` |
 | **Gate Git (G-6) y archivos IA en GitHub (G-6b)** | `Git: commits locales en main (hasta 9fbccaa + cierre P-05-IMP7); SIN git push ni remoto hasta G-12 · Archivos agentes/IA en GitHub: ABIERTO (permitidos, P4 = 0)` |
 | **Otros gates abiertos** | `G-5 (APIs LLM reales NO autorizadas), G-7 (Docker NO autorizado), G-10, G-11 (borrado físico temporary/ en P-05b), G-12 (publicación GitHub doclenz en P-05b)` |
 
 ## 1. Trabajo en curso
-**`P-05-IMP18` cerrado como `CONFORME / PASSED` (`2026-12-11`, HEAD `c25fbf8`)** — 3/3 tareas y 5/5 criterios. Se corrigieron las pestañas del visor a 50–300 %, el modal de carpeta a 760 px sin scroll, los nombres de respaldo `AAAAMMDD-XX`, el contador de Biblioteca con clamp de página y la limpieza del respaldo preventivo. **DocLenz está listo para la validación de Lino** con `reports/verification/P05-IMP18-architect.md §4`.
+**`P-05-IMP19` cerrado como `CONFORME / PASSED` (`2026-12-12`, HEAD `5bddbeb`, producto `a612f86`)** — 3/3 tareas y 5/5 criterios. Se retiró «SUNAT» del Login, la importación de carpeta muestra progreso real archivo por archivo vía NDJSON, todas las fechas visibles/editables usan `DD-MM-AAAA`, la Biblioteca ordena por fecha de emisión y el selector de respaldo muestra fecha/hora/tamaño. **DocLenz está listo para la validación de Lino** con `reports/verification/P05-IMP19-architect.md §4`.
 
-**Resultados finales:** Gate E2E **102/102**; backend **973+973** (+3 skipped); frontend **684/684**; contratos 0 drift/guardia 4/4 (43 `operationId`); `ruff`/`mypy --strict` (92)/`tsc`/`eslint`/`build` 0; `uv audit` 0; higiene 0 (P4 = 0); `temporary/` **intacto**; `IMP`/`IMP2` y `docs/images/` intactos; 0 push. Auditor sin CRITICAL/HIGH/MEDIUM; `L02` LOW a `P-05b` sin `G-10`. `pnpm audit` 1 LOW (`minimatch`, dev) pendiente.
+**Resultados finales:** Gate E2E **106/106** (107 nodos); backend **988+988** (+3 skipped); frontend **709/709**; contratos 0 drift/guardia 4/4 (44 `operationId`); `ruff`/`mypy --strict` (92)/`tsc`/`eslint`/`build` 0; `uv audit` 0; higiene 0 (P4 = 0); `temporary/` **intacto** (50); `IMP`/`IMP2` y `docs/images/` intactos; 0 push. Auditor `READY_WITH_CONCERNS` con 0 CRITICAL/HIGH/MEDIUM; `L01`–`L04` LOW a `P-05b` sin `G-10`. `pnpm audit` 1 LOW (`minimatch`, dev) pendiente.
+
+**`P-05-IMP18` cerrado como `CONFORME / PASSED` (`2026-12-11`, HEAD `c25fbf8`)** — 3/3 tareas. Pestañas intactas en zoom, modal 760, respaldos diarios, preventivo oculto y contador con clamp. Gate **102/102**, backend 973+973, frontend 684/684.
 
 **`P-05-IMP17` cerrado como `CONFORME / PASSED` (`2026-12-11`, HEAD `3d3b2f6`)** — 3/3 tareas. Login 1 pantalla, modal ancho, visor sticky, «Ver todos» 1000 y fechas.
 
@@ -78,10 +80,10 @@
 **Paso 0 — `IMP4-T04`/`IMP4-T05` en OpenCode Harness (`2026-11-27`):** acceso operativo real confirmado y declarado en `reports/implementation/IMP4/IMP4-T04-task.md §1.1` y `IMP4-T05-chaos-task.md §1` — cinco contratos de rol legibles en `.agents/roles/`, invocación efectiva de subagentes independientes `Developer`, `Designer` y `Tester` (sesiones hijas separadas, sin suplantación, ruta del proyecto solo en memoria) y seis skills presentes/expuestas (`.agents/skills/`): `browser-qa`, `impeccable`, `root-cause-diagnosis`, `performance-review`, `security-audit`, `ui-ux-pro-max`. Sin `NEEDS_CONTEXT`.
 
 ## 2. Pendientes inmediatos (en orden de prioridad)
-1. **Validación manual de Lino** con `reports/verification/P05-IMP18-architect.md §4` (pestañas a 300 %, modal importando, respaldos `-01/-02`, contador y restore con 1 respaldo) — Responsable: `Lino`.
-2. **Revisión CTO** del cierre `P-05-IMP18`, `reports/audits/IMP18/IMP18-T03-auditor.md` (con reauditoría §6), `IMP18-T03-tester.md` y Gate E2E 102/102 — Responsable: `CTO`.
+1. **Validación manual de Lino** con `reports/verification/P05-IMP19-architect.md §4` (Login sin SUNAT, progreso de carpeta, fechas DMY, orden por emisión y selector de respaldo) — Responsable: `Lino`.
+2. **Revisión CTO** del cierre `P-05-IMP19`, `reports/audits/IMP19/IMP19-auditor.md` (con §11), `IMP19-T03-tester.md` y Gate E2E 106/106 — Responsable: `CTO`.
 3. **Decisión CTO/Lino sobre la incidencia `temporary/` (G-11)** declarada en IMP13 — Responsable: `CTO` → `Lino`.
-4. Abrir `P-05b` tras ambas: `L02` de IMP18, `L01`/`L03` de IMP17, `R02`/INFO de IMP16, `L01`/`L02`/`L04` de IMP15, `M01`/`L01`/`L02` de IMP14, residuales de IMP7–IMP13, **`pnpm audit` LOW `minimatch` (dev)**, verificación PostgreSQL en CI, limpieza de `tests/.tmp` y capturas viejas, `LICENSE` MIT + badge CI + erratas `README.md`, `playwright` a `dev`, `F05-T05` y `F05-T06` (`G-11` y `G-12`) — Responsable: `CTO` → `Architect`.
+4. Abrir `P-05b` tras ambas: `L01`/`L02`/`L03`/`L04` de IMP19, `L02` de IMP18, `L01`/`L03` de IMP17, `R02`/INFO de IMP16, `L01`/`L02`/`L04` de IMP15, `M01`/`L01`/`L02` de IMP14, residuales de IMP7–IMP13, **`pnpm audit` LOW `minimatch` (dev)**, verificación PostgreSQL en CI, limpieza de `tests/.tmp` y capturas viejas, `LICENSE` MIT + badge CI + erratas `README.md`, `playwright` a `dev`, `F05-T05` y `F05-T06` (`G-11` y `G-12`) — Responsable: `CTO` → `Architect`.
 
 ## 3. Bloqueos activos
 | ID / Tarea | Causa del bloqueo (`BLOCKED` / `GATE` / `NEEDS_CONTEXT`) | Quién desbloquea | Desde |
@@ -92,6 +94,7 @@
 ## 4. Últimos hitos cerrados
 | Fecha | Fase / Tarea | Veredicto | Reporte verificable |
 |---|---|---|---|
+| `2026-12-12` | `P-05-IMP19` — Login sin SUNAT, progreso de carpeta, fechas DMY, orden por emisión y respaldo con fecha (IMP19-T01..T03) | `CONFORME / PASSED` (CA-01..05, E2E 106/106) | `reports/verification/P05-IMP19-architect.md` |
 | `2026-12-11` | `P-05-IMP18` — pestañas en zoom, modal 760, respaldos diarios, preventivo oculto y contador (IMP18-T01..T03) | `CONFORME / PASSED` (CA-01..05, E2E 102/102) | `reports/verification/P05-IMP18-architect.md` |
 | `2026-12-11` | `P-05-IMP17` — Login 1 pantalla, modal, sticky, «Ver todos» 1000 y fechas (IMP17-T01..T03) | `CONFORME / PASSED` (CA-01..07, E2E 99/99) | `reports/verification/P05-IMP17-architect.md` |
 | `2026-12-09` | `P-05-IMP16` — Login 2 columnas, duplicados individuales, ruta «Cambiar» y bulk-edit (IMP16-T01..T02) | `CONFORME / PASSED` (CA-01..04, E2E 93/93) | `reports/verification/P05-IMP16-architect.md` |
@@ -133,6 +136,14 @@
 | `2026-11-20` | `Preparación inicial CTO` | `LISTO PARA INTAKE` | `AGENTS.md`, `STATE.md`, `.agents/roles/architect.md` |
 
 ## 5. Relevos de sesión (append-only, el más reciente arriba)
+
+### `2026-12-12` — `Architect (OpenCode / cierre P-05-IMP19)`
+- **`P-05-IMP19` CONFORME / PASSED** (IMP19-T01..T03, CA-01..CA-05): Login sin «SUNAT», `import-folder/stream` NDJSON con progreso real archivo por archivo y 100 % antes de navegar, fechas `DD-MM-AAAA`/`DD-MM-AAAA HH:MM` con ISO en API, Biblioteca por `COALESCE(issue_date, document_date) DESC` con nulos al final y selector de respaldo `filename · fecha/hora · tamaño`.
+- **Gate E2E:** **106/106** (107 nodos), 0 `pageerror`, 0 HTTP 5xx; `S101`–`S105` cubren los cinco criterios; `S86` migrado a DMY con PATCH ISO. Auditor `READY_WITH_CONCERNS` **0 C/H/M**; `L01`–`L04` LOW a `P-05b`.
+- **DoD:** backend **988+988**, frontend **709/709**, contratos 0 drift/guardia 4/4 (44 `operationId`), ruff/mypy/tsc/eslint/build 0, uv audit 0, pnpm audit 1 LOW dev, higiene 0, teardown 0, `temporary/` intacto, 0 push.
+- **Commits:** `9f2a60e` (T01), `a612f86` (T02), `5bddbeb` (T03 E2E) + cierre documental.
+- **Reportes:** `reports/verification/P05-IMP19-architect.md` (guía §4), `IMP19-T01/02/03-architect.md`, developer/designer/tester/auditor y evidencias.
+- **Detención:** pausa para revisión CTO y validación de Lino antes de `P-05b`.
 
 ### `2026-12-11` — `Architect (OpenCode / cierre P-05-IMP18)`
 - **`P-05-IMP18` CONFORME / PASSED** (IMP18-T01..T03, CA-01..CA-05): pestañas del visor intactas a 50–300 %, modal 760 sin scroll (también importando), respaldos `doclenz-backup-AAAAMMDD-XX.zip`, preventivo `.pre-restore` oculto/eliminado y contador con clamp de página.
