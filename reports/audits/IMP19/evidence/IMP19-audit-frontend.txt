@@ -1,0 +1,6 @@
+IMP19 · Frontend (HEAD a612f86) · ejecucion independiente del Auditor
+Comando: pnpm --dir frontend exec vitest run
+Resultado: 87 archivos / 709 pruebas passed, 0 failed (131 s)
+Focal IMP19 + IMP15: 4 archivos / 35 pruebas passed (50 s)
+Cobertura nueva: imp19-t02-designer (13), imp19-t02-import-stream (9), imp19-t02-import-progress (3).
+tsc --noEmit: 0 · eslint src: 0 · vite build: OK (warning preexistente chunk > 500 kB).

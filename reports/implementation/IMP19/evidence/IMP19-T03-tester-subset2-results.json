@@ -1,0 +1,67 @@
+{
+  "generated_at": "2026-12-13T01:18:38.874667+00:00",
+  "counts": {
+    "total": 2,
+    "passed": 2,
+    "failed": 0,
+    "screenshots": 0
+  },
+  "scenarios": [
+    {
+      "id": "S70",
+      "name": "IMP11 CA-03: fecha de carga real en visor, Biblioteca (ES/EN, 360 px) y Excel exportado",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 16.969,
+      "details": {
+        "document_id": "a0fc2c85-c75e-4aad-bcd0-63e5052acad4",
+        "created_at": "2026-12-13T01:18:59",
+        "utc_text": "2026-12-13 01:18",
+        "local_text": "12-12-2026 20:18",
+        "local_offset_hours": -5.0,
+        "receipt_number": "B010-00092001",
+        "measurements": "{'1440x900': {'headers_es': ['', 'TIPO', 'COMPROBANTE', 'EMISOR', 'FECHA DE EMISIÓN', 'FECHA DE CARGA', 'MONEDA Y TOTAL', 'ACCIONES'], 'headers_en': ['', 'TYPE', 'RECEIPT', 'ISSUER', 'ISSUE DATE', 'UPLOADED', 'CURRENCY AND TOTAL', 'ACTIONS'], 'created_at': '2026-12-13T01:18:59', 'utc_text': '2026-12-13 01:18', 'local_text': '12-12-2026 20:18', 'local_offset_hours': -5.0, 'uploaded': '12-12-2026 20:18', 'issue_date': '2026-06-12', 'issue_date_text': '12-06-2026', 'viewer_text_es': 'Cargado el 12-12-2026 20:18', 'viewer_text_en': 'Uploaded on 12-12-2026 20:18', 'viewer_overflow': 0}, '360x800-dark-en': {'headers': ['', 'TYPE', 'RECEIPT', 'ISSUER', 'ISSUE DATE', 'UPLOADED', 'CURRENCY AND TOTAL', 'ACTIONS'], 'uploaded': '12-12-2026 20:18', 'library_overflow': 0, 'viewer_overflow': 0}, 'excel': {'headers': ['Tipo', 'Serie', 'Correlativo', 'N.º Comprobante', 'Fecha de emisión', 'Hora', 'Vencimiento', 'RUC Emisor', 'Empresa Emisora', 'Dirección Emisor', 'Tipo Doc. Cliente', 'N.º Doc. Cliente', 'Cliente', 'Moneda', 'Forma de pago', 'Subtotal', 'IGV', 'Descuentos', 'Otros cargos', 'Total', 'Editado manualmente', 'Fecha de carga'], 'columns': {'number': 3, 'uploaded': 21}, 'row_uploaded': '12-12-2026 20:18', 'number_formats': {'Fecha de emisión': 'DD-MM-YYYY', 'Vencimiento': 'None', 'Fecha de carga': 'General'}, 'bytes': 6715}}",
+        "cleanup": "{'documents_before': 0, 'documents_after_upload': 1}"
+      }
+    },
+    {
+      "id": "S101",
+      "name": "IMP19 CA-01: Login ES/EN sin «SUNAT», eyebrow exacto, una pantalla y 0 overflow",
+      "outcome": "PASSED",
+      "reason": "",
+      "seconds": 6.969,
+      "details": {
+        "captures": "{'1366x768-light': {'file': 'IMP19-T03-tester-login-1366x768-light.png', 'bytes': 129291}, '1366x768-dark': {'file': 'IMP19-T03-tester-login-1366x768-dark.png', 'bytes': 127575}, '1440x900-light': {'file': 'IMP19-T03-tester-login-1440x900-light.png', 'bytes': 146989}, '1440x900-dark': {'file': 'IMP19-T03-tester-login-1440x900-dark.png', 'bytes': 145304}, '360x800-light': {'file': 'IMP19-T03-tester-login-360x800-light.png', 'bytes': 76229}, '360x800-dark': {'file': 'IMP19-T03-tester-login-360x800-dark.png', 'bytes': 71591}}",
+        "measurements": "{'1366x768-light': {'eyebrow_es': 'COMPROBANTES · BOLETAS Y FACTURAS', 'eyebrow_en': 'RECEIPTS · INVOICES & SALES RECEIPTS', 'scroll_es': [768, 768], 'scroll_en': [768, 768], 'overflow': 0, 'sunat_visible': False}, '1366x768-dark': {'eyebrow_es': 'COMPROBANTES · BOLETAS Y FACTURAS', 'eyebrow_en': 'RECEIPTS · INVOICES & SALES RECEIPTS', 'scroll_es': [768, 768], 'scroll_en': [768, 768], 'overflow': 0, 'sunat_visible': False}, '1440x900-light': {'eyebrow_es': 'COMPROBANTES · BOLETAS Y FACTURAS', 'eyebrow_en': 'RECEIPTS · INVOICES & SALES RECEIPTS', 'scroll_es': [900, 900], 'scroll_en': [900, 900], 'overflow': 0, 'sunat_visible': False}, '1440x900-dark': {'eyebrow_es': 'COMPROBANTES · BOLETAS Y FACTURAS', 'eyebrow_en': 'RECEIPTS · INVOICES & SALES RECEIPTS', 'scroll_es': [900, 900], 'scroll_en': [900, 900], 'overflow': 0, 'sunat_visible': False}, '360x800-light': {'columns': [328], 'overflow': 0, 'sunat_visible': False}, '360x800-dark': {'columns': [328], 'overflow': 0, 'sunat_visible': False}}",
+        "sunat_removed": true
+      }
+    }
+  ],
+  "screenshots": [],
+  "console_events": [
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ],
+  "page_errors": [],
+  "network_events": [
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me",
+    "HTTP 401 http://127.0.0.1:5173/api/v1/auth/me"
+  ],
+  "teardown": [
+    "port 8000: 0 listeners",
+    "port 5173: 0 listeners",
+    "workdir removed: yes"
+  ]
+}

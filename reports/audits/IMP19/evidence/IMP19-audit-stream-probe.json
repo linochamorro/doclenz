@@ -1,0 +1,41 @@
+{
+  "_descripcion": "Sonda manual del Auditor sobre POST /api/v1/documents/import-folder/stream con SQLite y datos 100% sinteticos en tests/.tmp (retirados al terminar). Sin rutas del host en la salida.",
+  "sin_autenticacion": {
+    "status": 401,
+    "content_type": "application/json",
+    "code": "UNAUTHENTICATED"
+  },
+  "cookie_sin_origin_csrf": {
+    "status": 403,
+    "content_type": "application/json",
+    "code": "ORIGIN_NOT_ALLOWED"
+  },
+  "metricas_de_storage_no_disponibles": {
+    "status": 503,
+    "content_type": "application/json",
+    "code": "STORAGE_UNAVAILABLE",
+    "emite_ndjson": false
+  },
+  "carpeta_vacia": {
+    "status": 200,
+    "content_type": "application/x-ndjson",
+    "eventos": [
+      {"type": "progress", "processed": 0, "total": 0, "current_name": ""},
+      {"type": "complete", "summary": {"imported": 0, "total_found": 0, "imported_documents": [], "skipped": [], "failed": [], "imported_items": []}}
+    ]
+  },
+  "solo_no_soportados": {
+    "events": [
+      {"type": "progress", "processed": 0, "total": 0, "current_name": ""},
+      {"type": "complete", "summary": {"imported": 0, "total_found": 1, "imported_documents": [], "skipped": [{"name": "nota.txt", "reason": "UNSUPPORTED_EXTENSION", "detail": null}], "failed": [], "imported_items": []}}
+    ]
+  },
+  "limite_max_files_1_con_2_pdfs": {
+    "status": 200,
+    "progress": [
+      {"type": "progress", "processed": 0, "total": 1, "current_name": "a.pdf"},
+      {"type": "progress", "processed": 1, "total": 1, "current_name": ""}
+    ],
+    "complete_summary": {"imported": 1, "total_found": 2, "imported_documents": ["<uuid-sintetico>"], "skipped": [], "failed": [{"name": "b.pdf", "reason": "TOO_MANY_FILES", "detail": null}], "imported_items": [{"name": "a.pdf", "receipt_type": "factura", "receipt_number": "F001-00012345", "validation_warnings": []}]}
+  }
+}

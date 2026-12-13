@@ -1,0 +1,13 @@
+IMP19 · Verificacion estatica (HEAD a612f86)
+ruff check backend:
+All checks passed!
+
+ruff format --check backend (informativo; no forma parte del DoD, desviaciones preexistentes):
+19 files would be reformatted, 78 files already formatted
+
+mypy --strict backend/app:
+Success: no issues found in 92 source files
+
+tsc --noEmit (frontend): exit 0
+eslint src: exit 0
+vite build: OK (2257 modulos; warning preexistente de chunk > 500 kB; dist/ ignorado por Git)

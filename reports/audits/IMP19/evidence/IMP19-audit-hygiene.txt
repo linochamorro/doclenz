@@ -1,0 +1,4 @@
+IMP19 · Higiene (tras escribir reporte y evidencias)
+Comando: python tools/scripts/check-hygiene.py
+Resultado: check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+Sonda manual y pytest usaron tests/.tmp/audit-imp19*; directorios retirados al terminar. temporary/ no fue tocado (G-11).

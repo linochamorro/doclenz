@@ -1,0 +1,38 @@
+IMP19 · Reauditoria final del diff E2E (solo tests/e2e/battery.py)
+Base de producto: fb4eb68 · HEAD de producto: a612f86 (sin cambios de producto)
+Diff del Tester: tests/e2e/battery.py · 1030 inserciones / 44 eliminaciones.
+git diff --name-only (arbol actual): solo tests/e2e/battery.py (untracked: reportes/evidencias del Tester).
+No se modifico backend/, frontend/, tests/frontend, tests/integration, tests/unit, STATE.md, tasks.md,
+temporary/, IMP/, IMP2/ ni docs/images/.
+
+Comprobaciones del diff:
+- Sin page.route/context.route, sin mocks, sin overrides, sin storage_state, sin add_init_script.
+- S101 (CA-01): eyebrow ES/EN exacto, 'SUNAT' ausente del body (case-insensitive), 0 overflow,
+  una pantalla en 1366x768 y 1440x900 (Claro/Oscuro), 360x800 sin overflow.
+- S102 (CA-02): 1 POST a /api/v1/documents/import-folder/stream y 0 al legado; 200 application/x-ndjson;
+  muestras 0/3 -> 1/3 -> 2/3 -> 3/3; 2 muestras intermedias con texto 'Importando archivo X de 3 (P %) - nombre';
+  atNavigation con value=max=3 y texto '100 %'; modal 758x596 con scrollHeight == clientHeight;
+  carpeta vacia -> 0 encontrados/0 importados sin role=alert; nombres saneados (sin '/' ni '\\').
+- S103 (CA-03): visor lectura/edicion 22-05-2026 y 30-06-2026, placeholder DD-MM-AAAA;
+  Biblioteca emision 22-05-2026 y carga DD-MM-AAAA HH:MM; busqueda y filtros ISO; Evals DD-MM-AAAA HH:MM;
+  opcion de respaldo con fecha/hora; lote 15-05-2026; Excel number_format DD-MM-YYYY y carga texto;
+  API persiste 2026-05-22 / 2026-06-30.
+- S104 (CA-04): 5 documentos sinteticos con issue_date/document_date nulos y fechas 2026-03-15,
+  2026-07-10 x2, 2026-09-01; API y UI coinciden; nulos al final; desempate created_at DESC, id DESC;
+  PATCH de d a 2027-01-05 -> primer puesto y fila muestra 05-01-2027.
+- S105 (CA-05): respaldo diario doclenz-backup-20261212-01.zip y UUID legado; patron
+  'filename · DD-MM-AAAA HH:MM · tamano'; hora exacta del diario; value = filename; 1440/1366/360,
+  ES/EN, Claro/Oscuro y overflow 0. Opera solo sobre el storage aislado de tests/.tmp.
+- S86 (CA-03): placeholder/valores DD-MM-AAAA; 30-02-2026 rechazado con mensaje, aria-invalid,
+  sin PATCH (espera acotada de 1 s); PATCH posterior viaja ISO; lectura DMY tras recarga.
+- S09/S39/S42/S58/S78/S83/S87/S88/S92/S57/S70/S56/S72: actualizaciones de copy/fechas y esperas
+  explicitas (respuesta/link/page_size=1000) sin eliminar aserciones; S09 elimina un wait_for_timeout(400)
+  a favor de expect_response + link real.
+
+Evidencia del Gate (cruzada por el Auditor desde IMP19-T03-e2e-results.json):
+- counts: total 106, passed 106, failed 0, screenshots 16.
+- page_errors: [] · network_events: 169 con 5xx = 0 (401/415/422 esperados de pruebas negativas).
+- teardown: port 8000/5173 0 listeners, workdir removed: yes.
+- pytest: 107 passed (106 escenarios + test_e2e_screenshots).
+- docs/images: git status sin cambios (capturas renovadas y restauradas a HEAD).
+- temporary/: intacto (contenido previo con fecha 2026-12-06; no hubo borrado ni escritura).

@@ -1,0 +1,68 @@
+{
+  "_descripcion": "Resumen normalizado que el Auditor extrajo de reports/implementation/IMP19/evidence/IMP19-T03-e2e-results.json. Solo datos sinteticos; sin rutas del host.",
+  "gate": {
+    "escenarios_total": 106,
+    "escenarios_passed": 106,
+    "escenarios_failed": 0,
+    "nodos_pytest": 107,
+    "page_errors": 0,
+    "http_5xx": 0,
+    "screenshots_total": 16,
+    "screenshots_captured": 2,
+    "teardown": ["port 8000: 0 listeners", "port 5173: 0 listeners", "workdir removed: yes"],
+    "docs_images_restaurado": true,
+    "temporary_intacto": true
+  },
+  "S101_login_sin_sunat": {
+    "eyebrow_es": "COMPROBANTES · BOLETAS Y FACTURAS",
+    "eyebrow_en": "RECEIPTS · INVOICES & SALES RECEIPTS",
+    "sunat_visible": false,
+    "overflow": 0,
+    "scroll_1366x768": [768, 768],
+    "scroll_1440x900": [900, 900],
+    "capturas": 6
+  },
+  "S102_stream_progreso": {
+    "post_stream": 1,
+    "post_legado": 0,
+    "status": 200,
+    "content_type": "application/x-ndjson",
+    "samples_1440x900": [
+      {"value": 0, "max": 3, "text": "Importando archivo 1 de 3 (0 %) — a4-stream.pdf"},
+      {"value": 1, "max": 3, "text": "Importando archivo 2 de 3 (33 %) — boleta-stream.png"},
+      {"value": 2, "max": 3, "text": "Importando archivo 3 de 3 (67 %) — factura-stream.pdf"},
+      {"value": 3, "max": 3, "text": "Lote procesado al 100 % (3 archivos)."}
+    ],
+    "muestras_intermedias": 2,
+    "navigation_value_max": [3, 3],
+    "navigation_texto_100": true,
+    "modal_scrollHeight_clientHeight": [596, 596],
+    "modal_scrollWidth_clientWidth": [758, 758],
+    "carpeta_vacia": {"encontrados": 0, "importados": 0, "error": false},
+    "total_restaurado": true
+  },
+  "S103_fechas_dmy": {
+    "viewer": {"read_issue": "22-05-2026", "edit_issue": "22-05-2026", "edit_due": "30-06-2026", "placeholder": "DD-MM-AAAA"},
+    "library": {"issue": "22-05-2026", "uploaded": "12-12-2026 21:20"},
+    "search": {"card": "22-05-2026", "filtros_iso": true},
+    "api_iso": {"issue_date": "2026-05-22", "due_date": "2026-06-30"},
+    "import_review": "15-05-2026",
+    "excel": {"number_format_emision": "DD-MM-YYYY", "number_format_vencimiento": "DD-MM-YYYY", "carga": "12-12-2026 21:20"}
+  },
+  "S104_orden": {
+    "fechas_efectivas": ["2026-09-01", "2026-07-10", "2026-07-10", "2026-03-15", null],
+    "api_igual_ui": true,
+    "nulos_al_final": true,
+    "desempate_created_at_id_desc": true,
+    "editado_a": "2027-01-05",
+    "posicion_tras_editar": "primero",
+    "texto_fila": "05-01-2027"
+  },
+  "S105_respaldo": {
+    "diario": "doclenz-backup-20261212-01.zip · 12-12-2026 21:20 · 895,4 KB",
+    "legado_uuid": "doclenz-backup-1f9822d99153454cbef83f332f3b5562.zip · 12-12-2026 21:20 · 126 B",
+    "value_es_filename": true,
+    "overflow": 0,
+    "viewports": ["1440x900 light ES", "1366x768 dark EN", "360x800 light ES"]
+  }
+}

@@ -1233,8 +1233,14 @@ def s09_boleta_png(ctx: BatteryContext) -> dict[str, Any]:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
         page.wait_for_selector("table.receipt-table tbody tr", timeout=20_000)
-        page.locator(".library-toolbar .segmented button").filter(has_text="Boletas").click()
-        page.wait_for_timeout(400)
+        with page.expect_response(
+            lambda response: response.request.method == "GET"
+            and "/api/v1/documents" in response.url
+            and "profile_id=boleta" in response.url,
+            timeout=30_000,
+        ):
+            page.locator(".library-toolbar .segmented button").filter(has_text="Boletas").click()
+        _wait_library_link(page, str(detail["id"]))
         assert page.locator("table.receipt-table").get_by_text("B002-00000077").count() >= 1
         return {
             "id": detail["id"],
@@ -1510,6 +1516,29 @@ def s20_download(ctx: BatteryContext) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 # 6. Búsqueda, citas y consulta
 # ---------------------------------------------------------------------------
+
+
+def _library_show_all(page: Any, timeout: int = 30_000) -> None:
+    """Activa «Todos» y espera la respuesta `page_size=1000` de la Biblioteca."""
+
+    page.wait_for_selector("table.receipt-table", timeout=20_000)
+    with page.expect_response(
+        lambda response: response.request.method == "GET"
+        and "/api/v1/documents" in response.url
+        and "page_size=1000" in response.url,
+        timeout=timeout,
+    ):
+        page.select_option("#library-view-size", "all")
+
+
+def _wait_library_link(page: Any, document_id: str, timeout: int = 30_000) -> None:
+    page.wait_for_function(
+        """(id) => !!document.querySelector(
+            `table.receipt-table a[href='/documents/${id}']`,
+        )""",
+        arg=document_id,
+        timeout=timeout,
+    )
 
 
 def _search(ctx: BatteryContext, payload: dict[str, Any]) -> dict[str, Any]:
@@ -1854,7 +1883,7 @@ def s34_a4_sunat_sol(ctx: BatteryContext) -> dict[str, Any]:
             "customer_doc_number": "20987654326",
             "customer_name": "Juan Pérez",
             "customer_address": "Jr. Miraflores 45, Lima",
-            "due_date": "2026-09-14",
+            "due_date": "14-09-2026",
             "payment_method": "Crédito",
             "subtotal": "1100.00",
             "tax_igv": "198.00",
@@ -2245,6 +2274,8 @@ def s39_import_review_page(ctx: BatteryContext) -> dict[str, Any]:
         accept_bottom.click()
         page.wait_for_url(UI_BASE + "/library", timeout=30_000)
         page.wait_for_selector("table.receipt-table tbody tr", timeout=20_000)
+        _library_show_all(page)
+        _wait_library_link(page, replacement_id)
         # Los documentos confirmados ahora aparecen en Biblioteca.
         assert page.locator("table.receipt-table").get_by_text("F009-00088888").count() >= 1
         assert page.locator("table.receipt-table").get_by_text("B002-00000077").count() >= 1
@@ -2495,9 +2526,11 @@ def s42_batch_import_confirm_all(ctx: BatteryContext) -> dict[str, Any]:
         accept_bottom.click()
         page.wait_for_url(UI_BASE + "/library", timeout=30_000)
         page.wait_for_selector("table.receipt-table tbody tr", timeout=20_000)
+        _library_show_all(page)
 
         # Los comprobantes confirmados aparecen en Biblioteca (por id real).
         for document_id in draft_ids:
+            _wait_library_link(page, document_id)
             assert (
                 page.locator(f"table.receipt-table a[href='/documents/{document_id}']").count()
                 == 1
@@ -3276,7 +3309,10 @@ def s56_import_origins(ctx: BatteryContext) -> dict[str, Any]:
     page.on(
         "request",
         lambda request: import_requests.append(request.url)
-        if re.search(r"/api/v1/documents/(import-batch|import-folder)$", request.url)
+        if re.search(
+            r"/api/v1/documents/(import-batch|import-folder|import-folder/stream)$",
+            request.url,
+        )
         else None,
     )
     try:
@@ -3524,11 +3560,14 @@ def s57_sequential_progress(ctx: BatteryContext) -> dict[str, Any]:
         live_texts = [
             sample["text"]
             for sample in samples
-            if re.match(r"^Procesando \d+ de 3 \(\d+ %\): .+", sample["text"])
+            if re.match(
+                r"^Importando archivo \d+ de 3 \(\d+ %\) — .+",
+                sample["text"],
+            )
         ]
         assert live_texts, samples
         for text in live_texts:
-            name = text.rsplit(": ", 1)[-1]
+            name = text.rsplit("— ", 1)[-1]
             assert "/" not in name and "\\" not in name, text
             assert name.endswith((".pdf", ".png")), text
 
@@ -3620,7 +3659,7 @@ def s58_duplicates(ctx: BatteryContext) -> dict[str, Any]:
         detail = row.inner_text()
         assert "F009-00088888" in detail, detail
         assert "Inversiones Ñandú S.A.C." in detail, detail
-        assert "2026-05-14" in detail, detail
+        assert "14-05-2026" in detail, detail
         assert "1180.00" in detail, detail
 
         actions = row.locator('[data-testid="import-duplicate-actions"]')
@@ -3650,6 +3689,7 @@ def s58_duplicates(ctx: BatteryContext) -> dict[str, Any]:
         accept_bottom.click()
         page.wait_for_url(UI_BASE + "/library", timeout=30_000)
         page.wait_for_selector("table.receipt-table tbody tr", timeout=20_000)
+        _library_show_all(page)
 
         expect(ctx.admin.request("GET", f"/api/v1/documents/{prepared_id}"), 404)
         replaced = expect(
@@ -4682,7 +4722,17 @@ def _drag_image(page: Any, start: tuple[float, float], delta: tuple[float, float
     page.mouse.up()
 
 
-_UPLOADED_CELL_PATTERN = re.compile(r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}|—)$")
+# `IMP19-T02` (`CA-03`): las vistas muestran `DD-MM-AAAA HH:MM`; la API sigue ISO.
+_UPLOADED_CELL_PATTERN = re.compile(r"^(\d{2}-\d{2}-\d{4} \d{2}:\d{2}|—)$")
+_ISO_DAY_PATTERN = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
+
+
+def _format_date_dmy(value: str) -> str:
+    """ISO `YYYY-MM-DD` → `DD-MM-AAAA` tal como lo pinta la UI (`IMP19`)."""
+
+    match = _ISO_DAY_PATTERN.match(value.strip())
+    assert match, value
+    return f"{match.group(3)}-{match.group(2)}-{match.group(1)}"
 
 
 def _parse_uploaded_at(value: str) -> datetime:
@@ -4706,7 +4756,8 @@ def _format_uploaded_at(value: str) -> str:
     antes de `astimezone()` para no reinterpretarlo como hora local.
     """
 
-    return _parse_uploaded_at(value).astimezone().strftime("%Y-%m-%d %H:%M")
+    # `IMP19-T02` (`CA-03`): fecha + hora visible en `DD-MM-AAAA HH:MM`.
+    return _parse_uploaded_at(value).astimezone().strftime("%d-%m-%Y %H:%M")
 
 
 def _install_reextract_observer(page: Any) -> None:
@@ -5977,6 +6028,28 @@ def _excel_rows(response_body: bytes) -> tuple[list[str], list[tuple[Any, ...]]]
     return header, rows[1:]
 
 
+def _excel_formats(
+    response_body: bytes, columns: dict[str, int], *, row: int = 2
+) -> dict[str, str]:
+    """Número de formato real de celdas de datos por nombre de columna.
+
+    `IMP19` (`CA-03`): emisión/vencimiento deben ser celdas de fecha con
+    `number_format` `DD-MM-YYYY`; la carga es texto `DD-MM-AAAA HH:MM`.
+    """
+
+    from openpyxl import load_workbook
+
+    workbook = load_workbook(io.BytesIO(response_body), read_only=True)
+    try:
+        sheet = workbook["Comprobantes"]
+        return {
+            name: str(sheet.cell(row=row, column=column + 1).number_format)
+            for name, column in columns.items()
+        }
+    finally:
+        workbook.close()
+
+
 @scenario(
     "S70",
     "IMP11 CA-03: fecha de carga real en visor, Biblioteca (ES/EN, 360 px) y Excel exportado",
@@ -6008,10 +6081,12 @@ def s70_upload_date_visible(ctx: BatteryContext) -> dict[str, Any]:
         # la hora local convertida, nunca el valor UTC crudo almacenado.
         assert expected != utc_text, (expected, utc_text)
         assert utc_text == created_at.replace("T", " ")[:16], created_at
-        assert expected == local_created_at.strftime("%Y-%m-%d %H:%M"), expected
+        assert expected == local_created_at.strftime("%d-%m-%Y %H:%M"), expected
     number = str(receipt["receipt_number"])
     issue_date = str(receipt["issue_date"])
+    issue_date_text = _format_date_dmy(issue_date)
     assert expected != issue_date
+    assert expected != issue_date_text
     assert _total(ctx) == before + 1
     stored_detail = expect(
         ctx.admin.request("GET", f"/api/v1/documents/{document_id}"), 200
@@ -6074,7 +6149,11 @@ def s70_upload_date_visible(ctx: BatteryContext) -> dict[str, Any]:
             emission_cell = row.locator("td").nth(
                 headers_es_fold.index("fecha de emisión")
             )
-            assert emission_cell.inner_text().strip() == issue_date
+            # `IMP19` (`CA-03`): la fecha de emisión se pinta en `DD-MM-AAAA`.
+            assert emission_cell.inner_text().strip() == issue_date_text, (
+                emission_cell.inner_text(),
+                issue_date_text,
+            )
             # Toda celda de carga es un valor formateado o el marcador «—».
             library_cells = [
                 text.strip()
@@ -6112,6 +6191,7 @@ def s70_upload_date_visible(ctx: BatteryContext) -> dict[str, Any]:
                 "local_offset_hours": local_offset_hours,
                 "uploaded": expected,
                 "issue_date": issue_date,
+                "issue_date_text": issue_date_text,
                 "viewer_text_es": f"Cargado el {expected}",
                 "viewer_text_en": f"Uploaded on {expected}",
                 "viewer_overflow": viewer_overflow["overflow"],
@@ -6175,10 +6255,24 @@ def s70_upload_date_visible(ctx: BatteryContext) -> dict[str, Any]:
         matching = [row for row in rows if row[number_index] == number]
         assert len(matching) == 1, matching
         assert matching[0][uploaded_index] == expected, matching[0][uploaded_index]
+        # `IMP19` (`CA-03`): formatos reales del libro exportado.
+        formats = _excel_formats(
+            export.body,
+            {
+                "Fecha de emisión": header.index("Fecha de emisión"),
+                "Vencimiento": header.index("Vencimiento"),
+                "Fecha de carga": uploaded_index,
+            },
+        )
+        assert formats["Fecha de emisión"] == "DD-MM-YYYY", formats
+        if receipt.get("due_date") is not None:
+            assert formats["Vencimiento"] == "DD-MM-YYYY", formats
+        assert formats["Fecha de carga"] in {"General", "@"}, formats
         measurements["excel"] = {
             "headers": header,
             "columns": {"number": number_index, "uploaded": uploaded_index},
             "row_uploaded": matching[0][uploaded_index],
+            "number_formats": formats,
             "bytes": len(export.body),
         }
 
@@ -6591,7 +6685,8 @@ def s72_native_picker_fallback(ctx: BatteryContext) -> dict[str, Any]:
         "request",
         lambda request: requests.append(request.url)
         if re.search(
-            r"/api/v1/(system/pick-folder|documents/import-batch|documents/import-folder)$",
+            r"/api/v1/(system/pick-folder|documents/import-batch|documents/import-folder|"
+            r"documents/import-folder/stream)$",
             request.url,
         )
         else None,
@@ -7241,6 +7336,21 @@ def s78_backup_restore(ctx: BatteryContext) -> dict[str, Any]:
         page.locator("#settings-panel-system").wait_for(state="visible", timeout=20_000)
         backup_section = page.locator("section[aria-labelledby='settings-backup-heading']")
         backup_section.wait_for(state="visible", timeout=20_000)
+        # La lista de respaldos es asíncrona: se espera a que el query resuelva
+        # (lista montada o mensaje vacío) antes de contar filas.
+        page.wait_for_function(
+            """() => {
+                if (document.querySelector('[data-testid="settings-backups"]')) return true;
+                const section = document.querySelector(
+                    "section[aria-labelledby='settings-backup-heading']",
+                );
+                if (!section) return false;
+                const text = section.innerText;
+                return text.includes('Todavía no hay respaldos')
+                    || text.includes('No local backups');
+            }""",
+            timeout=60_000,
+        )
         rows_before = page.locator('[data-testid="settings-backups"] li.backup-row').count()
 
         with page.expect_response(
@@ -8012,7 +8122,7 @@ def s83_evals_ids_and_explanation(ctx: BatteryContext) -> dict[str, Any]:
             assert row.locator("button.evals-run-id").inner_text().strip() == run_id
             time_node = row.locator("time.evals-run-created")
             assert re.fullmatch(
-                r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}", time_node.inner_text().strip()
+                r"\d{2}-\d{2}-\d{4} \d{2}:\d{2}", time_node.inner_text().strip()
             ), time_node.inner_text()
             assert time_node.get_attribute("datetime"), time_node.get_attribute("datetime")
     finally:
@@ -8041,7 +8151,7 @@ def s83_evals_ids_and_explanation(ctx: BatteryContext) -> dict[str, Any]:
                 ) == "nowrap"
                 row = id_button.locator("xpath=ancestor::tr")
                 assert re.fullmatch(
-                    r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}",
+                    r"\d{2}-\d{2}-\d{4} \d{2}:\d{2}",
                     row.locator("time.evals-run-created").inner_text().strip(),
                 )
             measure = _measure_overflow(local_page)
@@ -8327,10 +8437,10 @@ def s85_duplicate_actions(ctx: BatteryContext) -> dict[str, Any]:
 
 @scenario(
     "S86",
-    "IMP15 CA-02: fechas de emisión/vencimiento como texto ISO, valor completo, inválida sin PATCH y válida persistida",
+    "IMP19 CA-03: fechas visibles DD-MM-AAAA, inválida sin PATCH y persistencia ISO en API",
 )
 def s86_text_date_inputs(ctx: BatteryContext) -> dict[str, Any]:
-    """Edita fechas ISO sin input nativo y valida la persistencia real."""
+    """Edita fechas `DD-MM-AAAA`, valida calendario real y verifica ISO en API."""
 
     before = _total(ctx)
     created = expect(_upload(ctx.admin, ctx.fixture("a4_pdf")), 201).json()
@@ -8349,43 +8459,48 @@ def s86_text_date_inputs(ctx: BatteryContext) -> dict[str, Any]:
         assert due.get_attribute("type") == "text"
         assert issue.get_attribute("inputmode") == "numeric"
         assert due.get_attribute("inputmode") == "numeric"
-        assert issue.get_attribute("placeholder") == "AAAA-MM-DD"
-        assert due.get_attribute("placeholder") == "AAAA-MM-DD"
+        assert issue.get_attribute("placeholder") == "DD-MM-AAAA"
+        assert due.get_attribute("placeholder") == "DD-MM-AAAA"
         assert page.locator(".receipt-editor input[type=date]").count() == 0
 
-        issue.fill("2026-05-22")
-        assert issue.input_value() == "2026-05-22"
+        issue.fill("22-05-2026")
+        assert issue.input_value() == "22-05-2026"
         fit = issue.evaluate(
             """(el) => ({
                 scrollWidth: el.scrollWidth,
                 clientWidth: el.clientWidth,
                 value: el.value,
+                className: el.className,
             })"""
         )
-        assert fit["value"] == "2026-05-22", fit
+        assert fit["value"] == "22-05-2026", fit
+        assert "receipt-date-input" in fit["className"], fit
         assert fit["scrollWidth"] <= fit["clientWidth"] + 1, fit
 
-        patches: list[str] = []
-        page.on(
-            "request",
-            lambda request: patches.append(request.url)
-            if request.method == "PATCH" and request.url.endswith(f"/documents/{document_id}/receipt")
-            else None,
-        )
-        issue.fill("2026-02-30")
+        patches: list[dict[str, Any]] = []
+
+        def on_patch(request: Any) -> None:
+            if (
+                request.method == "PATCH"
+                and request.url.endswith(f"/documents/{document_id}/receipt")
+            ):
+                patches.append(json.loads(request.post_data or "{}"))
+
+        page.on("request", on_patch)
+        issue.fill("30-02-2026")
         page.locator(".receipt-editor").get_by_role(
             "button", name="Guardar", exact=True
         ).click()
         error = page.locator("#receipt-issue_date-error")
         error.wait_for(state="visible", timeout=20_000)
-        assert "fecha real con formato AAAA-MM-DD" in error.inner_text()
+        assert "Usa el formato DD-MM-AAAA" in error.inner_text()
         assert issue.get_attribute("aria-invalid") == "true"
         assert issue.get_attribute("aria-describedby") == "receipt-issue_date-error"
         page.wait_for_timeout(1000)
         assert patches == [], patches
 
-        issue.fill("2026-05-22")
-        due.fill("2026-06-30")
+        issue.fill("22-05-2026")
+        due.fill("30-06-2026")
         assert page.locator("#receipt-issue_date-error").count() == 0
         with page.expect_response(
             lambda response: response.request.method == "PATCH"
@@ -8396,6 +8511,10 @@ def s86_text_date_inputs(ctx: BatteryContext) -> dict[str, Any]:
                 "button", name="Guardar", exact=True
             ).click()
         assert patch_info.value.status == 200, patch_info.value.status
+        assert len(patches) == 1, patches
+        # El cuerpo del PATCH viaja en ISO: la UI nunca manda `DD-MM-AAAA`.
+        assert patches[0]["issue_date"] == "2026-05-22", patches[0]
+        assert patches[0]["due_date"] == "2026-06-30", patches[0]
         deadline = time.monotonic() + 30
         detail: dict[str, Any] = {}
         while time.monotonic() < deadline:
@@ -8410,20 +8529,31 @@ def s86_text_date_inputs(ctx: BatteryContext) -> dict[str, Any]:
             time.sleep(0.2)
         assert detail["receipt"]["issue_date"] == "2026-05-22", detail["receipt"]
         assert detail["receipt"]["due_date"] == "2026-06-30", detail["receipt"]
-        assert len(patches) == 1, patches
 
         page.reload(wait_until="domcontentloaded")
         page.wait_for_selector("#receipt-issue_date", timeout=30_000)
-        assert page.locator("#receipt-issue_date").inner_text() == "2026-05-22"
-        assert page.locator("#receipt-due_date").inner_text() == "2026-06-30"
+        # En lectura se pintan los spans con el valor visible `DD-MM-AAAA`.
+        assert page.locator("#receipt-issue_date").inner_text() == "22-05-2026"
+        assert page.locator("#receipt-due_date").inner_text() == "30-06-2026"
+        if page.get_by_role("button", name="Editar", exact=True).count() == 1:
+            page.get_by_role("button", name="Editar", exact=True).click()
+        page.wait_for_selector("input#receipt-issue_date", timeout=30_000)
+        assert page.input_value("#receipt-issue_date") == "22-05-2026"
+        assert page.input_value("#receipt-due_date") == "30-06-2026"
         return {
             "type": "text",
             "inputmode": "numeric",
-            "placeholder": "AAAA-MM-DD",
+            "placeholder": "DD-MM-AAAA",
             "native_date_inputs": 0,
             "full_value_visible": True,
-            "invalid_rejected_without_patch": True,
-            "valid_persisted": True,
+            "invalid_30_02_rejected_without_patch": True,
+            "invalid_message": "Usa el formato DD-MM-AAAA.",
+            "patch_payload_iso": {"issue_date": "2026-05-22", "due_date": "2026-06-30"},
+            "api_iso": {
+                "issue_date": detail["receipt"]["issue_date"],
+                "due_date": detail["receipt"]["due_date"],
+            },
+            "reading_dmy": {"issue_date": "22-05-2026", "due_date": "30-06-2026"},
             "cleanup": {"total_restored": _total(ctx) == before + 1},
         }
     finally:
@@ -8539,8 +8669,8 @@ def s87_sunat_formats_and_exif(ctx: BatteryContext) -> dict[str, Any]:
             values = _assert_viewer_fields(
                 page,
                 {
-                    "issue_date": "2026-06-03",
-                    "due_date": "2026-07-03",
+                    "issue_date": "03-06-2026",
+                    "due_date": "03-07-2026",
                     "currency": "PEN",
                     "payment_method": "Crédito",
                     "subtotal": "200.00",
@@ -8728,7 +8858,8 @@ def s88_login_split(ctx: BatteryContext) -> dict[str, Any]:
         assert light["fallback"] is True, light
         assert light["brokenImages"] == 0, light
         assert light["title"] == "Organiza tus boletas y facturas en segundos.", light
-        assert light["eyebrow"] == "COMPROBANTES SUNAT · BOLETAS Y FACTURAS", light
+        assert light["eyebrow"] == "COMPROBANTES · BOLETAS Y FACTURAS", light
+        assert "SUNAT" not in page.locator("body").inner_text(), "el Login ya no menciona SUNAT"
         assert "buscables" not in light["summary"].lower(), light
         assert light["points"] == [], light
         assert light["cardTitle"] == "Iniciar sesión", light
@@ -8741,8 +8872,10 @@ def s88_login_split(ctx: BatteryContext) -> dict[str, Any]:
         page.wait_for_function("() => document.documentElement.lang === 'en'")
         english = _login_layout(page)
         assert english["title"] == "Organize your receipts and invoices in seconds.", english
-        assert english["eyebrow"] == "SUNAT RECEIPTS · INVOICES & SALES RECEIPTS", english
+        assert english["eyebrow"] == "RECEIPTS · INVOICES & SALES RECEIPTS", english
+        assert "SUNAT" not in page.locator("body").inner_text(), "EN tampoco menciona SUNAT"
         assert "searchable" not in english["summary"].lower(), english
+        assert "SUNAT" not in page.locator("body").inner_text(), english
         assert english["points"] == [], english
         _language(page, "Español")
         page.wait_for_function("() => document.documentElement.lang === 'es'")
@@ -9418,7 +9551,7 @@ def s91_bulk_edit_snapshot(ctx: BatteryContext) -> dict[str, Any]:
 
 def _login_copy_es() -> dict[str, str]:
     return {
-        "eyebrow": "COMPROBANTES SUNAT · BOLETAS Y FACTURAS",
+        "eyebrow": "COMPROBANTES · BOLETAS Y FACTURAS",
         "title": "Organiza tus boletas y facturas en segundos.",
         "summary": (
             "Extrae datos con OCR local, revisa lotes, encuentra comprobantes al instante "
@@ -9429,7 +9562,7 @@ def _login_copy_es() -> dict[str, str]:
 
 def _login_copy_en() -> dict[str, str]:
     return {
-        "eyebrow": "SUNAT RECEIPTS · INVOICES & SALES RECEIPTS",
+        "eyebrow": "RECEIPTS · INVOICES & SALES RECEIPTS",
         "title": "Organize your receipts and invoices in seconds.",
         "summary": (
             "Extract data with local OCR, review batches, find records instantly, "
@@ -9473,6 +9606,7 @@ def s92_login_compact(ctx: BatteryContext) -> dict[str, Any]:
                 assert layout["title"] == es["title"], layout
                 assert layout["summary"] == es["summary"], layout
                 assert "buscables" not in layout["summary"].lower(), layout
+                assert "SUNAT" not in page.locator("body").inner_text(), layout
                 assert layout["cardTitle"] == "Iniciar sesión", layout
                 assert layout["brokenImages"] == 0, layout
                 captures[f"{label}-{theme}"] = _capture_evidence(
@@ -9501,6 +9635,7 @@ def s92_login_compact(ctx: BatteryContext) -> dict[str, Any]:
         assert english["title"] == en["title"], english
         assert english["summary"] == en["summary"], english
         assert "searchable" not in english["summary"].lower(), english
+        assert "SUNAT" not in page.locator("body").inner_text(), english
         assert english["points"] == [], english
         measurements["copy_en"] = {
             "title": english["title"],
@@ -10826,6 +10961,857 @@ def s100_backup_restore_daily(ctx: BatteryContext) -> dict[str, Any]:
         context.close()
         _discard_documents(ctx, [document_id])
     assert _total(ctx) == before, (_total(ctx), before)
+
+
+# ---------------------------------------------------------------------------
+# IMP19-T03 (CA-01..CA-05): verificación independiente en vivo.
+# ---------------------------------------------------------------------------
+
+
+def _assert_login_copy(
+    page: Any, copy: dict[str, str], label: str, *, require_one_screen: bool = True
+) -> dict[str, Any]:
+    """Copy exacto del Login, sin «SUNAT», sin overflow (y sin scroll si aplica)."""
+
+    layout = _login_layout(page)
+    body = page.locator("body").inner_text()
+    assert layout["eyebrow"] == copy["eyebrow"], (label, layout["eyebrow"])
+    assert layout["title"] == copy["title"], (label, layout["title"])
+    assert layout["summary"] == copy["summary"], (label, layout["summary"])
+    assert "SUNAT" not in body.upper(), (label, body[:400])
+    assert layout["overflow"] == 0, (label, layout)
+    if require_one_screen:
+        assert layout["scrollHeight"] <= layout["innerHeight"], (label, layout)
+    return layout
+
+
+@scenario(
+    "S101",
+    "IMP19 CA-01: Login ES/EN sin «SUNAT», eyebrow exacto, una pantalla y 0 overflow",
+)
+def s101_login_without_sunat(ctx: BatteryContext) -> dict[str, Any]:
+    """Mide 1366×768 y 1440×900 (Claro/Oscuro) y 360×800 sin overflow."""
+
+    evidence = ctx.recorder.evidence_dir
+    captures: dict[str, Any] = {}
+    measurements: dict[str, Any] = {}
+    for width, height in ((1366, 768), (1440, 900)):
+        label = f"{width}x{height}"
+        for theme in ("light", "dark"):
+            context, page = _ui_context(ctx, viewport={"width": width, "height": height})
+            try:
+                page.goto(UI_BASE + "/login", wait_until="domcontentloaded")
+                page.wait_for_selector("footer.footer", timeout=20_000)
+                _wait_login_hero(page)
+                es = _assert_login_copy(page, _login_copy_es(), f"{label}-{theme}-es")
+                if theme == "light":
+                    captures[f"{label}-light"] = _capture_evidence(
+                        page,
+                        evidence / f"IMP19-T03-tester-login-{label}-light.png",
+                    )
+                _language(page, "English")
+                page.wait_for_function("() => document.documentElement.lang === 'en'")
+                en = _assert_login_copy(page, _login_copy_en(), f"{label}-{theme}-en")
+                if theme == "dark":
+                    _theme(page, "dark")
+                    captures[f"{label}-dark"] = _capture_evidence(
+                        page,
+                        evidence / f"IMP19-T03-tester-login-{label}-dark.png",
+                    )
+                measurements[f"{label}-{theme}"] = {
+                    "eyebrow_es": es["eyebrow"],
+                    "eyebrow_en": en["eyebrow"],
+                    "scroll_es": [es["scrollHeight"], es["innerHeight"]],
+                    "scroll_en": [en["scrollHeight"], en["innerHeight"]],
+                    "overflow": max(es["overflow"], en["overflow"]),
+                    "sunat_visible": False,
+                }
+            finally:
+                context.close()
+
+    for theme in ("light", "dark"):
+        context, page = _ui_context(ctx, viewport={"width": 360, "height": 800})
+        try:
+            page.goto(UI_BASE + "/login", wait_until="domcontentloaded")
+            page.wait_for_selector("footer.footer", timeout=20_000)
+            _wait_login_hero(page)
+            label = f"360x800-{theme}"
+            layout = _assert_login_copy(
+                page, _login_copy_es(), f"{label}-es", require_one_screen=False
+            )
+            assert len(layout["columns"]) == 1, (label, layout)
+            if theme == "dark":
+                _theme(page, "dark")
+                _language(page, "English")
+                page.wait_for_function("() => document.documentElement.lang === 'en'")
+                layout = _assert_login_copy(
+                    page, _login_copy_en(), f"{label}-en", require_one_screen=False
+                )
+            captures[label] = _capture_evidence(
+                page, evidence / f"IMP19-T03-tester-login-{label}.png"
+            )
+            measurements[label] = {
+                "columns": layout["columns"],
+                "overflow": layout["overflow"],
+                "sunat_visible": False,
+            }
+        finally:
+            context.close()
+
+    return {"captures": captures, "measurements": measurements, "sunat_removed": True}
+
+
+_STREAM_OBSERVER_JS = """() => {
+    window.__imp19Stream = { samples: [], last: null, atNavigation: null };
+    const read = () => {
+        const dialog = document.querySelector('.import-folder-dialog');
+        const bar = document.querySelector('[data-testid="import-progress"]');
+        const text = document.querySelector('[data-testid="import-progress-text"]');
+        if (!dialog || !bar) return null;
+        const rect = dialog.getBoundingClientRect();
+        return {
+            value: Number(bar.getAttribute('value')),
+            max: Number(bar.getAttribute('max')),
+            text: text ? text.textContent.trim() : '',
+            dialogScrollHeight: dialog.scrollHeight,
+            dialogClientHeight: dialog.clientHeight,
+            dialogScrollWidth: dialog.scrollWidth,
+            dialogClientWidth: dialog.clientWidth,
+            dialogHeight: rect.height,
+            viewport: [window.innerWidth, window.innerHeight],
+        };
+    };
+    const record = () => {
+        const sample = read();
+        if (!sample) return;
+        const state = window.__imp19Stream;
+        if (state.last && JSON.stringify(state.last) === JSON.stringify(sample)) return;
+        state.last = sample;
+        state.samples.push(sample);
+    };
+    const observer = new MutationObserver(record);
+    observer.observe(document.documentElement, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        characterData: true,
+    });
+    window.__imp19StreamObserver = observer;
+    window.__imp19StreamTimer = setInterval(record, 10);
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = function (callback) {
+        return raf((timestamp) => {
+            record();
+            callback(timestamp);
+        });
+    };
+    const pushState = window.history.pushState.bind(window.history);
+    window.history.pushState = function (...args) {
+        window.__imp19Stream.atNavigation = read();
+        record();
+        return pushState(...args);
+    };
+    record();
+}"""
+
+
+def _install_stream_observer(page: Any) -> None:
+    page.evaluate(_STREAM_OBSERVER_JS)
+
+
+def _stream_observer(page: Any) -> dict[str, Any]:
+    snapshot = page.evaluate("() => window.__imp19Stream || null")
+    assert snapshot is not None, "el observer del stream no se instaló"
+    return dict(snapshot)
+
+
+def _assert_modal_fits(sample: dict[str, Any], label: str) -> None:
+    assert sample["dialogScrollHeight"] <= sample["dialogClientHeight"] + 1, (label, sample)
+    assert sample["dialogScrollWidth"] <= sample["dialogClientWidth"] + 1, (label, sample)
+
+
+def _assert_stream_progress(snapshot: dict[str, Any], expected: int, label: str) -> None:
+    """Progreso real: 0 → intermedios → 100 % pintado antes de navegar."""
+
+    samples = list(snapshot["samples"])
+    assert samples, f"{label}: sin muestras de progreso"
+    assert {sample["max"] for sample in samples} == {expected}, (label, samples)
+    values = [sample["value"] for sample in samples]
+    assert values[0] == 0, (label, samples)
+    assert values == sorted(values), (label, samples)
+    assert values[-1] == expected, (label, samples)
+    navigation = snapshot["atNavigation"]
+    assert navigation is not None, f"{label}: no se capturó la foto previa a navegar"
+    assert navigation["value"] == expected and navigation["max"] == expected, (
+        label,
+        navigation,
+    )
+    assert "100 %" in navigation["text"], (label, navigation)
+    _assert_modal_fits(navigation, f"{label}-navigation")
+    for sample in samples:
+        _assert_modal_fits(sample, f"{label}-sample")
+
+
+@scenario(
+    "S102",
+    "IMP19 CA-02: importar carpeta manual con stream NDJSON, progreso real y 100 % previo",
+)
+def s102_folder_stream_progress(ctx: BatteryContext) -> dict[str, Any]:
+    """Mide `<progress>`/texto vivo real, NDJSON y el modal en dos escritorios."""
+
+    before = _total(ctx)
+    evidence = ctx.recorder.evidence_dir
+    captures: dict[str, Any] = {}
+    three = _unique_import_folder(
+        ctx,
+        "s102-three",
+        [
+            ("factura-stream.pdf", ctx.fixture("factura_pdf")),
+            ("boleta-stream.png", ctx.fixture("boleta_png")),
+            ("a4-stream.pdf", ctx.fixture("a4_pdf")),
+        ],
+    )
+    one = _unique_import_folder(
+        ctx, "s102-one", [("boleta-stream-uno.png", ctx.fixture("boleta_png"))]
+    )
+    imported: list[str] = []
+    try:
+        # --- 1440×900: 3 archivos, muestras intermedias reales ---------------
+        context, page = _ui_context(ctx, viewport={"width": 1440, "height": 900})
+        requests: list[dict[str, Any]] = []
+        responses: list[dict[str, Any]] = []
+        page.on(
+            "request",
+            lambda request: requests.append(
+                {
+                    "method": request.method,
+                    "url": request.url,
+                    "content_type": request.headers.get("content-type", ""),
+                }
+            )
+            if request.method == "POST"
+            and re.search(r"/api/v1/documents/import-folder(/stream)?$", request.url)
+            else None,
+        )
+        page.on(
+            "response",
+            lambda response: responses.append(
+                {
+                    "url": response.url,
+                    "status": response.status,
+                    "content_type": response.headers.get("content-type", ""),
+                }
+            )
+            if "/api/v1/documents/import-folder/stream" in response.url
+            else None,
+        )
+        try:
+            _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+            page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+            _open_import_folder_dialog(page)
+            _install_stream_observer(page)
+            _fill_import_folder_path(page, three)
+            _submit_import_dialog(page)
+            _wait_import_review(page, timeout=300_000)
+            snapshot = _stream_observer(page)
+            _assert_stream_progress(snapshot, 3, "1440x900")
+            assert len(requests) == 1, requests
+            assert requests[0]["url"].endswith("/api/v1/documents/import-folder/stream"), requests
+            assert not any(
+                request["url"].endswith("/api/v1/documents/import-folder")
+                for request in requests
+            ), requests
+            assert len(responses) == 1, responses
+            assert responses[0]["status"] == 200, responses
+            assert "application/x-ndjson" in responses[0]["content_type"], responses
+            intermediate = [
+                sample
+                for sample in snapshot["samples"]
+                if 0 < sample["value"] < sample["max"]
+                and re.match(
+                    r"^Importando archivo \d+ de 3 \(\d+ %\) — .+",
+                    sample["text"],
+                )
+            ]
+            assert intermediate, snapshot["samples"]
+            for sample in intermediate:
+                name = sample["text"].rsplit("— ", 1)[-1]
+                assert "/" not in name and "\\" not in name, sample
+            batch = _batch_summary(page)
+            assert batch["total_found"] == 3, batch
+            assert batch["imported"] == 3, batch
+            assert "Importados: 3" in page.locator(".import-review-summary").inner_text()
+            imported.extend(str(item) for item in batch["imported_documents"])
+            captures["1440x900-stream"] = _capture_evidence(
+                page, evidence / "IMP19-T03-tester-import-stream-1440x900.png"
+            )
+            first = {
+                "requests": len(requests),
+                "responses": responses,
+                "samples": snapshot["samples"],
+                "navigation": snapshot["atNavigation"],
+                "intermediate": len(intermediate),
+                "batch": {"found": 3, "imported": 3},
+            }
+        finally:
+            context.close()
+
+        # --- 1366×768: 1 archivo; el modal sigue sin scroll ------------------
+        context, page = _ui_context(ctx, viewport={"width": 1366, "height": 768})
+        try:
+            _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+            page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+            _open_import_folder_dialog(page)
+            _install_stream_observer(page)
+            _fill_import_folder_path(page, one)
+            _submit_import_dialog(page)
+            _wait_import_review(page, timeout=300_000)
+            snapshot = _stream_observer(page)
+            _assert_stream_progress(snapshot, 1, "1366x768")
+            batch = _batch_summary(page)
+            assert batch["total_found"] == 1 and batch["imported"] == 1, batch
+            imported.extend(str(item) for item in batch["imported_documents"])
+            captures["1366x768-stream"] = _capture_evidence(
+                page, evidence / "IMP19-T03-tester-import-stream-1366x768.png"
+            )
+            second = {
+                "samples": snapshot["samples"],
+                "navigation": snapshot["atNavigation"],
+                "batch": {"found": 1, "imported": 1},
+            }
+        finally:
+            context.close()
+
+        # --- carpeta vacía: 0 candidatos sin error ---------------------------
+        context, page = _ui_context(ctx, viewport={"width": 1440, "height": 900})
+        try:
+            _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+            page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+            _open_import_folder_dialog(page)
+            _fill_import_folder_path(page, ctx.env.import_path("empty_folder"))
+            _submit_import_dialog(page)
+            _wait_import_review(page, timeout=120_000)
+            summary_text = page.locator(".import-review-summary").inner_text()
+            assert "Archivos encontrados: 0" in summary_text, summary_text
+            assert "Importados: 0" in summary_text, summary_text
+            empty_batch = _batch_summary(page)
+            assert empty_batch["total_found"] == 0, empty_batch
+            assert empty_batch["imported"] == 0, empty_batch
+            assert page.locator(".form-error[role=alert]").count() == 0
+            assert _total(ctx) == before
+            empty = {"found": 0, "imported": 0, "error": False}
+        finally:
+            context.close()
+
+        _discard_documents(ctx, imported)
+        imported = []
+        assert _total(ctx) == before, (_total(ctx), before)
+        return {
+            "three_files": {"found": 3, "imported": 3},
+            "1440x900": first,
+            "1366x768": second,
+            "empty": empty,
+            "captures": captures,
+            "cleanup": {"total_restored": _total(ctx) == before},
+        }
+    finally:
+        _discard_documents(ctx, imported)
+        _remove_import_folder(ctx, three)
+        _remove_import_folder(ctx, one)
+
+
+def _library_row_order(page: Any, ids: list[str]) -> list[str]:
+    """Orden real de las filas de Biblioteca para los ids pedidos."""
+
+    seen: list[str] = []
+    for href in page.locator("table.receipt-table tbody tr a[href^='/documents/']").evaluate_all(
+        "(nodes) => nodes.map((node) => node.getAttribute('href'))"
+    ):
+        document_id = str(href).rstrip("/").rsplit("/", 1)[-1]
+        if document_id in ids and document_id not in seen:
+            seen.append(document_id)
+    return seen
+
+
+@scenario(
+    "S103",
+    "IMP19 CA-03: DMY en visor, Biblioteca, lote, Búsqueda, Evals, respaldo y Excel (ISO en API)",
+)
+def s103_dmy_everywhere(ctx: BatteryContext) -> dict[str, Any]:
+    """Verifica `DD-MM-AAAA` visible/editble con PATCH ISO y Excel formateado."""
+
+    before = _total(ctx)
+    evidence = ctx.recorder.evidence_dir
+    created = expect(
+        _upload(ctx.admin, ctx.fixture("factura_pdf"), filename="imp19-dmy.pdf"), 201
+    ).json()
+    document_id = str(created["id"])
+    receipt = created["receipt"]
+    patched = expect(
+        ctx.admin.request(
+            "PATCH",
+            f"/api/v1/documents/{document_id}/receipt",
+            json_body=_receipt_patch_payload(
+                receipt, issue_date="2026-05-22", due_date="2026-06-30"
+            ),
+        ),
+        200,
+    ).json()
+    assert patched["receipt"]["issue_date"] == "2026-05-22", patched["receipt"]
+    number = str(patched["receipt"]["receipt_number"])
+    iso_before = {
+        "issue_date": patched["receipt"]["issue_date"],
+        "due_date": patched["receipt"]["due_date"],
+    }
+    assert iso_before == {"issue_date": "2026-05-22", "due_date": "2026-06-30"}
+    batch_folder = _unique_import_folder(
+        ctx, "s103-batch", [("imp19-batch.png", ctx.fixture("boleta_png"))]
+    )
+    batch_ids: list[str] = []
+    batch_issue_text = ""
+    captures: dict[str, Any] = {}
+    measurements: dict[str, Any] = {}
+    context, page = _ui_context(ctx)
+    try:
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+
+        # --- Visor: lectura y edición DMY ----------------------------------
+        page.goto(UI_BASE + f"/documents/{document_id}", wait_until="domcontentloaded")
+        page.wait_for_selector("#receipt-issue_date", timeout=30_000)
+        assert page.locator("#receipt-issue_date").inner_text().strip() == "22-05-2026"
+        assert page.locator("#receipt-due_date").inner_text().strip() == "30-06-2026"
+        if page.get_by_role("button", name="Editar", exact=True).count() == 1:
+            page.get_by_role("button", name="Editar", exact=True).click()
+        page.wait_for_selector("input#receipt-issue_date", timeout=30_000)
+        assert page.input_value("#receipt-issue_date") == "22-05-2026"
+        assert page.input_value("#receipt-due_date") == "30-06-2026"
+        assert page.locator("#receipt-issue_date").get_attribute("placeholder") == "DD-MM-AAAA"
+        captures["viewer-edit"] = _capture_evidence(
+            page, evidence / "IMP19-T03-tester-viewer-dmy-editor.png"
+        )
+        measurements["viewer"] = {
+            "read_issue": "22-05-2026",
+            "edit_issue": "22-05-2026",
+            "edit_due": "30-06-2026",
+            "placeholder": "DD-MM-AAAA",
+        }
+
+        # --- Biblioteca: emisión DMY y carga DMY HH:MM ----------------------
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        page.wait_for_selector("table.receipt-table", timeout=20_000)
+        page.select_option("#library-view-size", "all")
+        row = _library_row(page, document_id)
+        row.wait_for(state="visible", timeout=30_000)
+        headers = [
+            item.strip() for item in page.locator("table.receipt-table thead th").all_inner_texts()
+        ]
+        issue_cell = row.locator("td").nth(
+            [item.casefold() for item in headers].index("fecha de emisión")
+        )
+        assert issue_cell.inner_text().strip() == "22-05-2026", issue_cell.inner_text()
+        upload_cell = row.locator("td.cell-timestamp")
+        assert _UPLOADED_CELL_PATTERN.match(upload_cell.inner_text().strip()), (
+            upload_cell.inner_text()
+        )
+        captures["library"] = _capture_evidence(
+            page, evidence / "IMP19-T03-tester-library-dmy.png"
+        )
+        measurements["library"] = {
+            "issue": issue_cell.inner_text().strip(),
+            "uploaded": upload_cell.inner_text().strip(),
+        }
+
+        # --- Búsqueda: tarjeta DMY y filtros de fecha ISO -------------------
+        context_filter = {"date_from": "2026-05-01", "date_to": "2026-05-31"}
+        may = _search(ctx, {"query": number, **context_filter})
+        assert any(item["document_id"] == document_id for item in may["items"]), may
+        june = _search(
+            ctx, {"query": number, "date_from": "2026-06-01", "date_to": "2026-06-30"}
+        )
+        assert not any(item["document_id"] == document_id for item in june["items"]), june
+        page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
+        page.fill("#search-query", number)
+        page.locator(".search-form button[type=submit]").click()
+        page.wait_for_selector(".result-list .result-card", timeout=90_000)
+        card = _search_card(page, document_id)
+        assert card.count() == 1, page.locator(".result-list").inner_text()
+        assert "22-05-2026" in card.inner_text(), card.inner_text()
+        captures["search"] = _capture_evidence(
+            page, evidence / "IMP19-T03-tester-search-dmy.png"
+        )
+        measurements["search"] = {"card": "22-05-2026", "iso_filters": True}
+
+        # --- Evals: historial DMY HH:MM ------------------------------------
+        run = expect(ctx.admin.request("POST", "/api/v1/evals/runs", json_body={}), 201).json()
+        expected_run_time = _format_uploaded_at(str(run["created_at"]))
+        page.goto(UI_BASE + "/evals", wait_until="domcontentloaded")
+        page.wait_for_selector(".evals-run-created", timeout=90_000)
+        times = [
+            item.strip() for item in page.locator(".evals-run-created").all_inner_texts()
+        ]
+        assert times, "sin tiempos de corridas"
+        assert all(_UPLOADED_CELL_PATTERN.match(text) for text in times), times
+        assert expected_run_time in times, (expected_run_time, times)
+        measurements["evals"] = {"times": times[:3], "expected": expected_run_time}
+
+        # --- Respaldos: opción con fecha y hora ----------------------------
+        expect(ctx.admin.request("POST", "/api/v1/settings/backup"), 200)
+        page.goto(UI_BASE + "/settings", wait_until="domcontentloaded")
+        page.locator("#settings-tab-system").click()
+        page.locator("#settings-panel-system").wait_for(state="visible", timeout=20_000)
+        page.wait_for_function(
+            """() => !!document.querySelector('#settings-restore-backup')
+                && document.querySelectorAll('#settings-restore-backup option').length > 1""",
+            timeout=90_000,
+        )
+        option_texts = page.locator("#settings-restore-backup option:not([value=''])").all_inner_texts()
+        assert option_texts, "sin opciones de respaldo"
+        option_pattern = re.compile(
+            r"^doclenz-backup-[^ ]+ · \d{2}-\d{2}-\d{4} \d{2}:\d{2} · .+$"
+        )
+        for text in option_texts:
+            assert option_pattern.match(text.strip()), (text, option_texts)
+        measurements["backups"] = {"options": [text.strip() for text in option_texts]}
+        captures["settings"] = _capture_evidence(
+            page, evidence / "IMP19-T03-tester-settings-backups-dmy.png"
+        )
+
+        # --- Revisión de lote: fila con DMY --------------------------------
+        page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+        _open_import_folder_dialog(page)
+        _fill_import_folder_path(page, batch_folder)
+        _submit_import_dialog(page)
+        _wait_import_review(page, timeout=300_000)
+        batch = _batch_summary(page)
+        assert batch["total_found"] == 1 and batch["imported"] == 1, batch
+        batch_ids = [str(item) for item in batch["imported_documents"]]
+        imported_detail = expect(
+            ctx.admin.request("GET", f"/api/v1/documents/{batch_ids[0]}"), 200
+        ).json()
+        batch_issue_text = _format_date_dmy(str(imported_detail["receipt"]["issue_date"]))
+        review_row = _review_row(page, "imp19-batch.png")
+        assert review_row.count() == 1, page.locator(".import-review-list").inner_text()
+        assert batch_issue_text in review_row.inner_text(), review_row.inner_text()
+        captures["import-review"] = _capture_evidence(
+            page, evidence / "IMP19-T03-tester-import-review-dmy.png"
+        )
+        measurements["import_review"] = {"issue": batch_issue_text}
+    finally:
+        context.close()
+
+    try:
+        # --- Excel: number_format DMY y carga como texto DMY HH:MM ---------
+        export = ctx.admin.request("GET", f"/api/v1/receipts/export.xlsx?q={number}")
+        expect(export, 200)
+        header, rows = _excel_rows(export.body)
+        number_index = header.index("N.º Comprobante")
+        uploaded_index = header.index("Fecha de carga")
+        issue_index = header.index("Fecha de emisión")
+        due_index = header.index("Vencimiento")
+        # Varias pruebas suben el mismo fixture: se identifica la fila por el
+        # comprobante y por su fecha de emisión ISO recién editada.
+        matching = [
+            (offset, row)
+            for offset, row in enumerate(rows, start=2)
+            if row[number_index] == number
+            and str(row[issue_index])[:10] == "2026-05-22"
+        ]
+        assert len(matching) == 1, matching
+        excel_row, row_values = matching[0]
+        assert _UPLOADED_CELL_PATTERN.match(str(row_values[uploaded_index])), row_values
+        formats = _excel_formats(
+            export.body,
+            {"Fecha de emisión": issue_index, "Vencimiento": due_index, "Fecha de carga": uploaded_index},
+            row=excel_row,
+        )
+        assert formats["Fecha de emisión"] == "DD-MM-YYYY", formats
+        assert formats["Vencimiento"] == "DD-MM-YYYY", formats
+        measurements["excel"] = {
+            "uploaded": row_values[uploaded_index],
+            "row": excel_row,
+            "formats": formats,
+        }
+        return {
+            "viewer": measurements["viewer"],
+            "library": measurements["library"],
+            "search": measurements["search"],
+            "evals": measurements["evals"],
+            "backups": measurements["backups"],
+            "import_review": measurements["import_review"],
+            "excel": measurements["excel"],
+            "api_iso": iso_before,
+            "captures": captures,
+            "cleanup": {"total_before": before},
+        }
+    finally:
+        _discard_documents(ctx, [document_id, *batch_ids])
+        _remove_import_folder(ctx, batch_folder)
+        assert _total(ctx) == before, (_total(ctx), before)
+
+
+def _document_effective_date(item: dict[str, Any]) -> str | None:
+    receipt = item.get("receipt") or {}
+    return receipt.get("issue_date") or item.get("document_date")
+
+
+def _document_order_ids(client: ApiClient) -> list[dict[str, Any]]:
+    payload = expect(client.request("GET", "/api/v1/documents?page_size=1000"), 200).json()
+    return list(payload["items"])
+
+
+@scenario(
+    "S104",
+    "IMP19 CA-04: Biblioteca por fecha de emisión descendente, nulos al final y desempate estable",
+)
+def s104_library_sort(ctx: BatteryContext) -> dict[str, Any]:
+    """Crea fechas sintéticas (incluidas nulas), compara API y UI y mueve una fila."""
+
+    import sqlite3
+
+    before = _total(ctx)
+    evidence = ctx.recorder.evidence_dir
+    ids = _create_temp_documents(
+        ctx,
+        ctx.admin,
+        ("bulk_search_a_pdf", "bulk_search_b_pdf", "factura_pdf", "a4_pdf", "igv_pdf"),
+        "imp19-sort",
+    )
+    a, b, c, d, e = ids
+    try:
+        # Fechas sintéticas directas en la BD aislada: incluimos `issue_date`
+        # nula con `document_date` y ambos nulos (casos que la API debe ordenar).
+        dates = {
+            a: ("2026-03-15", "2026-03-15"),
+            b: ("2026-07-10", "2026-07-10"),
+            c: (None, "2026-09-01"),
+            d: (None, None),
+            e: ("2026-07-10", "2026-07-10"),
+        }
+        connection = sqlite3.connect(ctx.env.db_file, timeout=10)
+        try:
+            for document_id, (issue, document_date) in dates.items():
+                connection.execute(
+                    "UPDATE receipts SET issue_date = ? WHERE document_id = ?",
+                    (issue, document_id),
+                )
+                connection.execute(
+                    "UPDATE documents SET document_date = ? WHERE id = ?",
+                    (document_date, document_id),
+                )
+            connection.commit()
+        finally:
+            connection.close()
+
+        items = _document_order_ids(ctx.admin)
+        by_id = {str(item["id"]): item for item in items if str(item["id"]) in dates}
+        assert set(by_id) == set(dates), (set(by_id), dates)
+        effective = {
+            document_id: _document_effective_date(by_id[document_id]) for document_id in dates
+        }
+        assert effective[a] == "2026-03-15", effective
+        assert effective[b] == "2026-07-10", effective
+        assert effective[c] == "2026-09-01", effective
+        assert effective[d] is None, effective
+        assert effective[e] == "2026-07-10", effective
+
+        # Orden global: no nulos descendente y nulos al final.
+        seen_null = False
+        previous: str | None = None
+        for item in items:
+            value = _document_effective_date(item)
+            if value is None:
+                seen_null = True
+                continue
+            assert not seen_null, ("fecha no nula después de un nulo", item["id"])
+            if previous is not None:
+                assert value <= previous, (value, previous)
+            previous = value
+
+        order = [str(item["id"]) for item in items if str(item["id"]) in dates]
+        # Desempate estable entre b y e: `created_at DESC, id DESC`.
+        tie = {b, e}
+        tie_expected = sorted(
+            tie,
+            key=lambda document_id: (
+                str(by_id[document_id]["created_at"]),
+                document_id,
+            ),
+            reverse=True,
+        )
+        assert order == [c, *tie_expected, a, d], (order, c, tie_expected, a, d)
+
+        context, page = _ui_context(ctx, viewport={"width": 1440, "height": 900})
+        try:
+            _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+            page.goto(UI_BASE + "/library", wait_until="domcontentloaded")
+            page.wait_for_selector("table.receipt-table", timeout=20_000)
+            page.select_option("#library-view-size", "all")
+            page.wait_for_function(
+                """(ids) => ids.every((id) =>
+                    document.querySelector(`table.receipt-table a[href='/documents/${id}']`),
+                )""",
+                arg=list(dates),
+                timeout=30_000,
+            )
+            ui_order = _library_row_order(page, list(dates))
+            assert ui_order == order, (ui_order, order)
+            row_d = _library_row(page, d)
+            assert "—" in row_d.inner_text(), row_d.inner_text()
+            captures = {
+                "sorted": _capture_evidence(
+                    page, evidence / "IMP19-T03-tester-library-sort-dmy.png"
+                )
+            }
+
+            # Editar `issue_date` de d (ambos nulos) y volver a Biblioteca.
+            detail_d = expect(
+                ctx.admin.request("GET", f"/api/v1/documents/{d}"), 200
+            ).json()
+            patched = expect(
+                ctx.admin.request(
+                    "PATCH",
+                    f"/api/v1/documents/{d}/receipt",
+                    json_body=_receipt_patch_payload(
+                        detail_d["receipt"], issue_date="2027-01-05"
+                    ),
+                ),
+                200,
+            ).json()
+            assert patched["receipt"]["issue_date"] == "2027-01-05", patched["receipt"]
+            page.reload(wait_until="domcontentloaded")
+            page.wait_for_selector("table.receipt-table", timeout=20_000)
+            page.select_option("#library-view-size", "all")
+            page.wait_for_function(
+                """(id) => !!document.querySelector(
+                    `table.receipt-table a[href='/documents/${id}']`,
+                )""",
+                arg=d,
+                timeout=30_000,
+            )
+            new_order = _library_row_order(page, list(dates))
+            assert new_order[0] == d, (new_order, order)
+            row_d = _library_row(page, d)
+            assert "05-01-2027" in row_d.inner_text(), row_d.inner_text()
+            captures["moved"] = _capture_evidence(
+                page, evidence / "IMP19-T03-tester-library-sort-moved.png"
+            )
+        finally:
+            context.close()
+
+        return {
+            "effective_dates": effective,
+            "api_order": order,
+            "tie_break": tie_expected,
+            "ui_order": ui_order,
+            "moved_issue_date": "2027-01-05",
+            "moved_position": new_order[0],
+            "captures": captures,
+            "cleanup": {"total_before": before},
+        }
+    finally:
+        _discard_documents(ctx, ids)
+        assert _total(ctx) == before, (_total(ctx), before)
+
+
+@scenario(
+    "S105",
+    "IMP19 CA-05: selector de respaldo con nombre · DD-MM-AAAA HH:MM · tamaño (diario y legado)",
+)
+def s105_restore_option_datetime(ctx: BatteryContext) -> dict[str, Any]:
+    """Siembra un respaldo diario y uno legado UUID en el workdir aislado."""
+
+    evidence = ctx.recorder.evidence_dir
+    captures: dict[str, Any] = {}
+    measurements: dict[str, Any] = {}
+    settings = expect(ctx.admin.request("GET", "/api/v1/settings/system"), 200).json()
+    backups_dir = Path(settings["storage_path"]) / ".backups"
+    backups_dir.mkdir(parents=True, exist_ok=True)
+    for path in backups_dir.iterdir():
+        if path.is_file():
+            path.unlink()
+
+    legacy_name = f"doclenz-backup-{uuid4().hex}.zip"
+    daily = expect(ctx.admin.request("POST", "/api/v1/settings/backup"), 200).json()
+    daily_name = str(daily["artifact_name"])
+    legacy = backups_dir / legacy_name
+    with zipfile.ZipFile(legacy, "w", zipfile.ZIP_STORED) as archive:
+        archive.writestr("metadata.json", "{}")
+    backups = expect(ctx.admin.request("GET", "/api/v1/settings/backups"), 200).json()["backups"]
+    artifacts = {str(item["filename"]): item for item in backups}
+    assert daily_name in artifacts and legacy_name in artifacts, artifacts
+    expected_time = _format_uploaded_at(str(artifacts[daily_name]["created_at"]))
+    option_pattern = re.compile(
+        r"^(?P<filename>doclenz-backup-[^ ]+) · "
+        r"(?P<time>\d{2}-\d{2}-\d{4} \d{2}:\d{2}) · (?P<size>.+)$"
+    )
+
+    def assert_options(page: Any, label: str) -> dict[str, str]:
+        options = {}
+        for value in page.locator("#settings-restore-backup option:not([value=''])").evaluate_all(
+            "(nodes) => nodes.map((node) => [node.value, node.textContent.trim()])"
+        ):
+            filename, text = value
+            match = option_pattern.match(text)
+            assert match is not None, (label, text)
+            assert match.group("filename") == filename, (label, filename, text)
+            assert match.group("size").strip() != "", (label, text)
+            options[str(filename)] = str(text)
+        assert set(options) == {daily_name, legacy_name}, (label, options)
+        return options
+
+    for width, height, theme, language in (
+        (1440, 900, "light", "Español"),
+        (1366, 768, "dark", "English"),
+        (360, 800, "light", "Español"),
+    ):
+        label = f"{width}x{height}-{theme}"
+        context, page = _ui_context(ctx, viewport={"width": width, "height": height})
+        try:
+            _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+            if theme == "dark":
+                _theme(page, "dark")
+            if language != "Español":
+                _language(page, language)
+                page.wait_for_function("() => document.documentElement.lang === 'en'")
+            page.goto(UI_BASE + "/settings", wait_until="domcontentloaded")
+            page.locator("#settings-tab-system").click()
+            page.locator("#settings-panel-system").wait_for(state="visible", timeout=20_000)
+            page.wait_for_function(
+                """(names) => {
+                    const select = document.querySelector('#settings-restore-backup');
+                    if (!select) return false;
+                    const values = Array.from(select.options).map((option) => option.value);
+                    return names.every((name) => values.includes(name));
+                }""",
+                arg=[daily_name, legacy_name],
+                timeout=90_000,
+            )
+            options = assert_options(page, label)
+            assert expected_time in options[daily_name], (expected_time, options[daily_name])
+            overflow = _measure_overflow(page)
+            assert overflow["overflow"] <= 0, (label, overflow)
+            captures[label] = _capture_evidence(
+                page, evidence / f"IMP19-T03-tester-restore-select-{label}.png"
+            )
+            measurements[label] = {
+                "options": options,
+                "overflow": overflow["overflow"],
+                "language": language,
+            }
+        finally:
+            context.close()
+
+    # Limpieza del workdir aislado: deja el respaldo diario real del servidor.
+    legacy.unlink(missing_ok=True)
+    return {
+        "daily": daily_name,
+        "legacy": legacy_name,
+        "expected_time": expected_time,
+        "measurements": measurements,
+        "captures": captures,
+        "daily_and_legacy_listed": True,
+    }
+
 
 
 

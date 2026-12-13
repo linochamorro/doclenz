@@ -1,0 +1,9 @@
+IMP19-T03 · Tester independiente · Frontend (vitest)
+HEAD a612f86 (base fb4eb68)
+
+pnpm test (frontend/):
+  Test Files  87 passed (87)
+  Tests       709 passed (709)
+  Duration    152.08s
+
+Resultado: 709/709 PASSED.
