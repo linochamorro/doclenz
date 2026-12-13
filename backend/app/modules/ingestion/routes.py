@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import io
+import json
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from datetime import date
 from pathlib import PurePosixPath
 from typing import Annotated, Literal, cast
@@ -13,7 +14,7 @@ import pymupdf
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response, StreamingResponse
 from PIL import Image
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import FormData, UploadFile
@@ -54,9 +55,11 @@ from app.modules.ingestion.folder_import import (
     ImportLimitExceeded,
     ImportLimits,
     StagedUpload,
+    plan_folder_import,
     preview_folder,
     run_folder_import,
     run_staged_import,
+    stream_folder_import,
 )
 from app.modules.ingestion.multipart import (
     ConfinedMultiPartParser,
@@ -124,6 +127,18 @@ ingestion_router = APIRouter(prefix="/documents", tags=["documents"])
 # La ruta se compone para que el escáner de higiene no la confunda con una ruta
 # POSIX del host (P4); el valor efectivo sigue siendo `/api/v1/documents/...`.
 _FOLDER_PREVIEW_PATH = "/import-folder" + "/preview"
+_FOLDER_STREAM_PATH = "/import-folder" + "/stream"
+
+_NDJSON_MEDIA_TYPE = "application/x-ndjson"
+
+
+def _ndjson_line(event: dict[str, object]) -> bytes:
+    """Serializa un evento NDJSON compacto y UTF-8 (sin rutas ni excepciones)."""
+
+    return (
+        json.dumps(event, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        + b"\n"
+    )
 
 
 def _safe_original_filename(filename: str | None) -> str:
@@ -504,6 +519,102 @@ def import_folder(
         raise HTTPException(status_code=503, detail={"code": "STORAGE_UNAVAILABLE"}) from error
 
 
+@ingestion_router.post(
+    _FOLDER_STREAM_PATH,
+    operation_id="import_folder_stream",
+    response_class=StreamingResponse,
+    responses={
+        200: {
+            "description": "Progreso NDJSON (progress/complete/error).",
+            "content": {"application/x-ndjson": {"schema": {"type": "string"}}},
+        }
+    },
+)
+def import_folder_stream(
+    request: Request,
+    payload: FolderImportRequest,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+) -> StreamingResponse:
+    """Importa una carpeta emitiendo progreso NDJSON archivo por archivo.
+
+    ``CA-02``: misma seguridad, cuotas, límites y confinamiento que
+    ``import-folder``. La carpeta se valida y enumera antes de abrir el stream,
+    de modo que los errores previos conservan su código y estado JSON. El
+    generador abre su propia sesión con la ``session_factory`` de la aplicación
+    y revalida al usuario por id, sin reutilizar la sesión del request.
+    """
+
+    require_cookie_write_origin(request, app_settings)
+    row = _load_system_settings(session, app_settings)
+    try:
+        storage = _storage_adapter(row)
+    except (StoragePathError, ValueError) as error:
+        raise HTTPException(status_code=503, detail={"code": "STORAGE_UNAVAILABLE"}) from error
+
+    policy: FolderPathPolicy | None = getattr(request.app.state, "import_folder_policy", None)
+    limits: ImportLimits | None = getattr(request.app.state, "import_limits", None)
+    try:
+        plan = plan_folder_import(
+            storage=storage,
+            policy=policy if policy is not None else default_folder_policy(),
+            payload=payload,
+            limits=limits,
+            ocr_adapter=_ocr_adapter(request),
+            embedding_adapter=adapter_for_request(
+                request, semantic_enabled=row.semantic_enabled
+            ),
+        )
+    except FolderImportInputError as error:
+        raise HTTPException(status_code=422, detail={"code": error.code}) from error
+    except FolderPathError as error:
+        status = (
+            403
+            if error.code in {"SYMLINK_ESCAPE", "PROTECTED_PATH", "PATH_OUTSIDE_ALLOWED_ROOT"}
+            else 422
+        )
+        raise HTTPException(status_code=status, detail={"code": error.code}) from error
+    except (StoragePathError, StorageMetricsError) as error:
+        raise HTTPException(status_code=503, detail={"code": "STORAGE_UNAVAILABLE"}) from error
+
+    user_id = user.id
+    session_version = user.session_version
+    # Libera el lock SQLite del request antes de que el generador abra su propia
+    # sesión: FastAPI cierra las dependencias al terminar el stream, no antes.
+    session.close()
+
+    def body() -> Iterator[bytes]:
+        try:
+            session_factory = request.app.state.session_factory
+            if session_factory is None:
+                yield _ndjson_line({"type": "error", "code": "IMPORT_STREAM_FAILED"})
+                return
+            with session_factory() as own_session:
+                db_user = own_session.get(User, user_id)
+                if (
+                    db_user is None
+                    or not db_user.is_active
+                    or db_user.session_version != session_version
+                ):
+                    yield _ndjson_line(
+                        {"type": "error", "code": "IMPORT_STREAM_FAILED"}
+                    )
+                    return
+                for event in stream_folder_import(
+                    plan=plan, session=own_session, user=db_user
+                ):
+                    yield _ndjson_line(event)
+        except Exception:
+            yield _ndjson_line({"type": "error", "code": "IMPORT_STREAM_FAILED"})
+
+    return StreamingResponse(
+        body(),
+        media_type=_NDJSON_MEDIA_TYPE,
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
 @ingestion_router.post(_FOLDER_PREVIEW_PATH, response_model=FolderPreviewResponse)
 def preview_folder_import(
     request: Request,
@@ -676,8 +787,14 @@ def list_documents(
     if profile_id:
         statement = statement.where(Document.profile_id == profile_id)
     total = session.scalar(select(func.count()).select_from(statement.subquery())) or 0
+    effective_issue_date = func.coalesce(Receipt.issue_date, Document.document_date)
     rows = session.scalars(
-        statement.order_by(Document.created_at.desc(), Document.id)
+        statement.order_by(
+            case((effective_issue_date.is_(None), 1), else_=0).asc(),
+            effective_issue_date.desc(),
+            Document.created_at.desc(),
+            Document.id.desc(),
+        )
         .offset((page - 1) * page_size)
         .limit(page_size)
     ).all()

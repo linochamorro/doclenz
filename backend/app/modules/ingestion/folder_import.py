@@ -429,6 +429,151 @@ def _batch_storage(
     )
 
 
+def _make_processor(
+    *,
+    session: Session,
+    user: User,
+    storage: LocalQuotaStorageAdapter,
+    response: FolderImportResponse,
+    ocr: OcrPort,
+    embedding_adapter: EmbeddingPort | None,
+    review_status: str,
+) -> _BatchProcessor:
+    """Construye un procesador de lote con cuota incremental compartida."""
+
+    processor = _BatchProcessor(
+        session=session,
+        user=user,
+        storage=storage,
+        response=response,
+        ocr=ocr,
+        embedding_adapter=embedding_adapter,
+        review_status=review_status,
+    )
+    processor.storage = _batch_storage(storage, lambda: processor.published_bytes)
+    return processor
+
+
+@dataclass
+class FolderImportStreamPlan:
+    """Estado validado antes de abrir el NDJSON, sin sesión de base de datos.
+
+    La enumeración se materializa para conocer ``total`` y para que cualquier
+    error de ruta se resuelva **antes** de enviar el primer byte del stream. La
+    sesión de persistencia se abre después, dentro del generador, con la
+    ``session_factory`` de la aplicación.
+    """
+
+    response: FolderImportResponse
+    candidates: list[_Candidate]
+    budget: BatchBudget
+    storage: LocalQuotaStorageAdapter
+    ocr: OcrPort
+    embedding_adapter: EmbeddingPort | None
+    review_status: str
+
+
+def plan_folder_import(
+    *,
+    storage: LocalQuotaStorageAdapter,
+    policy: FolderPathPolicy,
+    payload: FolderImportRequest,
+    limits: ImportLimits | None = None,
+    now: Callable[[], float] | None = None,
+    ocr_adapter: OcrPort | None = None,
+    embedding_adapter: EmbeddingPort | None = None,
+) -> FolderImportStreamPlan:
+    """Valida, confina y enumera la carpeta antes de transmitir progreso."""
+
+    response = FolderImportResponse(
+        imported=0,
+        total_found=0,
+        imported_documents=[],
+        skipped=[],
+        failed=[],
+    )
+    root = resolve_import_root(payload.folder_path, policy)
+    # Fuerza la lectura de métricas antes de transmitir; un fallo del adaptador
+    # mantiene el `503 STORAGE_UNAVAILABLE` previo al stream.
+    storage.metrics()
+    active_limits = limits or ImportLimits()
+    budget = BatchBudget(active_limits, now=now or time.monotonic)
+    candidates = list(
+        enumerate_candidates(
+            root=root,
+            recursive=payload.recursive,
+            response=response,
+            budget=budget,
+            limits=active_limits,
+        )
+    )
+    return FolderImportStreamPlan(
+        response=response,
+        candidates=candidates,
+        budget=budget,
+        storage=storage,
+        ocr=ocr_adapter if ocr_adapter is not None else LocalOcrAdapter(),
+        embedding_adapter=embedding_adapter,
+        review_status="draft" if payload.as_draft else "confirmed",
+    )
+
+
+def stream_folder_import(
+    *, plan: FolderImportStreamPlan, session: Session, user: User
+) -> Iterator[dict[str, object]]:
+    """Emite eventos NDJSON lógicos reutilizando el pipeline del lote.
+
+    Solo expone nombres saneados (``_safe_name``) y códigos estables; nunca
+    rutas del host ni texto de excepciones. La sesión recibida debe ser propia
+    del generador (no la del request, que FastAPI cierra antes del stream).
+    """
+
+    processor = _make_processor(
+        session=session,
+        user=user,
+        storage=plan.storage,
+        response=plan.response,
+        ocr=plan.ocr,
+        embedding_adapter=plan.embedding_adapter,
+        review_status=plan.review_status,
+    )
+    total = len(plan.candidates)
+    first_name = plan.candidates[0].name if plan.candidates else ""
+    yield {
+        "type": "progress",
+        "processed": 0,
+        "total": total,
+        "current_name": first_name,
+    }
+    for index, candidate in enumerate(plan.candidates, start=1):
+        try:
+            plan.budget.check_time()
+        except ImportLimitExceeded as error:
+            plan.response.failed.append(_item(candidate.name, error.code))
+            break
+        stopped = processor.process(
+            name=candidate.name,
+            chunks=partial(_read_confined, candidate.path, _READ_CHUNK_BYTES),
+        )
+        next_name = (
+            plan.candidates[index].name
+            if (not stopped and index < total)
+            else ""
+        )
+        yield {
+            "type": "progress",
+            "processed": index,
+            "total": total,
+            "current_name": next_name,
+        }
+        if stopped:
+            break
+    yield {
+        "type": "complete",
+        "summary": plan.response.model_dump(mode="json"),
+    }
+
+
 def _read_path(path: Path) -> Iterator[bytes]:
     with path.open("rb") as stream:
         while chunk := stream.read(_READ_CHUNK_BYTES):
@@ -504,7 +649,7 @@ def run_folder_import(
     )
     root = resolve_import_root(payload.folder_path, policy)
     active_limits = limits or ImportLimits()
-    processor = _BatchProcessor(
+    processor = _make_processor(
         session=session,
         user=user,
         storage=storage,
@@ -513,7 +658,6 @@ def run_folder_import(
         embedding_adapter=embedding_adapter,
         review_status="draft" if payload.as_draft else "confirmed",
     )
-    processor.storage = _batch_storage(storage, lambda: processor.published_bytes)
 
     budget = BatchBudget(active_limits, now=now or time.monotonic)
     for candidate in enumerate_candidates(
@@ -616,11 +760,14 @@ __all__ = [
     "MAX_IMPORT_FILES",
     "BatchBudget",
     "FolderImportInputError",
+    "FolderImportStreamPlan",
     "ImportLimits",
     "ImportLimitExceeded",
     "StagedUpload",
     "enumerate_candidates",
+    "plan_folder_import",
     "preview_folder",
     "run_folder_import",
     "run_staged_import",
+    "stream_folder_import",
 ]

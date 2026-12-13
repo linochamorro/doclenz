@@ -1,0 +1,16 @@
+
+== GREEN focal IMP19-T01 (código final) ==
+uv run python -m pytest ../tests/integration/ingestion/test_imp19_import_folder_stream.py ../tests/integration/ingestion/test_imp19_library_order.py ../tests/integration/ingestion/test_folder_import_api.py ../tests/integration/ingestion/test_export_xlsx.py ../tests/unit/test_imp11_export_upload_date.py ../tests/unit/test_imp19_contracts.py -q --basetemp ../tests/.tmp/pytest-imp19-final4-focused
+.....................................................                    [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  <PROJECT_ROOT>/backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/integration/ingestion/test_folder_import_api.py::test_cookie_write_requires_allowed_origin
+tests/integration/ingestion/test_folder_import_api.py::test_cookie_write_requires_allowed_origin
+  <PROJECT_ROOT>/backend\.venv\Lib\site-packages\starlette\testclient.py:518: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return super().request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+53 passed, 3 warnings in 41.44s

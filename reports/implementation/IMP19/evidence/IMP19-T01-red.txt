@@ -1,0 +1,42 @@
+IMP19-T01 — RED real (TDD, antes del código productivo)
+=======================================================
+
+Comando (desde backend/):
+  uv run python -m pytest \
+    ../tests/integration/ingestion/test_imp19_import_folder_stream.py \
+    ../tests/integration/ingestion/test_imp19_library_order.py \
+    ../tests/unit/test_imp11_export_upload_date.py \
+    ../tests/unit/test_imp19_contracts.py -q --basetemp tests/.tmp/pytest-imp19-red
+
+Resultado: 16 failed, 5 passed (21 pruebas).
+
+Fallos por comportamiento nuevo (real, sin código productivo):
+- test_imp19_import_folder_stream (6):
+  - test_stream_emits_progress_and_complete_with_real_persistence -> 404 (ruta inexistente)
+  - test_stream_never_leaks_host_paths_or_exception_text -> 404
+  - test_stream_rejects_outside_root_before_opening_stream -> 404 en vez de 403
+  - test_stream_rejects_missing_folder_before_opening_stream -> 404 en vez de 422
+  - test_stream_reports_not_a_receipt_without_persisting -> 404
+  - test_import_folder_stream_supports_as_draft -> 404
+- test_imp19_library_order (4):
+  - test_library_orders_by_effective_issue_date_desc_with_nulls_last -> orden por created_at
+  - test_library_pagination_preserves_issue_date_order -> orden por created_at
+  - test_library_breaks_ties_by_created_at_then_id_desc -> Document.id ascendente
+  - test_library_both_null_records_stay_at_the_end -> nulos primero
+- test_imp11_export_upload_date (5):
+  - test_upload_date_formats_document_created_at_as_minutes -> `YYYY-MM-DD HH:MM`
+  - test_upload_date_treats_naive_created_at_as_utc -> `YYYY-MM-DD HH:MM`
+  - test_upload_date_accepts_aware_utc_created_at -> `YYYY-MM-DD HH:MM`
+  - test_upload_date_converts_foreign_offset_to_target_timezone -> `YYYY-MM-DD HH:MM`
+  - test_issue_and_due_dates_use_dmy_number_format -> `DD/MM/YYYY`
+- test_imp19_contracts (1):
+  - test_import_folder_stream_is_documented_with_stable_operation_id -> KeyError de ruta en OpenAPI
+
+Pasaron en RED (comportamiento previo conservado):
+- test_legacy_import_folder_still_returns_json_summary
+- test_legacy_import_folder_operation_id_is_untouched
+- test_operation_ids_remain_unique_after_imp19
+- test_upload_date_header_is_last_and_widths_stay_aligned
+- test_upload_date_is_empty_when_created_at_is_missing
+
+Referencia GREEN: IMP19-T01-green.txt (53 passed).

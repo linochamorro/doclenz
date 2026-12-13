@@ -123,7 +123,7 @@ _COMPROBANTES_WIDTHS = (
 _ITEMS_WIDTHS = (10, 20, 18, 16, 32, 10, 12, 10, 50, 16, 14)
 _MONEY_FORMAT = "#,##0.00"
 _QUANTITY_FORMAT = "#,##0.###"
-_DATE_FORMAT = "DD/MM/YYYY"
+_DATE_FORMAT = "DD-MM-YYYY"
 
 
 def sanitize_text(value: str) -> str:
@@ -245,7 +245,7 @@ def _date_cell(sheet: Any, row: int, column: int, value: date | None) -> None:
 def _timestamp_text(
     value: datetime | None, tz: tzinfo | None = None
 ) -> str | None:
-    """Formatea la fecha de carga como `YYYY-MM-DD HH:MM` en hora local.
+    """Formatea la fecha de carga como `DD-MM-AAAA HH:MM` en hora local.
 
     `documents.created_at` se persiste en UTC (`func.now()`). Un datetime
     naive se interpreta como UTC; con `tz=None` se usa la zona local del
@@ -256,7 +256,7 @@ def _timestamp_text(
         return None
     if value.tzinfo is None:
         value = value.replace(tzinfo=UTC)
-    return value.astimezone(tz).strftime("%Y-%m-%d %H:%M")
+    return value.astimezone(tz).strftime("%d-%m-%Y %H:%M")
 
 
 def build_workbook(receipts: list[Receipt]) -> bytes:

@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import io
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import openpyxl
+
 from app.adapters.db.models import Document, Receipt
 from app.modules.receipts.export import (
     _COMPROBANTES_WIDTHS,
@@ -19,13 +20,20 @@ _UPLOAD_DATE_HEADER = "Fecha de carga"
 _LIMA = ZoneInfo("America/Lima")
 
 
-def _transient_receipt(*, created_at: datetime | None) -> Receipt:
+def _transient_receipt(
+    *,
+    created_at: datetime | None,
+    issue_date: date | None = None,
+    due_date: date | None = None,
+) -> Receipt:
     document = Document(id="doc-synthetic", created_at=created_at)
     receipt = Receipt(
         id="receipt-synthetic",
         document_id=document.id,
         receipt_type="boleta",
         is_manually_edited=False,
+        issue_date=issue_date,
+        due_date=due_date,
         document=document,
     )
     receipt.items = []
@@ -52,7 +60,7 @@ def test_upload_date_formats_document_created_at_as_minutes() -> None:
     expected = (
         datetime(2026, 3, 4, 15, 7, 59, tzinfo=UTC)
         .astimezone()
-        .strftime("%Y-%m-%d %H:%M")
+        .strftime("%d-%m-%Y %H:%M")
     )
 
     assert cell.value == expected
@@ -63,14 +71,14 @@ def test_upload_date_formats_document_created_at_as_minutes() -> None:
 def test_upload_date_treats_naive_created_at_as_utc() -> None:
     assert (
         _timestamp_text(datetime(2026, 12, 4, 5, 13, 33), tz=_LIMA)
-        == "2026-12-04 00:13"
+        == "04-12-2026 00:13"
     )
 
 
 def test_upload_date_accepts_aware_utc_created_at() -> None:
     assert (
         _timestamp_text(datetime(2026, 12, 4, 5, 13, 33, tzinfo=UTC), tz=_LIMA)
-        == "2026-12-04 00:13"
+        == "04-12-2026 00:13"
     )
 
 
@@ -79,7 +87,20 @@ def test_upload_date_converts_foreign_offset_to_target_timezone() -> None:
         2026, 12, 4, 0, 13, tzinfo=timezone(timedelta(hours=-5))
     )
 
-    assert _timestamp_text(lima_noon, tz=_LIMA) == "2026-12-04 00:13"
+    assert _timestamp_text(lima_noon, tz=_LIMA) == "04-12-2026 00:13"
+
+
+def test_issue_and_due_dates_use_dmy_number_format() -> None:
+    receipt = _transient_receipt(
+        created_at=None,
+        issue_date=date(2026, 10, 20),
+        due_date=date(2026, 11, 5),
+    )
+    workbook = openpyxl.load_workbook(io.BytesIO(build_workbook([receipt])))
+    sheet = workbook["Comprobantes"]
+
+    assert sheet.cell(row=2, column=5).number_format == "DD-MM-YYYY"
+    assert sheet.cell(row=2, column=7).number_format == "DD-MM-YYYY"
 
 
 def test_upload_date_is_empty_when_created_at_is_missing() -> None:

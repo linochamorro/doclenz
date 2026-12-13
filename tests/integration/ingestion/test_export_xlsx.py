@@ -8,8 +8,9 @@ from decimal import Decimal
 from typing import Any
 
 import openpyxl
-from app.adapters.db.models import Document, Receipt, ReceiptItem
 from sqlalchemy import event
+
+from app.adapters.db.models import Document, Receipt, ReceiptItem
 
 COMPROBANTES_HEADERS = [
     "Tipo",
@@ -206,9 +207,9 @@ def _receipt_numbers(sheet) -> list[str]:
 
 
 def _expected_upload_date(naive_utc: datetime) -> str:
-    """Esperado independiente del helper: naive UTC → hora local → `YYYY-MM-DD HH:MM`."""
+    """Esperado independiente del helper: naive UTC → hora local → `DD-MM-AAAA HH:MM`."""
 
-    return naive_utc.replace(tzinfo=UTC).astimezone().strftime("%Y-%m-%d %H:%M")
+    return naive_utc.replace(tzinfo=UTC).astimezone().strftime("%d-%m-%Y %H:%M")
 
 
 def test_export_requires_authentication(f02_api) -> None:
