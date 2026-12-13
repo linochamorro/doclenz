@@ -163,7 +163,7 @@ describe("IMP2-T02 · CA-05 · visor limpio con ficha de comprobante", () => {
     renderViewer();
     expect(await screen.findByLabelText("Serie")).toHaveValue("F001");
     expect(screen.getByLabelText("Correlativo")).toHaveValue("00012345");
-    expect(screen.getByLabelText("Fecha de emisión")).toHaveValue("2026-11-20");
+    expect(screen.getByLabelText("Fecha de emisión")).toHaveValue("20-11-2026");
     expect(screen.getByLabelText("Moneda")).toHaveValue("PEN");
     expect(screen.getByLabelText("Forma de pago")).toHaveValue("Contado");
   });

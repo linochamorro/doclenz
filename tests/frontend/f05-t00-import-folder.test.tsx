@@ -154,12 +154,14 @@ describe("F05-T00 · CA-03 · Importar carpeta (RF-02b)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Importar" }));
 
     await waitFor(() => expect(mocks.importMock).toHaveBeenCalledTimes(1));
-    expect(mocks.importMock.mock.calls[0][0]).toEqual({
+    expect(mocks.importMock.mock.calls[0][0]).toMatchObject({
       folder_path: "Datos/2026",
       profile_id: "p1",
       recursive: false,
       as_draft: true,
     });
+    // `IMP19-T02` (`CA-02`): el flujo manual abre el stream con progreso real.
+    expect(typeof mocks.importMock.mock.calls[0][0].onProgress).toBe("function");
   });
 
   it("4. envía recursive=true cuando se marca la casilla", async () => {
@@ -170,12 +172,13 @@ describe("F05-T00 · CA-03 · Importar carpeta (RF-02b)", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Importar" }));
 
     await waitFor(() => expect(mocks.importMock).toHaveBeenCalledTimes(1));
-    expect(mocks.importMock.mock.calls[0][0]).toEqual({
+    expect(mocks.importMock.mock.calls[0][0]).toMatchObject({
       folder_path: "Datos/2026",
       profile_id: "p1",
       recursive: true,
       as_draft: true,
     });
+    expect(typeof mocks.importMock.mock.calls[0][0].onProgress).toBe("function");
   });
 
   it("4b. no muestra selector de perfil documental en el diálogo", () => {

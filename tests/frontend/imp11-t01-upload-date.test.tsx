@@ -2,8 +2,8 @@
  * IMP11-T01 · Designer — CA-03 fecha de carga visible en Visor y Biblioteca.
  *
  * Contrato observable:
- * - visor: `<time dateTime>` con `Cargado el YYYY-MM-DD HH:MM` (ES) /
- *   `Uploaded on YYYY-MM-DD HH:MM` (EN), tolerando la ausencia del dato;
+ * - visor: `<time dateTime>` con `Cargado el DD-MM-AAAA HH:MM` (ES) /
+ *   `Uploaded on DD-MM-AAAA HH:MM` (EN), tolerando la ausencia del dato;
  * - biblioteca: columna `Fecha de carga`/`Uploaded` distinta de la fecha de
  *   emisión, valor formateado desde `document.created_at` y tabla envuelta en
  *   `.table-scroll` para no desbordar a 360 px;
@@ -31,7 +31,7 @@ interface AnyRecord {
 
 /**
  * Formato local independiente para las pruebas de integración: usa el mismo
- * contrato (`YYYY-MM-DD HH:MM`, hora local del entorno) sin depender de UTC ni
+ * contrato (`DD-MM-AAAA HH:MM`, hora local del entorno) sin depender de UTC ni
  * de la implementación bajo prueba.
  */
 function localStamp(iso: string): string {
@@ -46,7 +46,7 @@ function localStamp(iso: string): string {
   }).formatToParts(new Date(iso));
   const get = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((part) => part.type === type)?.value ?? "";
-  return `${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}`;
+  return `${get("day")}-${get("month")}-${get("year")} ${get("hour")}:${get("minute")}`;
 }
 
 const mocks = vi.hoisted(() => ({
@@ -272,19 +272,19 @@ afterEach(() => {
 describe("IMP11-T01 · CA-03 — formatUploadedAt interpreta el instante", () => {
   it("9. ISO con Z se convierte a la zona solicitada", () => {
     expect(formatUploadedAt("2026-12-04T05:13:33Z", "America/Lima")).toBe(
-      "2026-12-04 00:13",
+      "04-12-2026 00:13",
     );
   });
 
   it("10. ISO sin zona se interpreta como UTC", () => {
     expect(formatUploadedAt("2026-12-04T05:13:33", "America/Lima")).toBe(
-      "2026-12-04 00:13",
+      "04-12-2026 00:13",
     );
   });
 
   it("11. ISO con offset conserva el instante correcto", () => {
     expect(formatUploadedAt("2026-12-04T00:13:33-05:00", "America/Lima")).toBe(
-      "2026-12-04 00:13",
+      "04-12-2026 00:13",
     );
   });
 
@@ -304,7 +304,7 @@ describe("IMP11-T01 · CA-03 — formatUploadedAt interpreta el instante", () =>
 });
 
 describe("IMP11-T01 · CA-03 — fecha de carga en el visor", () => {
-  it("1. muestra Cargado el YYYY-MM-DD HH:MM en un <time dateTime> (ES)", async () => {
+  it("1. muestra Cargado el DD-MM-AAAA HH:MM en un <time dateTime> (ES)", async () => {
     mocks.details["doc-1"] = makeDetail();
     renderViewer();
     await screen.findByRole("img", { name: PREVIEW_ALT_ES });
@@ -317,7 +317,7 @@ describe("IMP11-T01 · CA-03 — fecha de carga en el visor", () => {
     expect(time).toHaveAttribute("dateTime", "2026-01-15T10:00:00Z");
   });
 
-  it("2. paridad EN: Uploaded on YYYY-MM-DD HH:MM", async () => {
+  it("2. paridad EN: Uploaded on DD-MM-AAAA HH:MM", async () => {
     window.localStorage.setItem("doclenz.locale", "en");
     mocks.details["doc-1"] = makeDetail();
     renderViewer();
@@ -359,9 +359,9 @@ describe("IMP11-T01 · CA-03 — fecha de carga en la Biblioteca", () => {
     const row = screen.getByRole("row", { name: /B001-000123/ });
     const expectedUpload = localStamp("2026-11-10T10:05:00Z");
     expect(within(row).getByText(expectedUpload)).toBeInTheDocument();
-    expect(within(row).getByText("2026-01-15")).toBeInTheDocument();
+    expect(within(row).getByText("15-01-2026")).toBeInTheDocument();
     expect(within(row).queryByText(expectedUpload)).not.toBe(
-      within(row).getByText("2026-01-15"),
+      within(row).getByText("15-01-2026"),
     );
   });
 

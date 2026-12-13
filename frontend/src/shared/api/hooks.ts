@@ -22,6 +22,7 @@ import {
   ApiError,
   request,
   requestBlob,
+  requestNdjsonStream,
   requestWithProgress,
   saveBlobAs,
   type ProgressHandler,
@@ -383,17 +384,80 @@ export function useBulkDeleteDocuments(): UseMutationResult<
 }
 
 /**
+ * Variables de `useImportFolder`. `IMP19-T02` (`CA-02`) añade `onProgress`
+ * para la ruta con stream NDJSON (archivo por archivo); el resto del cuerpo es
+ * exactamente el contrato `ImportFolderRequest` que espera el backend.
+ */
+export interface ImportFolderVariables extends ImportFolderRequest {
+  /** Progreso real del stream: 0..total archivos (nunca inventado). */
+  onProgress?: (progress: BatchProgress) => void;
+}
+
+/**
  * RF-02b: importación por lote desde una carpeta. Disponible para `admin` y
  * `user` (decisión de Lino 2026-11-22): no se añade ninguna ruta de administración.
+ *
+ * `IMP19-T02` (`CA-02`): intenta `import-folder/stream` (NDJSON) para exponer
+ * progreso real archivo por archivo. Si el entorno no soporta streaming
+ * (mock, proxy o navegador sin `body.getReader()`), cae al endpoint compatible
+ * `import-folder` con el mismo cuerpo. El 100 % visible lo fija el flujo del
+ * modal antes de navegar; la invalidación de vistas es la misma en ambos caminos.
  */
 export function useImportFolder(): UseMutationResult<
   ImportFolderSummary,
   Error,
-  ImportFolderRequest
+  ImportFolderVariables
 > {
   const queryClient = useQueryClient();
-  return useMutation<ImportFolderSummary, Error, ImportFolderRequest>({
-    mutationFn: (payload) => request<ImportFolderSummary>("POST", endpoints.importFolder(), payload),
+  return useMutation<ImportFolderSummary, Error, ImportFolderVariables>({
+    mutationFn: async ({ onProgress, ...payload }) => {
+      const streamed: { summary: ImportFolderSummary | null } = { summary: null };
+      const status = await requestNdjsonStream(endpoints.importFolderStream(), {
+        method: "POST",
+        body: payload,
+        onMessage: (message) => {
+          const type = typeof message.type === "string" ? message.type : "";
+          if (type === "progress") {
+            const processed = Number(message.processed);
+            const total = Number(message.total);
+            if (!Number.isFinite(processed) || !Number.isFinite(total) || total < 0) {
+              return;
+            }
+            onProgress?.({
+              processed: Math.max(0, processed),
+              total: Math.max(0, total),
+              currentName:
+                typeof message.current_name === "string" ? message.current_name : "",
+            });
+            return;
+          }
+          if (type === "complete") {
+            const candidate = message.summary;
+            if (typeof candidate === "object" && candidate !== null) {
+              streamed.summary = candidate as ImportFolderSummary;
+            }
+            return;
+          }
+          if (type === "error") {
+            // Código estable del backend (`FOLDER_NOT_FOUND`, cuotas…).
+            throw new ApiError(
+              502,
+              typeof message.code === "string" ? message.code : "IMPORT_FAILED",
+            );
+          }
+        },
+      });
+      if (status === "streamed") {
+        if (!streamed.summary) {
+          // El stream no cerró con `complete`: se informa sin reintentar para
+          // no duplicar los archivos que sí se procesaron.
+          throw new ApiError(502, "IMPORT_STREAM_INCOMPLETE");
+        }
+        return streamed.summary;
+      }
+      // Sin soporte de stream nada se procesó: la petición compatible es segura.
+      return request<ImportFolderSummary>("POST", endpoints.importFolder(), payload);
+    },
     onSuccess: () => {
       invalidateReceiptViews(queryClient);
     },

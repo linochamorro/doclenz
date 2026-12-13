@@ -44,14 +44,14 @@ vi.mock(import("../../frontend/src/features/auth/AuthProvider"), async (importOr
 import { LoginView } from "../../frontend/src/features/auth/LoginView";
 
 const ES = {
-  eyebrow: "COMPROBANTES SUNAT · BOLETAS Y FACTURAS",
+  eyebrow: "COMPROBANTES · BOLETAS Y FACTURAS",
   title: "Organiza tus boletas y facturas en segundos.",
   summary:
     "Extrae datos con OCR local, revisa lotes, encuentra comprobantes al instante y exporta a Excel — todo sin salir de tu equipo.",
 };
 
 const EN = {
-  eyebrow: "SUNAT RECEIPTS · INVOICES & SALES RECEIPTS",
+  eyebrow: "RECEIPTS · INVOICES & SALES RECEIPTS",
   title: "Organize your receipts and invoices in seconds.",
   summary:
     "Extract data with local OCR, review batches, find records instantly, and export to Excel — 100% on your machine.",

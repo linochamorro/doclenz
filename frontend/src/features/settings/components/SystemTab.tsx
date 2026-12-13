@@ -729,7 +729,9 @@ export function SystemTab() {
                 </option>
                 {backupItems.map((artifact) => (
                   <option key={artifact.filename} value={artifact.filename}>
-                    {artifact.filename} · {formatFileSize(artifact.size_bytes, locale)}
+                    {artifact.filename} ·{" "}
+                    {formatUploadedAt(artifact.created_at) ?? artifact.created_at} ·{" "}
+                    {formatFileSize(artifact.size_bytes, locale)}
                   </option>
                 ))}
               </select>

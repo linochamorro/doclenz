@@ -17,6 +17,7 @@ import { useReceiptsSummary } from "../../shared/api/hooks";
 import type { ReceiptSummary } from "../../shared/api/v1-planned-types";
 import { canImportFolder } from "../../shared/domain/rbac";
 import { useI18n } from "../../shared/i18n/I18nProvider";
+import { formatDateDMY } from "../../shared/ui/dates";
 import { useAuth } from "../auth/AuthProvider";
 import { ImportFolderDialog } from "../library/components/ImportFolderDialog";
 import { UploadProgressMeter } from "../library/components/UploadProgressMeter";
@@ -92,7 +93,7 @@ function RecentTable({ summary }: { summary: ReceiptSummary }) {
                 </td>
                 <td>{receipt.receipt_number ?? "—"}</td>
                 <td>{receipt.issuer_name ?? "—"}</td>
-                <td>{receipt.issue_date ?? "—"}</td>
+                <td>{formatDateDMY(receipt.issue_date) ?? "—"}</td>
                 <td>
                   {receipt.total_amount ?? "—"} {receipt.currency}
                 </td>

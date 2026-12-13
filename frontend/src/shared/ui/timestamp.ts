@@ -4,7 +4,8 @@
  * El backend persiste `created_at` en UTC (`func.now()`). El ISO puede llegar
  * con zona (`Z`/`±hh:mm`) o sin ella; en este último caso se interpreta como
  * UTC. La UI convierte el instante a la zona del navegador (o a `timeZone`
- * cuando se pasa, útil en pruebas) y muestra `YYYY-MM-DD HH:MM`.
+ * cuando se pasa, útil en pruebas) y muestra `DD-MM-AAAA HH:MM`
+ * (`IMP19-T02`, `CA-03`). La ISO original permanece en `<time dateTime>`.
  */
 
 /** Fecha + hora ISO; las fracciones y la zona son opcionales. */
@@ -12,7 +13,7 @@ const TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)
 /** Zona explícita al final del valor (`Z` u offset numérico). */
 const ZONE_PATTERN = /(?:Z|[+-]\d{2}:?\d{2})$/i;
 
-/** Devuelve `YYYY-MM-DD HH:MM` en la zona indicada o `null` si no es válido. */
+/** Devuelve `DD-MM-AAAA HH:MM` en la zona indicada o `null` si no es válido. */
 export function formatUploadedAt(
   value: string | null | undefined,
   timeZone?: string,
@@ -52,7 +53,7 @@ export function formatUploadedAt(
     if (!year || !month || !day || !hour || !minute) {
       return null;
     }
-    return `${year}-${month}-${day} ${hour}:${minute}`;
+    return `${day}-${month}-${year} ${hour}:${minute}`;
   } catch {
     // `timeZone` inválida u otra restricción de `Intl`: no se inventa fecha.
     return null;

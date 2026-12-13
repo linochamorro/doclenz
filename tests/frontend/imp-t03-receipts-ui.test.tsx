@@ -303,7 +303,7 @@ describe("IMP-T03 · CA-07 · biblioteca, importación y visor de comprobantes",
     expect(screen.getByText("F001-00012345")).toBeInTheDocument();
     expect(screen.getByText("Proveedor S.A.C.")).toBeInTheDocument();
     expect(screen.getByText("20123456789")).toBeInTheDocument();
-    expect(screen.getByText("2026-11-20")).toBeInTheDocument();
+    expect(screen.getByText("20-11-2026")).toBeInTheDocument();
     expect(screen.getByText(rx("PEN"))).toBeInTheDocument();
     expect(screen.getByText(rx("118\\.00"))).toBeInTheDocument();
   });

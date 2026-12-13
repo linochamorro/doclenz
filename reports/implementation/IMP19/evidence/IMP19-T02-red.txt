@@ -1,0 +1,182 @@
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:3504) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3188) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ÔØ» ../tests/frontend/imp19-t02-designer.test.tsx (0 test)
+ ÔØ» ../tests/frontend/imp19-t02-import-stream.test.tsx (9 tests | 7 failed) 251ms
+     ├ù 1. parsea l├¡neas completas y fragmentos con TextDecoder y devuelve ┬½streamed┬╗ 10ms
+     ├ù 2. devuelve ┬½unsupported┬╗ si el Content-Type no es NDJSON o no hay body.getReader() 2ms
+     ├ù 3. 401 notifica a la sesi├│n y lanza ApiError(401) 1ms
+     ├ù 4. un error de red al abrir el stream devuelve ┬½unsupported┬╗ y permite el fallback 1ms
+     ├ù 5. emite ÔëÑ2 progresos intermedios, fija el 100 % antes de navegar e invalida vistas 28ms
+     ├ù 7. un error estable del stream se traduce a su clave i18n sin navegar 6ms
+     ├ù 8. pinta value/max y ┬½Importando archivo X de N (P %) ÔÇö nombre┬╗ 183ms
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ» Failed Suites 1 ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+
+ FAIL  ../tests/frontend/imp19-t02-designer.test.tsx [ ../tests/frontend/imp19-t02-designer.test.tsx ]
+Error: Failed to resolve import "../../frontend/src/shared/ui/dates" from "../tests/frontend/imp19-t02-designer.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: <PROJECT_ROOT>/tests/frontend/imp19-t02-designer.test.tsx:92:0
+  71 |  const __vi_import_9__ = await import("../../frontend/src/features/search/components/SelectionQueue");
+  72 |  const __vi_import_10__ = await import("../../frontend/src/features/settings/components/SystemTab");
+  73 |  const __vi_import_11__ = await import("../../frontend/src/shared/ui/dates");
+     |                                        ^
+  74 |  const __vi_import_12__ = await import("../../frontend/src/shared/ui/timestamp");
+  75 |  
+ ÔØ» TransformPluginContext._formatLog node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29250:43
+ ÔØ» TransformPluginContext.error node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29247:14
+ ÔØ» normalizeUrl node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27370:18
+ ÔØ» node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27428:32
+ ÔØ» TransformPluginContext.transform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:27396:4
+ ÔØ» EnvironmentPluginContainer.transform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:29048:14
+ ÔØ» loadAndTransform node_modules/.pnpm/vite@7.3.8_jiti@2.7.0_lightningcss@1.33.0/node_modules/vite/dist/node/chunks/config.js:22914:26
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[1/8]ÔÄ»
+
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ» Failed Tests 7 ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+
+ FAIL  ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À helper NDJSON > 1. parsea l├¡neas completas y fragmentos con TextDecoder y devuelve ┬½streamed┬╗
+TypeError: endpoints.importFolderStream is not a function
+ ÔØ» ../tests/frontend/imp19-t02-import-stream.test.tsx:224:56
+    222|
+    223|     const events: Record<string, unknown>[] = [];
+    224|     const status = await requestNdjsonStream(endpoints.importFolderStrÔÇª
+       |                                                        ^
+    225|       method: "POST",
+    226|       body: { folder_path: "lotes/sintetico", recursive: false },
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[2/8]ÔÄ»
+
+ FAIL  ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À helper NDJSON > 2. devuelve ┬½unsupported┬╗ si el Content-Type no es NDJSON o no hay body.getReader()
+TypeError: endpoints.importFolderStream is not a function
+ ÔØ» ../tests/frontend/imp19-t02-import-stream.test.tsx:247:43
+    245|     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse()));
+    246|     expect(
+    247|       await requestNdjsonStream(endpoints.importFolderStream(), {
+       |                                           ^
+    248|         method: "POST",
+    249|         body: {},
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[3/8]ÔÄ»
+
+ FAIL  ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À helper NDJSON > 3. 401 notifica a la sesi├│n y lanza ApiError(401)
+TypeError: endpoints.importFolderStream is not a function
+ ÔØ» ../tests/frontend/imp19-t02-import-stream.test.tsx:281:37
+    279|
+    280|     await expect(
+    281|       requestNdjsonStream(endpoints.importFolderStream(), {
+       |                                     ^
+    282|         method: "POST",
+    283|         body: {},
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[4/8]ÔÄ»
+
+ FAIL  ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À helper NDJSON > 4. un error de red al abrir el stream devuelve ┬½unsupported┬╗ y permite el fallback
+TypeError: endpoints.importFolderStream is not a function
+ ÔØ» ../tests/frontend/imp19-t02-import-stream.test.tsx:294:43
+    292|     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("feÔÇª
+    293|     expect(
+    294|       await requestNdjsonStream(endpoints.importFolderStream(), {
+       |                                           ^
+    295|         method: "POST",
+    296|         body: {},
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[5/8]ÔÄ»
+
+ FAIL  ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À progreso real archivo por archivo > 5. emite ÔëÑ2 progresos intermedios, fija el 100 % antes de navegar e invalida vistas
+AssertionError: expected { kind: 'success', summary: { ÔÇª(6) } } to deeply equal { kind: 'loading', progress: { ÔÇª(3) } }
+
+- Expected
++ Received
+
+  {
+-   "kind": "loading",
+-   "progress": {
+-     "currentName": "uno.pdf",
+-     "processed": 0,
+-     "total": 2,
++   "kind": "success",
++   "summary": {
++     "failed": [],
++     "imported": 2,
++     "imported_documents": [
++       "d1",
++       "d2",
++     ],
++     "imported_items": [],
++     "skipped": [],
++     "total_found": 2,
+    },
+  }
+
+
+ ÔØ» ../tests/frontend/imp19-t02-import-stream.test.tsx:328:40
+ Test Files  2 failed (2)
+      Tests  7 failed | 2 passed (9)
+   Start at  18:35:51
+   Duration  50.54s (transform 1.07s, setup 19.84s, import 3.36s, tests 251ms, environment 69.33s)
+
+    326|
+    327|     // Inicial: 0 de 2 con el primer nombre.
+    328|     expect(result.current.importState).toEqual({
+       |                                        ^
+    329|       kind: "loading",
+    330|       progress: { processed: 0, total: 2, currentName: "uno.pdf" },
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[6/8]ÔÄ»
+
+ FAIL  ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À progreso real archivo por archivo > 7. un error estable del stream se traduce a su clave i18n sin navegar
+AssertionError: expected { kind: 'success', summary: { ÔÇª(6) } } to deeply equal { kind: 'error', ÔÇª(1) }
+
+- Expected
++ Received
+
+  {
+-   "kind": "error",
+-   "messageKey": "library.importFolder.error.folderNotFound",
++   "kind": "success",
++   "summary": {
++     "failed": [],
++     "imported": 2,
++     "imported_documents": [
++       "d1",
++       "d2",
++     ],
++     "imported_items": [],
++     "skipped": [],
++     "total_found": 2,
++   },
+  }
+
+ ÔØ» ../tests/frontend/imp19-t02-import-stream.test.tsx:463:40
+    461|     });
+    462|
+    463|     expect(result.current.importState).toEqual({
+       |                                        ^
+    464|       kind: "error",
+    465|       messageKey: "library.importFolder.error.folderNotFound",
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[7/8]ÔÄ»
+
+ FAIL  ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À modal con barra determinada y texto vivo > 8. pinta value/max y ┬½Importando archivo X de N (P %) ÔÇö nombre┬╗
+Error: expect(element).toHaveTextContent()
+
+Expected element to have text content:
+  Importando archivo 2 de 3 (33 %) ÔÇö dos.pdf
+Received:
+  Procesando 2 de 3 (33 %): dos.pdf
+ ÔØ» ../tests/frontend/imp19-t02-import-stream.test.tsx:492:56
+    490|     expect(bar).toHaveAttribute("max", "3");
+    491|     expect(bar).toHaveAttribute("aria-valuenow", "1");
+    492|     expect(screen.getByTestId("import-progress-text")).toHaveTextConteÔÇª
+       |                                                        ^
+    493|       "Importando archivo 2 de 3 (33 %) ÔÇö dos.pdf",
+    494|     );
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[8/8]ÔÄ»
+

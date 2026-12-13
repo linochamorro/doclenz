@@ -23,10 +23,7 @@ import {
   usePickFolder,
   useProfiles,
 } from "../../shared/api/hooks";
-import type {
-  BatchProgress,
-  ImportFolderRequest,
-} from "../../shared/api/v1-planned-types";
+import type { BatchProgress } from "../../shared/api/v1-planned-types";
 import { nextPaintFrame } from "../../shared/ui/paint";
 import type {
   ImportFolderState,
@@ -80,6 +77,12 @@ export function useFolderImportWorkflow(): FolderImportWorkflow {
   const lastBatchProgressRef = useRef<BatchProgress | null>(null);
   /** Lectura indirecta: evita que TS estreche el ref a `null` tras reiniciarlo. */
   const readLastBatchProgress = (): BatchProgress | null => lastBatchProgressRef.current;
+  /**
+   * `IMP19-T02` (`CA-02`): mismo mecanismo para la ruta manual con stream. El
+   * último evento NDJSON conocido fija el 100 % visible antes de navegar.
+   */
+  const lastFolderProgressRef = useRef<BatchProgress | null>(null);
+  const readLastFolderProgress = (): BatchProgress | null => lastFolderProgressRef.current;
 
   // El perfil ya no se elige al subir: el catálogo fijo (boleta/factura) solo
   // aporta el valor por defecto del diálogo de importación por lote (RF-02b).
@@ -96,8 +99,17 @@ export function useFolderImportWorkflow(): FolderImportWorkflow {
     setImportState({ kind: "idle" });
   }, []);
 
+  /**
+   * `IMP19-T02` (`CA-02`): la ruta manual consume `import-folder/stream` a
+   * través de `useImportFolder` (NDJSON) y avanza archivo por archivo
+   * (`0 % → … → 100 %`). El `100 %` se commitea con `flushSync` y se pinta en
+   * el siguiente frame antes de guardar el resumen y navegar, igual que la
+   * selección nativa. El hook cae sin ruido al endpoint compatible cuando el
+   * entorno no soporta streaming y conserva la invalidación de vistas.
+   */
   const importManual = useCallback(
     async (payload: { folder_path: string; recursive: boolean }): Promise<void> => {
+      lastFolderProgressRef.current = null;
       setImportState({ kind: "loading" });
       try {
         const summary = await importFolder.mutateAsync({
@@ -106,7 +118,23 @@ export function useFolderImportWorkflow(): FolderImportWorkflow {
           // IMP5-T03 (`A03`): el lote nace como borrador y no aparece en
           // Inicio/Biblioteca hasta confirmar con «Aceptar y guardar todo el lote».
           as_draft: true,
-        } as ImportFolderRequest);
+          onProgress: (progress) => {
+            lastFolderProgressRef.current = progress;
+            setImportState({ kind: "loading", progress });
+          },
+        } as Parameters<typeof importFolder.mutateAsync>[0]);
+        const last = readLastFolderProgress();
+        if (last && last.total > 0) {
+          // `CA-02` (IMP7-T03 Loop 1 / IMP19-T02): `flushSync` commitea el 100 %
+          // y el siguiente frame lo pinta antes de abandonar la ruta.
+          flushSync(() => {
+            setImportState({
+              kind: "loading",
+              progress: { ...last, processed: last.total, currentName: "" },
+            });
+          });
+          await nextPaintFrame();
+        }
         sessionStorage.setItem(IMPORT_REVIEW_STORAGE_KEY, JSON.stringify(summary));
         setImportState({ kind: "success", summary });
         void navigate("/import-review");

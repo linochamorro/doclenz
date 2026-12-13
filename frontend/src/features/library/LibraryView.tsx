@@ -22,6 +22,7 @@ import type { TranslationKey } from "../../shared/i18n/dictionaries";
 import { BackButton } from "../../shared/ui/BackButton";
 import { SelectionBar } from "../../shared/ui/SelectionBar";
 import { formatUploadedAt } from "../../shared/ui/timestamp";
+import { formatDateDMY } from "../../shared/ui/dates";
 import { ViewSizeSelector, type ViewSizeValue } from "../../shared/ui/ViewSizeSelector";
 import { useAuth } from "../auth/AuthProvider";
 import { BulkDeleteDialog } from "../receipts/components/BulkDeleteDialog";
@@ -465,7 +466,10 @@ export function LibraryView() {
                 const number = receipt?.receipt_number || document.title;
                 const issuer = receipt?.issuer_name || "—";
                 const ruc = receipt?.issuer_ruc || "";
-                const date = receipt?.issue_date || document.document_date || "—";
+                const date =
+                  formatDateDMY(receipt?.issue_date) ??
+                  formatDateDMY(document.document_date) ??
+                  "—";
                 const uploadedAt = formatUploadedAt(document.created_at) ?? "—";
                 const money = `${receipt?.currency || "PEN"} ${formatMoney(receipt?.total_amount)}`;
                 const deletable = canDeleteDocument(user, document);

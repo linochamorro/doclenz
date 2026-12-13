@@ -168,7 +168,7 @@ describe("IMP13-T02 · CA-03 · Respaldo", () => {
     expect(screen.getByText("data/documents/.backups/", { selector: "code" })).toBeInTheDocument();
     const list = screen.getByTestId("settings-backups");
     expect(within(list).getByText(artifacts[0].filename)).toBeInTheDocument();
-    expect(within(list).getByText(/2026-12-06/)).toBeInTheDocument();
+    expect(within(list).getByText(/06-12-2026/)).toBeInTheDocument();
     expect(within(list).getByText(/2 KB/)).toBeInTheDocument();
 
     const download = within(list).getByRole("button", {

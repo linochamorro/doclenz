@@ -13,6 +13,7 @@ import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
 import type { DuplicateCandidate, DuplicateMatch } from "../../shared/api/v1-planned-types";
 import { nextPaintFrame } from "../../shared/ui/paint";
+import { formatDateDMY, parseDateDMYToISO } from "../../shared/ui/dates";
 import {
   formatMoney,
   normalizeReceipt,
@@ -189,36 +190,47 @@ function validateAmount(value: string): TranslationKey | null {
 }
 
 /**
- * `IMP15-T02` (`CA-02`): las fechas se validan como ISO real `YYYY-MM-DD`.
- * Vacío se admite (viaja como `null`); cualquier otra cosa se rechaza antes
- * del PATCH, incluidos días inexistentes (`2026-02-30`) y meses fuera de rango.
+ * `IMP19-T02` (`CA-03`): las fechas de emisión y vencimiento se editan y se
+ * leen en `DD-MM-AAAA`. El formulario guarda ese formato y la conversión a ISO
+ * ocurre solo al construir el PATCH; la BD/API nunca ven `DD-MM-AAAA`.
  */
-const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-function validateIsoDate(value: string): TranslationKey | null {
-  const text = value.trim();
-  if (text === "") {
+function toEditorReceipt(source: unknown): ReceiptView | null {
+  const normalized = normalizeReceipt(source);
+  if (!normalized) {
     return null;
   }
-  const match = ISO_DATE_PATTERN.exec(text);
-  if (!match) {
-    return "viewer.receipt.dateInvalid";
+  return {
+    ...normalized,
+    issue_date: formatDateDMY(normalized.issue_date) ?? "",
+    due_date: formatDateDMY(normalized.due_date) ?? "",
+  };
+}
+
+/** ISO para el PATCH: vacío → `null`; inválido → `null` (la validación lo bloquea). */
+function dateToPatch(value: string): string | null {
+  const iso = parseDateDMYToISO(value);
+  return iso === null || iso === "" ? null : iso;
+}
+
+/** Payload del PATCH con las fechas visibles convertidas a ISO `YYYY-MM-DD`. */
+function buildPatchPayload(receipt: ReceiptView) {
+  return {
+    ...toPatchPayload(receipt),
+    issue_date: dateToPatch(receipt.issue_date),
+    due_date: dateToPatch(receipt.due_date),
+  };
+}
+
+/**
+ * `IMP19-T02` (`CA-03`): valida `DD-MM-AAAA` con calendario real.
+ * Vacío se admite (viaja como `null`); `30-02-2026`, `32-01-2026`, un ISO o
+ * texto libre se rechazan antes del PATCH.
+ */
+function validateDateDMY(value: string): TranslationKey | null {
+  if (value.trim() === "") {
+    return null;
   }
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  if (month < 1 || month > 12 || day < 1 || day > 31) {
-    return "viewer.receipt.dateInvalid";
-  }
-  const candidate = new Date(Date.UTC(year, month - 1, day));
-  if (
-    candidate.getUTCFullYear() !== year ||
-    candidate.getUTCMonth() !== month - 1 ||
-    candidate.getUTCDate() !== day
-  ) {
-    return "viewer.receipt.dateInvalid";
-  }
-  return null;
+  return parseDateDMYToISO(value) === null ? "viewer.receipt.dateInvalid" : null;
 }
 
 function isDateField(key: TextFieldKey): boolean {
@@ -416,7 +428,7 @@ export function ReceiptEditor({
   const checkDuplicates = useCheckDuplicates();
   const confirmBatch = useConfirmBatch();
   const [receipt, setReceipt] = useState<ReceiptView>(() => {
-    const normalized = normalizeReceipt(source);
+    const normalized = toEditorReceipt(source);
     if (!normalized) {
       throw new Error("ReceiptEditor requiere un comprobante normalizable");
     }
@@ -498,7 +510,7 @@ export function ReceiptEditor({
 
   /** Vuelve a los valores de `source` descartando cambios locales no guardados. */
   function resetFromSource() {
-    const normalized = normalizeReceipt(source);
+    const normalized = toEditorReceipt(source);
     if (normalized) {
       setReceipt(normalized);
     }
@@ -710,7 +722,7 @@ export function ReceiptEditor({
     try {
       type Vars = Parameters<typeof update.mutateAsync>[0];
       await update.mutateAsync({
-        ...toPatchPayload(receipt),
+        ...buildPatchPayload(receipt),
         keep_draft: true,
       } as unknown as Vars);
     } catch {
@@ -766,13 +778,13 @@ export function ReceiptEditor({
         errors[field.key] = error;
       }
     }
-    // `IMP15-T02` (`CA-02`): las fechas usan ISO real `YYYY-MM-DD`; vacío es
-    // válido y se enviará como `null` (el vencimiento es opcional).
+    // `IMP19-T02` (`CA-03`): las fechas usan `DD-MM-AAAA` con calendario real;
+    // vacío es válido y se enviará como `null` (el vencimiento es opcional).
     for (const field of HEADER_FIELDS) {
       if (!isDateField(field.key)) {
         continue;
       }
-      const error = validateIsoDate(receipt[field.key]);
+      const error = validateDateDMY(receipt[field.key]);
       if (error) {
         errors[field.key] = error;
       }
@@ -802,8 +814,8 @@ export function ReceiptEditor({
     }
     // `CA-02`: desde el lote se distingue el borrador de la confirmación.
     const payload = batchActions
-      ? { ...toPatchPayload(receipt), keep_draft: outcome === "draft" }
-      : toPatchPayload(receipt);
+      ? { ...buildPatchPayload(receipt), keep_draft: outcome === "draft" }
+      : buildPatchPayload(receipt);
     try {
       type Vars = Parameters<typeof update.mutateAsync>[0];
       await update.mutateAsync(payload as unknown as Vars);
@@ -847,7 +859,7 @@ export function ReceiptEditor({
                 {t("view.importReview.duplicates.existingDetail", {
                   number: match.receipt_number ?? "—",
                   issuer: match.issuer_name ?? "—",
-                  date: match.issue_date ?? "—",
+                  date: formatDateDMY(match.issue_date) ?? "—",
                   total: formatMoney(match.total_amount),
                 })}
               </li>

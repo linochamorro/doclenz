@@ -276,6 +276,11 @@ describe("IMP15-T02 · CA-01 · alerta de duplicado sin acciones redundantes", (
     withProviders(<ImportReviewView />);
     await waitFor(() => expect(screen.getByTestId("import-duplicate-badge")).toBeInTheDocument());
 
+    // `IMP19-T02` (`CA-03`): la revisión de lote muestra `DD-MM-AAAA`.
+    await waitFor(() => expect(screen.getAllByText("22-05-2026").length).toBeGreaterThan(0));
+    expect(screen.getByText(/01-12-2026/)).toBeInTheDocument();
+    expect(screen.queryByText("2026-05-22")).not.toBeInTheDocument();
+
     const row = rowOf("factura.pdf");
     const actions = within(row).getByTestId("import-duplicate-actions");
     const buttons = within(actions).getAllByRole("button");
@@ -397,16 +402,16 @@ describe("IMP15-T02 · CA-01 · alerta de duplicado sin acciones redundantes", (
   });
 });
 
-describe("IMP15-T02 · CA-02 · fechas ISO sin icono nativo de calendario", () => {
+describe("IMP15-T02 · CA-02 · fechas visibles sin icono nativo de calendario", () => {
   it("6. usa text + inputMode numérico + placeholder y nunca type=date (ES/EN)", () => {
     const spanish = renderEditor();
     for (const input of [issueDateInput(), dueDateInput()]) {
       expect(input).toHaveAttribute("type", "text");
       expect(input).toHaveAttribute("inputmode", "numeric");
-      expect(input).toHaveAttribute("placeholder", "AAAA-MM-DD");
+      expect(input).toHaveAttribute("placeholder", "DD-MM-AAAA");
     }
-    expect(issueDateInput()).toHaveValue("2026-05-22");
-    expect(dueDateInput()).toHaveValue("2026-06-30");
+    expect(issueDateInput()).toHaveValue("22-05-2026");
+    expect(dueDateInput()).toHaveValue("30-06-2026");
     expect(document.querySelector('input[type="date"]')).toBeNull();
     spanish.unmount();
 
@@ -418,18 +423,18 @@ describe("IMP15-T02 · CA-02 · fechas ISO sin icono nativo de calendario", () =
     ]) {
       expect(input).toHaveAttribute("type", "text");
       expect(input).toHaveAttribute("inputmode", "numeric");
-      expect(input).toHaveAttribute("placeholder", "YYYY-MM-DD");
+      expect(input).toHaveAttribute("placeholder", "DD-MM-YYYY");
     }
     expect(document.querySelector('input[type="date"]')).toBeNull();
   });
 
-  it("7. rechaza 2026-02-30 con error claro, aria-invalid/describedby y sin PATCH", async () => {
+  it("7. rechaza 30-02-2026 con error claro, aria-invalid/describedby y sin PATCH", async () => {
     const user = userEvent.setup();
     renderEditor();
 
     const issue = issueDateInput();
     await user.clear(issue);
-    await user.type(issue, "2026-02-30");
+    await user.type(issue, "30-02-2026");
     await user.click(screen.getByRole("button", { name: "Guardar" }));
 
     expect(mocks.updateReceipt).not.toHaveBeenCalled();
@@ -437,25 +442,25 @@ describe("IMP15-T02 · CA-02 · fechas ISO sin icono nativo de calendario", () =
     expect(issue).toHaveAttribute("aria-describedby", "receipt-issue_date-error");
     const alert = screen.getByRole("alert");
     expect(alert).toHaveAttribute("id", "receipt-issue_date-error");
-    expect(alert).toHaveTextContent(/fecha real con formato AAAA-MM-DD/);
+    expect(alert).toHaveTextContent("Usa el formato DD-MM-AAAA");
   });
 
-  it("8. rechaza 2026-13-01 y formatos parciales, y acepta la fecha corregida", async () => {
+  it("8. rechaza 32-01-2026, ISO y formatos parciales, y acepta la fecha corregida", async () => {
     const user = userEvent.setup();
     renderEditor();
 
     const issue = issueDateInput();
-    for (const invalid of ["2026-13-01", "2026-2-3", "20260522", "2026/05/22"]) {
+    for (const invalid of ["32-01-2026", "2026-13-01", "2026-05-22", "22052026", "22/05/2026"]) {
       await user.clear(issue);
       await user.type(issue, invalid);
       await user.click(screen.getByRole("button", { name: "Guardar" }));
       expect(mocks.updateReceipt, `debería rechazar ${invalid}`).not.toHaveBeenCalled();
       expect(issue).toHaveAttribute("aria-invalid", "true");
-      expect(screen.getByRole("alert")).toHaveTextContent(/AAAA-MM-DD/);
+      expect(screen.getByRole("alert")).toHaveTextContent(/DD-MM-AAAA/);
     }
 
     await user.clear(issue);
-    await user.type(issue, "2026-05-22");
+    await user.type(issue, "22-05-2026");
     expect(issue).not.toHaveAttribute("aria-invalid");
     await user.click(screen.getByRole("button", { name: "Guardar" }));
 
@@ -472,7 +477,7 @@ describe("IMP15-T02 · CA-02 · fechas ISO sin icono nativo de calendario", () =
 
     const due = dueDateInput();
     await user.clear(due);
-    await user.type(due, "2026-02-30");
+    await user.type(due, "30-02-2026");
     await user.click(screen.getByRole("button", { name: "Guardar" }));
 
     expect(mocks.updateReceipt).not.toHaveBeenCalled();
@@ -500,8 +505,8 @@ describe("IMP15-T02 · CA-02 · fechas ISO sin icono nativo de calendario", () =
       expect(en[key].trim()).not.toBe("");
       expect(es[key]).not.toBe(en[key]);
     }
-    expect(es["receiptField.datePlaceholder"]).toBe("AAAA-MM-DD");
-    expect(en["receiptField.datePlaceholder"]).toBe("YYYY-MM-DD");
+    expect(es["receiptField.datePlaceholder"]).toBe("DD-MM-AAAA");
+    expect(en["receiptField.datePlaceholder"]).toBe("DD-MM-YYYY");
     expect(es["view.importReview.duplicates.keep"]).toBe("Conservar ambos");
     expect(en["view.importReview.duplicates.keep"]).toBe("Keep both");
     expect("view.importReview.duplicates.remove" in es).toBe(false);

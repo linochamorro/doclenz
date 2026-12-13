@@ -423,7 +423,7 @@ describe("IMP7-T02 · CA-02 · progreso real archivo por archivo", () => {
     expect(progress).toHaveAttribute("aria-valuemax", "5");
     const live = screen.getByTestId("import-progress-text");
     expect(live).toHaveAttribute("aria-live", "polite");
-    expect(live).toHaveTextContent("Procesando 3 de 5 (40 %): factura.pdf");
+    expect(live).toHaveTextContent("Importando archivo 3 de 5 (40 %) — factura.pdf");
 
     act(() => {
       emitProgress!({ processed: 5, total: 5, currentName: "" });

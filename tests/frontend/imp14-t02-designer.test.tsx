@@ -246,14 +246,14 @@ describe("IMP14-T02 · CA-02 · Evals explicativo", () => {
     }
   });
 
-  it("4. el historial muestra el ID AAAAMMDD-XX sin cortes y la fecha YYYY-MM-DD HH:MM", () => {
+  it("4. el historial muestra el ID AAAAMMDD-XX sin cortes y la fecha DD-MM-AAAA HH:MM", () => {
     renderEvals();
 
     const row = screen.getByRole("row", { name: /20261207-01/ });
     const id = within(row).getByRole("button", { name: "20261207-01" });
     expect(id).toHaveClass("evals-run-id");
 
-    const created = within(row).getByText(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+    const created = within(row).getByText(/^\d{2}-\d{2}-\d{4} \d{2}:\d{2}$/);
     expect(created).toHaveClass("evals-run-created");
     expect(created.textContent).not.toMatch(/[TZ]/);
   });

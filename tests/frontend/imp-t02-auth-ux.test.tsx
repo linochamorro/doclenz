@@ -428,6 +428,8 @@ describe("IMP-T02 · CA-06 · Auth, login, header, footer, navegación e Inicio"
     expect(screen.getByText("1234.50")).toBeInTheDocument();
     expect(screen.getByText("F001-00012345")).toBeInTheDocument();
     expect(screen.getByText("Proveedor S.A.C.")).toBeInTheDocument();
+    // `IMP19-T02` (`CA-03`): la fecha de emisión visible usa DD-MM-AAAA.
+    expect(screen.getByText("20-11-2026")).toBeInTheDocument();
 
     const quick = screen.getByRole("region", { name: /accesos rápidos/i });
     // `IMP8-T01` (`CA-01`): los accesos rápidos ejecutan la acción real.

@@ -404,12 +404,15 @@ describe("IMP8-T01 · useFolderImportWorkflow · modal, lote y navegación", () 
       await result.current.importManual({ folder_path: "carpeta-sintetica", recursive: true });
     });
 
-    expect(mocks.importFolder).toHaveBeenCalledWith({
-      folder_path: "carpeta-sintetica",
-      recursive: true,
-      profile_id: "boleta",
-      as_draft: true,
-    });
+    expect(mocks.importFolder).toHaveBeenCalledWith(
+      expect.objectContaining({
+        folder_path: "carpeta-sintetica",
+        recursive: true,
+        profile_id: "boleta",
+        as_draft: true,
+      }),
+    );
+    expect(typeof mocks.importFolder.mock.calls[0][0].onProgress).toBe("function");
     expect(result.current.importState).toEqual({ kind: "success", summary });
     expect(JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "{}")).toMatchObject({
       imported: 2,

@@ -1,0 +1,178 @@
+{
+  "captures": [
+    "IMP19-T02-login-1440x900-light.png",
+    "IMP19-T02-login-1440x900-dark.png",
+    "IMP19-T02-login-1366x768-light.png",
+    "IMP19-T02-login-1366x768-dark.png",
+    "IMP19-T02-login-360x800-light.png",
+    "IMP19-T02-login-360x800-dark.png",
+    "IMP19-T02-login-en-1440x900-light.png",
+    "IMP19-T02-login-en-1440x900-dark.png",
+    "IMP19-T02-library-1440x900-light.png",
+    "IMP19-T02-viewer-read-1440x900-light.png",
+    "IMP19-T02-viewer-edit-1440x900-light.png",
+    "IMP19-T02-settings-restore-1440x900-light.png",
+    "IMP19-T02-library-360x800-dark.png",
+    "IMP19-T02-viewer-read-360x800-dark.png",
+    "IMP19-T02-settings-restore-360x800-dark.png",
+    "IMP19-T02-import-progress-1440x900-light.png",
+    "IMP19-T02-import-progress-1366x768-dark.png",
+    "IMP19-T02-import-progress-360x800-light.png"
+  ],
+  "measurements": {
+    "login-1440x900-light": {
+      "scrollHeight": 900,
+      "clientHeight": 900,
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "bodyScrollHeight": 900,
+      "hasSunat": false,
+      "eyebrow": "COMPROBANTES · BOLETAS Y FACTURAS"
+    },
+    "login-1440x900-dark": {
+      "scrollHeight": 900,
+      "clientHeight": 900,
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "bodyScrollHeight": 900,
+      "hasSunat": false,
+      "eyebrow": "COMPROBANTES · BOLETAS Y FACTURAS"
+    },
+    "login-1366x768-light": {
+      "scrollHeight": 768,
+      "clientHeight": 768,
+      "scrollWidth": 1366,
+      "clientWidth": 1366,
+      "bodyScrollHeight": 768,
+      "hasSunat": false,
+      "eyebrow": "COMPROBANTES · BOLETAS Y FACTURAS"
+    },
+    "login-1366x768-dark": {
+      "scrollHeight": 768,
+      "clientHeight": 768,
+      "scrollWidth": 1366,
+      "clientWidth": 1366,
+      "bodyScrollHeight": 768,
+      "hasSunat": false,
+      "eyebrow": "COMPROBANTES · BOLETAS Y FACTURAS"
+    },
+    "login-360x800-light": {
+      "scrollHeight": 862,
+      "clientHeight": 800,
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "bodyScrollHeight": 862,
+      "hasSunat": false,
+      "eyebrow": "COMPROBANTES · BOLETAS Y FACTURAS"
+    },
+    "login-360x800-dark": {
+      "scrollHeight": 862,
+      "clientHeight": 800,
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "bodyScrollHeight": 862,
+      "hasSunat": false,
+      "eyebrow": "COMPROBANTES · BOLETAS Y FACTURAS"
+    },
+    "login-en-1440x900-light": {
+      "scrollHeight": 900,
+      "clientHeight": 900,
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "bodyScrollHeight": 900,
+      "hasSunat": false,
+      "eyebrow": "RECEIPTS · INVOICES & SALES RECEIPTS"
+    },
+    "login-en-1440x900-dark": {
+      "scrollHeight": 900,
+      "clientHeight": 900,
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "bodyScrollHeight": 900,
+      "hasSunat": false,
+      "eyebrow": "RECEIPTS · INVOICES & SALES RECEIPTS"
+    },
+    "library-1440x900-light": {
+      "issue": "10-12-2026",
+      "uploaded": "11-12-2026 04:20",
+      "scrollHeight": 925,
+      "clientHeight": 900,
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    "viewer-read-1440x900-light": {
+      "scrollHeight": 1905,
+      "clientHeight": 900,
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "issueDate": "01-12-2026",
+      "dueDate": "31-12-2026",
+      "uploadedAt": "Cargado el 02-12-2026 10:40"
+    },
+    "viewer-edit-1440x900-light": {
+      "issueValue": "01-12-2026",
+      "dueValue": "31-12-2026",
+      "placeholder": "DD-MM-AAAA"
+    },
+    "settings-restore-1440x900-light": {
+      "selectedText": "doclenz-backup-20261212-01.zip · 12-12-2026 10:05 · 143 B",
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    "library-360x800-dark": {
+      "issue": "10-12-2026",
+      "uploaded": "11-12-2026 04:20",
+      "scrollHeight": 1339,
+      "clientHeight": 800,
+      "scrollWidth": 360,
+      "clientWidth": 360
+    },
+    "viewer-read-360x800-dark": {
+      "scrollHeight": 3271,
+      "clientHeight": 800,
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "issueDate": "01-12-2026",
+      "dueDate": "31-12-2026",
+      "uploadedAt": "Cargado el 02-12-2026 10:40"
+    },
+    "settings-restore-360x800-dark": {
+      "selectedText": "doclenz-backup-0123456789abcdef0123456789abcdef.zip · 01-12-2026 03:05 · 143 B",
+      "scrollWidth": 360,
+      "clientWidth": 360
+    },
+    "import-1440x900-light": {
+      "scrollHeight": 925,
+      "clientHeight": 900,
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "bodyScrollHeight": 925,
+      "progressText": "Importando archivo 6 de 20 (25 %) — boleta-sintetica-06.pdf",
+      "progressValue": "5",
+      "progressMax": "20",
+      "dialogVerticalScroll": false
+    },
+    "import-1366x768-dark": {
+      "scrollHeight": 909,
+      "clientHeight": 768,
+      "scrollWidth": 1366,
+      "clientWidth": 1366,
+      "bodyScrollHeight": 909,
+      "progressText": "Importando archivo 6 de 20 (25 %) — boleta-sintetica-06.pdf",
+      "progressValue": "5",
+      "progressMax": "20",
+      "dialogVerticalScroll": false
+    },
+    "import-360x800-light": {
+      "scrollHeight": 1339,
+      "clientHeight": 800,
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "bodyScrollHeight": 1339,
+      "progressText": "Importando archivo 6 de 20 (25 %) — boleta-sintetica-06.pdf",
+      "progressValue": "5",
+      "progressMax": "20",
+      "dialogVerticalScroll": true
+    }
+  }
+}

@@ -625,7 +625,7 @@ describe("IMP6-T02 · CA-03 · Ficha estructurada de resultados", () => {
     expect(within(card).getByText("B001-000123")).toBeInTheDocument();
     expect(within(card).getByText("Empresa Sintética S.A.C.")).toBeInTheDocument();
     expect(within(card).getByText("20123456789")).toBeInTheDocument();
-    expect(within(card).getByText("2026-01-15")).toBeInTheDocument();
+    expect(within(card).getByText("15-01-2026")).toBeInTheDocument();
     expect(within(card).getByText("PEN")).toBeInTheDocument();
     expect(within(card).getByText("84.75")).toBeInTheDocument();
     expect(within(card).getByText("15.25")).toBeInTheDocument();

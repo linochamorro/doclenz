@@ -249,6 +249,135 @@ export async function request<T>(
   return (await response.json()) as T;
 }
 
+/* --------------------------- Progreso NDJSON (IMP19) -------------------------- */
+
+/** Objeto de una línea NDJSON ya parseado (contrato estable por `type`). */
+export type NdjsonMessage = Record<string, unknown>;
+
+/** Resultado del intento de streaming: servidor NDJSON o entorno sin soporte. */
+export type NdjsonStreamStatus = "streamed" | "unsupported";
+
+export interface NdjsonStreamOptions {
+  method?: HttpMethod;
+  /** Cuerpo JSON (la ruta de importación espera `ImportFolderRequest`). */
+  body?: unknown;
+  signal?: AbortSignal;
+  /** Se invoca por cada objeto NDJSON completo, en orden de llegada. */
+  onMessage: (message: NdjsonMessage) => void;
+}
+
+const NDJSON_MEDIA_TYPE = /^application\/x-ndjson\b/i;
+
+/**
+ * `IMP19-T02` (`CA-02`): consume una respuesta NDJSON en streaming con la misma
+ * cookie `HttpOnly` y semántica de error que `request`.
+ *
+ * Devuelve `"unsupported"` —sin lanzar— cuando el entorno no permite avanzar en
+ * vivo: el navegador no expone `body.getReader()`, la respuesta no declara
+ * `application/x-ndjson` (p. ej. un mock o un proxy que la reescribe) o la
+ * petición ni siquiera pudo abrirse. El flujo del llamador cae entonces al
+ * endpoint compatible sin duplicar archivos, porque el stream aún no procesó
+ * nada. Un `401` sí notifica a la sesión y un `4xx/5xx` previo se propaga como
+ * `ApiError`; un fallo a mitad de lectura también, nunca como fallback.
+ */
+export async function requestNdjsonStream(
+  path: string,
+  options: NdjsonStreamOptions,
+): Promise<NdjsonStreamStatus> {
+  const headers = new Headers();
+  headers.set("Content-Type", "application/json");
+  const init: RequestInit = {
+    method: options.method ?? "POST",
+    headers,
+    credentials: "include",
+  };
+  if (options.signal) {
+    init.signal = options.signal;
+  }
+  if (options.body !== undefined) {
+    init.body = JSON.stringify(options.body);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, init);
+  } catch {
+    // La petición no llegó a abrirse: nada se procesó y el fallback es seguro.
+    return "unsupported";
+  }
+
+  if (response.status === 401) {
+    notifyUnauthorized();
+    throw new ApiError(401, "unauthorized", "Unauthorized");
+  }
+  if (!response.ok) {
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+    throw new ApiError(
+      response.status,
+      errorCode(payload) ?? `http_${response.status}`,
+      errorMessage(payload),
+    );
+  }
+
+  const contentType = response.headers.get("Content-Type") ?? "";
+  if (!NDJSON_MEDIA_TYPE.test(contentType.trim())) {
+    return "unsupported";
+  }
+  const reader = response.body?.getReader?.();
+  if (!reader) {
+    return "unsupported";
+  }
+
+  const decoder = new TextDecoder();
+  let buffer = "";
+  const emit = (rawLine: string) => {
+    const line = rawLine.trim();
+    if (line === "") {
+      return;
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(line);
+    } catch {
+      throw new ApiError(502, "INVALID_STREAM", "Invalid NDJSON line.");
+    }
+    if (typeof parsed === "object" && parsed !== null) {
+      options.onMessage(parsed as NdjsonMessage);
+    }
+  };
+
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      buffer += decoder.decode(value, { stream: true });
+      let newline = buffer.indexOf("\n");
+      while (newline >= 0) {
+        emit(buffer.slice(0, newline));
+        buffer = buffer.slice(newline + 1);
+        newline = buffer.indexOf("\n");
+      }
+    }
+    buffer += decoder.decode();
+    emit(buffer);
+    return "streamed";
+  } catch (error) {
+    try {
+      await reader.cancel();
+    } catch {
+      // El cuerpo ya estaba cerrado: no hay nada más que liberar.
+    }
+    throw error;
+  }
+}
+
 /* ------------------------------ Descarga (INFO-01) ----------------------------- */
 
 export interface BlobResponse {

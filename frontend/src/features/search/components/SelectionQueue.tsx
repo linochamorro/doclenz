@@ -10,6 +10,7 @@
 import type { SearchResult } from "../../../shared/api/v1-planned-types";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../../shared/i18n/dictionaries";
+import { formatDateDMY } from "../../../shared/ui/dates";
 import { formatMoney } from "../../receipts/receiptModel";
 import { CitationLink } from "./CitationLink";
 
@@ -105,7 +106,7 @@ export function SelectionQueue({
             </div>
             <div className="result-field">
               <dt>{t("receiptField.issue_date")}</dt>
-              <dd>{receipt.issue_date || "—"}</dd>
+              <dd>{formatDateDMY(receipt.issue_date) ?? "—"}</dd>
             </div>
             <div className="result-field result-field-total">
               <dt>{t("receiptField.total_amount")}</dt>

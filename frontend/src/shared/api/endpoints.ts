@@ -91,6 +91,11 @@ export const endpoints = {
   checkDuplicates: () => route("documents", "check-duplicates"),
   importFolder: () => route("documents", "import-folder"),
   /**
+   * `IMP19-T02` (`CA-02`): la misma importación de carpeta con progreso real
+   * archivo por archivo (`application/x-ndjson`).
+   */
+  importFolderStream: () => route("documents", "import-folder", "stream"),
+  /**
    * IMP6-T01 (`CA-02`): lote multipart subido con el selector nativo de
    * carpetas. Acepta `files` múltiples y `as_draft=true`.
    */

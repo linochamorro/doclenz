@@ -41,6 +41,7 @@ import type {
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../shared/i18n/dictionaries";
 import { BackButton } from "../../shared/ui/BackButton";
+import { formatDateDMY } from "../../shared/ui/dates";
 import { formatMoney, uploadErrorKey } from "../receipts/receiptModel";
 import { reasonTranslationKey, warningTranslationKey } from "./importFolder";
 import {
@@ -273,7 +274,7 @@ function DuplicateResolution({
               {t("view.importReview.duplicates.existingDetail", {
                 number: match.receipt_number ?? "—",
                 issuer: match.issuer_name ?? "—",
-                date: match.issue_date ?? "—",
+                date: formatDateDMY(match.issue_date) ?? "—",
                 total: formatMoney(match.total_amount),
               })}
             </li>
@@ -1026,7 +1027,7 @@ export function ImportReviewView() {
                           </span>
                           <span className="import-review-field">
                             <strong>{t("library.table.date")}: </strong>
-                            {row.issueDate ?? "—"}
+                            {formatDateDMY(row.issueDate) ?? "—"}
                           </span>
                           <span className="import-review-field">
                             <strong>{t("library.table.total")}: </strong>

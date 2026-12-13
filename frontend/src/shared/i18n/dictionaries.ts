@@ -95,7 +95,7 @@ export const es = {
   "auth.error.generic": "No se pudo iniciar sesión. Inténtalo de nuevo.",
   "auth.logout": "Cerrar sesión",
   /* IMP16-T01 (CA-01) + IMP17-T02 (CA-02): hero breve del login dividido. */
-  "auth.hero.eyebrow": "COMPROBANTES SUNAT · BOLETAS Y FACTURAS",
+  "auth.hero.eyebrow": "COMPROBANTES · BOLETAS Y FACTURAS",
   "auth.hero.title": "Organiza tus boletas y facturas en segundos.",
   "auth.hero.summary":
     "Extrae datos con OCR local, revisa lotes, encuentra comprobantes al instante y exporta a Excel — todo sin salir de tu equipo.",
@@ -182,9 +182,8 @@ export const es = {
   "viewer.receipt.saved": "Comprobante guardado.",
   "viewer.receipt.saveError": "No se pudo guardar el comprobante.",
   "viewer.receipt.amountInvalid": "El importe debe ser un número mayor o igual a 0.",
-  // IMP15-T02 (CA-02): fecha ISO real, sin selector nativo de calendario.
-  "viewer.receipt.dateInvalid":
-    "La fecha debe ser una fecha real con formato AAAA-MM-DD.",
+  // IMP15-T02/IMP19-T02 (CA-03): fecha visible DD-MM-AAAA, sin selector nativo.
+  "viewer.receipt.dateInvalid": "Usa el formato DD-MM-AAAA.",
   "viewer.receipt.itemDescriptionRequired": "Cada ítem necesita una descripción.",
   /* IMP16-T01 (CA-02): duplicado detectado en la carga individual. */
   "viewer.duplicates.saveBlocked":
@@ -212,7 +211,7 @@ export const es = {
   "receiptField.issue_date": "Fecha de emisión",
   "receiptField.issue_time": "Hora",
   "receiptField.due_date": "Vencimiento",
-  "receiptField.datePlaceholder": "AAAA-MM-DD",
+  "receiptField.datePlaceholder": "DD-MM-AAAA",
   "receiptField.currency": "Moneda",
   "receiptField.payment_method": "Forma de pago",
   "receiptField.issuer_ruc": "RUC del emisor",
@@ -345,7 +344,7 @@ export const es = {
     "El navegador pedirá confirmación local para acceder a la carpeta.",
   "library.importFolder.progress.preparing": "Preparando el lote…",
   "library.importFolder.progress.live":
-    "Procesando {current} de {total} ({percent} %): {name}",
+    "Importando archivo {current} de {total} ({percent} %) — {name}",
   "library.importFolder.progress.done": "Lote procesado al 100 % ({total} archivos).",
   "library.importFolder.error.tooManyFiles":
     "El lote supera el máximo de 200 archivos. Reduce la selección.",
@@ -915,7 +914,7 @@ export const en: Record<TranslationKey, string> = {
   "auth.error.generic": "Could not sign in. Please try again.",
   "auth.logout": "Sign out",
   /* IMP16-T01 (CA-01) + IMP17-T02 (CA-02): short split-login hero. */
-  "auth.hero.eyebrow": "SUNAT RECEIPTS · INVOICES & SALES RECEIPTS",
+  "auth.hero.eyebrow": "RECEIPTS · INVOICES & SALES RECEIPTS",
   "auth.hero.title": "Organize your receipts and invoices in seconds.",
   "auth.hero.summary":
     "Extract data with local OCR, review batches, find records instantly, and export to Excel — 100% on your machine.",
@@ -1002,9 +1001,8 @@ export const en: Record<TranslationKey, string> = {
   "viewer.receipt.saved": "Receipt saved.",
   "viewer.receipt.saveError": "The receipt could not be saved.",
   "viewer.receipt.amountInvalid": "The amount must be a number greater than or equal to 0.",
-  // IMP15-T02 (CA-02): real ISO date, without the native calendar picker.
-  "viewer.receipt.dateInvalid":
-    "The date must be a real date in YYYY-MM-DD format.",
+  // IMP15-T02/IMP19-T02 (CA-03): DD-MM-YYYY visible date, without the picker.
+  "viewer.receipt.dateInvalid": "Use DD-MM-YYYY format.",
   "viewer.receipt.itemDescriptionRequired": "Every line item needs a description.",
   /* IMP16-T01 (CA-02): duplicate detected on single-file upload. */
   "viewer.duplicates.saveBlocked": "Choose Keep both or Replace existing before saving.",
@@ -1030,7 +1028,7 @@ export const en: Record<TranslationKey, string> = {
   "receiptField.issue_date": "Issue date",
   "receiptField.issue_time": "Time",
   "receiptField.due_date": "Due date",
-  "receiptField.datePlaceholder": "YYYY-MM-DD",
+  "receiptField.datePlaceholder": "DD-MM-YYYY",
   "receiptField.currency": "Currency",
   "receiptField.payment_method": "Payment method",
   "receiptField.issuer_ruc": "Issuer RUC",
@@ -1163,7 +1161,7 @@ export const en: Record<TranslationKey, string> = {
     "Your browser will ask for local confirmation to access the folder.",
   "library.importFolder.progress.preparing": "Preparing the batch…",
   "library.importFolder.progress.live":
-    "Processing {current} of {total} ({percent}%): {name}",
+    "Importing file {current} of {total} ({percent} %) — {name}",
   "library.importFolder.progress.done": "Batch completed at 100% ({total} files).",
   "library.importFolder.error.tooManyFiles":
     "The batch exceeds the 200-file limit. Reduce the selection.",

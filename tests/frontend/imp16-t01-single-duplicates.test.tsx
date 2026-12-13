@@ -255,7 +255,7 @@ describe("IMP16-T01 · CA-02 · detección en carga individual", () => {
     expect(mocks.checkDuplicates).toHaveBeenCalledWith(candidatePayload());
     expect(within(alert).getByText("Posible duplicado")).toBeInTheDocument();
     expect(alert).toHaveTextContent(
-      "Ya existe un comprobante confirmado: B001-000123 · Emisor Existente S.A.C. · 2026-01-10 · 100.00",
+      "Ya existe un comprobante confirmado: B001-000123 · Emisor Existente S.A.C. · 10-01-2026 · 100.00",
     );
     // Solo las 2 decisiones no redundantes dentro del bloque.
     const decisions = within(alert).getByRole("group", { name: "Resolver duplicado" });
