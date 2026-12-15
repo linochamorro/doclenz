@@ -193,9 +193,15 @@ def _write_update_zip(
     source_root: Path, output_dir: Path, version: str
 ) -> Path:
     files = _collect_update_files(source_root)
+    generated_contents = {"VERSION": f"{version}\n".encode()}
     manifest_files: list[dict[str, Any]] = []
     for relative, path in files:
-        sha256, size = _hash_file(path)
+        generated = generated_contents.get(relative)
+        if generated is not None:
+            sha256 = hashlib.sha256(generated).hexdigest()
+            size = len(generated)
+        else:
+            sha256, size = _hash_file(path)
         manifest_files.append({"path": relative, "sha256": sha256, "size": size})
     update_zip = output_dir / f"doclenz-update-v{version}.zip"
     temporary = output_dir / f".doclenz-update-v{version}.{uuid4().hex}.tmp"
@@ -205,7 +211,11 @@ def _write_update_zip(
         ) as archive:
             archive.writestr(MANIFEST_NAME, _manifest_bytes(version, manifest_files))
             for relative, path in files:
-                archive.write(path, arcname=relative)
+                generated = generated_contents.get(relative)
+                if generated is not None:
+                    archive.writestr(relative, generated)
+                else:
+                    archive.write(path, arcname=relative)
         _verify_update_zip(temporary)
         os.replace(temporary, update_zip)
     except Exception:

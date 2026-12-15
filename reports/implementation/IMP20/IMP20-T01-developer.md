@@ -192,7 +192,10 @@
   antiguas, middleware SPA ausente, `build-release.py` y `tools/dist` ausentes,
   contratos sin las 4 operaciones.
 - **GREEN focal (`IMP20-T01-green.txt`):** 82 pruebas nuevas en verde (52 funciones,
-  82 casos con parametrizados) = 988 base + 82 = **1070**.
+  82 casos con parametrizados) = 988 base + 82 = **1070**. El Loop 1 añade 1 prueba
+  más (total **83 casos** al considerar el loop); su verificación focal está en
+  `IMP20-T01-loop1-green.txt` y las suites completas de 1070 corresponden al cierre
+  previo al loop.
 - **REFACTOR:** helper `_updater()` en tests de integración para importar el módulo
   nuevo solo tras el RED; validación de manifiesto separada en helpers pequeños;
   comprobación adicional de `apply-update.ps1` real en éxito y rollback (evidencia
@@ -213,6 +216,7 @@
 | `uv lock --check` | OK (75 paquetes) | `IMP20-T01-quality.txt` |
 | `check-hygiene.py` | **0 findings** tras normalizar evidencias | `IMP20-T01-quality.txt` |
 | Smoke producción Uvicorn + `apply-update.ps1` | OK (ver §9) | `IMP20-T01-smoke.txt` |
+| Loop 1: focal build_release + contracts | **13 passed** | `IMP20-T01-loop1-green.txt` |
 
 Pruebas nuevas por criterio (aritmética: `6 + 8 + 7 + 56 + 5 = 82`):
 
@@ -226,6 +230,7 @@ Pruebas nuevas por criterio (aritmética: `6 + 8 + 7 + 56 + 5 = 82`):
 | `D01` | MEDIA | Un ZIP con `.env` anidado en `backend/app/.env` pasaba la validación de protegidos. | La comprobación solo miraba `.env` al inicio de la ruta y no cada segmento. | Se revisa cada segmento por `.env`/`.env.*` (excepto `.env.example`) en updater y build-release. | 21 rutas protegidas + guardia de release en verde. | `IMP20-T01-green.txt`, `IMP20-T01-quality.txt` |
 | `D02` | BAJA | En Windows `zipfile` normaliza `\` a `/` antes de escribir la entrada de un test zip-slip. | Comportamiento estándar de `zipfile.ZipInfo` según `os.sep`. | La prueba acepta `INVALID_UPDATE_ARCHIVE` o `UPDATE_MANIFEST_INVALID` para ese caso; en Linux sigue siendo `INVALID_UPDATE_ARCHIVE`. | Pruebas zip-slip (6 casos) en verde. | `IMP20-T01-green.txt` |
 | `D03` | BAJA | `ruff` reportó imports/orden y 5 líneas > 100 en archivos nuevos. | Formato inicial y `sys` sin uso en tests/script. | `ruff --fix` en archivos propios + ajustes manuales y revalidación focal. | `ruff` 0 en archivos propios; mypy 0. | `IMP20-T01-quality.txt` |
+| `D04` | MEDIA | `build_release(version="9.9.9")` sobre un árbol con `VERSION=3.2.1` generaba un ZIP `9.9.9` cuyo `VERSION` empaquetado seguía en `3.2.1`, por lo que tras aplicar la UI seguía viendo la versión vieja (CA-04). | `_write_update_zip` hasheaba y copiaba el archivo `VERSION` del repo tal cual en lugar de generar el contenido de la versión de release. | Para la ruta `VERSION`, `_write_update_zip` genera `f"{version}\n".encode()` (UTF-8 por defecto), calcula SHA-256/tamaño reales sobre ese contenido y lo escribe con `writestr`; `_verify_update_zip` sigue exigiendo coincidencia exacta con `manifest.json`. | Nueva prueba `test_build_release_with_explicit_version_rewrites_packaged_version` (RED `3.2.1\r\n` ≠ `9.9.9\n` → GREEN) + build_release/contracts 13 passed. | `IMP20-T01-loop1-red.txt`, `IMP20-T01-loop1-green.txt`, `IMP20-T01-quality.txt` |
 
 Sin bloqueos ni `NEEDS_CONTEXT`. Sin `G-10` (ningún riesgo aceptado).
 
@@ -292,5 +297,41 @@ En `reports/implementation/IMP20/evidence/`:
 - `IMP20-T01-quality.txt` — `ruff`, `mypy --strict`, contratos 0 drift, guardia
   y contratos 38 passed, `operationId` 48/48, `uv lock --check` y
   `check-hygiene.py = 0`.
-- `IMP20-T01-smoke.txt` — smoke real aislado de producción, `apply-update.ps1`
+- `IMP20-T01-smoke.txt` - smoke real aislado de producción, `apply-update.ps1`
   éxito/rollback y cierre limpio gestionado bajo Uvicorn.
+- `IMP20-T01-loop1-red.txt` — RED real del Loop 1 (`1 failed`: `VERSION` empaquetado
+  `3.2.1` en lugar de `9.9.9`), normalizado.
+- `IMP20-T01-loop1-green.txt` — GREEN focal del Loop 1 (`13 passed`: build_release
+  + contracts), normalizado.
+
+## Loop 1 — `VERSION` empaquetado alineado con `--version`
+
+**Hallazgo del Architect:** `build_release(version="X")` usaba `X` para el nombre
+del ZIP y `manifest.json`, pero el archivo `VERSION` empaquetado se copiaba con el
+contenido del repo (`1.0.0` en el caso real). Al aplicar una actualización `1.0.1`,
+`updater.read_app_version(app_root)` devolvía la versión anterior y la UI no
+mostraba la nueva versión (`CA-04`).
+
+**RED (`IMP20-T01-loop1-red.txt`):** nueva prueba
+`test_build_release_with_explicit_version_rewrites_packaged_version` en
+`tests/unit/test_imp20_build_release.py`: construye con `source_root` sintético
+`VERSION=3.2.1`, `version="9.9.9"` y `skip_build=True`; exige `archive.read("VERSION")
+== b"9.9.9\n"`, la entrada de `manifest.json` con SHA-256 y tamaño reales de ese
+contenido, y que `updater.inspect_update_archive` / `validate_update_archive`
+acepten el ZIP con `target_version="9.9.9"`. Falló de forma real:
+`assert b'3.2.1\r\n' == b'9.9.9\n'`.
+
+**GREEN:** en `tools/scripts/build-release.py` (`_write_update_zip`) la ruta
+`VERSION` usa contenido generado `f"{version}\n".encode()` (UTF-8 por defecto, sin
+CRLF), calcula SHA-256/tamaño sobre esos bytes y escribe la entrada con
+`archive.writestr(relative, generated)`; el resto de archivos conserva
+`archive.write(...)`. El archivo `VERSION` del `source_root` no se modifica.
+`_verify_update_zip` valida de nuevo manifiesto exacto, tamaños y hashes reales
+contra el ZIP escrito.
+
+**Verificación Loop 1:** focal `tests/unit/test_imp20_build_release.py` +
+`tests/unit/test_imp20_contracts.py` → **13 passed**; `ruff` 0 en archivos propios;
+`mypy --strict` 0 en 99 archivos; `export-contracts.py --check` sin drift; guardia
+y contratos 38 passed; `operationId` 48/48; `check-hygiene.py` → **0 findings
+(P4 = 0)**. Sin tocar `docs/sdd`, `STATE.md`, `frontend`, `tests/frontend`,
+`tests/e2e`, `temporary/`, `IMP/`, `IMP2/`, `docs/images/`; sin commit ni push.

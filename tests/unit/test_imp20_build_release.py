@@ -8,6 +8,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 import zipfile
 from collections.abc import Iterator
 from datetime import datetime
@@ -194,6 +195,60 @@ def test_build_release_synthetic_tree_writes_manifest_and_installer(work_dir: Pa
             "doclenz-update-v3.2.1.zip",
         }
         assert installer.read("doclenz-update-v3.2.1.zip") == update_zip.read_bytes()
+
+
+def test_build_release_with_explicit_version_rewrites_packaged_version(
+    work_dir: Path,
+) -> None:
+    module = _load_build_release()
+    source = _synthetic_source(work_dir / "source", version="3.2.1")
+    output = work_dir / "out"
+
+    module.build_release(
+        source_root=source,
+        output_dir=output,
+        version="9.9.9",
+        skip_build=True,
+    )
+
+    update_zip = output / "doclenz-update-v9.9.9.zip"
+    assert update_zip.is_file()
+    expected_content = b"9.9.9\n"
+    expected_sha = hashlib.sha256(expected_content).hexdigest()
+    with zipfile.ZipFile(update_zip) as archive:
+        version_content = archive.read("VERSION")
+        assert version_content == expected_content
+        assert version_content.decode("utf-8").replace("\r\n", "\n") == "9.9.9\n"
+        manifest = _manifest_from_archive(archive)
+        assert manifest["version"] == "9.9.9"
+        files = manifest["files"]
+        assert isinstance(files, list)
+        listed = {
+            item["path"]: item
+            for item in files
+            if isinstance(item, dict) and isinstance(item.get("path"), str)
+        }
+        assert listed["VERSION"] == {
+            "path": "VERSION",
+            "sha256": expected_sha,
+            "size": len(expected_content),
+        }
+    assert (source / "VERSION").read_text(encoding="utf-8") == "3.2.1\n"
+
+    backend_path = str(PROJECT_ROOT / "backend")
+    if backend_path not in sys.path:
+        sys.path.insert(0, backend_path)
+    from app.modules.settings import updater
+
+    inspected = updater.inspect_update_archive(update_zip, current_version="3.2.1")
+    assert inspected["valid"] is True
+    assert inspected["target_version"] == "9.9.9"
+    validated = updater.validate_update_archive(update_zip, current_version="3.2.1")
+    assert validated.target_version == "9.9.9"
+    version_specs = [spec for spec in validated.files if spec.path == "VERSION"]
+    assert len(version_specs) == 1
+    assert version_specs[0].sha256 == expected_sha
+    assert version_specs[0].size == len(expected_content)
 
 
 def test_build_release_aborts_when_prohibited_file_is_inside_whitelisted_tree(

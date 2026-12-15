@@ -12,11 +12,15 @@ Resolved 75 packages in 2ms
 
 == guardia, rutas y contratos ==
 ......................................                                   [100%]
-38 passed in 4.22s
+38 passed in 4.17s
 
 == operationIds ==
 operationIds 48 unique 48
 new ['delete_backup', 'get_update_status', 'inspect_update', 'apply_update']
+
+== Loop 1: pytest focal (build_release + contracts) ==
+.............                                                            [100%]
+13 passed in 6.04s
 
 == check-hygiene.py ==
 check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)

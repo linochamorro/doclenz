@@ -1,0 +1,12 @@
+F                                                                        [100%]
+================================== FAILURES ===================================
+_____ test_build_release_with_explicit_version_rewrites_packaged_version ______
+tests\unit\test_imp20_build_release.py:220: in test_build_release_with_explicit_version_rewrites_packaged_version
+    assert version_content == expected_content
+E   AssertionError: assert b'3.2.1\r\n' == b'9.9.9\n'
+E     
+E     At index 0 diff: b'3' != b'9'
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED backend::test_build_release_with_explicit_version_rewrites_packaged_version
+1 failed in 0.49s
