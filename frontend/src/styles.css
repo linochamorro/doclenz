@@ -1978,6 +1978,126 @@ mark {
   overflow-wrap: anywhere;
 }
 
+/* IMP20-T02 (`CA-01`): Descargar + Eliminar en grupo que salta de línea a 360 px. */
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* IMP20-T02 (`CA-04`): «Actualización del sistema» sobria, plana y responsive. */
+.settings-update-version {
+  margin: 0 0 10px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.settings-update-file-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 0 12px;
+}
+
+.settings-update-file-row .field-hint {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 12px 0;
+}
+
+.update-inspect-card {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-tint);
+  overflow-wrap: anywhere;
+}
+
+.update-inspect-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.update-inspect-file {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.update-inspect-versions {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.update-inspect-meta {
+  margin: 0;
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.update-inspect-integrity {
+  margin: 0;
+  color: var(--color-success);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.update-inspect-warning {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.update-restarting-block {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 0 0 12px;
+}
+
+.update-restarting {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-tint);
+  color: var(--color-foreground);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .restore-source {
   display: flex;
   flex-wrap: wrap;

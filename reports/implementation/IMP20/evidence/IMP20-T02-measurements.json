@@ -1,0 +1,295 @@
+{
+  "engine": "impeccable 0.1.5 no disponible; procedimiento manual (audit + polish + harden)",
+  "environment": "Vite real en 127.0.0.1:5199 + respuestas API sinteticas interceptadas en navegador (Playwright Chromium)",
+  "main_screenshots": [
+    "IMP20-T02-settings-light-1366x768.png",
+    "IMP20-T02-settings-light-1440x900.png",
+    "IMP20-T02-settings-light-360x800.png",
+    "IMP20-T02-settings-dark-1366x768.png",
+    "IMP20-T02-settings-dark-1440x900.png",
+    "IMP20-T02-settings-dark-360x800.png"
+  ],
+  "dialog_screenshots": [
+    "IMP20-T02-delete-dialog-light-1366x768.png",
+    "IMP20-T02-update-confirm-light-1366x768.png",
+    "IMP20-T02-delete-dialog-light-1440x900.png",
+    "IMP20-T02-update-confirm-light-1440x900.png",
+    "IMP20-T02-delete-dialog-light-360x800.png",
+    "IMP20-T02-update-confirm-light-360x800.png",
+    "IMP20-T02-delete-dialog-dark-1366x768.png",
+    "IMP20-T02-update-confirm-dark-1366x768.png",
+    "IMP20-T02-delete-dialog-dark-1440x900.png",
+    "IMP20-T02-update-confirm-dark-1440x900.png",
+    "IMP20-T02-delete-dialog-dark-360x800.png",
+    "IMP20-T02-update-confirm-dark-360x800.png"
+  ],
+  "extra_screenshots": [
+    "IMP20-T02-settings-en-1440x900-light.png",
+    "IMP20-T02-update-applied-1440x900-dark.png",
+    "IMP20-T02-update-restarting-light-1440x900.png",
+    "IMP20-T02-update-restarting-dark-360x800.png"
+  ],
+  "measurements": [
+    {
+      "theme": "light",
+      "locale": "es",
+      "viewport": [
+        1366,
+        768
+      ],
+      "scrollWidth": 1366,
+      "clientWidth": 1366,
+      "bodyScrollWidth": 1366,
+      "deleteColor": "rgb(220, 38, 38)",
+      "deleteBackground": "rgb(255, 255, 255)",
+      "deleteBorder": "rgb(220, 38, 38)",
+      "deleteClasses": "button-danger button-compact",
+      "deleteLabel": "Eliminar doclenz-backup-20261214-01.zip",
+      "currentVersion": "Versión actual: v1.0.0",
+      "cardText": "doclenz-update-v1.1.0.zip v1.0.0 → v1.1.0 42 archivos · 3,3 MB Integridad SHA-256 verificada",
+      "backupRowHeight": 65,
+      "backupsRowOverflow": false,
+      "updateSectionOverflow": false,
+      "buttonsInRow": [
+        "Descargar doclenz-backup-20261214-01.zip",
+        "Eliminar doclenz-backup-20261214-01.zip"
+      ],
+      "deleteContrast": 4.83,
+      "deleteBorderContrast": 4.83,
+      "deleteDialog": {
+        "role": "dialog",
+        "ariaModal": "true",
+        "text": "Eliminar respaldo ¿Eliminar el respaldo doclenz-backup-20261214-01.zip? Esta acción no se puede deshacer y el archivo .zip se borrará de forma permanente. doclenz-backup-20261214-01.zip Cancelar Sí, eliminar respaldo",
+        "focusInside": true
+      },
+      "updateDialog": {
+        "role": "dialog",
+        "ariaModal": "true",
+        "text": "Confirmar actualización del sistema Se aplicará la actualización v1.0.0 → v1.1.0. Confirmar actualización del sistema Se creará automáticamente un respaldo preventivo antes de aplicar la actualización. Tus comprobantes, usuarios y configuraciones locales se conservan intactos. ¿Deseas aplicar esta actualización ahora? Cancelar Sí, aplicar actualización",
+        "focusInside": true
+      }
+    },
+    {
+      "theme": "light",
+      "locale": "es",
+      "viewport": [
+        1440,
+        900
+      ],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "deleteColor": "rgb(220, 38, 38)",
+      "deleteBackground": "rgb(255, 255, 255)",
+      "deleteBorder": "rgb(220, 38, 38)",
+      "deleteClasses": "button-danger button-compact",
+      "deleteLabel": "Eliminar doclenz-backup-20261214-01.zip",
+      "currentVersion": "Versión actual: v1.0.0",
+      "cardText": "doclenz-update-v1.1.0.zip v1.0.0 → v1.1.0 42 archivos · 3,3 MB Integridad SHA-256 verificada",
+      "backupRowHeight": 65,
+      "backupsRowOverflow": false,
+      "updateSectionOverflow": false,
+      "buttonsInRow": [
+        "Descargar doclenz-backup-20261214-01.zip",
+        "Eliminar doclenz-backup-20261214-01.zip"
+      ],
+      "deleteContrast": 4.83,
+      "deleteBorderContrast": 4.83,
+      "deleteDialog": {
+        "role": "dialog",
+        "ariaModal": "true",
+        "text": "Eliminar respaldo ¿Eliminar el respaldo doclenz-backup-20261214-01.zip? Esta acción no se puede deshacer y el archivo .zip se borrará de forma permanente. doclenz-backup-20261214-01.zip Cancelar Sí, eliminar respaldo",
+        "focusInside": true
+      },
+      "updateDialog": {
+        "role": "dialog",
+        "ariaModal": "true",
+        "text": "Confirmar actualización del sistema Se aplicará la actualización v1.0.0 → v1.1.0. Confirmar actualización del sistema Se creará automáticamente un respaldo preventivo antes de aplicar la actualización. Tus comprobantes, usuarios y configuraciones locales se conservan intactos. ¿Deseas aplicar esta actualización ahora? Cancelar Sí, aplicar actualización",
+        "focusInside": true
+      }
+    },
+    {
+      "theme": "light",
+      "locale": "es",
+      "viewport": [
+        360,
+        800
+      ],
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "bodyScrollWidth": 360,
+      "deleteColor": "rgb(220, 38, 38)",
+      "deleteBackground": "rgb(255, 255, 255)",
+      "deleteBorder": "rgb(220, 38, 38)",
+      "deleteClasses": "button-danger button-compact",
+      "deleteLabel": "Eliminar doclenz-backup-20261214-01.zip",
+      "currentVersion": "Versión actual: v1.0.0",
+      "cardText": "doclenz-update-v1.1.0.zip v1.0.0 → v1.1.0 42 archivos · 3,3 MB Integridad SHA-256 verificada",
+      "backupRowHeight": 105,
+      "backupsRowOverflow": false,
+      "updateSectionOverflow": false,
+      "buttonsInRow": [
+        "Descargar doclenz-backup-20261214-01.zip",
+        "Eliminar doclenz-backup-20261214-01.zip"
+      ],
+      "deleteContrast": 4.83,
+      "deleteBorderContrast": 4.83,
+      "deleteDialog": {
+        "role": "dialog",
+        "ariaModal": "true",
+        "text": "Eliminar respaldo ¿Eliminar el respaldo doclenz-backup-20261214-01.zip? Esta acción no se puede deshacer y el archivo .zip se borrará de forma permanente. doclenz-backup-20261214-01.zip Cancelar Sí, eliminar respaldo",
+        "focusInside": true
+      },
+      "updateDialog": {
+        "role": "dialog",
+        "ariaModal": "true",
+        "text": "Confirmar actualización del sistema Se aplicará la actualización v1.0.0 → v1.1.0. Confirmar actualización del sistema Se creará automáticamente un respaldo preventivo antes de aplicar la actualización. Tus comprobantes, usuarios y configuraciones locales se conservan intactos. ¿Deseas aplicar esta actualización ahora? Cancelar Sí, aplicar actualización",
+        "focusInside": true
+      }
+    },
+    {
+      "theme": "dark",
+      "locale": "es",
+      "viewport": [
+        1366,
+        768
+      ],
+      "scrollWidth": 1366,
+      "clientWidth": 1366,
+      "bodyScrollWidth": 1366,
+      "deleteColor": "rgb(248, 113, 113)",
+      "deleteBackground": "rgb(17, 28, 46)",
+      "deleteBorder": "rgb(248, 113, 113)",
+      "deleteClasses": "button-danger button-compact",
+      "deleteLabel": "Eliminar doclenz-backup-20261214-01.zip",
+      "currentVersion": "Versión actual: v1.0.0",
+      "cardText": "doclenz-update-v1.1.0.zip v1.0.0 → v1.1.0 42 archivos · 3,3 MB Integridad SHA-256 verificada",
+      "backupRowHeight": 65,
+      "backupsRowOverflow": false,
+      "updateSectionOverflow": false,
+      "buttonsInRow": [
+        "Descargar doclenz-backup-20261214-01.zip",
+        "Eliminar doclenz-backup-20261214-01.zip"
+      ],
+      "deleteContrast": 6.18,
+      "deleteBorderContrast": 6.18,
+      "deleteDialog": {
+        "role": "dialog",
+        "ariaModal": "true",
+        "text": "Eliminar respaldo ¿Eliminar el respaldo doclenz-backup-20261214-01.zip? Esta acción no se puede deshacer y el archivo .zip se borrará de forma permanente. doclenz-backup-20261214-01.zip Cancelar Sí, eliminar respaldo",
+        "focusInside": true
+      },
+      "updateDialog": {
+        "role": "dialog",
+        "ariaModal": "true",
+        "text": "Confirmar actualización del sistema Se aplicará la actualización v1.0.0 → v1.1.0. Confirmar actualización del sistema Se creará automáticamente un respaldo preventivo antes de aplicar la actualización. Tus comprobantes, usuarios y configuraciones locales se conservan intactos. ¿Deseas aplicar esta actualización ahora? Cancelar Sí, aplicar actualización",
+        "focusInside": true
+      }
+    },
+    {
+      "theme": "dark",
+      "locale": "es",
+      "viewport": [
+        1440,
+        900
+      ],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "deleteColor": "rgb(248, 113, 113)",
+      "deleteBackground": "rgb(17, 28, 46)",
+      "deleteBorder": "rgb(248, 113, 113)",
+      "deleteClasses": "button-danger button-compact",
+      "deleteLabel": "Eliminar doclenz-backup-20261214-01.zip",
+      "currentVersion": "Versión actual: v1.0.0",
+      "cardText": "doclenz-update-v1.1.0.zip v1.0.0 → v1.1.0 42 archivos · 3,3 MB Integridad SHA-256 verificada",
+      "backupRowHeight": 65,
+      "backupsRowOverflow": false,
+      "updateSectionOverflow": false,
+      "buttonsInRow": [
+        "Descargar doclenz-backup-20261214-01.zip",
+        "Eliminar doclenz-backup-20261214-01.zip"
+      ],
+      "deleteContrast": 6.18,
+      "deleteBorderContrast": 6.18,
+      "deleteDialog": {
+        "role": "dialog",
+        "ariaModal": "true",
+        "text": "Eliminar respaldo ¿Eliminar el respaldo doclenz-backup-20261214-01.zip? Esta acción no se puede deshacer y el archivo .zip se borrará de forma permanente. doclenz-backup-20261214-01.zip Cancelar Sí, eliminar respaldo",
+        "focusInside": true
+      },
+      "updateDialog": {
+        "role": "dialog",
+        "ariaModal": "true",
+        "text": "Confirmar actualización del sistema Se aplicará la actualización v1.0.0 → v1.1.0. Confirmar actualización del sistema Se creará automáticamente un respaldo preventivo antes de aplicar la actualización. Tus comprobantes, usuarios y configuraciones locales se conservan intactos. ¿Deseas aplicar esta actualización ahora? Cancelar Sí, aplicar actualización",
+        "focusInside": true
+      }
+    },
+    {
+      "theme": "dark",
+      "locale": "es",
+      "viewport": [
+        360,
+        800
+      ],
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "bodyScrollWidth": 360,
+      "deleteColor": "rgb(248, 113, 113)",
+      "deleteBackground": "rgb(17, 28, 46)",
+      "deleteBorder": "rgb(248, 113, 113)",
+      "deleteClasses": "button-danger button-compact",
+      "deleteLabel": "Eliminar doclenz-backup-20261214-01.zip",
+      "currentVersion": "Versión actual: v1.0.0",
+      "cardText": "doclenz-update-v1.1.0.zip v1.0.0 → v1.1.0 42 archivos · 3,3 MB Integridad SHA-256 verificada",
+      "backupRowHeight": 105,
+      "backupsRowOverflow": false,
+      "updateSectionOverflow": false,
+      "buttonsInRow": [
+        "Descargar doclenz-backup-20261214-01.zip",
+        "Eliminar doclenz-backup-20261214-01.zip"
+      ],
+      "deleteContrast": 6.18,
+      "deleteBorderContrast": 6.18,
+      "deleteDialog": {
+        "role": "dialog",
+        "ariaModal": "true",
+        "text": "Eliminar respaldo ¿Eliminar el respaldo doclenz-backup-20261214-01.zip? Esta acción no se puede deshacer y el archivo .zip se borrará de forma permanente. doclenz-backup-20261214-01.zip Cancelar Sí, eliminar respaldo",
+        "focusInside": true
+      },
+      "updateDialog": {
+        "role": "dialog",
+        "ariaModal": "true",
+        "text": "Confirmar actualización del sistema Se aplicará la actualización v1.0.0 → v1.1.0. Confirmar actualización del sistema Se creará automáticamente un respaldo preventivo antes de aplicar la actualización. Tus comprobantes, usuarios y configuraciones locales se conservan intactos. ¿Deseas aplicar esta actualización ahora? Cancelar Sí, aplicar actualización",
+        "focusInside": true
+      }
+    },
+    {
+      "restarting": {
+        "theme": "light",
+        "viewport": "1440x900",
+        "text": "Aplicando actualización y reiniciando DocLenz…",
+        "horizontalOverflow": 0
+      }
+    },
+    {
+      "restarting": {
+        "theme": "dark",
+        "viewport": "360x800",
+        "text": "Aplicando actualización y reiniciando DocLenz…",
+        "horizontalOverflow": 0
+      }
+    }
+  ],
+  "appliedText": "Actualización aplicada. Nueva versión: v1.1.0.",
+  "consoleErrors": {
+    "light-1366x768-es": [],
+    "light-1440x900-es": [],
+    "light-360x800-es": [],
+    "dark-1366x768-es": [],
+    "dark-1440x900-es": [],
+    "dark-360x800-es": [],
+    "en-1440x900-light": [],
+    "applied-1440x900-dark": []
+  }
+}

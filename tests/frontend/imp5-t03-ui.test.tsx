@@ -130,6 +130,15 @@ vi.mock("../../frontend/src/shared/api/hooks", async (importOriginal) => {
     }),
     useDownloadBackup: () => ({ mutateAsync: vi.fn(), isPending: false, variables: undefined }),
     useRestoreBackup: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useDeleteBackup: () => ({ mutateAsync: vi.fn(), isPending: false, variables: undefined }),
+    useUpdateStatus: () => ({
+      data: { current_version: "1.0.0", update_supported: true, last_update_status: null },
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+    }),
+    useInspectUpdate: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useApplyUpdate: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useEvalsRuns: () => ({
       data: { items: mocks.runs, total: mocks.runs.length },
       isPending: false,

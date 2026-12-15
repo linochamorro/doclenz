@@ -220,6 +220,38 @@ export type BackupListResponse = Frozen["BackupListResponse"];
 /** `IMP13-T01`: resumen de la restauración verificada. */
 export type RestoreResponse = Frozen["RestoreResponse"];
 
+/* --------------------- IMP20-T02 (`CA-04`): actualización ZIP ------------------ */
+
+export type UpdateLastStatus = "applied" | "restarting" | "failed" | null;
+
+/** `GET settings/update/status`: estado y versión canónica instalada. */
+export interface UpdateStatusResponse {
+  current_version: string;
+  update_supported: boolean;
+  last_update_status: UpdateLastStatus;
+}
+
+/** `POST settings/update/inspect`: verificación previa sin exponer rutas. */
+export interface UpdateInspectionResponse {
+  valid: boolean;
+  current_version: string;
+  target_version: string;
+  file_count: number;
+  total_bytes: number;
+  sha256_verified: boolean;
+  is_same_version: boolean;
+  is_downgrade: boolean;
+}
+
+/** `POST settings/update/apply`: resultado de aplicar el paquete verificado. */
+export interface UpdateApplyResponse {
+  status: "applied" | "restarting";
+  previous_version: string;
+  target_version: string;
+  backup_created: boolean;
+  restart_required: boolean;
+}
+
 /* ---------------------------------- Búsqueda ----------------------------------- */
 
 export type SearchMode = "hybrid" | "lexical" | "semantic";

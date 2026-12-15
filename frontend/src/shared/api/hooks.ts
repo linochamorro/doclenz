@@ -75,6 +75,9 @@ import type {
   SearchResponse,
   SystemSettings,
   SystemSettingsUpdate,
+  UpdateApplyResponse,
+  UpdateInspectionResponse,
+  UpdateStatusResponse,
   UserCreate,
   UserResponse,
   UserUpdate,
@@ -91,6 +94,8 @@ export const keys = {
   systemSettings: ["settings", "system"] as const,
   /** `IMP13-T02`: lista de respaldos locales del administrador. */
   backups: ["settings", "backups"] as const,
+  /** `IMP20-T02` (`CA-04`): versión canónica y soporte de actualización. */
+  updateStatus: ["settings", "update", "status"] as const,
   /** IMP5-T02 / `A07`: cuota real compartida por Biblioteca y Sistema. */
   quota: ["settings", "quota"] as const,
   /** Prefijo estable para invalidar todas las búsquedas tras una mutación. */
@@ -1025,6 +1030,21 @@ export function useDownloadBackup(): UseMutationResult<
   });
 }
 
+/**
+ * `IMP20-T02` (`CA-01`): elimina un respaldo local por nombre validado en
+ * backend (`DELETE` + CSRF/cookie). Invalida la lista y la cuota real.
+ */
+export function useDeleteBackup(): UseMutationResult<void, ApiError, string> {
+  const queryClient = useQueryClient();
+  return useMutation<void, ApiError, string>({
+    mutationFn: (filename) => request<void>("DELETE", endpoints.deleteBackup(filename)),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: keys.backups });
+      void queryClient.invalidateQueries({ queryKey: keys.quota });
+    },
+  });
+}
+
 export interface RestoreBackupInput {
   file?: File;
   backupName?: string;
@@ -1056,6 +1076,43 @@ export function useRestoreBackup(): UseMutationResult<
       void queryClient.invalidateQueries({ queryKey: keys.backups });
       void queryClient.invalidateQueries({ queryKey: keys.quota });
       void queryClient.invalidateQueries({ queryKey: keys.systemSettings });
+    },
+  });
+}
+
+/** `IMP20-T02` (`CA-04`): estado de actualización (solo `admin`). */
+export function useUpdateStatus(enabled = true): UseQueryResult<UpdateStatusResponse, ApiError> {
+  return useQuery<UpdateStatusResponse, ApiError>({
+    queryKey: keys.updateStatus,
+    queryFn: ({ signal }) =>
+      request<UpdateStatusResponse>("GET", endpoints.updateStatus(), undefined, signal),
+    enabled,
+  });
+}
+
+/** `IMP20-T02` (`CA-04`): inspección previa del `.zip` (multipart `file`). */
+export function useInspectUpdate(): UseMutationResult<UpdateInspectionResponse, ApiError, File> {
+  return useMutation<UpdateInspectionResponse, ApiError, File>({
+    mutationFn: (file) => {
+      const form = new FormData();
+      form.append("file", file);
+      return request<UpdateInspectionResponse>("POST", endpoints.updateInspect(), form);
+    },
+  });
+}
+
+/** `IMP20-T02` (`CA-04`): aplica el `.zip` verificado con confirmación explícita. */
+export function useApplyUpdate(): UseMutationResult<UpdateApplyResponse, ApiError, File> {
+  const queryClient = useQueryClient();
+  return useMutation<UpdateApplyResponse, ApiError, File>({
+    mutationFn: (file) => {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("confirm", "true");
+      return request<UpdateApplyResponse>("POST", endpoints.updateApply(), form);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: keys.updateStatus });
     },
   });
 }

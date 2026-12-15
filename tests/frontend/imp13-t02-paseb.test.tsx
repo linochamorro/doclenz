@@ -107,6 +107,16 @@ vi.mock("../../frontend/src/shared/api/hooks", async (importOriginal) => {
       mutateAsync: mocks.restore,
       isPending: mocks.restorePending,
     }),
+    // IMP20-T02: nuevos hooks de borrado y actualización (no ejercitados aquí).
+    useDeleteBackup: () => ({ mutateAsync: vi.fn(), isPending: false, variables: undefined }),
+    useUpdateStatus: () => ({
+      data: { current_version: "1.0.0", update_supported: true, last_update_status: null },
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+    }),
+    useInspectUpdate: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useApplyUpdate: () => ({ mutateAsync: vi.fn(), isPending: false }),
   };
 });
 

@@ -148,6 +148,12 @@ export const endpoints = {
   /** `IMP13-T01`/`IMP13-T02`: respaldos locales retenidos en `.backups/`. */
   backups: () => route("settings", "backups"),
   downloadBackup: (filename: string) => route("settings", "backups", filename, "download"),
+  /** `IMP20-T02` (`CA-01`): elimina un respaldo local verificado (`204`). */
+  deleteBackup: (filename: string) => route("settings", "backups", filename),
+  /** `IMP20-T02` (`CA-04`): estado, inspección y aplicación de actualizaciones ZIP. */
+  updateStatus: () => route("settings", "update", "status"),
+  updateInspect: () => route("settings", "update", "inspect"),
+  updateApply: () => route("settings", "update", "apply"),
   restore: () => route("settings", "restore"),
 
   search: () => route("search"),

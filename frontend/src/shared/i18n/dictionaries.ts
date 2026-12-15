@@ -755,6 +755,22 @@ export const es = {
   "settings.system.backup.list.downloadAria": "Descargar {filename}",
   "settings.system.backup.list.downloaded": "Respaldo descargado: {filename}",
   "settings.system.backup.list.downloadError": "No se pudo descargar el respaldo.",
+  /* IMP20-T02 (CA-01): eliminar respaldo con confirmación explícita. */
+  "settings.system.backup.list.delete": "Eliminar",
+  "settings.system.backup.list.deleting": "Eliminando…",
+  "settings.system.backup.list.deleteAria": "Eliminar {filename}",
+  "settings.system.backup.list.deleteDialogTitle": "Eliminar respaldo",
+  "settings.system.backup.list.deleteDialogDescription":
+    "¿Eliminar el respaldo {filename}? Esta acción no se puede deshacer y el archivo .zip se borrará de forma permanente.",
+  "settings.system.backup.list.deleteConfirmAction": "Sí, eliminar respaldo",
+  "settings.system.backup.list.deleted": "Respaldo eliminado: {filename}",
+  "settings.system.backup.list.deleteError": "No se pudo eliminar el respaldo.",
+  "settings.system.backup.list.deleteError.invalid": "El nombre del respaldo no es válido.",
+  "settings.system.backup.list.deleteError.notFound": "El respaldo ya no existe.",
+  "settings.system.backup.list.deleteError.forbidden":
+    "Solo un administrador puede eliminar respaldos.",
+  "settings.system.backup.list.deleteError.unauthorized":
+    "La sesión caducó. Vuelve a iniciar sesión.",
   "settings.system.restore.title": "Recuperación",
   "settings.system.restore.description":
     "Restaura la base de datos y los comprobantes desde un respaldo verificado. Tus configuraciones locales se conservan. Solo administradores.",
@@ -795,6 +811,66 @@ export const es = {
     "El respaldo no pasó la verificación de integridad.",
   "settings.system.restore.error.invalid": "El archivo no es un respaldo válido o está dañado.",
   "settings.system.restore.error.notFound": "El respaldo ya no existe.",
+  /* IMP20-T02 (CA-04): actualización del sistema desde un paquete .zip. */
+  "settings.system.update.title": "Actualización del sistema",
+  "settings.system.update.description":
+    "Sube un paquete .zip de actualización de DocLenz. Se verificará su integridad antes de aplicar cambios.",
+  "settings.system.update.currentVersion": "Versión actual: {version}",
+  "settings.system.update.loading": "Cargando estado de actualización…",
+  "settings.system.update.statusError": "No se pudo consultar el estado de actualización.",
+  "settings.system.update.unsupported":
+    "La actualización automática no está disponible en este entorno. Puedes actualizar manualmente con el instalador.",
+  "settings.system.update.selectFile": "Seleccionar archivo .zip",
+  "settings.system.update.fileLabel": "Archivo de actualización (.zip)",
+  "settings.system.update.fileHint":
+    "Solo archivos .zip generados por DocLenz. El archivo se envía como paquete de actualización.",
+  "settings.system.update.inspecting": "Inspeccionando actualización…",
+  "settings.system.update.inspect.version": "{from} → {to}",
+  "settings.system.update.inspect.files": "{count} archivos · {size}",
+  "settings.system.update.inspect.integrity": "Integridad SHA-256 verificada",
+  "settings.system.update.inspect.integrityFailed":
+    "No se pudo verificar la integridad SHA-256.",
+  "settings.system.update.inspect.sameVersion":
+    "Es la misma versión que tienes instalada. Puedes reinstalarla si lo necesitas.",
+  "settings.system.update.inspect.downgrade":
+    "Es una versión anterior a la instalada. Aplicarla reemplazará tu versión actual.",
+  "settings.system.update.apply": "Aplicar actualización",
+  "settings.system.update.applying": "Aplicando…",
+  "settings.system.update.confirmTitle": "Confirmar actualización del sistema",
+  "settings.system.update.confirmIntro": "Se aplicará la actualización {from} → {to}.",
+  "settings.system.update.confirmBackup":
+    "Se creará automáticamente un respaldo preventivo antes de aplicar la actualización.",
+  "settings.system.update.confirmPreserved":
+    "Tus comprobantes, usuarios y configuraciones locales se conservan intactos.",
+  "settings.system.update.confirmQuestion": "¿Deseas aplicar esta actualización ahora?",
+  "settings.system.update.confirmAction": "Sí, aplicar actualización",
+  "settings.system.update.restarting":
+    "Aplicando actualización y reiniciando DocLenz…",
+  "settings.system.update.restartHint":
+    "Esto puede tardar hasta 90 segundos. No cierres esta ventana.",
+  "settings.system.update.applied": "Actualización aplicada. Nueva versión: {version}.",
+  "settings.system.update.lastFailed":
+    "El último intento de actualización falló. Revisa el paquete e inténtalo de nuevo.",
+  "settings.system.update.error.generic": "No se pudo procesar la actualización.",
+  "settings.system.update.error.unauthorized":
+    "La sesión caducó. Vuelve a iniciar sesión.",
+  "settings.system.update.error.forbidden":
+    "Solo un administrador puede actualizar el sistema.",
+  "settings.system.update.error.invalidArchive":
+    "El archivo no es un paquete .zip válido o está dañado.",
+  "settings.system.update.error.manifestInvalid":
+    "El manifiesto de actualización no es válido o no pertenece a DocLenz.",
+  "settings.system.update.error.hashMismatch":
+    "La verificación SHA-256 de los archivos falló. El paquete pudo ser alterado.",
+  "settings.system.update.error.protectedPath":
+    "El paquete intenta modificar rutas protegidas y fue rechazado.",
+  "settings.system.update.error.tooLarge":
+    "El paquete excede el tamaño máximo permitido.",
+  "settings.system.update.error.confirmationRequired":
+    "Debes confirmar explícitamente la actualización antes de aplicarla.",
+  "settings.system.update.error.invalid": "El paquete de actualización no es válido.",
+  "settings.system.update.error.restartTimeout":
+    "DocLenz no volvió a responder a tiempo. Verifica el estado del servicio y recarga la página.",
 
   /* ------------------- IMP10-T02 (CA-05): selección múltiple ------------------- */
   "selection.bar.label": "Acciones sobre la selección",
@@ -1567,6 +1643,21 @@ export const en: Record<TranslationKey, string> = {
   "settings.system.backup.list.downloadAria": "Download {filename}",
   "settings.system.backup.list.downloaded": "Backup downloaded: {filename}",
   "settings.system.backup.list.downloadError": "Could not download the backup.",
+  "settings.system.backup.list.delete": "Delete",
+  "settings.system.backup.list.deleting": "Deleting…",
+  "settings.system.backup.list.deleteAria": "Delete {filename}",
+  "settings.system.backup.list.deleteDialogTitle": "Delete backup",
+  "settings.system.backup.list.deleteDialogDescription":
+    "Delete backup {filename}? This action cannot be undone and the .zip file will be permanently removed.",
+  "settings.system.backup.list.deleteConfirmAction": "Yes, delete backup",
+  "settings.system.backup.list.deleted": "Backup deleted: {filename}",
+  "settings.system.backup.list.deleteError": "Could not delete the backup.",
+  "settings.system.backup.list.deleteError.invalid": "The backup name is invalid.",
+  "settings.system.backup.list.deleteError.notFound": "The backup no longer exists.",
+  "settings.system.backup.list.deleteError.forbidden":
+    "Only an administrator can delete backups.",
+  "settings.system.backup.list.deleteError.unauthorized":
+    "Your session expired. Sign in again.",
   "settings.system.restore.title": "Recovery",
   "settings.system.restore.description":
     "Restore the database and receipts from a verified backup. Your local settings are kept. Administrators only.",
@@ -1606,6 +1697,65 @@ export const en: Record<TranslationKey, string> = {
   "settings.system.restore.error.integrity": "The backup failed the integrity check.",
   "settings.system.restore.error.invalid": "The file is not a valid backup or is damaged.",
   "settings.system.restore.error.notFound": "The backup no longer exists.",
+  "settings.system.update.title": "System update",
+  "settings.system.update.description":
+    "Upload a DocLenz .zip update package. Its integrity will be verified before applying changes.",
+  "settings.system.update.currentVersion": "Current version: {version}",
+  "settings.system.update.loading": "Loading update status…",
+  "settings.system.update.statusError": "Could not load the update status.",
+  "settings.system.update.unsupported":
+    "Automatic updates are not available in this environment. You can update manually with the installer.",
+  "settings.system.update.selectFile": "Select .zip file",
+  "settings.system.update.fileLabel": "Update file (.zip)",
+  "settings.system.update.fileHint":
+    "Only .zip files generated by DocLenz. The file is sent as an update package.",
+  "settings.system.update.inspecting": "Inspecting update…",
+  "settings.system.update.inspect.version": "{from} → {to}",
+  "settings.system.update.inspect.files": "{count} files · {size}",
+  "settings.system.update.inspect.integrity": "SHA-256 integrity verified",
+  "settings.system.update.inspect.integrityFailed":
+    "Could not verify SHA-256 integrity.",
+  "settings.system.update.inspect.sameVersion":
+    "This is the same version you have installed. You can reinstall it if needed.",
+  "settings.system.update.inspect.downgrade":
+    "This is an older version than the installed one. Applying it will replace your current version.",
+  "settings.system.update.apply": "Apply update",
+  "settings.system.update.applying": "Applying…",
+  "settings.system.update.confirmTitle": "Confirm system update",
+  "settings.system.update.confirmIntro": "The update {from} → {to} will be applied.",
+  "settings.system.update.confirmBackup":
+    "A preventive backup will be created automatically before applying the update.",
+  "settings.system.update.confirmPreserved":
+    "Your receipts, users, and local settings are preserved intact.",
+  "settings.system.update.confirmQuestion": "Do you want to apply this update now?",
+  "settings.system.update.confirmAction": "Yes, apply update",
+  "settings.system.update.restarting":
+    "Applying update and restarting DocLenz…",
+  "settings.system.update.restartHint":
+    "This may take up to 90 seconds. Do not close this window.",
+  "settings.system.update.applied": "Update applied. New version: {version}.",
+  "settings.system.update.lastFailed":
+    "The last update attempt failed. Check the package and try again.",
+  "settings.system.update.error.generic": "Could not process the update.",
+  "settings.system.update.error.unauthorized":
+    "Your session expired. Sign in again.",
+  "settings.system.update.error.forbidden":
+    "Only an administrator can update the system.",
+  "settings.system.update.error.invalidArchive":
+    "The file is not a valid .zip package or is damaged.",
+  "settings.system.update.error.manifestInvalid":
+    "The update manifest is invalid or does not belong to DocLenz.",
+  "settings.system.update.error.hashMismatch":
+    "SHA-256 verification of the files failed. The package may have been altered.",
+  "settings.system.update.error.protectedPath":
+    "The package tries to modify protected paths and was rejected.",
+  "settings.system.update.error.tooLarge":
+    "The package exceeds the maximum allowed size.",
+  "settings.system.update.error.confirmationRequired":
+    "You must explicitly confirm the update before applying it.",
+  "settings.system.update.error.invalid": "The update package is not valid.",
+  "settings.system.update.error.restartTimeout":
+    "DocLenz did not respond in time. Check the service status and reload the page.",
 
   /* ------------------- IMP10-T02 (CA-05): multi-selection --------------------- */
   "selection.bar.label": "Selection actions",

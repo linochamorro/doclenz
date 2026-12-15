@@ -12,25 +12,30 @@
  */
 
 import { AlertTriangle } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { useFocusTrap } from "../../../shared/a11y/useFocusTrap";
 import {
+  useApplyUpdate,
   useBackup,
   useBackups,
+  useDeleteBackup,
   useDownloadBackup,
+  useInspectUpdate,
   usePickFolder,
   useQuota,
   useRestoreBackup,
   useSystemSettings,
+  useUpdateStatus,
   useUpdateSystemSettings,
 } from "../../../shared/api/hooks";
-import { ApiError } from "../../../shared/api/client";
+import { API_BASE, ApiError } from "../../../shared/api/client";
 import type {
   BackupArtifact,
   BackupResponse,
   RestoreResponse,
   SystemSettingsUpdate,
+  UpdateInspectionResponse,
 } from "../../../shared/api/v1-planned-types";
 import { canManageSystem } from "../../../shared/domain/rbac";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
@@ -125,6 +130,110 @@ export function restoreErrorKey(error: unknown): TranslationKey {
   return "settings.system.restore.error";
 }
 
+/**
+ * `IMP20-T02` (`CA-01`): código estable de error al eliminar un respaldo.
+ * 401/403/404/422 tienen mensaje propio; el resto cae al genérico.
+ */
+export function deleteBackupErrorKey(error: unknown): TranslationKey {
+  if (error instanceof ApiError) {
+    if (error.code === "INVALID_BACKUP_NAME") {
+      return "settings.system.backup.list.deleteError.invalid";
+    }
+    if (error.code === "BACKUP_NOT_FOUND") {
+      return "settings.system.backup.list.deleteError.notFound";
+    }
+    switch (error.status) {
+      case 401:
+        return "settings.system.backup.list.deleteError.unauthorized";
+      case 403:
+        return "settings.system.backup.list.deleteError.forbidden";
+      case 404:
+        return "settings.system.backup.list.deleteError.notFound";
+      case 422:
+        return "settings.system.backup.list.deleteError.invalid";
+      default:
+        break;
+    }
+  }
+  return "settings.system.backup.list.deleteError";
+}
+
+/**
+ * `IMP20-T02` (`CA-04`): traduce los códigos estables del actualizador a
+ * claves i18n ES/EN. Nunca muestra `str(exc)` ni rutas del host.
+ */
+export function updateErrorKey(error: unknown): TranslationKey {
+  if (error instanceof ApiError) {
+    switch (error.code) {
+      case "INVALID_UPDATE_ARCHIVE":
+        return "settings.system.update.error.invalidArchive";
+      case "UPDATE_MANIFEST_INVALID":
+        return "settings.system.update.error.manifestInvalid";
+      case "UPDATE_HASH_MISMATCH":
+        return "settings.system.update.error.hashMismatch";
+      case "UPDATE_PROTECTED_PATH":
+        return "settings.system.update.error.protectedPath";
+      case "UPDATE_TOO_LARGE":
+        return "settings.system.update.error.tooLarge";
+      case "UPDATE_CONFIRMATION_REQUIRED":
+        return "settings.system.update.error.confirmationRequired";
+      default:
+        break;
+    }
+    switch (error.status) {
+      case 401:
+        return "settings.system.update.error.unauthorized";
+      case 403:
+        return "settings.system.update.error.forbidden";
+      case 413:
+        return "settings.system.update.error.tooLarge";
+      case 422:
+        return "settings.system.update.error.invalid";
+      default:
+        break;
+    }
+  }
+  return "settings.system.update.error.generic";
+}
+
+/** Nombre visible de un `.zip` de actualización: solo el basamento, sin rutas ni controles. */
+export function sanitizeUpdateFilename(name: string): string {
+  const printable = Array.from(name)
+    .filter((char) => {
+      const code = char.charCodeAt(0);
+      return code >= 32 && code !== 127;
+    })
+    .join("");
+  const base = printable.split(/[\\/]/).pop()?.trim() ?? "";
+  if (base === "" || base === "." || base === "..") {
+    return "actualizacion.zip";
+  }
+  return base;
+}
+
+/** Versión visible con prefijo `v` (idempotente si ya lo trae). */
+export function formatVersion(version: string): string {
+  const clean = version.trim();
+  if (clean === "") {
+    return "v—";
+  }
+  return /^v/i.test(clean) ? clean : `v${clean}`;
+}
+
+/** `IMP20-T02` (`CA-04`): polling controlado (2 s, máximo 45 intentos ≈ 90 s). */
+export const UPDATE_HEALTH_POLL_INTERVAL_MS = 2000;
+export const UPDATE_HEALTH_POLL_MAX_ATTEMPTS = 45;
+
+/** Sonda pública de salud usada tras reiniciar el servicio. */
+export async function probeUpdateHealth(): Promise<boolean> {
+  try {
+    const response = await fetch(`${API_BASE}/health`, { credentials: "include" });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 type RestoreSource = "local" | "upload";
 
 /**
@@ -153,7 +262,11 @@ export function SystemTab() {
   const backups = useBackups(canRestore);
   const downloadBackup = useDownloadBackup();
   const restoreBackup = useRestoreBackup();
+  const deleteBackup = useDeleteBackup();
   const pickFolder = usePickFolder();
+  const statusQuery = useUpdateStatus(canRestore);
+  const inspectUpdate = useInspectUpdate();
+  const applyUpdate = useApplyUpdate();
 
   const usedMb = quotaQuery.data?.used_mb ?? 0;
 
@@ -177,9 +290,34 @@ export function SystemTab() {
   const [storageConfirmOpen, setStorageConfirmOpen] = useState(false);
   const [storageSaveError, setStorageSaveError] = useState<TranslationKey | null>(null);
   const [storageSaved, setStorageSaved] = useState(false);
+  // `IMP20-T02` (`CA-01`): confirmación y estado del borrado de respaldos.
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [deletingFilename, setDeletingFilename] = useState<string | null>(null);
+  const [deleted, setDeleted] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<TranslationKey | null>(null);
+  // `IMP20-T02` (`CA-04`): selección, inspección, aplicación y reinicio.
+  const [updateFile, setUpdateFile] = useState<File | null>(null);
+  const [inspection, setInspection] = useState<UpdateInspectionResponse | null>(null);
+  const [inspecting, setInspecting] = useState(false);
+  const [inspectError, setInspectError] = useState<TranslationKey | null>(null);
+  const [applyConfirmOpen, setApplyConfirmOpen] = useState(false);
+  const [applying, setApplying] = useState(false);
+  const [applyError, setApplyError] = useState<TranslationKey | null>(null);
+  const [appliedVersion, setAppliedVersion] = useState<string | null>(null);
+  const [restarting, setRestarting] = useState(false);
+  const [restartTargetVersion, setRestartTargetVersion] = useState<string | null>(null);
+  const [statusVersion, setStatusVersion] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const restoreDialogRef = useRef<HTMLDivElement>(null);
   const storageDialogRef = useRef<HTMLDivElement>(null);
+  const deleteDialogRef = useRef<HTMLDivElement>(null);
+  const updateDialogRef = useRef<HTMLDivElement>(null);
+  const updateFileInputRef = useRef<HTMLInputElement>(null);
+  const inspectRequestRef = useRef(0);
+  const statusQueryRef = useRef(statusQuery);
+  statusQueryRef.current = statusQuery;
+  const refetchStatusRef = useRef<() => Promise<void>>(async () => {});
+  refetchStatusRef.current = refetchStatusAndSync;
 
   const settings = settingsQuery.data;
   const backupItems: BackupArtifact[] = backups.data?.backups ?? [];
@@ -201,6 +339,70 @@ export function SystemTab() {
     setStoragePath(settings.storage_path);
     setQuotaInput(String(settings.quota_mb));
   }, [settings]);
+
+  useEffect(() => {
+    const current = statusQuery.data?.current_version;
+    if (current !== undefined) {
+      setStatusVersion(current);
+    }
+  }, [statusQuery.data?.current_version]);
+
+  // `IMP20-T02` (`CA-04`): tras `restarting`, espera al cierre limpio y sondea
+  // `/api/v1/health` cada 2 s (máx. 45 intentos) hasta obtener 200; luego
+  // refresca el estado. Cualquier desmontaje o cambio cancela el temporizador.
+  useEffect(() => {
+    if (!restarting) {
+      return;
+    }
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let attempts = 0;
+    const tick = async () => {
+      attempts += 1;
+      const healthy = await probeUpdateHealth();
+      if (cancelled) {
+        return;
+      }
+      if (healthy) {
+        await refetchStatusRef.current();
+        if (cancelled) {
+          return;
+        }
+        setRestarting(false);
+        setAppliedVersion((current) => current ?? restartTargetVersion);
+        return;
+      }
+      if (attempts >= UPDATE_HEALTH_POLL_MAX_ATTEMPTS) {
+        setRestarting(false);
+        setApplyError("settings.system.update.error.restartTimeout");
+        return;
+      }
+      timer = setTimeout(() => {
+        void tick();
+      }, UPDATE_HEALTH_POLL_INTERVAL_MS);
+    };
+    timer = setTimeout(() => {
+      void tick();
+    }, UPDATE_HEALTH_POLL_INTERVAL_MS);
+    return () => {
+      cancelled = true;
+      if (timer !== null) {
+        clearTimeout(timer);
+      }
+    };
+  }, [restarting, restartTargetVersion]);
+
+  useFocusTrap({
+    active: deleteTarget !== null,
+    containerRef: deleteDialogRef,
+    onClose: closeDeleteDialog,
+  });
+
+  useFocusTrap({
+    active: applyConfirmOpen,
+    containerRef: updateDialogRef,
+    onClose: closeUpdateDialog,
+  });
 
   useFocusTrap({
     active: confirmOpen,
@@ -382,6 +584,135 @@ export function SystemTab() {
       setRestoreConfirmOpen(false);
     }
   }
+
+  /** `CA-01`: cierra el diálogo de borrado salvo que haya una petición en curso. */
+  function closeDeleteDialog() {
+    if (deletingFilename !== null) {
+      return;
+    }
+    setDeleteTarget(null);
+  }
+
+  /** `CA-01`: confirma el borrado, refresca la lista y limpia la selección coincidente. */
+  async function handleDeleteConfirm() {
+    if (!deleteTarget || deletingFilename !== null) {
+      return;
+    }
+    const target = deleteTarget;
+    setDeletingFilename(target);
+    setDeleteError(null);
+    setDeleted(null);
+    try {
+      await deleteBackup.mutateAsync(target);
+      if (selectedBackup === target) {
+        setSelectedBackup("");
+      }
+      setDeleted(target);
+      await backups.refetch();
+    } catch (error) {
+      setDeleteError(deleteBackupErrorKey(error));
+    } finally {
+      setDeletingFilename(null);
+      setDeleteTarget(null);
+    }
+  }
+
+  /** `CA-04`: cierra la confirmación de actualización salvo que se esté aplicando. */
+  function closeUpdateDialog() {
+    if (applying) {
+      return;
+    }
+    setApplyConfirmOpen(false);
+  }
+
+  /** `CA-04`: refresca el estado y sincroniza la versión visible tras apply/health. */
+  async function refetchStatusAndSync(): Promise<void> {
+    try {
+      const result = await statusQueryRef.current.refetch();
+      const nextVersion = result?.data?.current_version;
+      if (nextVersion) {
+        setStatusVersion(nextVersion);
+      }
+    } catch {
+      // Se conserva la última versión confirmada.
+    }
+  }
+
+  /** `CA-04`: inspecciona el `.zip` elegido, descartando respuestas obsoletas. */
+  async function handleUpdateFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    const requestId = inspectRequestRef.current + 1;
+    inspectRequestRef.current = requestId;
+    setUpdateFile(file);
+    setInspection(null);
+    setInspectError(null);
+    setApplyError(null);
+    setAppliedVersion(null);
+    if (!file) {
+      setInspecting(false);
+      return;
+    }
+    setInspecting(true);
+    try {
+      const result = await inspectUpdate.mutateAsync(file);
+      if (inspectRequestRef.current !== requestId) {
+        return;
+      }
+      if (!result.valid) {
+        setInspection(null);
+        setInspectError("settings.system.update.error.invalid");
+        return;
+      }
+      if (!result.sha256_verified) {
+        setInspection(null);
+        setInspectError("settings.system.update.inspect.integrityFailed");
+        return;
+      }
+      setInspection(result);
+    } catch (error) {
+      if (inspectRequestRef.current !== requestId) {
+        return;
+      }
+      setInspection(null);
+      setInspectError(updateErrorKey(error));
+    } finally {
+      if (inspectRequestRef.current === requestId) {
+        setInspecting(false);
+      }
+    }
+  }
+
+  /** `CA-04`: aplica el `File` inspeccionado y entra en `applied` o `restarting`. */
+  async function handleApplyConfirm() {
+    if (!updateFile || !inspection || applying) {
+      return;
+    }
+    setApplying(true);
+    setApplyError(null);
+    setAppliedVersion(null);
+    try {
+      const result = await applyUpdate.mutateAsync(updateFile);
+      setApplyConfirmOpen(false);
+      if (result.restart_required || result.status === "restarting") {
+        setRestartTargetVersion(result.target_version);
+        setRestarting(true);
+      } else {
+        setAppliedVersion(result.target_version);
+        await refetchStatusAndSync();
+      }
+    } catch (error) {
+      setApplyError(updateErrorKey(error));
+      setApplyConfirmOpen(false);
+    } finally {
+      setApplying(false);
+    }
+  }
+
+  const updateData = statusQuery.data;
+  const updateReady =
+    Boolean(updateData?.update_supported) && !statusQuery.isPending && !statusQuery.isError;
+  const displayedVersion = statusVersion ?? updateData?.current_version ?? "";
+  const updateBusy = inspecting || applying || restarting;
 
   return (
     <section className="panel settings-panel-content">
@@ -591,6 +922,16 @@ export function SystemTab() {
             {t(downloadError)}
           </p>
         ) : null}
+        {deleted ? (
+          <p className="form-success" role="status" data-testid="delete-backup-success">
+            {t("settings.system.backup.list.deleted", { filename: deleted })}
+          </p>
+        ) : null}
+        {deleteError ? (
+          <p className="form-error" role="alert">
+            {t(deleteError)}
+          </p>
+        ) : null}
 
         <h4 className="backup-list-title">{t("settings.system.backup.list.title")}</h4>
         {backups.isPending ? (
@@ -608,6 +949,8 @@ export function SystemTab() {
             {backupItems.map((artifact) => {
               const date = formatUploadedAt(artifact.created_at) ?? artifact.created_at;
               const pending = downloadingFilename === artifact.filename;
+              const deleting = deletingFilename === artifact.filename;
+              const deleteBusy = deletingFilename !== null || deleteBackup.isPending;
               return (
                 <li className="backup-row" key={artifact.filename}>
                   <div className="backup-meta">
@@ -616,22 +959,45 @@ export function SystemTab() {
                       {date} · {formatFileSize(artifact.size_bytes, locale)}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    className="button-secondary button-compact"
-                    aria-label={t("settings.system.backup.list.downloadAria", {
-                      filename: artifact.filename,
-                    })}
-                    disabled={downloadBackup.isPending}
-                    aria-busy={pending}
-                    onClick={() => {
-                      void handleDownload(artifact.filename);
-                    }}
-                  >
-                    {pending
-                      ? t("settings.system.backup.list.downloading")
-                      : t("settings.system.backup.list.download")}
-                  </button>
+                  <div className="backup-actions">
+                    <button
+                      type="button"
+                      className="button-secondary button-compact"
+                      aria-label={t("settings.system.backup.list.downloadAria", {
+                        filename: artifact.filename,
+                      })}
+                      disabled={downloadBackup.isPending}
+                      aria-busy={pending}
+                      onClick={() => {
+                        void handleDownload(artifact.filename);
+                      }}
+                    >
+                      {pending
+                        ? t("settings.system.backup.list.downloading")
+                        : t("settings.system.backup.list.download")}
+                    </button>
+                    {canRestore ? (
+                      <button
+                        type="button"
+                        className="button-danger button-compact"
+                        data-testid="settings-delete-backup"
+                        aria-label={t("settings.system.backup.list.deleteAria", {
+                          filename: artifact.filename,
+                        })}
+                        disabled={deleteBusy}
+                        aria-busy={deleting}
+                        onClick={() => {
+                          setDeleteTarget(artifact.filename);
+                          setDeleted(null);
+                          setDeleteError(null);
+                        }}
+                      >
+                        {deleting
+                          ? t("settings.system.backup.list.deleting")
+                          : t("settings.system.backup.list.delete")}
+                      </button>
+                    ) : null}
+                  </div>
                 </li>
               );
             })}
@@ -671,6 +1037,54 @@ export function SystemTab() {
                   onClick={() => setConfirmOpen(false)}
                 >
                   {t("common.cancel")}
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {deleteTarget ? (
+          <div className="dialog-backdrop">
+            <div
+              className="dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="settings-delete-backup-dialog-title"
+              aria-describedby="settings-delete-backup-dialog-description"
+              tabIndex={-1}
+              ref={deleteDialogRef}
+              data-testid="settings-delete-backup-dialog"
+            >
+              <h3 id="settings-delete-backup-dialog-title">
+                {t("settings.system.backup.list.deleteDialogTitle")}
+              </h3>
+              <p id="settings-delete-backup-dialog-description">
+                {t("settings.system.backup.list.deleteDialogDescription", {
+                  filename: deleteTarget,
+                })}
+              </p>
+              <p className="restore-selected cell-monospace backup-name">{deleteTarget}</p>
+              <div className="form-actions">
+                <button
+                  className="button-secondary"
+                  type="button"
+                  disabled={deletingFilename !== null}
+                  onClick={closeDeleteDialog}
+                >
+                  {t("common.cancel")}
+                </button>
+                <button
+                  className="button-danger"
+                  type="button"
+                  disabled={deletingFilename !== null}
+                  aria-busy={deletingFilename !== null}
+                  onClick={() => {
+                    void handleDeleteConfirm();
+                  }}
+                >
+                  {deletingFilename !== null
+                    ? t("settings.system.backup.list.deleting")
+                    : t("settings.system.backup.list.deleteConfirmAction")}
                 </button>
               </div>
             </div>
@@ -864,6 +1278,237 @@ export function SystemTab() {
                     {restoreBackup.isPending
                       ? t("settings.system.restore.starting")
                       : t("settings.system.restore.confirmAction")}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      {canRestore ? (
+        <section
+          className="settings-subsection settings-update-section"
+          aria-labelledby="settings-update-heading"
+          data-testid="settings-update-section"
+        >
+          <h3 id="settings-update-heading">{t("settings.system.update.title")}</h3>
+          <p>{t("settings.system.update.description")}</p>
+
+          {statusQuery.isPending ? (
+            <p className="state-loading" role="status" data-testid="update-status-loading">
+              {t("settings.system.update.loading")}
+            </p>
+          ) : statusQuery.isError || !updateData ? (
+            <p className="form-error" role="alert" data-testid="update-status-error">
+              {t("settings.system.update.statusError")}
+            </p>
+          ) : (
+            <>
+              <p className="settings-update-version" data-testid="update-current-version">
+                {t("settings.system.update.currentVersion", {
+                  version: formatVersion(displayedVersion),
+                })}
+              </p>
+              {updateData.last_update_status === "failed" ? (
+                <p className="form-error" role="status" data-testid="update-last-failed">
+                  {t("settings.system.update.lastFailed")}
+                </p>
+              ) : null}
+              {!updateData.update_supported ? (
+                <p className="quota-warning" role="status" data-testid="update-unsupported">
+                  {t("settings.system.update.unsupported")}
+                </p>
+              ) : null}
+            </>
+          )}
+
+          <div className="settings-update-file-row">
+            <button
+              type="button"
+              className="button-secondary"
+              data-testid="update-select-file"
+              aria-controls="settings-update-file"
+              aria-describedby="settings-update-file-hint"
+              disabled={!updateReady || updateBusy}
+              onClick={() => {
+                updateFileInputRef.current?.click();
+              }}
+            >
+              {t("settings.system.update.selectFile")}
+            </button>
+            <input
+              ref={updateFileInputRef}
+              id="settings-update-file"
+              data-testid="settings-update-file"
+              className="visually-hidden-file"
+              type="file"
+              accept=".zip,application/zip"
+              aria-hidden="true"
+              tabIndex={-1}
+              disabled={!updateReady || updateBusy}
+              onChange={(event) => {
+                void handleUpdateFileChange(event);
+              }}
+            />
+            <span id="settings-update-file-hint" className="field-hint">
+              {t("settings.system.update.fileHint")}
+            </span>
+          </div>
+
+          {inspecting ? (
+            <p className="state-loading" role="status" data-testid="update-inspecting">
+              {t("settings.system.update.inspecting")}
+            </p>
+          ) : null}
+
+          {inspectError ? (
+            <p className="form-error" role="alert" data-testid="update-inspect-error">
+              {t(inspectError)}
+            </p>
+          ) : null}
+
+          {inspection && updateFile && !inspecting ? (
+            <div className="update-inspect-card" data-testid="update-inspect-card">
+              <div className="update-inspect-header">
+                <span className="update-inspect-file cell-monospace">
+                  {sanitizeUpdateFilename(updateFile.name)}
+                </span>
+              </div>
+              <p className="update-inspect-versions">
+                {t("settings.system.update.inspect.version", {
+                  from: formatVersion(inspection.current_version),
+                  to: formatVersion(inspection.target_version),
+                })}
+              </p>
+              <p className="update-inspect-meta">
+                {t("settings.system.update.inspect.files", {
+                  count: inspection.file_count,
+                  size: formatFileSize(inspection.total_bytes, locale),
+                })}
+              </p>
+              {inspection.sha256_verified ? (
+                <p className="update-inspect-integrity">
+                  {t("settings.system.update.inspect.integrity")}
+                </p>
+              ) : (
+                <p className="form-error" role="alert">
+                  {t("settings.system.update.inspect.integrityFailed")}
+                </p>
+              )}
+              {inspection.is_same_version ? (
+                <p
+                  className="update-inspect-warning"
+                  role="status"
+                  data-testid="update-same-version-warning"
+                >
+                  {t("settings.system.update.inspect.sameVersion")}
+                </p>
+              ) : null}
+              {inspection.is_downgrade ? (
+                <p
+                  className="update-inspect-warning"
+                  role="status"
+                  data-testid="update-downgrade-warning"
+                >
+                  {t("settings.system.update.inspect.downgrade")}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div className="settings-update-actions">
+            <button
+              type="button"
+              className="button-primary"
+              data-testid="update-apply"
+              disabled={!updateReady || !inspection || !updateFile || updateBusy}
+              aria-busy={applying}
+              onClick={() => setApplyConfirmOpen(true)}
+            >
+              {applying
+                ? t("settings.system.update.applying")
+                : t("settings.system.update.apply")}
+            </button>
+          </div>
+
+          {applyError ? (
+            <p className="form-error" role="alert" data-testid="update-apply-error">
+              {t(applyError)}
+            </p>
+          ) : null}
+
+          {restarting ? (
+            <div className="update-restarting-block">
+              <p className="update-restarting" role="status" data-testid="update-restarting">
+                {t("settings.system.update.restarting")}
+              </p>
+              <p className="field-hint">{t("settings.system.update.restartHint")}</p>
+            </div>
+          ) : null}
+
+          {appliedVersion && !restarting ? (
+            <p className="form-success" role="status" data-testid="update-applied">
+              {t("settings.system.update.applied", {
+                version: formatVersion(appliedVersion),
+              })}
+            </p>
+          ) : null}
+
+          {applyConfirmOpen && updateFile && inspection ? (
+            <div className="dialog-backdrop">
+              <div
+                className="dialog dialog-wide"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="settings-update-dialog-title"
+                aria-describedby="settings-update-dialog-description settings-update-dialog-question"
+                tabIndex={-1}
+                ref={updateDialogRef}
+                data-testid="settings-update-confirm-dialog"
+              >
+                <h3 id="settings-update-dialog-title">
+                  {t("settings.system.update.confirmTitle")}
+                </h3>
+                <p id="settings-update-dialog-description">
+                  {t("settings.system.update.confirmIntro", {
+                    from: formatVersion(inspection.current_version),
+                    to: formatVersion(inspection.target_version),
+                  })}
+                </p>
+                <div className="restore-warning">
+                  <p className="restore-warning-title">
+                    <AlertTriangle aria-hidden="true" size={18} />
+                    <span>{t("settings.system.update.confirmTitle")}</span>
+                  </p>
+                  <p>{t("settings.system.update.confirmBackup")}</p>
+                  <p>{t("settings.system.update.confirmPreserved")}</p>
+                </div>
+                <p id="settings-update-dialog-question" className="restore-question">
+                  {t("settings.system.update.confirmQuestion")}
+                </p>
+                <div className="form-actions">
+                  <button
+                    className="button-secondary"
+                    type="button"
+                    disabled={applying}
+                    onClick={closeUpdateDialog}
+                  >
+                    {t("common.cancel")}
+                  </button>
+                  <button
+                    className="button-danger"
+                    type="button"
+                    data-testid="update-confirm-apply"
+                    disabled={applying}
+                    aria-busy={applying}
+                    onClick={() => {
+                      void handleApplyConfirm();
+                    }}
+                  >
+                    {applying
+                      ? t("settings.system.update.applying")
+                      : t("settings.system.update.confirmAction")}
                   </button>
                 </div>
               </div>
