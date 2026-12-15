@@ -18,6 +18,8 @@ htmlcov/
 .nox/
 build/
 dist/
+!tools/dist/
+!tools/dist/**
 *.egg-info/
 
 # JavaScript dependencies, caches and build output.
@@ -28,6 +30,9 @@ coverage/
 
 # Local databases, document storage and application state.
 /data/
+dist-releases/
+.update-staging/
+.update-status.json
 *.db
 *.sqlite
 *.sqlite3

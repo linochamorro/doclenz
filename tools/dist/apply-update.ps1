@@ -1,0 +1,189 @@
+param(
+  [Parameter(Mandatory = $true)][string]$AppRoot,
+  [Parameter(Mandatory = $true)][string]$JobDir,
+  [int]$ServerPid = 0
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+function Set-UpdateStatus {
+  param([string]$Root, [string]$Status)
+  $statusPath = Join-Path $Root '.update-status.json'
+  $text = '{"status":"' + $Status + '"}'
+  $encoding = New-Object System.Text.UTF8Encoding -ArgumentList $false
+  [System.IO.File]::WriteAllText($statusPath, $text, $encoding)
+}
+
+function Import-DotEnvToProcess {
+  param([string]$Path)
+  if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return }
+  foreach ($line in Get-Content -LiteralPath $Path -Encoding UTF8) {
+    $trimmed = $line.Trim()
+    if ($trimmed.Length -eq 0 -or $trimmed.StartsWith('#')) { continue }
+    $index = $trimmed.IndexOf('=')
+    if ($index -lt 1) { continue }
+    $key = $trimmed.Substring(0, $index).Trim()
+    $value = $trimmed.Substring($index + 1).Trim()
+    [Environment]::SetEnvironmentVariable($key, $value, 'Process')
+  }
+}
+
+function Assert-SafeRelativePath {
+  param([string]$Relative)
+  if ([string]::IsNullOrWhiteSpace($Relative)) { throw 'Ruta relativa vacia.' }
+  if ($Relative.Contains('\')) { throw 'Ruta relativa con separador invalido.' }
+  if ($Relative.StartsWith('/')) { throw 'Ruta relativa absoluta.' }
+  if ($Relative -match '^[A-Za-z]:') { throw 'Ruta relativa con unidad.' }
+  $parts = $Relative.Split('/')
+  $protectedSegments = @('data', '.backups', '.git', '.venv', 'node_modules', 'tests', 'reports', 'temporary', '.agents', '.pi', 'imp', 'imp2')
+  foreach ($part in $parts) {
+    if ($part -eq '' -or $part -eq '.' -or $part -eq '..') { throw 'Ruta relativa con traversal.' }
+    $lowerPart = $part.ToLowerInvariant()
+    if ($protectedSegments -contains $lowerPart) { throw 'Ruta protegida.' }
+  }
+  $lower = $Relative.ToLowerInvariant()
+  $name = $parts[$parts.Length - 1].ToLowerInvariant()
+  if ($name -eq '.env' -or ($name.StartsWith('.env.') -and $name -ne '.env.example')) { throw 'Ruta protegida.' }
+  if ($name.EndsWith('.db') -or $name.Contains('.sqlite')) { throw 'Ruta protegida.' }
+  if ($lower -eq 'docs/sdd' -or $lower.StartsWith('docs/sdd/')) { throw 'Ruta protegida.' }
+  if ($Relative -eq 'manifest.json') { throw 'Manifiesto no aplicable.' }
+  $allowedExact = @('VERSION', 'backend/alembic.ini', 'backend/pyproject.toml', 'backend/uv.lock', '.env.example', 'tools/dist/Iniciar-DocLenz.bat', 'tools/dist/apply-update.ps1')
+  $allowedPrefix = @('backend/app/', 'backend/alembic/', 'frontend/dist/')
+  $allowed = $allowedExact -contains $Relative
+  if (-not $allowed) {
+    foreach ($prefix in $allowedPrefix) {
+      if ($Relative.StartsWith($prefix)) { $allowed = $true }
+    }
+  }
+  if (-not $allowed) { throw 'Ruta fuera de la lista blanca.' }
+}
+
+$root = [System.IO.Path]::GetFullPath($AppRoot)
+$job = [System.IO.Path]::GetFullPath($JobDir)
+$payload = Join-Path $job 'payload'
+$previous = Join-Path $job 'previous'
+
+if ($ServerPid -gt 0) {
+  $deadline = (Get-Date).AddSeconds(180)
+  while (Get-Process -Id $ServerPid -ErrorAction SilentlyContinue) {
+    if ((Get-Date) -ge $deadline) { throw 'El servidor no se detuvo a tiempo.' }
+    Start-Sleep -Milliseconds 250
+  }
+}
+
+if (-not (Test-Path -LiteralPath $root -PathType Container)) { throw 'La carpeta de la aplicacion no existe.' }
+if (-not (Test-Path -LiteralPath $payload -PathType Container)) { throw 'No se encontro el payload de la actualizacion.' }
+New-Item -ItemType Directory -Path $previous -Force | Out-Null
+
+$newFiles = New-Object System.Collections.Generic.List[string]
+$savedFiles = New-Object System.Collections.Generic.List[string]
+$lockChanged = $false
+
+try {
+  $payloadFiles = @(Get-ChildItem -LiteralPath $payload -Recurse -File | Sort-Object FullName)
+  foreach ($file in $payloadFiles) {
+    $attributes = [System.IO.File]::GetAttributes($file.FullName)
+    if (($attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { throw 'Payload con enlace no permitido.' }
+    $relative = $file.FullName.Substring($payload.Length + 1).Replace('\', '/')
+    Assert-SafeRelativePath -Relative $relative
+    $relativeWin = $relative.Replace('/', '\')
+    $target = Join-Path $root $relativeWin
+    $targetParent = Split-Path -Parent $target
+    if (-not (Test-Path -LiteralPath $targetParent -PathType Container)) {
+      New-Item -ItemType Directory -Path $targetParent -Force | Out-Null
+    }
+    if (Test-Path -LiteralPath $target -PathType Leaf) {
+      $previousTarget = Join-Path $previous $relativeWin
+      $previousParent = Split-Path -Parent $previousTarget
+      if (-not (Test-Path -LiteralPath $previousParent -PathType Container)) {
+        New-Item -ItemType Directory -Path $previousParent -Force | Out-Null
+      }
+      Copy-Item -LiteralPath $target -Destination $previousTarget -Force
+      $savedFiles.Add($relative)
+      if ($relative -eq 'backend/uv.lock') {
+        $oldHash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()
+        $newHash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($oldHash -ne $newHash) { $lockChanged = $true }
+      }
+    } else {
+      $newFiles.Add($relative)
+      if ($relative -eq 'backend/uv.lock') { $lockChanged = $true }
+    }
+    Copy-Item -LiteralPath $file.FullName -Destination $target -Force
+  }
+
+  if ($lockChanged) {
+    $uvExe = Join-Path (Join-Path (Join-Path $root 'tools') 'uv') 'uv.exe'
+    if (-not (Test-Path -LiteralPath $uvExe -PathType Leaf)) {
+      $uvCommand = Get-Command -Name uv -ErrorAction SilentlyContinue
+      if ($null -eq $uvCommand) { throw 'No se encontro uv para actualizar dependencias.' }
+      $uvExe = $uvCommand.Source
+    }
+    $env:UV_PYTHON_INSTALL_DIR = Join-Path (Join-Path $root 'tools') 'python'
+    $env:UV_CACHE_DIR = Join-Path (Join-Path $root 'tools') 'uv-cache'
+    & $uvExe sync --project (Join-Path $root 'backend') --no-dev
+    if ($LASTEXITCODE -ne 0) { throw 'uv sync fallo durante la actualizacion.' }
+  }
+
+  $envFile = Join-Path $root '.env'
+  Import-DotEnvToProcess -Path $envFile
+  $backendDir = Join-Path $root 'backend'
+  $venvPython = Join-Path (Join-Path (Join-Path $backendDir '.venv') 'Scripts') 'python.exe'
+  if (Test-Path -LiteralPath $venvPython -PathType Leaf) {
+    Push-Location -LiteralPath $backendDir
+    try {
+      & $venvPython -m alembic upgrade head
+      if ($LASTEXITCODE -ne 0) { throw 'alembic upgrade head fallo durante la actualizacion.' }
+    } finally {
+      Pop-Location
+    }
+  }
+  Set-UpdateStatus -Root $root -Status 'applied'
+} catch {
+  $failure = $_
+  foreach ($relative in $newFiles) {
+    $target = Join-Path $root ($relative.Replace('/', '\'))
+    if (Test-Path -LiteralPath $target -PathType Leaf) {
+      Remove-Item -LiteralPath $target -Force
+    }
+  }
+  foreach ($relative in $savedFiles) {
+    $target = Join-Path $root ($relative.Replace('/', '\'))
+    $previousTarget = Join-Path $previous ($relative.Replace('/', '\'))
+    if (Test-Path -LiteralPath $previousTarget -PathType Leaf) {
+      Copy-Item -LiteralPath $previousTarget -Destination $target -Force
+    }
+  }
+  Set-UpdateStatus -Root $root -Status 'failed'
+  $logPath = Join-Path $job 'update-error.log'
+  $logText = 'DocLenz update failed: ' + $failure.Exception.GetType().Name
+  $encoding = New-Object System.Text.UTF8Encoding -ArgumentList $false
+  [System.IO.File]::WriteAllText($logPath, $logText, $encoding)
+  foreach ($cleanupName in @('env.copy', 'archive.zip')) {
+    $cleanupPath = Join-Path $job $cleanupName
+    if (Test-Path -LiteralPath $cleanupPath -PathType Leaf) {
+      Remove-Item -LiteralPath $cleanupPath -Force
+    }
+  }
+  exit 1
+}
+
+if (Test-Path -LiteralPath $job) {
+  Remove-Item -LiteralPath $job -Recurse -Force
+}
+$stagingParent = Split-Path -Parent $job
+if (Test-Path -LiteralPath $stagingParent) {
+  $remaining = @(Get-ChildItem -LiteralPath $stagingParent -Force)
+  if ($remaining.Count -eq 0) {
+    Remove-Item -LiteralPath $stagingParent -Force
+  }
+}
+$launcher = Join-Path $root 'Iniciar-DocLenz.bat'
+if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) {
+  $launcher = Join-Path (Join-Path (Join-Path $root 'tools') 'dist') 'Iniciar-DocLenz.bat'
+}
+if (Test-Path -LiteralPath $launcher -PathType Leaf) {
+  Start-Process -FilePath $launcher -WorkingDirectory $root | Out-Null
+}
+exit 0

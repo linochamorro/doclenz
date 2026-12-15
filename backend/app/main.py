@@ -1,10 +1,13 @@
+import mimetypes
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, TypedDict
+from urllib.parse import unquote
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.adapters.db.engine import make_engine, make_session_factory
@@ -12,6 +15,97 @@ from app.core.config import Settings, settings
 from app.core.dependencies import SESSION_COOKIE
 from app.modules.auth.routes import router as auth_router
 from app.modules.users.routes import router as users_router
+
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+_NOT_FOUND_BODY: dict[str, str] = {"detail": "Not Found"}
+_MEDIA_TYPES = {
+    ".js": "text/javascript; charset=utf-8",
+    ".mjs": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".ico": "image/x-icon",
+    ".json": "application/json",
+    ".html": "text/html; charset=utf-8",
+    ".woff2": "font/woff2",
+}
+
+
+def _resolve_frontend_dist(active_settings: Settings) -> Path | None:
+    candidate = (
+        Path(active_settings.frontend_dist).expanduser()
+        if active_settings.frontend_dist
+        else _PROJECT_ROOT / "frontend" / "dist"
+    )
+    try:
+        resolved = candidate.resolve(strict=True)
+    except (OSError, RuntimeError):
+        return None
+    if not resolved.is_dir() or not (resolved / "index.html").is_file():
+        return None
+    return resolved
+
+
+def _is_backend_owned_path(path: str) -> bool:
+    if path == "/api" or path.startswith("/api/"):
+        return True
+    if path == "/docs" or path.startswith("/docs/"):
+        return True
+    if path == "/redoc" or path.startswith("/redoc/"):
+        return True
+    return path == "/openapi.json"
+
+
+def _media_type(path: Path) -> str:
+    mapped = _MEDIA_TYPES.get(path.suffix.lower())
+    if mapped is not None:
+        return mapped
+    guessed, _ = mimetypes.guess_type(path.name)
+    return guessed or "application/octet-stream"
+
+
+def _file_response(path: Path, method: str) -> Response:
+    media_type = _media_type(path)
+    headers = {"X-Content-Type-Options": "nosniff"}
+    if method == "HEAD":
+        headers["Content-Length"] = str(path.stat().st_size)
+        return Response(status_code=200, media_type=media_type, headers=headers)
+    return FileResponse(path, media_type=media_type, headers=headers)
+
+
+def _frontend_response(dist_root: Path, raw_path: str, method: str) -> Response:
+    try:
+        decoded = unquote(raw_path)
+    except Exception:
+        return JSONResponse(status_code=404, content=_NOT_FOUND_BODY)
+    if (
+        not decoded.startswith("/")
+        or decoded.startswith("//")
+        or "\x00" in decoded
+        or "\\" in decoded
+    ):
+        return JSONResponse(status_code=404, content=_NOT_FOUND_BODY)
+    segments = decoded.split("/")
+    if any(segment in {".", ".."} for segment in segments):
+        return JSONResponse(status_code=404, content=_NOT_FOUND_BODY)
+    parts = [segment for segment in segments if segment]
+    index_path = dist_root / "index.html"
+    if not parts:
+        return _file_response(index_path, method)
+    candidate = dist_root.joinpath(*parts)
+    resolved: Path | None
+    try:
+        resolved = candidate.resolve(strict=True)
+    except (OSError, RuntimeError):
+        resolved = None
+    if resolved is not None and resolved.is_file() and resolved.is_relative_to(dist_root):
+        return _file_response(resolved, method)
+    if parts[0].lower() == "assets":
+        return JSONResponse(status_code=404, content=_NOT_FOUND_BODY)
+    return _file_response(index_path, method)
 
 
 class HealthPayload(TypedDict):
@@ -87,6 +181,20 @@ def create_app(
                 content={"error": {"code": "ORIGIN_NOT_ALLOWED"}},
             )
         return await call_next(request)
+
+    frontend_dist = _resolve_frontend_dist(active_settings)
+    if frontend_dist is not None:
+
+        @application.middleware("http")
+        async def serve_frontend_spa(
+            request: Request,
+            call_next: Callable[[Request], Awaitable[Response]],
+        ) -> Response:
+            if request.method in {"GET", "HEAD"} and not _is_backend_owned_path(
+                request.url.path
+            ):
+                return _frontend_response(frontend_dist, request.url.path, request.method)
+            return await call_next(request)
 
     @application.get("/api/v1/health", response_model=HealthPayload)
     def health() -> HealthPayload:

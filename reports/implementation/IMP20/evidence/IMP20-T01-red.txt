@@ -1,0 +1,292 @@
+FFFFFFF.FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF [ 87%]
+FFFFFFFFFF                                                               [100%]
+================================== FAILURES ===================================
+E   ImportError: cannot import name 'version' from 'app.core' (<PROJECT_ROOT>/backend\app\core\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_production_mode.py:65: ImportError: cannot import name 'version' from 'app.core' (<PROJECT_ROOT>/backend\app\core\__init__.py)
+E   ModuleNotFoundError: No module named 'app.core.version'
+<PROJECT_ROOT>/tests\unit\test_imp20_production_mode.py:84: ModuleNotFoundError: No module named 'app.core.version'
+E   AssertionError: assert ('http://127....calhost:5173') == ('http://127....calhost:8000')
+      
+      Right contains 2 more items, first extra item: 'http://127.0.0.1:8000'
+      Use -v to get more diff
+<PROJECT_ROOT>/tests\unit\test_imp20_production_mode.py:97: AssertionError: assert ('http://127....calhost:5173') == ('http://127....calhost:8000')
+E   json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+The above exception was the direct cause of the following exception:
+E   pydantic_settings.exceptions.SettingsError: error parsing value for field "cors_allowed_origins" from source "EnvSettingsSource"
+<PROJECT_ROOT>/backend\.venv\Lib\site-packages\pydantic_settings\sources\base.py:738: pydantic_settings.exceptions.SettingsError: error parsing value for field "cors_allowed_origins" from source "EnvSettingsSource"
+E   assert 403 == 200
+     +  where 403 = <Response [403 Forbidden]>.status_code
+<PROJECT_ROOT>/tests\unit\test_imp20_production_mode.py:160: assert 403 == 200
+E   AssertionError: /
+    assert 404 == 200
+     +  where 404 = <Response [404 Not Found]>.status_code
+<PROJECT_ROOT>/tests\unit\test_imp20_production_mode.py:177: AssertionError: /
+E   assert 'DOCLENZ_SPA_INDEX' in '{"detail":"Not Found"}'
+     +  where '{"detail":"Not Found"}' = <Response [404 Not Found]>.text
+<PROJECT_ROOT>/tests\unit\test_imp20_production_mode.py:245: assert 'DOCLENZ_SPA_INDEX' in '{"detail":"Not Found"}'
+E   AssertionError: assert 'dist-releases/' in {'', '!.env.example', '# Editor, operating system and runtime files.', '# JavaScript dependencies, caches and build ou...ument storage and application state.', '# Local environment files; only the nonsecret template may be versioned.', ...}
+<PROJECT_ROOT>/tests\unit\test_imp20_build_release.py:132: AssertionError: assert 'dist-releases/' in {'', '!.env.example', '# Editor, operating system and runtime files.', '# JavaScript dependencies, caches and build ou...ument storage and application state.', '# Local environment files; only the nonsecret template may be versioned.', ...}
+E   FileNotFoundError: [Errno 2] No such file or directory: '<HOST_PATH>'
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError: [Errno 2] No such file or directory: '<HOST_PATH>'
+E   FileNotFoundError: [Errno 2] No such file or directory: '<HOST_PATH>'
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError: [Errno 2] No such file or directory: '<HOST_PATH>'
+E   FileNotFoundError: [Errno 2] No such file or directory: '<HOST_PATH>'
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError: [Errno 2] No such file or directory: '<HOST_PATH>'
+E   FileNotFoundError: [Errno 2] No such file or directory: '<HOST_PATH>'
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError: [Errno 2] No such file or directory: '<HOST_PATH>'
+E   FileNotFoundError: [Errno 2] No such file or directory: '<HOST_PATH>'
+<USER_HOME>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError: [Errno 2] No such file or directory: '<HOST_PATH>'
+E   AssertionError: ('install-doclenz.ps1', "No se pudo leer el archivo: No se puede encontrar una parte de la ruta de acceso '<HOST_PATH>'..
+      ", '')
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['<HOST_PATH>', '-NoProfile', '-Command', '$e...de acceso '<HOST_PATH>'..\n", stderr='').returncode
+<PROJECT_ROOT>/tests\unit\test_imp20_build_release.py:319: AssertionError: ('install-doclenz.ps1', "No se pudo leer el archivo: No se puede encontrar una parte de la ruta de acceso '<HOST_PATH>'..
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\unit\test_imp20_updater.py:35: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   AssertionError: /api/v1/settings/backups/{filename}
+    assert '/api/v1/settings/backups/{filename}' in {'/api/v1/health': {'get': {'summary': 'Health', 'operationId': 'health_api_v1_health_get', 'responses': {'200': {'des...: {'description': 'Autenticaci¾n o base de datos no disponible.', 'content': {'application/json': {...}}}}, ...}}, ...}
+<PROJECT_ROOT>/tests\unit\test_imp20_contracts.py:38: AssertionError: /api/v1/settings/backups/{filename}
+E   AssertionError: /api/v1/settings/backups/{filename}
+    assert '/api/v1/settings/backups/{filename}' in {'/api/v1/health': {'get': {'summary': 'Health', 'operationId': 'health_api_v1_health_get', 'responses': {'200': {'des...: {'description': 'Autenticaci¾n o base de datos no disponible.', 'content': {'application/json': {...}}}}, ...}}, ...}
+<PROJECT_ROOT>/tests\unit\test_imp20_contracts.py:51: AssertionError: /api/v1/settings/backups/{filename}
+E   AssertionError: assert 44 == 48
+     +  where 44 = len(['health_api_v1_health_get', 'login_api_v1_auth_login_post', 'logout_api_v1_auth_logout_post', 'get_me_api_v1_auth_me_get', 'update_preferences_api_v1_auth_me_preferences_patch', 'list_users_api_v1_users_get', ...])
+<PROJECT_ROOT>/tests\unit\test_imp20_contracts.py:63: AssertionError: assert 44 == 48
+E   KeyError: '/api/v1/settings/backups/{filename}'
+<PROJECT_ROOT>/tests\unit\test_imp20_contracts.py:67: KeyError: '/api/v1/settings/backups/{filename}'
+E   AssertionError: UpdateStatusResponse
+    assert 'UpdateStatusResponse' in {'BackupArtifact': {'properties': {'filename': {'type': 'string', 'title': 'Filename'}, 'created_at': {'type': 'string...null'}], 'title': 'Backup Name'}}, 'type': 'object', 'title': 'Body_restore_backup_api_v1_settings_restore_post'}, ...}
+<PROJECT_ROOT>/tests\unit\test_imp20_contracts.py:101: AssertionError: UpdateStatusResponse
+E   AssertionError: {"detail":"Not Found"}
+    assert 404 == 204
+     +  where 404 = <Response [404 Not Found]>.status_code
+<PROJECT_ROOT>/tests\integration\ingestion\test_imp20_backup_delete.py:79: AssertionError: {"detail":"Not Found"}
+E   KeyError: 'error'
+<PROJECT_ROOT>/tests\integration\ingestion\test_imp20_backup_delete.py:103: KeyError: 'error'
+E   AssertionError: ('not-a-backup.zip', '{"detail":"Not Found"}')
+    assert 404 == 422
+     +  where 404 = <Response [404 Not Found]>.status_code
+<PROJECT_ROOT>/tests\integration\ingestion\test_imp20_backup_delete.py:124: AssertionError: ('not-a-backup.zip', '{"detail":"Not Found"}')
+E   assert 404 == 403
+     +  where 404 = <Response [404 Not Found]>.status_code
+<PROJECT_ROOT>/tests\integration\ingestion\test_imp20_backup_delete.py:143: assert 404 == 403
+E   AssertionError: {"error":{"code":"ORIGIN_NOT_ALLOWED"}}
+    assert 403 == 204
+     +  where 403 = <Response [403 Forbidden]>.status_code
+<PROJECT_ROOT>/tests\integration\ingestion\test_imp20_backup_delete.py:161: AssertionError: {"error":{"code":"ORIGIN_NOT_ALLOWED"}}
+E   assert 404 == 503
+     +  where 404 = <Response [404 Not Found]>.status_code
+<PROJECT_ROOT>/tests\integration\ingestion\test_imp20_backup_delete.py:179: assert 404 == 503
+E   AssertionError: {"detail":"Not Found"}
+    assert 404 == 200
+     +  where 404 = <Response [404 Not Found]>.status_code
+<PROJECT_ROOT>/tests\integration\ingestion\test_imp20_update_api.py:191: AssertionError: {"detail":"Not Found"}
+E   AttributeError: 'Settings' object has no attribute 'app_root'
+<PROJECT_ROOT>/backend\.venv\Lib\site-packages\pydantic\main.py:1110: AttributeError: 'Settings' object has no attribute 'app_root'
+E   AssertionError: {"detail":"Not Found"}
+    assert 404 == 200
+     +  where 404 = <Response [404 Not Found]>.status_code
+<PROJECT_ROOT>/tests\integration\ingestion\test_imp20_update_api.py:218: AssertionError: {"detail":"Not Found"}
+E   AssertionError: {"detail":"Not Found"}
+    assert 404 == 422
+     +  where 404 = <Response [404 Not Found]>.status_code
+<PROJECT_ROOT>/tests\integration\ingestion\test_imp20_update_api.py:296: AssertionError: {"detail":"Not Found"}
+E   AssertionError: ('false', '{"detail":"Not Found"}')
+    assert 404 == 422
+     +  where 404 = <Response [404 Not Found]>.status_code
+<PROJECT_ROOT>/tests\integration\ingestion\test_imp20_update_api.py:317: AssertionError: ('false', '{"detail":"Not Found"}')
+E   AssertionError: assert 404 == 403
+     +  where 404 = <Response [404 Not Found]>.status_code
+     +    where <Response [404 Not Found]> = _inspect(F02ApiContext(client=<starlette.testclient.TestClient object at 0x00000274827CDAC0>, sessions=sessionmaker(class_='Ses...-api-f2f7c07db7c14ac186cdc8af6dafc05d/scan'), signing_key='synthetic-f02-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'), b'PK\x03\x04\x14\x00\x00\x00\x08\x00\xb8\xa5\x8e]-\xf68:\xa4\x01\x00\x00\xd2\x02\x00\x00\r\x00\x00\x00manifest.jsonu\x...xba\x02\x00\x00frontend/dist/index.htmlPK\x05\x06\x00\x00\x00\x00\x06\x00\x06\x00x\x01\x00\x00\xfb\x02\x00\x00\x00\x00', headers={'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLXRlc3QiLCJqdGkiOiJhNzU0MTI5NS0yMjliLTQ...5OTc0OSwiaXNzIjoiZG9jbGVuei5sb2NhbCIsImF1ZCI6ImRvY2xlbnouYXBpIiwic3YiOjB9.T4iC8L0IM-3sAvcB4_aSoX8dtQGjcE-P5vyfu8ip09o'})
+<PROJECT_ROOT>/tests\integration\ingestion\test_imp20_update_api.py:335: AssertionError: assert 404 == 403
+E   AssertionError: {"detail":"Not Found"}
+    assert 404 == 200
+     +  where 404 = <Response [404 Not Found]>.status_code
+<PROJECT_ROOT>/tests\integration\ingestion\test_imp20_update_api.py:374: AssertionError: {"detail":"Not Found"}
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\integration\ingestion\test_imp20_update_api.py:29: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+<PROJECT_ROOT>/tests\integration\ingestion\test_imp20_update_api.py:29: ImportError: cannot import name 'updater' from 'app.modules.settings' (<PROJECT_ROOT>/backend\app\modules\settings\__init__.py)
+E   AttributeError: Settings(db_backend='sqlite', db_url='sqlite:///<PROJECT_ROOT>/tests/.tmp/settings-api-04597629b3b443609a1ba226c5765664/metadata.sqlite3', host='127.0.0.1', port=8000, api_prefix='/api/v1', storage_path='<HOST_PATH>', storage_quota_mb=2048, log_level='INFO', auth_secret=SecretStr('**********'), cors_allowed_origins=('http://127.0.0.1:5173', 'http://localhost:5173'), llm_enabled=False, llm_provider='disabled', disable_native_picker=False) has no attribute 'managed_restart'
+<PROJECT_ROOT>/tests\integration\ingestion\test_imp20_update_api.py:482: AttributeError: Settings(db_backend='sqlite', db_url='sqlite:///<PROJECT_ROOT>/tests/.tmp/settings-api-04597629b3b443609a1ba226c5765664/metadata.sqlite3', host='127.0.0.1', port=8000, api_prefix='/api/v1', storage_path='<HOST_PATH>', storage_quota_mb=2048, log_level='INFO', auth_secret=SecretStr('**********'), cors_allowed_origins=('http://127.0.0.1:5173', 'http://localhost:5173'), llm_enabled=False, llm_provider='disabled', disable_native_picker=False) has no attribute 'managed_restart'
+E   assert 404 == 200
+     +  where 404 = <Response [404 Not Found]>.status_code
+<PROJECT_ROOT>/tests\integration\ingestion\test_imp20_update_api.py:536: assert 404 == 200
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <PROJECT_ROOT>/backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED backend::test_canonical_version_is_synced_across_artifacts - ImportErr...
+FAILED backend::test_read_version_reads_root_and_falls_back - ModuleNotFoundE...
+FAILED backend::test_settings_defaults_include_local_production_origins - Ass...
+FAILED backend::test_settings_accept_comma_separated_origins_from_environment
+FAILED backend::test_cors_and_csrf_accept_local_production_origin - assert 40...
+FAILED backend::test_production_dist_serves_spa_assets_and_does_not_shadow_api
+FAILED backend::test_production_dist_confines_static_paths_against_traversal
+FAILED backend::test_gitignore_excludes_dist_releases - AssertionError: asser...
+FAILED backend::test_validate_release_entries_rejects_every_prohibited_path
+FAILED backend::test_build_release_synthetic_tree_writes_manifest_and_installer
+FAILED backend::test_build_release_aborts_when_prohibited_file_is_inside_whitelisted_tree
+FAILED backend::test_build_release_real_repo_with_skip_build - FileNotFoundEr...
+FAILED backend::test_tools_dist_static_security_contract - FileNotFoundError:...
+FAILED backend::test_powershell_scripts_parse_without_syntax_errors - Asserti...
+FAILED backend::test_inspect_valid_update_reports_versions_counts_and_hashes
+FAILED backend::test_inspect_flags_same_and_downgrade_versions[1.0.0-True] - ...
+FAILED backend::test_inspect_flags_same_and_downgrade_versions[0.9.9-False]
+FAILED backend::test_inspect_rejects_invalid_archive_and_missing_manifest - I...
+FAILED backend::test_inspect_rejects_invalid_manifest_schema[manifest_override0]
+FAILED backend::test_inspect_rejects_invalid_manifest_schema[manifest_override1]
+FAILED backend::test_inspect_rejects_invalid_manifest_schema[manifest_override2]
+FAILED backend::test_inspect_rejects_invalid_manifest_schema[manifest_override3]
+FAILED backend::test_inspect_rejects_invalid_manifest_schema[manifest_override4]
+FAILED backend::test_inspect_rejects_manifest_file_set_mismatch - ImportError...
+FAILED backend::test_inspect_rejects_hash_and_size_mismatch - ImportError: ca...
+FAILED backend::test_inspect_rejects_protected_paths[data/doclenz.db] - Impor...
+FAILED backend::test_inspect_rejects_protected_paths[data/documents/probe.pdf]
+FAILED backend::test_inspect_rejects_protected_paths[.env] - ImportError: can...
+FAILED backend::test_inspect_rejects_protected_paths[.env.local] - ImportErro...
+FAILED backend::test_inspect_rejects_protected_paths[.backups/doclenz-backup-20261214-01.zip]
+FAILED backend::test_inspect_rejects_protected_paths[frontend/dist/leak.db]
+FAILED backend::test_inspect_rejects_protected_paths[frontend/dist/leak.sqlite3]
+FAILED backend::test_inspect_rejects_protected_paths[frontend/dist/leak.sqlite-wal]
+FAILED backend::test_inspect_rejects_protected_paths[.git/config] - ImportErr...
+FAILED backend::test_inspect_rejects_protected_paths[.venv/pyvenv.cfg] - Impo...
+FAILED backend::test_inspect_rejects_protected_paths[node_modules/pkg/index.js]
+FAILED backend::test_inspect_rejects_protected_paths[tests/probe.py] - Import...
+FAILED backend::test_inspect_rejects_protected_paths[reports/probe.md] - Impo...
+FAILED backend::test_inspect_rejects_protected_paths[temporary/probe.txt] - I...
+FAILED backend::test_inspect_rejects_protected_paths[.agents/roles/developer.md]
+FAILED backend::test_inspect_rejects_protected_paths[.pi/probe.json] - Import...
+FAILED backend::test_inspect_rejects_protected_paths[docs/sdd/probe.md] - Imp...
+FAILED backend::test_inspect_rejects_protected_paths[IMP/probe.txt] - ImportE...
+FAILED backend::test_inspect_rejects_protected_paths[IMP2/probe.txt] - Import...
+FAILED backend::test_inspect_rejects_protected_paths[backend/app/.env] - Impo...
+FAILED backend::test_inspect_rejects_protected_paths[backend/app/data/probe.txt]
+FAILED backend::test_inspect_rejects_zip_slip_paths[../evil.txt] - ImportErro...
+FAILED backend::test_inspect_rejects_zip_slip_paths[frontend/../../evil.txt]
+FAILED backend::test_inspect_rejects_zip_slip_paths[/abs.txt] - ImportError: ...
+FAILED backend::test_inspect_rejects_zip_slip_paths[frontend\\dist\\index.html]
+FAILED backend::test_inspect_rejects_zip_slip_paths[<HOST_PATH>] - ImportError...
+FAILED backend::test_inspect_rejects_zip_slip_paths[frontend/dist/./index.html]
+FAILED backend::test_inspect_rejects_symlink_entries - ImportError: cannot im...
+FAILED backend::test_inspect_rejects_duplicate_entries - ImportError: cannot ...
+FAILED backend::test_inspect_rejects_zip_bombs_by_ratio_and_total_size - Impo...
+FAILED backend::test_read_app_version_and_status_helpers - ImportError: canno...
+FAILED backend::test_apply_staged_update_applies_files_and_calls_migration - ...
+FAILED backend::test_apply_staged_update_rolls_back_when_migration_fails - Im...
+FAILED backend::test_apply_staged_update_rolls_back_when_copy_fails - ImportE...
+FAILED backend::test_imp20_operations_have_stable_operation_ids - AssertionEr...
+FAILED backend::test_fully_qualified_operation_ids_match_expected_new_ids - A...
+FAILED backend::test_operation_ids_remain_unique_and_count_is_48_after_imp20
+FAILED backend::test_delete_backup_documents_no_content_and_error_responses
+FAILED backend::test_update_inspection_and_status_schemas_are_exported - Asse...
+FAILED backend::test_admin_deletes_existing_backup_and_listing_clears - Asser...
+FAILED backend::test_delete_missing_backup_returns_404 - KeyError: 'error'
+FAILED backend::test_delete_rejects_invalid_internal_and_traversal_names - As...
+FAILED backend::test_delete_requires_admin - assert 404 == 403
+FAILED backend::test_delete_cookie_write_checks_origin_and_accepts_port_8000
+FAILED backend::test_delete_maps_storage_and_unlink_errors_without_leaking_details
+FAILED backend::test_status_admin_reads_isolated_root_and_enforces_rbac - Ass...
+FAILED backend::test_status_uses_settings_app_root_when_state_override_is_absent
+FAILED backend::test_inspect_valid_same_downgrade_and_csrf - AssertionError: ...
+FAILED backend::test_inspect_rejects_stable_errors_without_leaking_details - ...
+FAILED backend::test_apply_requires_confirmation_and_revalidates_archive - As...
+FAILED backend::test_update_endpoints_enforce_admin_and_csrf - AssertionError...
+FAILED backend::test_apply_in_process_preserves_data_env_backups_users_and_receipts
+FAILED backend::test_apply_rolls_back_on_migration_failure_and_reports_500 - ...
+FAILED backend::test_apply_rolls_back_on_copy_failure - ImportError: cannot i...
+FAILED backend::test_apply_managed_mode_spawns_detached_worker_and_keeps_staging
+FAILED backend::test_inspect_does_not_modify_root_or_create_backups - assert ...
+81 failed, 1 passed, 1 warning in 15.24s

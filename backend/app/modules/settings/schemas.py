@@ -73,3 +73,31 @@ class RestoreResponse(StrictSettingsSchema):
     restored_documents: int
     restored_receipts: int
     pre_restore_backup: str | None
+
+
+UpdateStatusValue = Literal["applied", "restarting", "failed"]
+
+
+class UpdateStatusResponse(StrictSettingsSchema):
+    current_version: str
+    update_supported: bool
+    last_update_status: UpdateStatusValue | None
+
+
+class UpdateInspectionResponse(StrictSettingsSchema):
+    valid: bool
+    current_version: str
+    target_version: str
+    file_count: int
+    total_bytes: int
+    sha256_verified: bool
+    is_same_version: bool
+    is_downgrade: bool
+
+
+class UpdateApplyResponse(StrictSettingsSchema):
+    status: Literal["applied", "restarting"]
+    previous_version: str
+    target_version: str
+    backup_created: bool
+    restart_required: bool

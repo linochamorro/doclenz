@@ -1,0 +1,323 @@
+"""Genera el ZIP de actualización y el instalador Windows de DocLenz."""
+
+# ruff: noqa: N999 -- nombre del script fijado por el contrato de tarea.
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import zipfile
+from collections.abc import Iterable, Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_OUTPUT_DIRNAME = "dist-releases"
+UPDATE_FORMAT_VERSION = 1
+UPDATE_APP_NAME = "doclenz"
+MANIFEST_NAME = "manifest.json"
+
+_UPDATE_EXACT = (
+    "VERSION",
+    "backend/alembic.ini",
+    "backend/pyproject.toml",
+    "backend/uv.lock",
+    "tools/dist/Iniciar-DocLenz.bat",
+    "tools/dist/apply-update.ps1",
+    ".env.example",
+)
+_UPDATE_PREFIXES = (
+    "backend/app/",
+    "backend/alembic/",
+    "frontend/dist/",
+)
+_PROHIBITED_SEGMENTS = frozenset(
+    {
+        "data",
+        ".backups",
+        ".git",
+        ".venv",
+        "node_modules",
+        "tests",
+        "reports",
+        "temporary",
+        ".agents",
+        ".pi",
+        "imp",
+        "imp2",
+    }
+)
+_PROHIBITED_SUFFIXES = (".db", ".sqlite", ".sqlite3", ".sqlite-wal", ".sqlite-shm")
+_VERSION_PATTERN = re.compile(r"^[0-9A-Za-z][0-9A-Za-z._+-]{0,63}$")
+
+
+class ReleaseError(RuntimeError):
+    """Error de empaquetado o de la guardia de archivos prohibidos."""
+
+
+def _is_prohibited(path: str) -> bool:
+    lower = path.replace("\\", "/").lower()
+    if lower == MANIFEST_NAME:
+        return False
+    if lower == ".env" or (lower.startswith(".env.") and lower != ".env.example"):
+        return True
+    parts = lower.split("/")
+    if any(part == ".env" or (part.startswith(".env.") and part != ".env.example") for part in parts):
+        return True
+    if any(part in _PROHIBITED_SEGMENTS for part in parts):
+        return True
+    if any(parts[index] == "docs" and parts[index + 1] == "sdd" for index in range(len(parts) - 1)):
+        return True
+    name = parts[-1]
+    return name.endswith(_PROHIBITED_SUFFIXES) or ".sqlite" in name
+
+
+def validate_release_entries(entries: Iterable[str]) -> None:
+    """Aborta si alguna entrada del paquete toca archivos prohibidos o inseguros."""
+
+    for entry in entries:
+        if not isinstance(entry, str) or not entry or "\x00" in entry:
+            raise ReleaseError("Entrada de paquete vacía o inválida")
+        normalized = entry.replace("\\", "/")
+        if normalized.startswith("/") or re.match(r"^[A-Za-z]:", normalized):
+            raise ReleaseError("Entrada de paquete con ruta absoluta")
+        if any(part in {"", ".", ".."} for part in normalized.split("/")):
+            raise ReleaseError("Entrada de paquete con traversal")
+        if _is_prohibited(normalized):
+            raise ReleaseError(f"Archivo prohibido detectado: {normalized}")
+
+
+def _is_whitelisted_update_path(relative: str) -> bool:
+    if relative in _UPDATE_EXACT:
+        return True
+    return any(relative.startswith(prefix) for prefix in _UPDATE_PREFIXES)
+
+
+def _collect_update_files(source_root: Path) -> list[tuple[str, Path]]:
+    collected: dict[str, Path] = {}
+    for relative in _UPDATE_EXACT:
+        candidate = source_root / relative
+        if candidate.is_symlink() or not candidate.is_file():
+            raise ReleaseError(f"Falta archivo requerido: {relative}")
+        validate_release_entries([relative])
+        collected[relative] = candidate
+    for prefix in _UPDATE_PREFIXES:
+        directory = source_root / prefix.rstrip("/")
+        if not directory.is_dir():
+            raise ReleaseError(f"Falta directorio requerido: {prefix}")
+        for candidate in sorted(directory.rglob("*")):
+            if candidate.is_dir() or candidate.is_symlink():
+                continue
+            if "__pycache__" in candidate.parts or candidate.suffix in {".pyc", ".pyo"}:
+                continue
+            relative = candidate.relative_to(source_root).as_posix()
+            validate_release_entries([relative])
+            if not _is_whitelisted_update_path(relative):
+                raise ReleaseError(f"Archivo fuera de la lista blanca: {relative}")
+            collected[relative] = candidate
+    return [(relative, collected[relative]) for relative in sorted(collected)]
+
+
+def _hash_file(path: Path) -> tuple[str, int]:
+    digest = hashlib.sha256()
+    size = 0
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+            size += len(chunk)
+    return digest.hexdigest(), size
+
+
+def _manifest_bytes(version: str, files: list[dict[str, Any]]) -> bytes:
+    manifest = {
+        "format_version": UPDATE_FORMAT_VERSION,
+        "app": UPDATE_APP_NAME,
+        "version": version,
+        "built_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+        "files": files,
+    }
+    return (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode(
+        "utf-8"
+    )
+
+
+def _verify_update_zip(update_zip: Path) -> None:
+    with zipfile.ZipFile(update_zip) as archive:
+        names = archive.namelist()
+        validate_release_entries(names)
+        if MANIFEST_NAME not in names:
+            raise ReleaseError("El ZIP de actualización no contiene manifest.json")
+        manifest = json.loads(archive.read(MANIFEST_NAME).decode("utf-8"))
+        raw_files = manifest.get("files")
+        if not isinstance(raw_files, list):
+            raise ReleaseError("Manifiesto sin lista de archivos")
+        listed: dict[str, dict[str, Any]] = {}
+        for item in raw_files:
+            if not isinstance(item, dict) or not isinstance(item.get("path"), str):
+                raise ReleaseError("Entrada de manifiesto inválida")
+            path = item["path"]
+            if path in listed or path == MANIFEST_NAME:
+                raise ReleaseError("Manifiesto con rutas duplicadas o manifiesto listado")
+            listed[path] = item
+        file_names = set(names) - {MANIFEST_NAME}
+        if set(listed) != file_names:
+            raise ReleaseError("El manifiesto no coincide con las entradas del ZIP")
+        for path, item in listed.items():
+            content = archive.read(path)
+            if item.get("size") != len(content):
+                raise ReleaseError("Tamaño de archivo no coincide con el manifiesto")
+            if item.get("sha256") != hashlib.sha256(content).hexdigest():
+                raise ReleaseError("SHA-256 de archivo no coincide con el manifiesto")
+
+
+def _run_frontend_build(source_root: Path) -> None:
+    executable = shutil.which("pnpm")
+    if executable is None:
+        raise ReleaseError("pnpm no está disponible; usa --skip-build")
+    command = [executable, "--dir", "frontend", "build"]
+    if os.name == "nt" and Path(executable).suffix.lower() in {".cmd", ".bat"}:
+        command = ["cmd.exe", "/d", "/c", executable, "--dir", "frontend", "build"]
+    result = subprocess.run(command, cwd=source_root, check=False)
+    if result.returncode != 0:
+        raise ReleaseError("La compilación de frontend falló")
+
+
+def _write_update_zip(
+    source_root: Path, output_dir: Path, version: str
+) -> Path:
+    files = _collect_update_files(source_root)
+    manifest_files: list[dict[str, Any]] = []
+    for relative, path in files:
+        sha256, size = _hash_file(path)
+        manifest_files.append({"path": relative, "sha256": sha256, "size": size})
+    update_zip = output_dir / f"doclenz-update-v{version}.zip"
+    temporary = output_dir / f".doclenz-update-v{version}.{uuid4().hex}.tmp"
+    try:
+        with zipfile.ZipFile(
+            temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
+        ) as archive:
+            archive.writestr(MANIFEST_NAME, _manifest_bytes(version, manifest_files))
+            for relative, path in files:
+                archive.write(path, arcname=relative)
+        _verify_update_zip(temporary)
+        os.replace(temporary, update_zip)
+    except Exception:
+        try:
+            temporary.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+    return update_zip
+
+
+def _write_installer_zip(
+    source_root: Path, output_dir: Path, version: str, update_zip: Path
+) -> Path:
+    installer_sources = [
+        ("Instalar-DocLenz.bat", "tools/dist/Instalar-DocLenz.bat"),
+        ("scripts/install-doclenz.ps1", "tools/dist/install-doclenz.ps1"),
+        ("README-INSTALACION.txt", "tools/dist/README-INSTALACION.txt"),
+    ]
+    entries = [arcname for arcname, _ in installer_sources] + [update_zip.name]
+    validate_release_entries(entries)
+    for _, relative in installer_sources:
+        candidate = source_root / relative
+        if candidate.is_symlink() or not candidate.is_file():
+            raise ReleaseError(f"Falta archivo de instalador: {relative}")
+    installer_zip = output_dir / f"doclenz-installer-v{version}.zip"
+    temporary = output_dir / f".doclenz-installer-v{version}.{uuid4().hex}.tmp"
+    expected_payload = update_zip.read_bytes()
+    try:
+        with zipfile.ZipFile(
+            temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
+        ) as archive:
+            for arcname, relative in installer_sources:
+                archive.write(source_root / relative, arcname=arcname)
+            archive.write(update_zip, arcname=update_zip.name)
+        with zipfile.ZipFile(temporary) as written:
+            names = written.namelist()
+            validate_release_entries(names)
+            if set(names) != set(entries):
+                raise ReleaseError("El instalador no contiene exactamente las entradas esperadas")
+            if written.read(update_zip.name) != expected_payload:
+                raise ReleaseError("El payload embebido del instalador no coincide")
+        os.replace(temporary, installer_zip)
+    except Exception:
+        try:
+            temporary.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+    return installer_zip
+
+
+def build_release(
+    *,
+    source_root: Path | str = PROJECT_ROOT,
+    output_dir: Path | str | None = None,
+    version: str | None = None,
+    skip_build: bool = False,
+) -> dict[str, str]:
+    """Construye `doclenz-update` y `doclenz-installer` en `output_dir`."""
+
+    root = Path(source_root).resolve()
+    destination = (
+        Path(output_dir).resolve()
+        if output_dir is not None
+        else root / DEFAULT_OUTPUT_DIRNAME
+    )
+    if version is None:
+        try:
+            resolved_version = (root / "VERSION").read_text(encoding="utf-8").strip()
+        except OSError as error:
+            raise ReleaseError("No se encontró VERSION en la raíz de origen") from error
+    else:
+        resolved_version = version.strip()
+    if not _VERSION_PATTERN.fullmatch(resolved_version):
+        raise ReleaseError("Versión de release inválida")
+    if not skip_build:
+        _run_frontend_build(root)
+    destination.mkdir(parents=True, exist_ok=True)
+    update_zip = _write_update_zip(root, destination, resolved_version)
+    installer_zip = _write_installer_zip(root, destination, resolved_version, update_zip)
+    return {
+        "version": resolved_version,
+        "update_zip": update_zip.name,
+        "installer_zip": installer_zip.name,
+    }
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Genera los paquetes de DocLenz.")
+    parser.add_argument("--version", default=None, help="versión de release (por defecto VERSION)")
+    parser.add_argument(
+        "--skip-build",
+        action="store_true",
+        help="no ejecuta pnpm --dir frontend build",
+    )
+    parser.add_argument(
+        "--output-dir",
+        default=str(PROJECT_ROOT / DEFAULT_OUTPUT_DIRNAME),
+        help="directorio de salida (por defecto dist-releases/)",
+    )
+    args = parser.parse_args(argv)
+    result = build_release(
+        source_root=PROJECT_ROOT,
+        output_dir=args.output_dir,
+        version=args.version,
+        skip_build=args.skip_build,
+    )
+    print(f"update: {result['update_zip']}")
+    print(f"installer: {result['installer_zip']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

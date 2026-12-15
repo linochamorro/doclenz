@@ -24,6 +24,13 @@ export interface components {
       "sha256": string;
       "size_bytes": number;
     };
+    "Body_apply_update":     {
+      "confirm"?: boolean;
+      "file": string;
+    };
+    "Body_inspect_update":     {
+      "file": string;
+    };
     "Body_restore_backup_api_v1_settings_restore_post":     {
       "backup_name"?: string | null;
       "file"?: string | null;
@@ -498,6 +505,28 @@ export interface components {
       "usage_ratio": number;
       "used_bytes": number;
       "warning_active": boolean;
+    };
+    "UpdateApplyResponse":     {
+      "backup_created": boolean;
+      "previous_version": string;
+      "restart_required": boolean;
+      "status": "applied" | "restarting";
+      "target_version": string;
+    };
+    "UpdateInspectionResponse":     {
+      "current_version": string;
+      "file_count": number;
+      "is_downgrade": boolean;
+      "is_same_version": boolean;
+      "sha256_verified": boolean;
+      "target_version": string;
+      "total_bytes": number;
+      "valid": boolean;
+    };
+    "UpdateStatusResponse":     {
+      "current_version": string;
+      "last_update_status": "applied" | "restarting" | "failed" | null;
+      "update_supported": boolean;
     };
     "UserCreate":     {
       "display_name": string;

@@ -6,8 +6,17 @@ from pathlib import Path
 from typing import Annotated, cast
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Request,
+    UploadFile,
+)
+from fastapi.responses import FileResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -28,6 +37,7 @@ from app.core.dependencies import (
     require_cookie_write_origin,
 )
 from app.domain.quota import BYTES_PER_MIB, quota_snapshot
+from app.modules.settings import updater
 from app.modules.settings.backup import (
     MAX_RESTORE_ARCHIVE_BYTES,
     BackupBackendUnsupported,
@@ -48,9 +58,26 @@ from app.modules.settings.schemas import (
     RestoreResponse,
     SystemSettingsPatch,
     SystemSettingsResponse,
+    UpdateApplyResponse,
+    UpdateInspectionResponse,
+    UpdateStatusResponse,
 )
 
 settings_router = APIRouter(prefix="/settings", tags=["settings"])
+
+_BACKUP_DELETE_PATH = "/backups" + "/{filename}"
+_UPDATE_STATUS_PATH = "/update" + "/status"
+_UPDATE_INSPECT_PATH = "/update" + "/inspect"
+_UPDATE_APPLY_PATH = "/update" + "/apply"
+
+
+def _update_app_root(request: Request, app_settings: Settings) -> Path:
+    override = getattr(request.app.state, "update_app_root", None)
+    if override is not None and str(override).strip():
+        return Path(str(override))
+    if app_settings.app_root:
+        return Path(app_settings.app_root)
+    return updater.PROJECT_ROOT
 
 
 def _load_system_settings(session: Session, app_settings: Settings) -> SystemSettings:
@@ -264,6 +291,49 @@ def list_backups(
     return BackupListResponse(backups=[BackupArtifact(**item) for item in items])
 
 
+@settings_router.delete(
+    _BACKUP_DELETE_PATH,
+    status_code=204,
+    response_class=Response,
+    operation_id="delete_backup",
+    responses={
+        404: {"description": "Respaldo inexistente."},
+        422: {"description": "Nombre de respaldo inválido."},
+        500: {"description": "No se pudo eliminar el respaldo."},
+        503: {"description": "Almacenamiento no disponible."},
+    },
+)
+def delete_backup(
+    filename: str,
+    request: Request,
+    _: Annotated[User, Depends(require_admin)],
+    session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+) -> Response:
+    """Elimina un respaldo local existente validando estrictamente su nombre."""
+
+    require_cookie_write_origin(request, app_settings)
+    row = _load_system_settings(session, app_settings)
+    adapter = _storage_adapter(row)
+    try:
+        with adapter._lock:
+            artifact = resolve_backup_artifact(adapter, filename)
+            artifact.unlink()
+    except BackupNameError as error:
+        raise HTTPException(
+            status_code=422, detail={"code": "INVALID_BACKUP_NAME"}
+        ) from error
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=404, detail={"code": "BACKUP_NOT_FOUND"}) from error
+    except StoragePathError as error:
+        raise HTTPException(status_code=503, detail={"code": "STORAGE_UNAVAILABLE"}) from error
+    except OSError as error:
+        raise HTTPException(
+            status_code=500, detail={"code": "BACKUP_DELETE_FAILED"}
+        ) from error
+    return Response(status_code=204)
+
+
 @settings_router.get("/backups/{filename}/download")
 def download_backup(
     filename: str,
@@ -384,3 +454,205 @@ async def restore_backup(
         if upload_directory is not None:
             shutil.rmtree(upload_directory, ignore_errors=True)
     return RestoreResponse(**result)
+
+
+async def _stage_update_upload(upload: UploadFile, target: Path) -> None:
+    try:
+        flags = (
+            os.O_CREAT
+            | os.O_EXCL
+            | os.O_WRONLY
+            | getattr(os, "O_NOFOLLOW", 0)
+            | getattr(os, "O_BINARY", 0)
+        )
+        descriptor = os.open(target, flags, 0o600)
+    except OSError as error:
+        raise updater.UpdateError("UPDATE_APPLY_FAILED", status_code=500) from error
+    total = 0
+    try:
+        with os.fdopen(descriptor, "wb", closefd=False) as output:
+            while chunk := await upload.read(1024 * 1024):
+                total += len(chunk)
+                if total > updater.MAX_UPDATE_ARCHIVE_BYTES:
+                    raise updater.UpdateError("UPDATE_TOO_LARGE")
+                output.write(chunk)
+            output.flush()
+            os.fsync(descriptor)
+    except Exception:
+        os.close(descriptor)
+        try:
+            target.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+    os.close(descriptor)
+    if total == 0:
+        try:
+            target.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise updater.UpdateError("INVALID_UPDATE_ARCHIVE")
+
+
+@settings_router.get(
+    _UPDATE_STATUS_PATH,
+    response_model=UpdateStatusResponse,
+    operation_id="get_update_status",
+)
+def get_update_status(
+    request: Request,
+    _: Annotated[User, Depends(require_admin)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+) -> UpdateStatusResponse:
+    """Estado de actualización local visible solo para `admin`."""
+
+    app_root = _update_app_root(request, app_settings)
+    supported = app_root.is_dir() and os.access(app_root, os.W_OK)
+    return UpdateStatusResponse(
+        current_version=updater.read_app_version(app_root),
+        update_supported=supported,
+        last_update_status=updater.read_update_status(app_root),
+    )
+
+
+@settings_router.post(
+    _UPDATE_INSPECT_PATH,
+    response_model=UpdateInspectionResponse,
+    operation_id="inspect_update",
+    responses={
+        422: {"description": "Archivo de actualización inválido o inseguro."},
+        500: {"description": "No se pudo preparar la inspección."},
+    },
+)
+async def inspect_update(
+    request: Request,
+    _: Annotated[User, Depends(require_admin)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+    file: Annotated[UploadFile, File()],
+) -> UpdateInspectionResponse:
+    """Inspecciona un ZIP de actualización sin modificar la instalación."""
+
+    require_cookie_write_origin(request, app_settings)
+    app_root = _update_app_root(request, app_settings)
+    job_dir: Path | None = None
+    try:
+        try:
+            _job_id, job_dir = updater.prepare_update_job(app_root)
+            archive_path = job_dir / "archive.zip"
+            await _stage_update_upload(file, archive_path)
+            validated = updater.validate_update_archive(
+                archive_path,
+                current_version=updater.read_app_version(app_root),
+            )
+        except updater.UpdateError as error:
+            raise HTTPException(
+                status_code=error.status_code, detail={"code": error.code}
+            ) from error
+        return UpdateInspectionResponse(
+            valid=True,
+            current_version=validated.current_version,
+            target_version=validated.target_version,
+            file_count=validated.file_count,
+            total_bytes=validated.total_bytes,
+            sha256_verified=True,
+            is_same_version=validated.is_same_version,
+            is_downgrade=validated.is_downgrade,
+        )
+    finally:
+        try:
+            await file.close()
+        except Exception:
+            pass
+        if job_dir is not None:
+            updater.cleanup_update_job(job_dir)
+
+
+@settings_router.post(
+    _UPDATE_APPLY_PATH,
+    response_model=UpdateApplyResponse,
+    operation_id="apply_update",
+    responses={
+        422: {"description": "Actualización inválida o confirmación ausente."},
+        500: {"description": "No se pudo aplicar la actualización; se revirtió."},
+    },
+)
+async def apply_update(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    _: Annotated[User, Depends(require_admin)],
+    session: Annotated[Session, Depends(database_session)],
+    app_settings: Annotated[Settings, Depends(request_settings)],
+    file: Annotated[UploadFile, File()],
+    confirm: Annotated[bool, Form()] = False,
+) -> UpdateApplyResponse:
+    """Aplica una actualización ZIP verificada con respaldo preventivo y rollback."""
+
+    require_cookie_write_origin(request, app_settings)
+    job_dir: Path | None = None
+    keep_job = False
+    try:
+        if not confirm:
+            raise HTTPException(
+                status_code=422, detail={"code": "UPDATE_CONFIRMATION_REQUIRED"}
+            )
+        app_root = _update_app_root(request, app_settings)
+        try:
+            _job_id, job_dir = updater.prepare_update_job(app_root)
+            archive_path = job_dir / "archive.zip"
+            await _stage_update_upload(file, archive_path)
+            row = _load_system_settings(session, app_settings)
+            adapter = _storage_adapter(row)
+            outcome = updater.apply_update_archive(
+                app_root=app_root,
+                job_dir=job_dir,
+                archive_path=archive_path,
+                current_version=updater.read_app_version(app_root),
+                session=session,
+                storage=adapter,
+                managed=updater.managed_restart_enabled(app_settings.managed_restart),
+            )
+        except updater.UpdateError as error:
+            raise HTTPException(
+                status_code=error.status_code, detail={"code": error.code}
+            ) from error
+        except BackupIntegrityError as error:
+            raise HTTPException(
+                status_code=409, detail={"code": "BACKUP_INTEGRITY_FAILED"}
+            ) from error
+        except BackupBackendUnsupported as error:
+            raise HTTPException(
+                status_code=501, detail={"code": "BACKUP_BACKEND_UNSUPPORTED"}
+            ) from error
+        except DiskReserveProtected as error:
+            raise HTTPException(
+                status_code=413, detail={"code": "DISK_RESERVE_PROTECTED"}
+            ) from error
+        except StoragePathError as error:
+            raise HTTPException(
+                status_code=503, detail={"code": "STORAGE_UNAVAILABLE"}
+            ) from error
+        except HTTPException:
+            raise
+        except Exception as error:
+            updater.record_update_status(app_root, "failed")
+            raise HTTPException(
+                status_code=500, detail={"code": "UPDATE_APPLY_FAILED"}
+            ) from error
+        if outcome.status == "restarting":
+            keep_job = True
+            if updater.running_under_uvicorn():
+                background_tasks.add_task(updater.schedule_process_shutdown)
+        return UpdateApplyResponse(
+            status=outcome.status,
+            previous_version=outcome.previous_version,
+            target_version=outcome.target_version,
+            backup_created=outcome.backup_created,
+            restart_required=outcome.restart_required,
+        )
+    finally:
+        try:
+            await file.close()
+        except Exception:
+            pass
+        if job_dir is not None and not keep_job:
+            updater.cleanup_update_job(job_dir)

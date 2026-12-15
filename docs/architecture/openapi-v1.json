@@ -108,6 +108,39 @@
         "title": "BackupResponse",
         "type": "object"
       },
+      "Body_apply_update": {
+        "properties": {
+          "confirm": {
+            "default": false,
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_apply_update",
+        "type": "object"
+      },
+      "Body_inspect_update": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_inspect_update",
+        "type": "object"
+      },
       "Body_restore_backup_api_v1_settings_restore_post": {
         "properties": {
           "backup_name": {
@@ -3537,6 +3570,129 @@
         "title": "SystemSettingsResponse",
         "type": "object"
       },
+      "UpdateApplyResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "backup_created": {
+            "title": "Backup Created",
+            "type": "boolean"
+          },
+          "previous_version": {
+            "title": "Previous Version",
+            "type": "string"
+          },
+          "restart_required": {
+            "title": "Restart Required",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "applied",
+              "restarting"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_version": {
+            "title": "Target Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "previous_version",
+          "target_version",
+          "backup_created",
+          "restart_required"
+        ],
+        "title": "UpdateApplyResponse",
+        "type": "object"
+      },
+      "UpdateInspectionResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "current_version": {
+            "title": "Current Version",
+            "type": "string"
+          },
+          "file_count": {
+            "title": "File Count",
+            "type": "integer"
+          },
+          "is_downgrade": {
+            "title": "Is Downgrade",
+            "type": "boolean"
+          },
+          "is_same_version": {
+            "title": "Is Same Version",
+            "type": "boolean"
+          },
+          "sha256_verified": {
+            "title": "Sha256 Verified",
+            "type": "boolean"
+          },
+          "target_version": {
+            "title": "Target Version",
+            "type": "string"
+          },
+          "total_bytes": {
+            "title": "Total Bytes",
+            "type": "integer"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid",
+          "current_version",
+          "target_version",
+          "file_count",
+          "total_bytes",
+          "sha256_verified",
+          "is_same_version",
+          "is_downgrade"
+        ],
+        "title": "UpdateInspectionResponse",
+        "type": "object"
+      },
+      "UpdateStatusResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "current_version": {
+            "title": "Current Version",
+            "type": "string"
+          },
+          "last_update_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "applied",
+                  "restarting",
+                  "failed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Update Status"
+          },
+          "update_supported": {
+            "title": "Update Supported",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "current_version",
+          "update_supported",
+          "last_update_status"
+        ],
+        "title": "UpdateStatusResponse",
+        "type": "object"
+      },
       "UserCreate": {
         "additionalProperties": false,
         "properties": {
@@ -6378,6 +6534,79 @@
         ]
       }
     },
+    "/api/v1/settings/backups/{filename}": {
+      "delete": {
+        "description": "Elimina un respaldo local existente validando estrictamente su nombre.",
+        "operationId": "delete_backup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "filename",
+            "required": true,
+            "schema": {
+              "title": "Filename",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Origen no permitido o permisos insuficientes para la operación."
+          },
+          "404": {
+            "description": "Respaldo inexistente."
+          },
+          "422": {
+            "description": "Nombre de respaldo inválido."
+          },
+          "500": {
+            "description": "No se pudo eliminar el respaldo."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Delete Backup",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
     "/api/v1/settings/backups/{filename}/download": {
       "get": {
         "description": "Descarga un respaldo existente validando estrictamente su nombre.",
@@ -6727,6 +6956,218 @@
           }
         ],
         "summary": "Patch System Settings",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/update/apply": {
+      "post": {
+        "description": "Aplica una actualización ZIP verificada con respaldo preventivo y rollback.",
+        "operationId": "apply_update",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_apply_update"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateApplyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Origen no permitido o permisos insuficientes para la operación."
+          },
+          "422": {
+            "description": "Actualización inválida o confirmación ausente."
+          },
+          "500": {
+            "description": "No se pudo aplicar la actualización; se revirtió."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Apply Update",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/update/inspect": {
+      "post": {
+        "description": "Inspecciona un ZIP de actualización sin modificar la instalación.",
+        "operationId": "inspect_update",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_inspect_update"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateInspectionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Origen no permitido o permisos insuficientes para la operación."
+          },
+          "422": {
+            "description": "Archivo de actualización inválido o inseguro."
+          },
+          "500": {
+            "description": "No se pudo preparar la inspección."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Inspect Update",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/update/status": {
+      "get": {
+        "description": "Estado de actualización local visible solo para `admin`.",
+        "operationId": "get_update_status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Credenciales ausentes, inválidas, expiradas o revocadas."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Origen no permitido o permisos insuficientes para la operación."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Autenticación o base de datos no disponible."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Get Update Status",
         "tags": [
           "settings"
         ]
