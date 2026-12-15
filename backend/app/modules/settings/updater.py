@@ -48,6 +48,7 @@ MAX_UPDATE_ENTRY_BYTES = 100 * 1024 * 1024
 MAX_UPDATE_COMPRESSION_RATIO = 100
 MIN_RATIO_CHECK_BYTES = 64 * 1024
 MAX_UPDATE_MANIFEST_BYTES = 4 * 1024 * 1024
+MAX_VERSION_FILE_BYTES = 1024
 
 _VERSION_PATTERN = re.compile(r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
@@ -325,9 +326,13 @@ def _manifest_files(manifest: dict[str, Any]) -> dict[str, UpdateFileSpec]:
             raise UpdateError("UPDATE_MANIFEST_INVALID")
         if isinstance(size, bool) or not isinstance(size, int) or size < 0:
             raise UpdateError("UPDATE_MANIFEST_INVALID")
+        if path == "VERSION" and size > MAX_VERSION_FILE_BYTES:
+            raise UpdateError("UPDATE_MANIFEST_INVALID")
         if path in files:
             raise UpdateError("UPDATE_MANIFEST_INVALID")
         files[path] = UpdateFileSpec(path=path, sha256=sha256, size=size)
+    if not files or "VERSION" not in files:
+        raise UpdateError("UPDATE_MANIFEST_INVALID")
     return files
 
 
@@ -336,6 +341,7 @@ def _extract_verified_files(
     file_entries: dict[str, zipfile.ZipInfo],
     specs: dict[str, UpdateFileSpec],
     extract_dir: Path | None,
+    manifest_version: str,
 ) -> int:
     total_bytes = 0
     extract_root: Path | None = None
@@ -349,6 +355,7 @@ def _extract_verified_files(
         spec = specs[path]
         digest = hashlib.sha256()
         size = 0
+        version_content = bytearray() if path == "VERSION" else None
         target: Path | None = None
         descriptor: int | None = None
         if extract_root is not None:
@@ -383,6 +390,8 @@ def _extract_verified_files(
                         if size > spec.size:
                             raise UpdateError("UPDATE_HASH_MISMATCH")
                         digest.update(chunk)
+                        if version_content is not None:
+                            version_content.extend(chunk)
                         if output is not None:
                             output.write(chunk)
                     if output is not None:
@@ -403,6 +412,13 @@ def _extract_verified_files(
                     pass
         if size != spec.size or digest.hexdigest() != spec.sha256:
             raise UpdateError("UPDATE_HASH_MISMATCH")
+        if version_content is not None:
+            try:
+                version_text = version_content.decode("utf-8")
+            except UnicodeDecodeError as error:
+                raise UpdateError("UPDATE_MANIFEST_INVALID") from error
+            if version_text.strip() != manifest_version:
+                raise UpdateError("UPDATE_MANIFEST_INVALID")
         total_bytes += size
         if total_bytes > MAX_UPDATE_UNCOMPRESSED_BYTES:
             raise UpdateError("UPDATE_TOO_LARGE")
@@ -432,12 +448,14 @@ def validate_update_archive(
             specs = _manifest_files(manifest)
             if set(specs) != set(file_entries):
                 raise UpdateError("UPDATE_MANIFEST_INVALID")
-            total_bytes = _extract_verified_files(archive, file_entries, specs, extract_dir)
+            target_version = str(manifest["version"])
+            total_bytes = _extract_verified_files(
+                archive, file_entries, specs, extract_dir, target_version
+            )
     except UpdateError:
         raise
     except (zipfile.BadZipFile, OSError) as error:
         raise UpdateError("INVALID_UPDATE_ARCHIVE") from error
-    target_version = str(manifest["version"])
     return ValidatedUpdate(
         current_version=current_version,
         target_version=target_version,

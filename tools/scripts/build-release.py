@@ -10,6 +10,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import zipfile
 from collections.abc import Iterable, Sequence
@@ -100,28 +101,124 @@ def _is_whitelisted_update_path(relative: str) -> bool:
     return any(relative.startswith(prefix) for prefix in _UPDATE_PREFIXES)
 
 
-def _collect_update_files(source_root: Path) -> list[tuple[str, Path]]:
-    collected: dict[str, Path] = {}
-    for relative in _UPDATE_EXACT:
-        candidate = source_root / relative
-        if candidate.is_symlink() or not candidate.is_file():
-            raise ReleaseError(f"Falta archivo requerido: {relative}")
-        validate_release_entries([relative])
-        collected[relative] = candidate
-    for prefix in _UPDATE_PREFIXES:
-        directory = source_root / prefix.rstrip("/")
-        if not directory.is_dir():
-            raise ReleaseError(f"Falta directorio requerido: {prefix}")
-        for candidate in sorted(directory.rglob("*")):
-            if candidate.is_dir() or candidate.is_symlink():
+def _is_link_or_reparse(path: Path) -> bool:
+    try:
+        if path.is_symlink():
+            return True
+        is_junction = getattr(path, "is_junction", None)
+        if callable(is_junction) and is_junction():
+            return True
+        info = os.lstat(path)
+    except OSError:
+        return False
+    if stat.S_ISLNK(info.st_mode):
+        return True
+    attributes = getattr(info, "st_file_attributes", 0)
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+    return bool(attributes & reparse_flag)
+
+
+def _assert_within_source_root(root: Path, candidate: Path, relative: str) -> Path:
+    try:
+        resolved = candidate.resolve(strict=True)
+    except OSError as error:
+        raise ReleaseError(f"Ruta inaccesible en el paquete: {relative}") from error
+    if not resolved.is_relative_to(root):
+        raise ReleaseError(f"Ruta fuera de la raíz de origen: {relative}")
+    return resolved
+
+
+def _resolve_safe_source_file(
+    root: Path, relative: str, *, missing_message: str
+) -> Path:
+    current = root
+    for part in relative.split("/"):
+        current = current / part
+        if _is_link_or_reparse(current):
+            raise ReleaseError(f"Enlace o junction no permitido en el paquete: {relative}")
+    if not current.is_file():
+        raise ReleaseError(missing_message)
+    resolved = _assert_within_source_root(root, current, relative)
+    if not resolved.is_file():
+        raise ReleaseError(missing_message)
+    return current
+
+
+def _walk_whitelisted_directory(
+    root: Path,
+    directory: Path,
+    relative_dir: str,
+    collected: dict[str, Path],
+) -> None:
+    try:
+        with os.scandir(directory) as iterator:
+            entries = sorted(iterator, key=lambda entry: entry.name)
+    except OSError as error:
+        raise ReleaseError(f"No se pudo leer el directorio del paquete: {relative_dir}") from error
+    for entry in entries:
+        entry_path = Path(entry.path)
+        relative = f"{relative_dir}/{entry.name}"
+        if _is_link_or_reparse(entry_path):
+            raise ReleaseError(f"Enlace o junction no permitido en el paquete: {relative}")
+        try:
+            if entry.is_symlink():
+                raise ReleaseError(f"Enlace o junction no permitido en el paquete: {relative}")
+            resolved = entry_path.resolve(strict=True)
+            is_dir = entry.is_dir(follow_symlinks=False)
+            is_file = entry.is_file(follow_symlinks=False)
+        except ReleaseError:
+            raise
+        except OSError as error:
+            raise ReleaseError(f"Ruta inaccesible en el paquete: {relative}") from error
+        if not resolved.is_relative_to(root):
+            raise ReleaseError(f"Ruta fuera de la raíz de origen: {relative}")
+        if is_dir:
+            if entry.name == "__pycache__":
                 continue
-            if "__pycache__" in candidate.parts or candidate.suffix in {".pyc", ".pyo"}:
+            _walk_whitelisted_directory(root, entry_path, relative, collected)
+        elif is_file:
+            if entry_path.suffix in {".pyc", ".pyo"}:
                 continue
-            relative = candidate.relative_to(source_root).as_posix()
             validate_release_entries([relative])
             if not _is_whitelisted_update_path(relative):
                 raise ReleaseError(f"Archivo fuera de la lista blanca: {relative}")
-            collected[relative] = candidate
+            collected[relative] = entry_path
+        else:
+            raise ReleaseError(f"Entrada no permitida en el paquete: {relative}")
+
+
+def _collect_update_files(source_root: Path) -> list[tuple[str, Path]]:
+    try:
+        root = source_root.resolve(strict=True)
+    except OSError as error:
+        raise ReleaseError("La raíz de origen no existe o no es accesible") from error
+    if not root.is_dir():
+        raise ReleaseError("La raíz de origen no es un directorio")
+    collected: dict[str, Path] = {}
+    for relative in _UPDATE_EXACT:
+        candidate = _resolve_safe_source_file(
+            root,
+            relative,
+            missing_message=f"Falta archivo requerido: {relative}",
+        )
+        validate_release_entries([relative])
+        collected[relative] = candidate
+    for prefix in _UPDATE_PREFIXES:
+        relative_base = prefix.rstrip("/")
+        base = root / relative_base
+        current = root
+        for part in relative_base.split("/"):
+            current = current / part
+            if _is_link_or_reparse(current):
+                raise ReleaseError(
+                    f"Enlace o junction no permitido en el paquete: {relative_base}"
+                )
+        if not base.is_dir():
+            raise ReleaseError(f"Falta directorio requerido: {prefix}")
+        resolved_base = _assert_within_source_root(root, base, relative_base)
+        if not resolved_base.is_dir():
+            raise ReleaseError(f"Falta directorio requerido: {prefix}")
+        _walk_whitelisted_directory(root, base, relative_base, collected)
     return [(relative, collected[relative]) for relative in sorted(collected)]
 
 
@@ -237,10 +334,17 @@ def _write_installer_zip(
     ]
     entries = [arcname for arcname, _ in installer_sources] + [update_zip.name]
     validate_release_entries(entries)
+    try:
+        installer_root = source_root.resolve(strict=True)
+    except OSError as error:
+        raise ReleaseError("La raíz de origen no existe o no es accesible") from error
+    installer_paths: dict[str, Path] = {}
     for _, relative in installer_sources:
-        candidate = source_root / relative
-        if candidate.is_symlink() or not candidate.is_file():
-            raise ReleaseError(f"Falta archivo de instalador: {relative}")
+        installer_paths[relative] = _resolve_safe_source_file(
+            installer_root,
+            relative,
+            missing_message=f"Falta archivo de instalador: {relative}",
+        )
     installer_zip = output_dir / f"doclenz-installer-v{version}.zip"
     temporary = output_dir / f".doclenz-installer-v{version}.{uuid4().hex}.tmp"
     expected_payload = update_zip.read_bytes()
@@ -249,7 +353,7 @@ def _write_installer_zip(
             temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
         ) as archive:
             for arcname, relative in installer_sources:
-                archive.write(source_root / relative, arcname=arcname)
+                archive.write(installer_paths[relative], arcname=arcname)
             archive.write(update_zip, arcname=update_zip.name)
         with zipfile.ZipFile(temporary) as written:
             names = written.namelist()

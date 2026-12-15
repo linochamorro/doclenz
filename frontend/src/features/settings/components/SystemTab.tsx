@@ -316,7 +316,7 @@ export function SystemTab() {
   const inspectRequestRef = useRef(0);
   const statusQueryRef = useRef(statusQuery);
   statusQueryRef.current = statusQuery;
-  const refetchStatusRef = useRef<() => Promise<void>>(async () => {});
+  const refetchStatusRef = useRef<() => Promise<string | null>>(async () => null);
   refetchStatusRef.current = refetchStatusAndSync;
 
   const settings = settingsQuery.data;
@@ -347,9 +347,12 @@ export function SystemTab() {
     }
   }, [statusQuery.data?.current_version]);
 
-  // `IMP20-T02` (`CA-04`): tras `restarting`, espera al cierre limpio y sondea
-  // `/api/v1/health` cada 2 s (máx. 45 intentos) hasta obtener 200; luego
-  // refresca el estado. Cualquier desmontaje o cambio cancela el temporizador.
+  // `IMP20-T02` (`CA-04` / Loop 2 `L05`): tras `restarting`, espera al cierre
+  // limpio y sondea `/api/v1/health` cada 2 s (máx. 45 intentos). Un 200 puede
+  // venir todavía del proceso anterior: solo se declara aplicada la
+  // actualización cuando el `update/status` reconsultado devuelve la versión
+  // objetivo. Mientras no coincida, continúa el polling; cualquier desmontaje
+  // o cambio cancela el temporizador.
   useEffect(() => {
     if (!restarting) {
       return;
@@ -364,13 +367,21 @@ export function SystemTab() {
         return;
       }
       if (healthy) {
-        await refetchStatusRef.current();
+        const confirmedVersion = await refetchStatusRef.current();
         if (cancelled) {
           return;
         }
-        setRestarting(false);
-        setAppliedVersion((current) => current ?? restartTargetVersion);
-        return;
+        const versionMatches =
+          confirmedVersion !== null &&
+          restartTargetVersion !== null &&
+          formatVersion(confirmedVersion) === formatVersion(restartTargetVersion);
+        if (versionMatches) {
+          setRestarting(false);
+          setAppliedVersion((current) => current ?? restartTargetVersion);
+          return;
+        }
+        // Health 200 pero el status aún no refleja la versión objetivo (o no
+        // se pudo reconsultar): se sigue sondeando hasta el máximo de intentos.
       }
       if (attempts >= UPDATE_HEALTH_POLL_MAX_ATTEMPTS) {
         setRestarting(false);
@@ -625,16 +636,22 @@ export function SystemTab() {
     setApplyConfirmOpen(false);
   }
 
-  /** `CA-04`: refresca el estado y sincroniza la versión visible tras apply/health. */
-  async function refetchStatusAndSync(): Promise<void> {
+  /**
+   * `CA-04`: refresca el estado y devuelve la `current_version` reconsultada
+   * (o `null` si no se pudo obtener) para que el polling verifique `L05`.
+   */
+  async function refetchStatusAndSync(): Promise<string | null> {
     try {
       const result = await statusQueryRef.current.refetch();
       const nextVersion = result?.data?.current_version;
       if (nextVersion) {
         setStatusVersion(nextVersion);
+        return nextVersion;
       }
+      return null;
     } catch {
       // Se conserva la última versión confirmada.
+      return null;
     }
   }
 

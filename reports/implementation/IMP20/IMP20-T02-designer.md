@@ -110,3 +110,38 @@ Los 4 findings de higiene están en archivos creados por Architect/Developer fue
 | `R03` | BAJA | Evidencia visual tomada con API sintética interceptada sobre Vite, no contra Uvicorn real. | Mitigado en `IMP20-T03` con E2E real |
 | `R04` | INFO | En 360 px se evidencia 360×800 (viewport móvil estándar usado en IMP19); no hay overflow horizontal en ninguno de los 6 casos. | Sin acción |
 | `R05` | INFO | `updateErrorKey` mapea además 413 → `tooLarge` y 422 sin código → `invalid`; cualquier error de red/desconocido cae al genérico traducido sin exponer detalles. | Sin acción |
+
+## Loop 2 — Remediación Auditor `L05` (2026-12-14, HEAD `152fe5f`)
+
+### Hallazgo corregido
+`L05` (LOW): tras `apply` en modo `restarting`, un `200` de `/api/v1/health` a los 2 s (posiblemente del proceso anterior aún vivo) detenía el polling y mostraba `applied` con `target_version` sin verificar que el `current_version` reconsultado fuera la versión objetivo.
+
+### Cambio aplicado
+- `frontend/src/features/settings/components/SystemTab.tsx`:
+  - `refetchStatusAndSync()` ahora devuelve `Promise<string | null>` con la `current_version` reconsultada (o `null` si no hay dato/falla).
+  - En el efecto de polling, tras `health === 200` se refresca `update/status` y **solo** se ejecuta `setRestarting(false)` + `setAppliedVersion(restartTargetVersion)` si `confirmedVersion !== null` y `formatVersion(confirmedVersion) === formatVersion(restartTargetVersion)`.
+  - Si el status sigue devolviendo la versión anterior u otro valor, **no** se muestra `update-applied` ni se apaga `update-restarting`: se programa el siguiente tick hasta el máximo de 45 intentos (≈ 90 s) y, al agotarse, se mantiene el `restartTimeout` traducido en `role="alert"`.
+  - La limpieza del temporizador/bandera `cancelled` al desmontar o cambiar de estado se conserva.
+- `docs/architecture/04-api-and-component-contract.md` (§22): precisa que un `200` de health no basta y que `applied` requiere `current_version == restartTargetVersion`; añade `imp20-t02-loop2` a las pruebas.
+
+### TDD RED → GREEN
+- **RED real:** `tests/frontend/imp20-t02-loop2.test.tsx` (3 pruebas) falló **3/3** antes del fix (`IMP20-T02-loop2-red.txt`): el primer tick con health 200 y status viejo hacía desaparecer `update-restarting` y mostraba `applied`.
+- **GREEN focalizado:** `IMP20-T02-loop2-green.txt` — 1 archivo / **3 pruebas passed**; junto con `imp20-t02-update-ui` (que mantiene su mock de status con `1.1.0` tras reinicio) fueron **19/19 passed**.
+- Pruebas nuevas: (1) health 200 con status viejo → sigue `restarting`, sin `update-applied`; siguiente tick con status `1.1.0` → recién muestra `applied` y versión nueva; (2) status que nunca coincide → 45 intentos, `restartTimeout`, sin `update-applied`; (3) desmontaje tras health 200 con status viejo → no hay más polling ni refetch.
+- Sin debilitar aserciones existentes.
+
+### Verificación Loop 2
+| Comando | Resultado | Evidencia |
+|---|---|---|
+| `pnpm --dir frontend typecheck` | 0 errores | verificado en sesión |
+| `pnpm --dir frontend lint` | 0 errores | verificado en sesión |
+| `pnpm --dir frontend build` | OK (solo warning preexistente de chunk > 500 kB) | verificado en sesión |
+| `pnpm --dir frontend test` | **91 archivos / 745 pruebas passed** (709 base + 33 loop 1 + 3 loop 2) | `IMP20-T02-loop2-suite.txt` |
+| `python tools/scripts/check-hygiene.py` | **0 findings (P4 = 0)** | `IMP20-T02-loop2-hygiene.txt` |
+
+Sin cambios de CSS/UX en Loop 2; las capturas y mediciones de §7 siguen vigentes. No hubo commit ni push; `temporary/` permanece intacto.
+
+### Riesgo residual Loop 2
+| ID | Severidad | Descripción | Estado |
+|---|---|---|---|
+| `R06` | INFO | Si el proceso viejo responde health 200 y el worker de actualización nunca cambia `current_version`, la UI permanece en `restarting` hasta el timeout de ~90 s y muestra `restartTimeout` (comportamiento seguro y explícito). | Aceptado como diseño; sin acción |

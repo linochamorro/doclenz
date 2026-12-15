@@ -6,6 +6,23 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+function Get-Sha256Hex {
+  param([string]$FilePath)
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  try {
+    $stream = [System.IO.File]::OpenRead($FilePath)
+    try {
+      $hashBytes = $sha.ComputeHash($stream)
+    } finally {
+      $stream.Dispose()
+    }
+  } finally {
+    $sha.Dispose()
+  }
+  return (-join ($hashBytes | ForEach-Object { $_.ToString('x2') }))
+}
 
 function Set-UpdateStatus {
   param([string]$Root, [string]$Status)
@@ -59,6 +76,63 @@ function Assert-SafeRelativePath {
   if (-not $allowed) { throw 'Ruta fuera de la lista blanca.' }
 }
 
+function Assert-PayloadMatchesArchive {
+  param([string]$ArchivePath, [string]$PayloadDir)
+  if (-not (Test-Path -LiteralPath $ArchivePath -PathType Leaf)) {
+    throw 'No se encontro el ZIP de actualizacion para reverificar el payload.'
+  }
+  $archive = [System.IO.Compression.ZipFile]::OpenRead($ArchivePath)
+  try {
+    $manifestEntry = $archive.GetEntry('manifest.json')
+    if ($null -eq $manifestEntry) { throw 'El ZIP no contiene manifest.json.' }
+    $stream = $manifestEntry.Open()
+    $reader = New-Object System.IO.StreamReader -ArgumentList $stream, ([System.Text.Encoding]::UTF8)
+    try {
+      $manifestText = $reader.ReadToEnd()
+    } finally {
+      $reader.Dispose()
+      $stream.Dispose()
+    }
+  } finally {
+    $archive.Dispose()
+  }
+  $manifest = $manifestText | ConvertFrom-Json
+  if ([string]$manifest.app -ne 'doclenz' -or [int]$manifest.format_version -ne 1) {
+    throw 'Manifiesto de actualizacion invalido.'
+  }
+  $listed = @{}
+  foreach ($item in @($manifest.files)) {
+    $relative = [string]$item.path
+    Assert-SafeRelativePath -Relative $relative
+    if ($listed.ContainsKey($relative)) { throw 'Manifiesto con rutas duplicadas.' }
+    $listed[$relative] = $item
+  }
+  $actual = @{}
+  $payloadFiles = @(Get-ChildItem -LiteralPath $PayloadDir -Recurse -File)
+  foreach ($file in $payloadFiles) {
+    $relative = $file.FullName.Substring($PayloadDir.Length + 1).Replace('\', '/')
+    $actual[$relative] = $file
+  }
+  if ($listed.Count -ne $actual.Count) {
+    throw 'El payload no coincide con los archivos del manifiesto.'
+  }
+  foreach ($relative in $listed.Keys) {
+    if (-not $actual.ContainsKey($relative)) { throw 'Falta un archivo del payload.' }
+    $file = $actual[$relative]
+    $hash = Get-Sha256Hex -FilePath $file.FullName
+    $expectedHash = ([string]$listed[$relative].sha256).ToLowerInvariant()
+    if ($hash -ne $expectedHash) { throw 'La reverificacion SHA-256 del payload fallo.' }
+    if ([int64]$listed[$relative].size -ne $file.Length) {
+      throw 'El tamano de un archivo del payload no coincide.'
+    }
+  }
+  if (-not $actual.ContainsKey('VERSION')) { throw 'El payload no contiene VERSION.' }
+  $versionText = [System.IO.File]::ReadAllText($actual['VERSION'].FullName).Trim()
+  if ($versionText -ne [string]$manifest.version) {
+    throw 'VERSION del payload no coincide con el manifiesto.'
+  }
+}
+
 $root = [System.IO.Path]::GetFullPath($AppRoot)
 $job = [System.IO.Path]::GetFullPath($JobDir)
 $payload = Join-Path $job 'payload'
@@ -81,6 +155,7 @@ $savedFiles = New-Object System.Collections.Generic.List[string]
 $lockChanged = $false
 
 try {
+  Assert-PayloadMatchesArchive -ArchivePath (Join-Path $job 'archive.zip') -PayloadDir $payload
   $payloadFiles = @(Get-ChildItem -LiteralPath $payload -Recurse -File | Sort-Object FullName)
   foreach ($file in $payloadFiles) {
     $attributes = [System.IO.File]::GetAttributes($file.FullName)
@@ -102,8 +177,8 @@ try {
       Copy-Item -LiteralPath $target -Destination $previousTarget -Force
       $savedFiles.Add($relative)
       if ($relative -eq 'backend/uv.lock') {
-        $oldHash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()
-        $newHash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        $oldHash = Get-Sha256Hex -FilePath $target
+        $newHash = Get-Sha256Hex -FilePath $file.FullName
         if ($oldHash -ne $newHash) { $lockChanged = $true }
       }
     } else {

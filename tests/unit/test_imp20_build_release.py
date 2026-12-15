@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -271,6 +272,121 @@ def update_zip_exists(output: Path, version: str) -> bool:
     return (output / f"doclenz-update-v{version}.zip").exists()
 
 
+def _remove_link(link: Path) -> None:
+    if not link.exists() and not link.is_symlink():
+        return
+    try:
+        link.unlink()
+    except OSError:
+        try:
+            os.rmdir(link)
+        except OSError:
+            pass
+
+
+def _assert_no_release_zips(output: Path) -> None:
+    if output.exists():
+        assert [path.name for path in output.iterdir() if path.suffix == ".zip"] == []
+        assert list(output.iterdir()) == []
+
+
+def test_build_release_rejects_nested_directory_junction(work_dir: Path) -> None:
+    if os.name != "nt":
+        pytest.skip("Las junctions reales solo están disponibles en Windows")
+    module = _load_build_release()
+    source = _synthetic_source(work_dir / "source")
+    external = work_dir / "external-junction"
+    external.mkdir()
+    (external / "marker.txt").write_text("external marker\n", encoding="utf-8")
+    link = source / "frontend" / "dist" / "junction-link"
+    result = subprocess.run(
+        ["cmd", "/c", "mklink", "/J", str(link), str(external)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    is_junction = getattr(link, "is_junction", lambda: False)()
+    if result.returncode != 0 or not is_junction:
+        pytest.skip("No se pudo crear la junction real en este entorno")
+    output = work_dir / "out"
+    try:
+        with pytest.raises(module.ReleaseError):
+            module.build_release(source_root=source, output_dir=output, skip_build=True)
+        _assert_no_release_zips(output)
+    finally:
+        _remove_link(link)
+
+
+def test_build_release_rejects_whitelisted_root_directory_junction(work_dir: Path) -> None:
+    if os.name != "nt":
+        pytest.skip("Las junctions reales solo están disponibles en Windows")
+    module = _load_build_release()
+    source = _synthetic_source(work_dir / "source")
+    dist_dir = source / "frontend" / "dist"
+    shutil.rmtree(dist_dir)
+    external = work_dir / "external-dist"
+    (external / "assets").mkdir(parents=True)
+    (external / "index.html").write_text("external index\n", encoding="utf-8")
+    (external / "assets" / "marker.js").write_text("external marker\n", encoding="utf-8")
+    result = subprocess.run(
+        ["cmd", "/c", "mklink", "/J", str(dist_dir), str(external)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    is_junction = getattr(dist_dir, "is_junction", lambda: False)()
+    if result.returncode != 0 or not is_junction:
+        pytest.skip("No se pudo crear la junction real en este entorno")
+    output = work_dir / "out"
+    try:
+        with pytest.raises(module.ReleaseError):
+            module.build_release(source_root=source, output_dir=output, skip_build=True)
+        _assert_no_release_zips(output)
+    finally:
+        _remove_link(dist_dir)
+
+
+def test_build_release_rejects_directory_symlink_outside_source_root(
+    work_dir: Path,
+) -> None:
+    module = _load_build_release()
+    source = _synthetic_source(work_dir / "source")
+    external = work_dir / "external-symlink"
+    external.mkdir()
+    (external / "marker.txt").write_text("external marker\n", encoding="utf-8")
+    link = source / "frontend" / "dist" / "symlink-link"
+    try:
+        os.symlink(external, link, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symlinks no disponibles o sin permisos en este entorno")
+    output = work_dir / "out"
+    try:
+        with pytest.raises(module.ReleaseError):
+            module.build_release(source_root=source, output_dir=output, skip_build=True)
+        _assert_no_release_zips(output)
+    finally:
+        _remove_link(link)
+
+
+def test_build_release_rejects_file_symlink_outside_source_root(work_dir: Path) -> None:
+    module = _load_build_release()
+    source = _synthetic_source(work_dir / "source")
+    external_file = work_dir / "external-file.txt"
+    external_file.write_text("external marker\n", encoding="utf-8")
+    link = source / "frontend" / "dist" / "assets" / "linked.js"
+    try:
+        os.symlink(external_file, link)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symlinks no disponibles o sin permisos en este entorno")
+    output = work_dir / "out"
+    try:
+        with pytest.raises(module.ReleaseError):
+            module.build_release(source_root=source, output_dir=output, skip_build=True)
+        _assert_no_release_zips(output)
+    finally:
+        _remove_link(link)
+
+
 def test_build_release_real_repo_with_skip_build(work_dir: Path) -> None:
     if not (PROJECT_ROOT / "frontend" / "dist" / "index.html").is_file():
         pytest.skip("frontend/dist no construido en este entorno; cubierto por árbol sintético")
@@ -328,10 +444,15 @@ def test_tools_dist_static_security_contract() -> None:
     install = texts["install-doclenz.ps1"]
     assert "Set-StrictMode" in install
     assert "FolderBrowserDialog" in install
-    assert "Get-FileHash" in install
+    assert "Get-Sha256Hex" in install
     assert "SHA256" in install
     assert "DOCLENZ_AUTH_SECRET" in install
-    assert "DOCLENZ_JWT_SECRET" in install
+    assert "DOCLENZ_JWT_SECRET" not in install
+    assert "jwtSecret" not in install
+    assert "Test-DevelopmentFolderOrAncestor" in install
+    assert "Test-DevelopmentFolderOrAncestor -Path $destination" in install
+    assert "Split-Path -Parent" in install
+    assert "frontend\\src" in install
     assert "DOCLENZ_MANAGED_RESTART=1" in install
     assert "uv-x86_64-pc-windows-msvc.zip" in install
     assert "alembic" in install
@@ -352,6 +473,11 @@ def test_tools_dist_static_security_contract() -> None:
     assert "-LiteralPath" in apply_update
     assert "alembic" in apply_update
     assert "Iniciar-DocLenz.bat" in apply_update
+    assert "Assert-PayloadMatchesArchive" in apply_update
+    assert "manifest.json" in apply_update
+    assert "archive.zip" in apply_update
+    assert "Get-Sha256Hex" in apply_update
+    assert "SHA256" in apply_update
     assert "DOCLENZ_AUTH_SECRET" not in apply_update or "update-error.log" in apply_update
 
 

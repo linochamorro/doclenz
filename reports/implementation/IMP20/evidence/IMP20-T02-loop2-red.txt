@@ -1,0 +1,674 @@
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:13508) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ÔØ» ../tests/frontend/imp20-t02-loop2.test.tsx (3 tests | 3 failed) 366ms
+     ├ù 1. health 200 con status viejo NO muestra applied; un tick posterior con versi├│n nueva s├¡ lo muestra 232ms
+     ├ù 2. si el status nunca alcanza la versi├│n objetivo, agota los intentos y muestra restartTimeout 68ms
+     ├ù 3. si el health da 200 pero el status a├║n no coincide, desmontar limpia el timer y no sigue el polling 63ms
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ» Failed Tests 3 ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+
+ FAIL  ../tests/frontend/imp20-t02-loop2.test.tsx > IMP20-T02 ┬À Loop 2 ┬À L05 ┬À polling verifica la versi├│n objetivo > 1. health 200 con status viejo NO muestra applied; un tick posterior con versi├│n nueva s├¡ lo muestra
+TestingLibraryElementError: Unable to find an element by: [data-testid="update-restarting"]
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="panel settings-panel-content"
+    >
+      <h2>
+        Administraci├│n del sistema
+      </h2>
+      <form
+        class="settings-system-form"
+        novalidate=""
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="settings-storage-path"
+          >
+            Ruta de almacenamiento
+          </label>
+          <div
+            class="readonly-field-row"
+          >
+            <input
+              aria-describedby="settings-storage-path-hint"
+              aria-readonly="true"
+              class="input-readonly"
+              id="settings-storage-path"
+              readonly=""
+              value="data/documents"
+            />
+            <button
+              aria-busy="false"
+              class="button-secondary"
+              data-testid="settings-storage-change"
+              type="button"
+            >
+              Cambiar
+            </button>
+          </div>
+          <span
+            class="field-hint"
+            id="settings-storage-path-hint"
+          >
+            Solo puede cambiarse con el selector de carpetas.
+          </span>
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-quota"
+          >
+            Cuota (MB)
+          </label>
+          <input
+            id="settings-quota"
+            min="512"
+            step="1"
+            type="number"
+            value="1024"
+          />
+          <span
+            class="field-hint"
+          >
+            Se reservan 2 GB libres en el volumen de destino.
+          </span>
+        </div>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Guardar cambios
+          </button>
+        </div>
+      </form>
+      <section
+        aria-labelledby="settings-backup-heading"
+        class="settings-subsection"
+      >
+        <h3
+          id="settings-backup-heading"
+        >
+          Respaldo
+        </h3>
+        <p>
+          Incluye toda la base de datos operativa (usuarios, comprobantes, ├¡tems, p├íginas y b├║squeda) y todos los comprobantes originales.
+        </p>
+        <p
+          class="cell-secondary"
+        >
+          No incluye las configuraciones locales del sistema, como la ruta de almacenamiento y la cuota.
+        </p>
+        <p
+          class="settings-backup-location"
+        >
+          Los respaldos se guardan en:
+           
+          <code
+            class="cell-monospace"
+          >
+            data/documents/.backups/
+          </code>
+        </p>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-secondary"
+            type="button"
+          >
+            Crear respaldo
+          </button>
+        </div>
+        <h4
+          class="backup-list-title"
+        >
+          Respaldos disponibles
+        </h4>
+        <p
+          class="cell-secondary"
+        >
+          Todav├¡a no hay respaldos disponibles.
+        </p>
+      </section>
+      <section
+        aria-labelledby="settings-restore-heading"
+        class="settings-subsection"
+        data-testid="settings-restore-section"
+      >
+        <h3
+          id="settings-restore-heading"
+        >
+          Recuperaci├│n
+        </h3>
+        <p>
+          Restaura la base de datos y los comprobantes desde un respaldo verificado. Tus configuraciones locales se conservan. Solo administradores.
+        </p>
+        <fieldset
+          class="restore-source"
+        >
+          <legend>
+            Origen del respaldo
+          </legend>
+          <label
+            class="inline-check"
+          >
+            <input
+              checked=""
+              name="restore-source"
+              type="radio"
+              value="local"
+            />
+            Usar un respaldo local
+          </label>
+          <label
+            class="inline-check"
+          >
+            <input
+              name="restore-source"
+              type="radio"
+              value="upload"
+            />
+            Cargar un archivo .zip
+          </label>
+        </fieldset>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-restore-backup"
+          >
+            Respaldo local
+          </label>
+          <select
+            disabled=""
+            id="settings-restore-backup"
+          >
+            <option
+              value=""
+            >
+              No hay respaldos locales disponibles.
+            </option>
+          </select>
+        </div>
+        <p
+          class="field-hint"
+        >
+          Selecciona un respaldo local o carga un archivo .zip.
+        </p>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-danger"
+            disabled=""
+            type="button"
+          >
+            Restaurar
+          </button>
+        </div>
+      </section>
+      <section
+        aria-labelledby="settings-update-heading"
+        class="settings-subsection settings-update-section"
+        data-testid="settings-update-section"
+      >
+        <h3
+          id="settings-update-heading"
+        >
+          Actualizaci├│n del sistema
+        </h3>
+        <p>
+          Sube un paquete .zip de actualizaci├│n de DocLenz. Se verificar├í su integridad antes de aplicar cambios.
+        </p>
+        <p
+          class="settings-update-version"
+          data-testid="update-current-version"
+        >
+          Versi├│n actual: v1.0.0
+        </p>
+        <div
+          class="settings-update-file-row"
+        >
+          <button
+            aria-controls="settings-update-file"
+            aria-describedby="settings-update-file-hint"
+            class="button-secondary"
+            data-testid="update-select-file"
+            type="button"
+          >
+            Seleccionar archivo .zip
+          </button>
+          <input
+            accept=".zip,application/zip"
+            aria-hidden="true"
+            class="visually-hidden-file"
+            data-testid="settings-update-file"
+            id="settings-update-file"
+            tabindex="-1"
+            type="file"
+          />
+          <span
+            class="field-hint"
+            id="settings-update-file-hint"
+          >
+            Solo archivos .zip generados por DocLenz. El archivo se env├¡a como paquete de actualizaci├│n.
+          </span>
+        </div>
+        <div
+          class="update-inspect-card"
+          data-testid="update-inspect-card"
+        >
+          <div
+            class="update-inspect-header"
+          >
+            <span
+              class="update-inspect-file cell-monospace"
+            >
+              doclenz-update-v1.1.0.zip
+            </span>
+          </div>
+          <p
+            class="update-inspect-versions"
+          >
+            v1.0.0 ÔåÆ v1.1.0
+          </p>
+          <p
+            class="update-inspect-meta"
+          >
+            12 archivos ┬À 2 KB
+          </p>
+          <p
+            class="update-inspect-integrity"
+          >
+            Integridad SHA-256 verificada
+          </p>
+        </div>
+        <div
+          class="settings-update-actions"
+        >
+          <button
+            aria-busy="false"
+            class="button-primary"
+            data-testid="update-apply"
+            type="button"
+          >
+            Aplicar actualizaci├│n
+          </button>
+        </div>
+        <p
+          class="form-success"
+          data-testid="update-applied"
+          role="status"
+        >
+          Actualizaci├│n aplicada. Nueva versi├│n: v1.1.0.
+        </p>
+      </section>
+    </section>
+  </div>
+</body>
+ ÔØ» Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ÔØ» ../tests/frontend/imp20-t02-loop2.test.tsx:213:19
+    211|     expect(healthFetch).toHaveBeenCalledTimes(1);
+    212|     expect(mocks.refetchStatus).toHaveBeenCalledTimes(1);
+    213|     expect(screen.getByTestId("update-restarting")).toHaveTextContent(
+       |                   ^
+    214|       "Aplicando actualizaci├│n y reiniciando DocLenzÔÇª",
+    215|     );
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[1/3]ÔÄ»
+
+ FAIL  ../tests/frontend/imp20-t02-loop2.test.tsx > IMP20-T02 ┬À Loop 2 ┬À L05 ┬À polling verifica la versi├│n objetivo > 2. si el status nunca alcanza la versi├│n objetivo, agota los intentos y muestra restartTimeout
+AssertionError: expected "vi.fn()" to be called 45 times, but got 1 times
+ ÔØ» ../tests/frontend/imp20-t02-loop2.test.tsx:251:25
+    249|     }
+    250|
+    251|     expect(healthFetch).toHaveBeenCalledTimes(UPDATE_HEALTH_POLL_MAX_AÔÇª
+       |                         ^
+    252|     expect(mocks.refetchStatus).toHaveBeenCalledTimes(UPDATE_HEALTH_POÔÇª
+    253|     expect(screen.queryByTestId("update-restarting")).not.toBeInTheDocÔÇª
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[2/3]ÔÄ»
+
+ FAIL  ../tests/frontend/imp20-t02-loop2.test.tsx > IMP20-T02 ┬À Loop 2 ┬À L05 ┬À polling verifica la versi├│n objetivo > 3. si el health da 200 pero el status a├║n no coincide, desmontar limpia el timer y no sigue el polling
+TestingLibraryElementError: Unable to find an element by: [data-testid="update-restarting"]
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="panel settings-panel-content"
+    >
+      <h2>
+        Administraci├│n del sistema
+      </h2>
+      <form
+        class="settings-system-form"
+        novalidate=""
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="settings-storage-path"
+          >
+            Ruta de almacenamiento
+          </label>
+          <div
+            class="readonly-field-row"
+          >
+            <input
+              aria-describedby="settings-storage-path-hint"
+              aria-readonly="true"
+              class="input-readonly"
+              id="settings-storage-path"
+              readonly=""
+              value="data/documents"
+            />
+            <button
+              aria-busy="false"
+              class="button-secondary"
+              data-testid="settings-storage-change"
+              type="button"
+            >
+              Cambiar
+            </button>
+          </div>
+          <span
+            class="field-hint"
+            id="settings-storage-path-hint"
+          >
+            Solo puede cambiarse con el selector de carpetas.
+          </span>
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-quota"
+          >
+            Cuota (MB)
+          </label>
+          <input
+            id="settings-quota"
+            min="512"
+            step="1"
+            type="number"
+            value="1024"
+          />
+          <span
+            class="field-hint"
+          >
+            Se reservan 2 GB libres en el volumen de destino.
+          </span>
+        </div>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Guardar cambios
+          </button>
+        </div>
+      </form>
+      <section
+        aria-labelledby="settings-backup-heading"
+        class="settings-subsection"
+      >
+        <h3
+          id="settings-backup-heading"
+        >
+          Respaldo
+        </h3>
+        <p>
+          Incluye toda la base de datos operativa (usuarios, comprobantes, ├¡tems, p├íginas y b├║squeda) y todos los comprobantes originales.
+        </p>
+        <p
+          class="cell-secondary"
+        >
+          No incluye las configuraciones locales del sistema, como la ruta de almacenamiento y la cuota.
+        </p>
+        <p
+          class="settings-backup-location"
+        >
+          Los respaldos se guardan en:
+           
+          <code
+            class="cell-monospace"
+          >
+            data/documents/.backups/
+          </code>
+        </p>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-secondary"
+            type="button"
+          >
+            Crear respaldo
+          </button>
+        </div>
+        <h4
+          class="backup-list-title"
+        >
+          Respaldos disponibles
+        </h4>
+        <p
+          class="cell-secondary"
+        >
+          Todav├¡a no hay respaldos disponibles.
+        </p>
+      </section>
+      <section
+        aria-labelledby="settings-restore-heading"
+        class="settings-subsection"
+        data-testid="settings-restore-section"
+      >
+        <h3
+          id="settings-restore-heading"
+        >
+          Recuperaci├│n
+        </h3>
+        <p>
+          Restaura la base de datos y los comprobantes desde un respaldo verificado. Tus configuraciones locales se conservan. Solo administradores.
+        </p>
+        <fieldset
+          class="restore-source"
+        >
+          <legend>
+            Origen del respaldo
+          </legend>
+          <label
+            class="inline-check"
+          >
+            <input
+              checked=""
+              name="restore-source"
+              type="radio"
+              value="local"
+            />
+            Usar un respaldo local
+          </label>
+          <label
+            class="inline-check"
+          >
+            <input
+              name="restore-source"
+              type="radio"
+              value="upload"
+            />
+            Cargar un archivo .zip
+          </label>
+        </fieldset>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-restore-backup"
+          >
+            Respaldo local
+          </label>
+          <select
+            disabled=""
+            id="settings-restore-backup"
+          >
+            <option
+              value=""
+            >
+              No hay respaldos locales disponibles.
+            </option>
+          </select>
+        </div>
+        <p
+          class="field-hint"
+        >
+          Selecciona un respaldo local o carga un archivo .zip.
+        </p>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-danger"
+            disabled=""
+            type="button"
+          >
+            Restaurar
+          </button>
+        </div>
+      </section>
+      <section
+        aria-labelledby="settings-update-heading"
+        class="settings-subsection settings-update-section"
+        data-testid="settings-update-section"
+      >
+        <h3
+          id="settings-update-heading"
+        >
+          Actualizaci├│n del sistema
+        </h3>
+        <p>
+          Sube un paquete .zip de actualizaci├│n de DocLenz. Se verificar├í su integridad antes de aplicar cambios.
+        </p>
+        <p
+          class="settings-update-version"
+          data-testid="update-current-version"
+        >
+          Versi├│n actual: v1.0.0
+        </p>
+        <div
+          class="settings-update-file-row"
+        >
+          <button
+            aria-controls="settings-update-file"
+            aria-describedby="settings-update-file-hint"
+            class="button-secondary"
+            data-testid="update-select-file"
+            type="button"
+          >
+            Seleccionar archivo .zip
+          </button>
+          <input
+            accept=".zip,application/zip"
+            aria-hidden="true"
+            class="visually-hidden-file"
+            data-testid="settings-update-file"
+            id="settings-update-file"
+            tabindex="-1"
+            type="file"
+          />
+          <span
+            class="field-hint"
+            id="settings-update-file-hint"
+          >
+            Solo archivos .zip generados por DocLenz. El archivo se env├¡a como paquete de actualizaci├│n.
+          </span>
+        </div>
+        <div
+          class="update-inspect-card"
+          data-testid="update-inspect-card"
+        >
+          <div
+            class="update-inspect-header"
+          >
+            <span
+              class="update-inspect-file cell-monospace"
+            >
+              doclenz-update-v1.1.0.zip
+            </span>
+          </div>
+          <p
+            class="update-inspect-versions"
+          >
+            v1.0.0 ÔåÆ v1.1.0
+          </p>
+          <p
+            class="update-inspect-meta"
+          >
+            12 archivos ┬À 2 KB
+          </p>
+          <p
+            class="update-inspect-integrity"
+          >
+            Integridad SHA-256 verificada
+          </p>
+        </div>
+        <div
+          class="settings-update-actions"
+        >
+          <button
+            aria-busy="false"
+            class="button-primary"
+            data-testid="update-apply"
+            type="button"
+          >
+            Aplicar actualizaci├│n
+          </button>
+        </div>
+        <p
+          class="form-success"
+          data-testid="update-applied"
+          role="status"
+        >
+          Actualizaci├│n aplicada. Nueva versi├│n: v1.1.0.
+        </p>
+      </section>
+    </section>
+  </div>
+</body>
+ ÔØ» Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ÔØ» node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ÔØ» ../tests/frontend/imp20-t02-loop2.test.tsx:278:19
+    276|     expect(healthFetch).toHaveBeenCalledTimes(1);
+    277|     expect(mocks.refetchStatus).toHaveBeenCalledTimes(1);
+    278|     expect(screen.getByTestId("update-restarting")).toBeInTheDocument(ÔÇª
+       |                   ^
+    279|
+    280|     view.unmount();
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[3/3]ÔÄ»
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed (3)
+   Start at  22:25:38
+   Duration  3.34s (transform 477ms, setup 467ms, import 1.09s, tests 366ms, environment 1.09s)
+

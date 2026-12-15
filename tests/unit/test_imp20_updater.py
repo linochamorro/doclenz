@@ -183,6 +183,46 @@ def test_inspect_rejects_invalid_manifest_schema(
     assert error.value.code == "UPDATE_MANIFEST_INVALID"
 
 
+def test_inspect_rejects_version_file_not_matching_manifest(work_dir: Path) -> None:
+    updater = _updater()
+    files = _product_files("1.0.0")
+    archive_path = _write_archive(
+        work_dir, _archive_bytes(files, version="9.9.9"), "version-mismatch.zip"
+    )
+
+    with pytest.raises(updater.UpdateError) as error:
+        updater.inspect_update_archive(archive_path, current_version="1.0.0")
+    assert error.value.code == "UPDATE_MANIFEST_INVALID"
+
+
+def test_inspect_rejects_archive_without_version_file(work_dir: Path) -> None:
+    updater = _updater()
+    files = {
+        "backend/app/main.py": b"print('new main')\n",
+        "frontend/dist/index.html": b"<html>new</html>\n",
+    }
+    archive_path = _write_archive(
+        work_dir, _archive_bytes(files, version="1.0.1"), "missing-version.zip"
+    )
+
+    with pytest.raises(updater.UpdateError) as error:
+        updater.inspect_update_archive(archive_path, current_version="1.0.0")
+    assert error.value.code == "UPDATE_MANIFEST_INVALID"
+
+
+def test_inspect_rejects_manifest_with_empty_files_list(work_dir: Path) -> None:
+    updater = _updater()
+    files: dict[str, bytes] = {}
+    manifest = _manifest(files, version="1.0.1")
+    archive_path = _write_archive(
+        work_dir, _archive_bytes(files, manifest=manifest), "empty-files.zip"
+    )
+
+    with pytest.raises(updater.UpdateError) as error:
+        updater.inspect_update_archive(archive_path, current_version="1.0.0")
+    assert error.value.code == "UPDATE_MANIFEST_INVALID"
+
+
 def test_inspect_rejects_manifest_file_set_mismatch(work_dir: Path) -> None:
     updater = _updater()
     files = _product_files()

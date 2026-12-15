@@ -217,6 +217,7 @@
 | `check-hygiene.py` | **0 findings** tras normalizar evidencias | `IMP20-T01-quality.txt` |
 | Smoke producción Uvicorn + `apply-update.ps1` | OK (ver §9) | `IMP20-T01-smoke.txt` |
 | Loop 1: focal build_release + contracts | **13 passed** | `IMP20-T01-loop1-green.txt` |
+| Loop 2: IMP20 unit + integration | **88 passed, 2 skipped** (junctions reales 2/2; symlinks skip real por permisos) | `IMP20-T01-loop2-green.txt` |
 
 Pruebas nuevas por criterio (aritmética: `6 + 8 + 7 + 56 + 5 = 82`):
 
@@ -231,6 +232,11 @@ Pruebas nuevas por criterio (aritmética: `6 + 8 + 7 + 56 + 5 = 82`):
 | `D02` | BAJA | En Windows `zipfile` normaliza `\` a `/` antes de escribir la entrada de un test zip-slip. | Comportamiento estándar de `zipfile.ZipInfo` según `os.sep`. | La prueba acepta `INVALID_UPDATE_ARCHIVE` o `UPDATE_MANIFEST_INVALID` para ese caso; en Linux sigue siendo `INVALID_UPDATE_ARCHIVE`. | Pruebas zip-slip (6 casos) en verde. | `IMP20-T01-green.txt` |
 | `D03` | BAJA | `ruff` reportó imports/orden y 5 líneas > 100 en archivos nuevos. | Formato inicial y `sys` sin uso en tests/script. | `ruff --fix` en archivos propios + ajustes manuales y revalidación focal. | `ruff` 0 en archivos propios; mypy 0. | `IMP20-T01-quality.txt` |
 | `D04` | MEDIA | `build_release(version="9.9.9")` sobre un árbol con `VERSION=3.2.1` generaba un ZIP `9.9.9` cuyo `VERSION` empaquetado seguía en `3.2.1`, por lo que tras aplicar la UI seguía viendo la versión vieja (CA-04). | `_write_update_zip` hasheaba y copiaba el archivo `VERSION` del repo tal cual en lugar de generar el contenido de la versión de release. | Para la ruta `VERSION`, `_write_update_zip` genera `f"{version}\n".encode()` (UTF-8 por defecto), calcula SHA-256/tamaño reales sobre ese contenido y lo escribe con `writestr`; `_verify_update_zip` sigue exigiendo coincidencia exacta con `manifest.json`. | Nueva prueba `test_build_release_with_explicit_version_rewrites_packaged_version` (RED `3.2.1\r\n` ≠ `9.9.9\n` → GREEN) + build_release/contracts 13 passed. | `IMP20-T01-loop1-red.txt`, `IMP20-T01-loop1-green.txt`, `IMP20-T01-quality.txt` |
+| `D05` | MEDIA | `M01`: una junction Windows dentro de `frontend/dist` o como directorio whitelisted era atravesada por `Path.rglob` y metía archivos externos en el ZIP. | `_collect_update_files` solo descartaba `is_symlink()` y no detectaba junctions/reparse points ni verificaba confinamiento por entrada. | Recorrido explícito con `os.scandir` recursivo; `_is_link_or_reparse` (`is_symlink`, `is_junction`, `lstat` + `FILE_ATTRIBUTE_REPARSE_POINT`) rechaza cualquier entrada symlink/junction/reparse en raíces whitelisted, subdirectorios y archivos; cada ruta resuelta se valida con `is_relative_to(source_root)`; `ReleaseError` antes de crear ZIP. También aplicado a archivos del instalador. | 2 pruebas reales `mklink /J` (junction anidada y junction como `frontend/dist`) + 2 pruebas symlink (skip real por permisos): RED `DID NOT RAISE` → GREEN. | `IMP20-T01-loop2-red.txt`, `IMP20-T01-loop2-green.txt` |
+| `D06` | LOW | `L01`: un manifiesto con versión `9.9.9` y `VERSION=1.0.0`, sin `VERSION` o con `files: []` pasaba la validación. | `_manifest_files` no exigía `VERSION` ni lista no vacía y no comparaba el contenido real de `VERSION` contra `manifest.version`. | `_manifest_files` rechaza `files` vacía o ausencia de `VERSION` (y `VERSION` > 1024 bytes); tras verificar SHA-256/tamaño reales, `_extract_verified_files` compara `VERSION.strip()` con la versión del manifiesto; si no → `UPDATE_MANIFEST_INVALID`. | 3 pruebas nuevas (versión no coincide, ZIP sin `VERSION`, `files: []`) RED → GREEN; resto de manifiestos existentes ya incluían `VERSION`. | `IMP20-T01-loop2-red.txt`, `IMP20-T01-loop2-green.txt` |
+| `D07` | LOW | `L03`: `install-doclenz.ps1` generaba y escribía la variable muerta `DOCLENZ_JWT_SECRET`. | El secreto JWT ya no lo consume el backend (solo `DOCLENZ_AUTH_SECRET` de 32 bytes hex). | Se elimina `$jwtSecret` y la línea `DOCLENZ_JWT_SECRET`; se conserva solo `DOCLENZ_AUTH_SECRET` aleatorio. | Contrato estático exige `DOCLENZ_AUTH_SECRET` y ausencia de `DOCLENZ_JWT_SECRET`/`jwtSecret`. | `IMP20-T01-loop2-green.txt` |
+| `D08` | LOW | `L04`: la detección de carpeta de desarrollo solo miraba `.git`/`frontend\src` en el propio destino, permitiendo instalar en una subcarpeta de un repo. | Comprobación limitada al nivel de destino. | Nueva función `Test-DevelopmentFolderOrAncestor` que recorre el destino y todos sus ancestros hasta la raíz de la unidad buscando `.git` o `frontend\src`; se invoca antes de validar destino. | Aserciones estáticas en el contrato de `tools/dist` + parseo PowerShell sin errores. | `IMP20-T01-loop2-green.txt` |
+| `D09` | LOW | `I02` (opcional): `apply-update.ps1` confiaba en el payload extraído sin reverificar su integridad. | El worker solo aplicaba `$JobDir\payload` confiando en la validación previa del backend. | `Assert-PayloadMatchesArchive` abre `$JobDir\archive.zip`, lee `manifest.json`, exige manifiesto exacto contra el payload y reverifica SHA-256/tamaño de cada archivo (y `VERSION` vs manifiesto) antes de tocar `AppRoot`; tampering → fallo sin modificar la instalación. | Prueba estática + smoke real aislado (éxito aplicado y payload manipulado rechazado con root intacto). | `IMP20-T01-loop2-red.txt`, `IMP20-T01-loop2-green.txt`, `IMP20-T01-smoke.txt` |
 
 Sin bloqueos ni `NEEDS_CONTEXT`. Sin `G-10` (ningún riesgo aceptado).
 
@@ -303,6 +309,77 @@ En `reports/implementation/IMP20/evidence/`:
   `3.2.1` en lugar de `9.9.9`), normalizado.
 - `IMP20-T01-loop1-green.txt` — GREEN focal del Loop 1 (`13 passed`: build_release
   + contracts), normalizado.
+- `IMP20-T01-loop2-red.txt` — RED real del Loop 2 (`6 failed, 2 skipped`,
+  normalizado): junctions reales sin rechazo, contrato estático de `tools/dist`,
+  tres casos L01 y aserción estática opcional de I02.
+- `IMP20-T01-loop2-green.txt` — GREEN del Loop 2: suite IMP20 `88 passed, 2 skipped`
+  con motivos reales de skip de symlinks, normalizado.
+
+## Loop 2 — Remediación de hallazgos del Auditor (`M01`, `L01`, `L03`, `L04`, `I02`)
+
+**RED real (`IMP20-T01-loop2-red.txt`):** `6 failed, 2 skipped` antes de corregir:
+`test_build_release_rejects_nested_directory_junction` y
+`test_build_release_rejects_whitelisted_root_directory_junction` fallaron con
+`DID NOT RAISE ReleaseError` (las junctions reales `mklink /J` sí se crearon y el
+build las atravesaba); `test_tools_dist_static_security_contract` falló por
+`DOCLENZ_JWT_SECRET` aún presente; los tres tests L01 fallaron con
+`DID NOT RAISE UpdateError`; la aserción estática de I02 falló por
+`Assert-PayloadMatchesArchive` ausente. Las dos pruebas de symlink se omitieron con
+skip real (`Symlinks no disponibles o sin permisos en este entorno`) porque el
+entorno Windows actual no permite crear symlinks sin privilegios; no se finge
+cobertura y en Linux/CI con permiso se ejecutan.
+
+**GREEN Loop 2 (`IMP20-T01-loop2-green.txt`):** IMP20 completo (unit + integration)
+**88 passed, 2 skipped**; las dos pruebas de junction real pasaron; las dos de
+symlink siguen en skip real documentado. Verificación adicional: `ruff` 0, `mypy
+--strict` 0 en 99 archivos, `export-contracts.py --check` sin drift,
+`check-hygiene.py = 0 (P4 = 0)` y smoke del worker con `archive.zip` (éxito aplicado
+y payload manipulado rechazado sin tocar el root; `IMP20-T01-smoke.txt`).
+
+**Detalle por hallazgo:**
+
+- **`M01` (MEDIUM) — junctions:** `_collect_update_files` ya no usa `Path.rglob`;
+  recorre con `os.scandir` ordenado y recursivo. `_is_link_or_reparse` detecta
+  `is_symlink()`, `is_junction()`, `stat.S_ISLNK` y
+  `stat.FILE_ATTRIBUTE_REPARSE_POINT` vía `os.lstat`; se rechaza cualquier entrada
+  así en `_UPDATE_PREFIXES` (directorio raíz incluido), en cada subdirectorio y en
+  cada archivo, además de verificar que la ruta resuelta (`resolve(strict=True)`)
+  quede dentro de `source_root.resolve()`. Ante fallo lanza `ReleaseError` antes de
+  crear temporales/ZIP; igual lógica se aplicó a `_write_installer_zip`.
+- **`L01` (LOW) — manifiesto y `VERSION`:** `_manifest_files` exige `files` no vacío
+  y la presencia de `VERSION` (con tope defensivo de 1024 bytes); en la extracción
+  verificada se retiene el contenido efectivo de `VERSION` y, tras comprobar
+  SHA-256/tamaño, se exige `contenido.decode().strip() == manifest["version"]`; si
+  no, `UPDATE_MANIFEST_INVALID`. Pruebas nuevas: manifiesto `9.9.9` con
+  `VERSION=1.0.0`, ZIP sin `VERSION` y `files: []`.
+- **`L03` (LOW) — secreto JWT muerto:** `install-doclenz.ps1` ya no define
+  `$jwtSecret` ni escribe `DOCLENZ_JWT_SECRET`; solo genera `DOCLENZ_AUTH_SECRET`
+  con 32 bytes aleatorios hex. El contrato estático exige `DOCLENZ_AUTH_SECRET` y
+  prohíbe `DOCLENZ_JWT_SECRET`/`jwtSecret`.
+- **`L04` (LOW) — carpeta de desarrollo en ancestros:**
+  `Test-DevelopmentFolderOrAncestor` recorre el destino y sus ancestros hasta la raíz
+  de unidad buscando `.git` o `frontend\src`, rechazando subcarpetas de un repo de
+  desarrollo; aserciones estáticas añadidas y scripts PowerShell validados con
+  parser real.
+- **`I02` (opcional, implementado) — reverificación del payload:**
+  `apply-update.ps1` incorpora `Assert-PayloadMatchesArchive`: abre
+  `$JobDir\archive.zip`, lee `manifest.json`, exige coincidencia exacta de archivos
+  con `$JobDir\payload` (whitelist/rutas protegidas revalidadas) y reverifica
+  SHA-256/tamaño de cada archivo y `VERSION` vs manifiesto antes de copiar nada a
+  `AppRoot`. También se sustituyó `Get-FileHash` por un helper `.NET`
+  `Get-Sha256Hex` en `apply-update.ps1` e `install-doclenz.ps1` porque en el smoke
+  con PowerShell 5.1 heredado de este entorno `Get-FileHash` no resolvía por
+  autoload de módulos; el helper `.NET` funcionó en éxito y en tampering.
+  Smoke: payload válido → `status=applied`, `VERSION=1.0.1`, `data`/`.env` intactos,
+  staging eliminado; payload manipulado → `status=failed`, root intacto en `1.0.0`.
+
+**Diff Loop 2:** `tools/scripts/build-release.py`, `backend/app/modules/settings/updater.py`,
+`tools/dist/install-doclenz.ps1`, `tools/dist/apply-update.ps1`,
+`tests/unit/test_imp20_build_release.py`, `tests/unit/test_imp20_updater.py`,
+evidencias `IMP20-T01-loop2-*`, `IMP20-T01-quality.txt`, `IMP20-T01-smoke.txt` y
+este reporte. Sin commit ni push; `temporary/` intacto (`G-11`); sin tocar
+`frontend/`, `tests/frontend/`, `tests/e2e/`, `docs/sdd/`, `STATE.md`, `IMP/`,
+`IMP2/` ni `docs/images/`.
 
 ## Loop 1 — `VERSION` empaquetado alineado con `--version`
 

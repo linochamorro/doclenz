@@ -39,3 +39,14 @@ archive=False
 trigger 200 {'ok': True}
 server_exit 0
 shutdown_signal_worked True
+
+== Loop 2: apply-update.ps1 con reverificación SHA-256 del payload ==
+ok_exit 0
+ok_status {"status":"applied"}
+ok_version 1.0.1
+ok_main new main
+ok_data True ok_env True ok_job_removed True
+tamper_exit 1
+tamper_status {"status":"failed"}
+tamper_version 1.0.0 tamper_main old main
+tamper_log DocLenz update failed: RuntimeException
