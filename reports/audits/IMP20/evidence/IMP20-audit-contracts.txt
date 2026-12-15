@@ -1,0 +1,9 @@
+IMP20-AUDIT - contratos OpenAPI/TS
+
+export-contracts.py --check: Contratos sincronizados y hashes validos (exit 0)
+tests/unit/test_contract_guard.py: 4 passed (guardia 4/4)
+docs/architecture/openapi-v1.json:
+- operationIds: 48, unique 48
+- nuevos: delete_backup, get_update_status, inspect_update, apply_update
+docs/architecture/contracts-manifest.json: hashes de openapi-v1.json y frontend schema.ts verificados
+docs/architecture/04-api-and-component-contract.md: seccion 22 presente y consistente con endpoints/hooks/mensajes/errores revisados

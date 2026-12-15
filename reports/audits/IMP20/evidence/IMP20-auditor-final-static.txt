@@ -1,0 +1,17 @@
+IMP20-AUDIT REAUDITORIA FINAL - estaticos, contratos y pruebas focales
+
+HEAD auditado: 3381cea
+ruff check --no-cache backend/app tools/scripts tests IMP20: All checks passed! (exit 0)
+mypy --strict --no-incremental backend/app tools/scripts: Success: no issues found in 99 source files (exit 0)
+pnpm --dir frontend typecheck (tsc --noEmit): exit 0
+pnpm --dir frontend lint (eslint src): exit 0
+export-contracts.py --check: Contratos sincronizados y hashes validos (exit 0)
+tests/unit/test_contract_guard.py: 4 passed (guardia 4/4)
+docs/architecture/openapi-v1.json: operationIds 48, unique 48
+uv lock --check --project backend: Resolved 75 packages (exit 0)
+check-hygiene.py: 0 findings (P4=0, no secrets or prohibited indexed files)
+temporary/: 50 entradas recursivas (intacto, solo conteo)
+Pytest focal (IMP20 unit+integration + contract guard, -p no:cacheprovider): 92 passed, 2 skipped, 0 failed (26.38s)
+  - Los 2 skipped son los tests de symlink reales de test_imp20_build_release.py (permisos Windows); las 2 junctions reales pasaron.
+Frontend focal (imp20-t02-api, delete-backup, update-ui, loop2): 4 test files passed, 36 tests passed (6.76s)
+Nota: el Auditor no re-ejecuto las suites completas ni el Gate E2E; la confirmacion de sus resultados sobre 3381cea depende de la re-verificacion del Tester (pendiente al cierre).

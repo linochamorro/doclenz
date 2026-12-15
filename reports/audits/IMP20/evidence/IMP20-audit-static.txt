@@ -1,0 +1,12 @@
+IMP20-AUDIT - verificaciones estaticas y calidad
+
+ruff check --no-cache backend/app tools/scripts tests IMP20: All checks passed! (exit 0)
+mypy --strict --no-incremental backend/app tools/scripts: Success: no issues found in 99 source files (exit 0)
+pnpm --dir frontend typecheck (tsc --noEmit): exit 0
+pnpm --dir frontend lint (eslint src): exit 0
+pnpm --dir frontend build (tsc --noEmit && vite build): exit 0
+  - 2257 modules transformed; dist/index.html 0.51 kB; CSS 59.96 kB; JS 592.97 kB
+  - warning preexistente de chunk > 500 kB; sin errores
+uv lock --check --project backend: Resolved 75 packages (exit 0)
+uv audit --project backend: no known vulnerabilities / no adverse project statuses in 74 packages (exit 0)
+pnpm --dir frontend audit: 1 LOW (minimatch, dev, cadena eslint; GHSA-3924-r96c-gp9w) (exit 1; heredado y diferido a P-05b)

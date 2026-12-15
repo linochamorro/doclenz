@@ -1,0 +1,1492 @@
+"""IMP20-T03 E2E dedicado: producción local en :8000, empaquetador y actualización ZIP.
+
+Datos 100 % sintéticos. Cada prueba usa un workdir aislado bajo ``tests/.tmp``
+(``temporary/`` nunca se toca) y arranca/detiene su propio Uvicorn real en
+``127.0.0.1:8000`` con teardown garantizado. Sin mocks ni ``page.route``.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import http.client
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import zipfile
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+from playwright.sync_api import sync_playwright
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+sys.path.insert(0, str(_HERE / "support"))
+
+from api import ApiClient, expect
+from constants import (
+    ADMIN_PASSWORD,
+    ADMIN_USERNAME,
+    AUTH_SECRET,
+    BROWSER_CHANNEL,
+    USER_PASSWORD,
+    USER_USERNAME,
+)
+from runtime import (
+    PROJECT_ROOT,
+    _http_ok,
+    _port_is_free,
+    _terminate,
+    _wait_until,
+)
+
+PROD_ORIGIN = "http://127.0.0.1:8000"
+API_BASE = PROD_ORIGIN + "/api/v1"
+FOREIGN_ORIGIN = "http://origen-ajeno.invalid"
+EVIDENCE_DIR = (
+    Path(os.environ["DOCLENZ_IMP20_EVIDENCE_DIR"]).resolve()
+    if os.environ.get("DOCLENZ_IMP20_EVIDENCE_DIR")
+    else None
+)
+EVIDENCE_PREFIX = os.environ.get("DOCLENZ_IMP20_EVIDENCE_PREFIX", "IMP20-T03-tester")
+
+_EXACT_WHITELIST = frozenset(
+    {
+        "VERSION",
+        "backend/alembic.ini",
+        "backend/pyproject.toml",
+        "backend/uv.lock",
+        ".env.example",
+        "tools/dist/Iniciar-DocLenz.bat",
+        "tools/dist/apply-update.ps1",
+    }
+)
+_PREFIX_WHITELIST = ("backend/app/", "backend/alembic/", "frontend/dist/")
+_PROHIBITED_SEGMENTS = frozenset(
+    {
+        "data",
+        ".backups",
+        ".git",
+        ".venv",
+        "node_modules",
+        "tests",
+        "reports",
+        "temporary",
+        ".agents",
+        ".pi",
+        "imp",
+        "imp2",
+    }
+)
+
+
+def _make_workdir(label: str) -> Path:
+    root = PROJECT_ROOT / "tests" / ".tmp" / f"imp20-{label}-{uuid4().hex[:12]}"
+    root.mkdir(parents=True, exist_ok=False)
+    return root
+
+
+def _cleanup_workdir(root: Path) -> None:
+    shutil.rmtree(root, ignore_errors=True)
+    assert not root.exists(), f"workdir not removed: {root.name}"
+
+
+def _write_evidence_json(name: str, payload: dict[str, Any]) -> None:
+    if EVIDENCE_DIR is None:
+        return
+    EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
+    (EVIDENCE_DIR / name).write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+
+
+def _screenshot(page: Any, filename: str, *, full_page: bool = False) -> dict[str, Any]:
+    result: dict[str, Any] = {"file": filename, "captured": False}
+    if EVIDENCE_DIR is None:
+        return result
+    EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
+    destination = EVIDENCE_DIR / filename
+    page.screenshot(path=str(destination), full_page=full_page, animations="disabled")
+    size = destination.stat().st_size
+    assert size >= 2500, (filename, size)
+    result = {"file": filename, "bytes": size, "captured": True}
+    return result
+
+
+def _raw_http(
+    method: str,
+    path: str,
+    *,
+    headers: dict[str, str] | None = None,
+    body: bytes | None = None,
+) -> tuple[int, dict[str, str], bytes]:
+    connection = http.client.HTTPConnection("127.0.0.1", 8000, timeout=30)
+    try:
+        connection.putrequest(method, path, skip_accept_encoding=True)
+        for key, value in (headers or {}).items():
+            connection.putheader(key, value)
+        if body is not None:
+            connection.putheader("Content-Length", str(len(body)))
+        connection.endheaders(body)
+        response = connection.getresponse()
+        data = response.read()
+        response_headers = {key.lower(): value for key, value in response.getheaders()}
+        return response.status, response_headers, data
+    finally:
+        connection.close()
+
+
+def _server_log_tail(log_path: Path | None) -> str:
+    if log_path is None or not log_path.exists():
+        return ""
+    return log_path.read_text(encoding="utf-8", errors="replace")[-2500:]
+
+
+def _start_production_server(
+    workdir: Path,
+    *,
+    app_root: Path,
+    db_file: Path,
+    storage: Path,
+    frontend_dist: Path,
+) -> tuple[subprocess.Popen[Any], Path]:
+    if not _port_is_free(8000):
+        raise RuntimeError("port 8000 is already in use; refusing to start")
+    env = os.environ.copy()
+    env.update(
+        {
+            "DOCLENZ_ENV": "production",
+            "DOCLENZ_DB_BACKEND": "sqlite",
+            "DOCLENZ_DB_URL": "sqlite+pysqlite:///" + db_file.as_posix(),
+            "DOCLENZ_AUTH_SECRET": AUTH_SECRET,
+            "DOCLENZ_STORAGE_PATH": str(storage),
+            "DOCLENZ_STORAGE_QUOTA_MB": "2048",
+            "DOCLENZ_FRONTEND_DIST": str(frontend_dist),
+            "DOCLENZ_APP_ROOT": str(app_root),
+            "DOCLENZ_CORS_ALLOWED_ORIGINS": PROD_ORIGIN + ",http://localhost:8000",
+            "DOCLENZ_MANAGED_RESTART": "0",
+            "LLM_ENABLED": "false",
+            "LLM_PROVIDER": "disabled",
+        }
+    )
+    log_path = workdir / "backend.log"
+    with log_path.open("wb") as sink:
+        process = subprocess.Popen(
+            [
+                "uv",
+                "run",
+                "uvicorn",
+                "app.main:app",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                "8000",
+            ],
+            cwd=PROJECT_ROOT / "backend",
+            env=env,
+            stdout=sink,
+            stderr=subprocess.STDOUT,
+            creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
+        )
+
+    def ready() -> bool:
+        if process.poll() is not None:
+            raise RuntimeError("uvicorn production exited early: " + _server_log_tail(log_path))
+        return _http_ok(API_BASE + "/health", '"status":"ok"')
+
+    _wait_until(ready, 120, "production backend /health")
+    return process, log_path
+
+
+def _stop_production_server(process: subprocess.Popen[Any] | None) -> str:
+    if process is not None:
+        _terminate(process)
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline and not _port_is_free(8000):
+        time.sleep(0.2)
+    assert _port_is_free(8000), "port 8000 still listening after teardown"
+    return "port 8000: 0 listeners"
+
+
+def _provision(
+    workdir: Path,
+    *,
+    storage: Path,
+    db_file: Path,
+) -> tuple[dict[str, Any], Path]:
+    provision_workdir = workdir / "provision"
+    env = os.environ.copy()
+    env.update(
+        {
+            "DOCLENZ_E2E_ADMIN_PASSWORD": ADMIN_PASSWORD,
+            "DOCLENZ_E2E_USER_PASSWORD": USER_PASSWORD,
+        }
+    )
+    result = subprocess.run(
+        [
+            "uv",
+            "run",
+            "--project",
+            str(PROJECT_ROOT / "backend"),
+            "python",
+            str(PROJECT_ROOT / "tests" / "e2e" / "support" / "provision.py"),
+            "--project-root",
+            str(PROJECT_ROOT),
+            "--workdir",
+            str(provision_workdir),
+            "--storage",
+            str(storage),
+            "--db-file",
+            str(db_file),
+        ],
+        cwd=PROJECT_ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=600,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr[-2000:]
+    marker = "E2E_MANIFEST="
+    line = next((item for item in result.stdout.splitlines() if item.startswith(marker)), None)
+    assert line is not None, "provisioning produced no manifest"
+    manifest = json.loads(line[len(marker) :])
+    return manifest, provision_workdir / "fixtures"
+
+
+def _tracked_page(browser: Any, viewport: dict[str, int] | None = None) -> tuple[Any, Any, dict[str, list[str]]]:
+    context = browser.new_context(
+        viewport=viewport or {"width": 1440, "height": 900},
+        locale="es-ES",
+        color_scheme="light",
+    )
+    page = context.new_page()
+    events: dict[str, list[str]] = {
+        "page_errors": [],
+        "console_errors": [],
+        "server_errors": [],
+        "requests": [],
+    }
+    page.on("pageerror", lambda error: events["page_errors"].append(str(error)))
+
+    def on_console(message: Any) -> None:
+        if message.type == "error":
+            events["console_errors"].append(message.text)
+
+    def on_response(response: Any) -> None:
+        if response.status >= 500:
+            events["server_errors"].append(
+                f"HTTP {response.status} {response.request.method} {response.url}"
+            )
+
+    page.on("console", on_console)
+    page.on("response", on_response)
+    page.on("request", lambda request: events["requests"].append(
+        f"{request.method} {request.url}"
+    ))
+    return context, page, events
+
+
+def _login_ui(page: Any, username: str, password: str) -> None:
+    page.goto(PROD_ORIGIN + "/login", wait_until="domcontentloaded")
+    page.wait_for_selector("footer.footer", timeout=30_000)
+    page.fill("#login-username", username)
+    page.fill("#login-password", password)
+    page.locator(".login-form button[type=submit]").click()
+    page.wait_for_url(PROD_ORIGIN + "/", timeout=30_000)
+    page.wait_for_selector(".app-shell .topbar", timeout=30_000)
+
+
+def _open_settings_system(page: Any) -> None:
+    page.goto(PROD_ORIGIN + "/settings", wait_until="domcontentloaded")
+    page.wait_for_selector(".app-shell .topbar", timeout=30_000)
+    page.locator("#settings-tab-system").click()
+    page.locator("#settings-panel-system").wait_for(state="visible", timeout=30_000)
+
+
+def _set_theme(page: Any, wanted: str) -> None:
+    switch = page.locator("button.theme-switch")
+    current = "dark" if switch.get_attribute("aria-checked") == "true" else "light"
+    if current != wanted:
+        switch.click()
+    page.wait_for_function(
+        "(theme) => document.documentElement.getAttribute('data-theme') === theme",
+        arg=wanted,
+    )
+
+
+def _set_language(page: Any, label: str, code: str) -> None:
+    page.get_by_role("button", name=label, exact=True).click()
+    page.wait_for_function(
+        "(code) => document.documentElement.lang === code",
+        arg=code,
+    )
+
+
+def _measure_overflow(page: Any) -> int:
+    result = page.evaluate(
+        """() => {
+            const root = document.documentElement;
+            const body = document.body;
+            return Math.max(
+                root.scrollWidth - root.clientWidth,
+                body.scrollWidth - body.clientWidth,
+            );
+        }"""
+    )
+    return int(result)
+
+
+def _sha256_bytes(payload: bytes) -> str:
+    return hashlib.sha256(payload).hexdigest()
+
+
+def _build_release(output_dir: Path, version: str | None = None) -> dict[str, Any]:
+    command = [
+        "uv",
+        "run",
+        "--project",
+        str(PROJECT_ROOT / "backend"),
+        "python",
+        str(PROJECT_ROOT / "tools" / "scripts" / "build-release.py"),
+        "--skip-build",
+        "--output-dir",
+        str(output_dir),
+    ]
+    if version is not None:
+        command.extend(["--version", version])
+    result = subprocess.run(
+        command,
+        cwd=PROJECT_ROOT,
+        env=os.environ.copy(),
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+    )
+    assert result.returncode == 0, (result.stdout, result.stderr)
+    resolved = version or (PROJECT_ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    update_zip = output_dir / f"doclenz-update-v{resolved}.zip"
+    installer_zip = output_dir / f"doclenz-installer-v{resolved}.zip"
+    assert update_zip.is_file(), result.stdout
+    assert installer_zip.is_file(), result.stdout
+    return {
+        "version": resolved,
+        "update_zip": update_zip,
+        "installer_zip": installer_zip,
+        "stdout": result.stdout.strip(),
+    }
+
+
+def _is_prohibited_entry(name: str) -> bool:
+    lower = name.replace("\\", "/").lower()
+    if lower == "manifest.json":
+        return False
+    parts = lower.split("/")
+    if any(part in _PROHIBITED_SEGMENTS for part in parts):
+        return True
+    if any(parts[index] == "docs" and parts[index + 1] == "sdd" for index in range(len(parts) - 1)):
+        return True
+    if any(part == ".env" or (part.startswith(".env.") and part != ".env.example") for part in parts):
+        return True
+    name_part = parts[-1]
+    if name_part.endswith(".db") or ".sqlite" in lower:
+        return True
+    return "__pycache__" in parts or name_part.endswith((".pyc", ".pyo"))
+
+
+def _is_whitelisted_update_path(name: str) -> bool:
+    if name in _EXACT_WHITELIST:
+        return True
+    return any(name.startswith(prefix) for prefix in _PREFIX_WHITELIST)
+
+
+def _assert_no_host_paths_or_secrets(texts: dict[str, str]) -> None:
+    root_text = str(PROJECT_ROOT).lower()
+    root_posix = str(PROJECT_ROOT).replace("\\", "/").lower()
+    drive_pattern = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:[\\/]")
+    secret_pattern = re.compile(
+        r"DOCLENZ_(?:AUTH|JWT)_SECRET[ \t]*=[ \t]*[A-Za-z0-9+/=_-]{8,}"
+    )
+    for name, text in texts.items():
+        lower = text.lower()
+        assert root_text not in lower, name
+        assert root_posix not in lower, name
+        assert "bluemind_lab" not in lower, name
+        assert "linochamorro" not in lower, name
+        assert not drive_pattern.search(text), name
+        assert not secret_pattern.search(text), name
+
+
+def _validate_update_zip(path: Path, version: str) -> dict[str, Any]:
+    assert path.is_file(), path.name
+    with zipfile.ZipFile(path) as archive:
+        infos = archive.infolist()
+        names = [info.filename for info in infos]
+        assert len(names) == len(set(names)), "duplicate ZIP entries"
+        assert all(not name.endswith("/") for name in names), "unexpected directory entry"
+        assert "manifest.json" in names
+        for name in names:
+            assert not _is_prohibited_entry(name), name
+            if name != "manifest.json":
+                assert _is_whitelisted_update_path(name), name
+        manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
+        assert set(manifest) == {"format_version", "app", "version", "built_at", "files"}
+        assert manifest["format_version"] == 1 and not isinstance(manifest["format_version"], bool)
+        assert manifest["app"] == "doclenz"
+        assert manifest["version"] == version
+        built_at = manifest["built_at"]
+        assert isinstance(built_at, str)
+        assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z", built_at), built_at
+        datetime.fromisoformat(built_at)
+        files = manifest["files"]
+        assert isinstance(files, list)
+        listed: dict[str, dict[str, Any]] = {}
+        for item in files:
+            assert isinstance(item, dict)
+            assert set(item) == {"path", "sha256", "size"}
+            entry_path = item["path"]
+            assert isinstance(entry_path, str)
+            assert entry_path not in listed, entry_path
+            assert entry_path != "manifest.json"
+            assert re.fullmatch(r"[0-9a-f]{64}", str(item["sha256"])), item
+            assert isinstance(item["size"], int) and not isinstance(item["size"], bool)
+            assert item["size"] >= 0
+            listed[entry_path] = item
+        actual_names = set(names) - {"manifest.json"}
+        assert set(listed) == actual_names
+        total_bytes = 0
+        for entry_path, item in sorted(listed.items()):
+            content = archive.read(entry_path)
+            assert len(content) == item["size"], entry_path
+            assert _sha256_bytes(content) == item["sha256"], entry_path
+            total_bytes += len(content)
+        assert archive.read("VERSION") == f"{version}\n".encode()
+        text_entries: dict[str, str] = {}
+        for name in names:
+            if name.endswith((".png", ".jpg", ".jpeg", ".woff2", ".ico")):
+                continue
+            text_entries[name] = archive.read(name).decode("utf-8", errors="ignore")
+        _assert_no_host_paths_or_secrets(text_entries)
+        return {
+            "version": version,
+            "entries": len(names),
+            "file_count": len(files),
+            "total_bytes": total_bytes,
+            "zip_bytes": path.stat().st_size,
+            "zip_sha256": _sha256_bytes(path.read_bytes()),
+            "manifest_keys": sorted(manifest),
+            "version_content": f"{version}\\n",
+        }
+
+
+def _validate_installer_zip(installer: Path, update_zip: Path, version: str) -> dict[str, Any]:
+    assert installer.is_file(), installer.name
+    with zipfile.ZipFile(installer) as archive:
+        names = archive.namelist()
+        expected = {
+            "Instalar-DocLenz.bat",
+            "scripts/install-doclenz.ps1",
+            "README-INSTALACION.txt",
+            f"doclenz-update-v{version}.zip",
+        }
+        assert set(names) == expected, names
+        for name in names:
+            assert not _is_prohibited_entry(name), name
+            assert len(archive.read(name)) > 0, name
+        payload = archive.read(f"doclenz-update-v{version}.zip")
+        assert payload == update_zip.read_bytes(), "embedded update payload differs"
+        bat = archive.read("Instalar-DocLenz.bat").decode("utf-8")
+        assert "install-doclenz.ps1" in bat
+        assert "-ExecutionPolicy Bypass" in bat and "-STA" in bat
+        readme = archive.read("README-INSTALACION.txt").decode("utf-8")
+        assert "DocLenz" in readme and "Actualizaciones" in readme
+        text_entries = {
+            name: archive.read(name).decode("utf-8", errors="ignore")
+            for name in names
+            if not name.endswith(".zip")
+        }
+        _assert_no_host_paths_or_secrets(text_entries)
+        return {
+            "version": version,
+            "entries": len(names),
+            "payload_sha256": _sha256_bytes(payload),
+            "installer_bytes": installer.stat().st_size,
+        }
+
+
+def _parse_powershell_scripts(scripts: list[Path]) -> list[str]:
+    executable = shutil.which("powershell.exe") or shutil.which("pwsh")
+    if executable is None:
+        return ["powershell parser unavailable"]
+    command = (
+        "$files = @($env:DL_PS_ONE, $env:DL_PS_TWO); "
+        "foreach ($file in $files) { "
+        "$tokens = $null; $errors = $null; "
+        "[System.Management.Automation.Language.Parser]::ParseFile($file, [ref]$tokens, [ref]$errors) "
+        "| Out-Null; "
+        "if ($errors -and $errors.Count -gt 0) { "
+        "Write-Output ('PARSE_ERROR ' + (Split-Path -Leaf $file) + ' ' + $errors.Count); exit 1 }; "
+        "Write-Output ('PARSE_OK ' + (Split-Path -Leaf $file)) };"
+    )
+    env = os.environ.copy()
+    env["DL_PS_ONE"] = str(scripts[0])
+    env["DL_PS_TWO"] = str(scripts[1])
+    result = subprocess.run(
+        [executable, "-NoProfile", "-Command", command],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert result.returncode == 0, (result.stdout, result.stderr)
+    lines = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+    assert sum(1 for line in lines if line.startswith("PARSE_OK ")) == len(scripts), lines
+    return lines
+
+
+def _rewrite_zip(
+    source: Path,
+    target: Path,
+    *,
+    replace: dict[str, bytes] | None = None,
+    add: dict[str, bytes] | None = None,
+) -> Path:
+    with zipfile.ZipFile(source) as reader, zipfile.ZipFile(
+        target, "w", compression=zipfile.ZIP_DEFLATED
+    ) as writer:
+        for info in reader.infolist():
+            data = reader.read(info.filename)
+            if replace and info.filename in replace:
+                data = replace[info.filename]
+            writer.writestr(info.filename, data)
+        for name, data in (add or {}).items():
+            writer.writestr(name, data)
+    return target
+
+
+def _assert_expect_error(response: Any, status: int, code: str) -> dict[str, Any]:
+    assert response.status == status, (response.status, response.text()[:300])
+    body = response.json()
+    assert body["error"]["code"] == code, body
+    return body
+
+
+def _run_migrations(workdir: Path, backend_dir: Path, db_url: str) -> None:
+    env = os.environ.copy()
+    env["DOCLENZ_DB_URL"] = db_url
+    result = subprocess.run(
+        [
+            "uv",
+            "run",
+            "--project",
+            str(PROJECT_ROOT / "backend"),
+            "python",
+            "-m",
+            "alembic",
+            "upgrade",
+            "head",
+        ],
+        cwd=backend_dir,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+    )
+    assert result.returncode == 0, (result.stdout[-1000:], result.stderr[-1500:])
+
+
+def _seed_app_root_db(backend_dir: Path, db_url: str, storage: Path) -> None:
+    script = (
+        "import os\n"
+        "from sqlalchemy import update\n"
+        "from app.adapters.db.engine import make_engine, make_session_factory\n"
+        "from app.adapters.db.models import SystemSettings\n"
+        "from app.adapters.db.seed import seed_database\n"
+        "from app.modules.auth.security import hash_password\n"
+        "engine = make_engine(os.environ['APP_DB_URL'])\n"
+        "sessions = make_session_factory(engine)\n"
+        "seed_database(sessions, hash_password(os.environ['DOCLENZ_E2E_ADMIN_PASSWORD']), "
+        "hash_password(os.environ['DOCLENZ_E2E_USER_PASSWORD']))\n"
+        "with sessions.begin() as session:\n"
+        "    session.execute(update(SystemSettings).where(SystemSettings.id == 'default').values("
+        "storage_path=os.environ['APP_STORAGE'], quota_bytes=2048*1024*1024, "
+        "llm_enabled=False, llm_provider='disabled', semantic_enabled=True))\n"
+        "engine.dispose(close=True)\n"
+    )
+    env = os.environ.copy()
+    env.update(
+        {
+            "APP_DB_URL": db_url,
+            "APP_STORAGE": str(storage),
+            "DOCLENZ_E2E_ADMIN_PASSWORD": ADMIN_PASSWORD,
+            "DOCLENZ_E2E_USER_PASSWORD": USER_PASSWORD,
+        }
+    )
+    result = subprocess.run(
+        [
+            "uv",
+            "run",
+            "--project",
+            str(PROJECT_ROOT / "backend"),
+            "python",
+            "-c",
+            script,
+        ],
+        cwd=backend_dir,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+    )
+    assert result.returncode == 0, (result.stdout[-1000:], result.stderr[-1500:])
+
+
+def _prepare_isolated_app_root(workdir: Path) -> dict[str, Any]:
+    app_root = workdir / "app-root"
+    app_root.mkdir(parents=True)
+    backend_dir = app_root / "backend"
+    shutil.copytree(
+        PROJECT_ROOT / "backend",
+        backend_dir,
+        ignore=shutil.ignore_patterns(
+            "__pycache__", "*.pyc", "*.pyo", ".venv", ".pytest_cache", ".mypy_cache", ".ruff_cache"
+        ),
+    )
+    shutil.copytree(PROJECT_ROOT / "frontend" / "dist", app_root / "frontend" / "dist")
+    tools_dist = app_root / "tools" / "dist"
+    tools_dist.mkdir(parents=True)
+    shutil.copy2(PROJECT_ROOT / "tools" / "dist" / "apply-update.ps1", tools_dist / "apply-update.ps1")
+    shutil.copy2(
+        PROJECT_ROOT / "tools" / "dist" / "Iniciar-DocLenz.bat",
+        tools_dist / "Iniciar-DocLenz.bat",
+    )
+    (app_root / "VERSION").write_bytes(b"1.0.0\n")
+    env_file = app_root / ".env"
+    env_text = (
+        "# synthetic isolated root for IMP20 update verification\n"
+        f"DOCLENZ_TEST_MARKER=imp20-synthetic-marker-{uuid4().hex[:8]}\n"
+    )
+    env_file.write_text(env_text, encoding="utf-8")
+    data_dir = app_root / "data"
+    data_dir.mkdir()
+    sentinel = data_dir / "centinela-sintetico.txt"
+    sentinel.write_text("centinela-sintetico-imp20\n", encoding="utf-8")
+    storage = data_dir / "documents"
+    backups_dir = storage / ".backups"
+    backups_dir.mkdir(parents=True)
+    db_file = data_dir / "doclenz.db"
+    db_url = "sqlite+pysqlite:///" + db_file.as_posix()
+    _run_migrations(workdir, backend_dir, db_url)
+    _seed_app_root_db(backend_dir, db_url, storage)
+    return {
+        "app_root": app_root,
+        "backend_dir": backend_dir,
+        "db_file": db_file,
+        "db_url": db_url,
+        "storage": storage,
+        "backups_dir": backups_dir,
+        "env_file": env_file,
+        "sentinel": sentinel,
+    }
+
+
+def _upload_synthetic_document(
+    client: ApiClient,
+    fixtures_dir: Path,
+    manifest: dict[str, Any],
+) -> str:
+    profile_response = expect(client.request("GET", "/api/v1/profiles"), 200).json()
+    profile_id = str(profile_response[0]["id"])
+    fixture_name = str(manifest["fixtures"]["factura_pdf"])
+    payload = (fixtures_dir / fixture_name).read_bytes()
+    form = {"profile_id": profile_id, "title": "imp20-update-synthetic.pdf"}
+    response = client.request(
+        "POST",
+        "/api/v1/documents",
+        form=form,
+        files=[("file", "imp20-update-synthetic.pdf", payload, "application/pdf")],
+    )
+    created = expect(response, 201).json()
+    return str(created["id"])
+
+
+def _wait_receipt_ready(client: ApiClient, document_id: str) -> dict[str, Any]:
+    deadline = time.monotonic() + 60
+    last: dict[str, Any] = {}
+    while time.monotonic() < deadline:
+        response = client.request("GET", f"/api/v1/documents/{document_id}")
+        if response.status == 200:
+            last = response.json()
+            receipt = last.get("receipt")
+            if isinstance(receipt, dict):
+                return last
+        time.sleep(0.5)
+    raise AssertionError(f"receipt was not ready: {last}")
+
+
+def test_imp20_ca03_release_builder_and_installer() -> None:
+    workdir = _make_workdir("release")
+    try:
+        out = workdir / "out"
+        built_100 = _build_release(out)
+        built_101 = _build_release(out, version="1.0.1")
+        update_100 = built_100["update_zip"]
+        update_101 = built_101["update_zip"]
+        info_100 = _validate_update_zip(update_100, "1.0.0")
+        info_101 = _validate_update_zip(update_101, "1.0.1")
+        installer_100 = _validate_installer_zip(
+            built_100["installer_zip"], update_100, "1.0.0"
+        )
+        installer_101 = _validate_installer_zip(
+            built_101["installer_zip"], update_101, "1.0.1"
+        )
+        install_content = (PROJECT_ROOT / "tools" / "dist" / "install-doclenz.ps1").read_text(
+            encoding="utf-8"
+        )
+        apply_content = (PROJECT_ROOT / "tools" / "dist" / "apply-update.ps1").read_text(
+            encoding="utf-8"
+        )
+        for name, content in (
+            ("install-doclenz.ps1", install_content),
+            ("apply-update.ps1", apply_content),
+        ):
+            assert "invoke-expression" not in content.lower(), name
+            assert not re.search(r"\biex\b", content, flags=re.IGNORECASE), name
+        assert "DOCLENZ_JWT_SECRET" not in install_content
+        assert "jwtSecret" not in install_content
+        assert "Get-Sha256Hex" in install_content
+        assert "Test-DevelopmentFolderOrAncestor" in install_content
+        assert "Assert-PayloadMatchesArchive" in apply_content
+        assert "Get-Sha256Hex" in apply_content
+        bats = {
+            path.name: path.read_text(encoding="utf-8")
+            for path in (
+                PROJECT_ROOT / "tools" / "dist" / "Instalar-DocLenz.bat",
+                PROJECT_ROOT / "tools" / "dist" / "Iniciar-DocLenz.bat",
+            )
+        }
+        for name, content in bats.items():
+            assert "invoke-expression" not in content.lower(), name
+            assert not re.search(r"\biex\b", content, flags=re.IGNORECASE), name
+        _assert_no_host_paths_or_secrets(
+            {
+                "install-doclenz.ps1": (
+                    PROJECT_ROOT / "tools" / "dist" / "install-doclenz.ps1"
+                ).read_text(encoding="utf-8"),
+                "apply-update.ps1": (
+                    PROJECT_ROOT / "tools" / "dist" / "apply-update.ps1"
+                ).read_text(encoding="utf-8"),
+                **bats,
+            }
+        )
+        parse_lines = _parse_powershell_scripts(
+            [
+                PROJECT_ROOT / "tools" / "dist" / "install-doclenz.ps1",
+                PROJECT_ROOT / "tools" / "dist" / "apply-update.ps1",
+            ]
+        )
+        details = {
+            "workdir": workdir.relative_to(PROJECT_ROOT).as_posix(),
+            "version": "1.0.0",
+            "version_101": "1.0.1",
+            "update_100": info_100,
+            "installer_100": installer_100,
+            "update_101": info_101,
+            "installer_101": installer_101,
+            "powershell_parser": parse_lines,
+            "invoke_expression": 0,
+            "prohibited_entries": 0,
+            "pycache_entries": 0,
+            "jwt_secret_removed": True,
+            "installer_dev_ancestor_check": True,
+            "apply_payload_reverify": True,
+        }
+        _write_evidence_json(f"{EVIDENCE_PREFIX}-ca03-release.json", details)
+    finally:
+        _cleanup_workdir(workdir)
+
+
+def test_imp20_ca02_production_mode_8000() -> None:
+    workdir = _make_workdir("prod-ca02")
+    process: subprocess.Popen[Any] | None = None
+    try:
+        app_root = workdir / "app-root"
+        app_root.mkdir()
+        (app_root / "VERSION").write_bytes(b"1.0.0\n")
+        data_dir = app_root / "data"
+        storage = data_dir / "documents"
+        storage.mkdir(parents=True)
+        db_file = data_dir / "doclenz.db"
+        _provision(workdir, storage=storage, db_file=db_file)
+        frontend_dist = PROJECT_ROOT / "frontend" / "dist"
+        index_bytes = (frontend_dist / "index.html").read_bytes()
+        asset_paths = re.findall(
+            r'(?:src|href)="(/assets/[^"]+)"', index_bytes.decode("utf-8")
+        )
+        assert len(asset_paths) >= 2, asset_paths
+        process, _log = _start_production_server(
+            workdir,
+            app_root=app_root,
+            db_file=db_file,
+            storage=storage,
+            frontend_dist=frontend_dist,
+        )
+
+        status, headers, body = _raw_http("GET", "/")
+        assert status == 200 and "text/html" in headers.get("content-type", "")
+        assert body == index_bytes, "served index.html differs from real frontend/dist"
+        for spa_path in ("/library", "/login"):
+            status, headers, body = _raw_http("GET", spa_path)
+            assert status == 200, spa_path
+            assert "text/html" in headers.get("content-type", ""), spa_path
+            assert body == index_bytes, spa_path
+        asset_checks = []
+        for asset_path in asset_paths:
+            status, headers, body = _raw_http("GET", asset_path)
+            assert status == 200, asset_path
+            expected = (frontend_dist / asset_path.lstrip("/")).read_bytes()
+            assert body == expected, asset_path
+            content_type = headers.get("content-type", "")
+            if asset_path.endswith(".js"):
+                assert "javascript" in content_type, (asset_path, content_type)
+            elif asset_path.endswith(".css"):
+                assert "text/css" in content_type, (asset_path, content_type)
+            asset_checks.append({"path": asset_path.lstrip("/"), "content_type": content_type, "bytes": len(body)})
+        status, headers, body = _raw_http("GET", "/favicon.svg")
+        assert status == 200 and "svg" in headers.get("content-type", "")
+        assert body == (frontend_dist / "favicon.svg").read_bytes()
+
+        status, headers, body = _raw_http("GET", "/api/v1/health")
+        assert status == 200 and "application/json" in headers.get("content-type", "")
+        health = json.loads(body)
+        assert health["status"] == "ok" and health["db_backend"] == "sqlite"
+
+        status, headers, body = _raw_http("GET", "/api/v1/inexistente")
+        assert status == 404 and "application/json" in headers.get("content-type", "")
+        assert b"<html" not in body.lower() and b"<!doctype" not in body.lower()
+        json.loads(body)
+
+        status, headers, body = _raw_http("GET", "/openapi.json")
+        assert status == 200 and "application/json" in headers.get("content-type", "")
+        schema = json.loads(body)
+        assert "paths" in schema
+        assert "/api/v1/settings/update/status" in schema["paths"]
+        assert b"<div id=\"root\">" not in body
+        status, headers, body = _raw_http("GET", "/docs")
+        assert status == 200 and "text/html" in headers.get("content-type", "")
+        assert b"swagger" in body.lower() and b"assets/index-" not in body
+        assert body != index_bytes
+        status, headers, body = _raw_http("GET", "/redoc")
+        assert status == 200 and b"assets/index-" not in body
+
+        package_content = (PROJECT_ROOT / "frontend" / "package.json").read_bytes()
+        version_content = (PROJECT_ROOT / "VERSION").read_bytes()
+        pyproject_content = (PROJECT_ROOT / "backend" / "pyproject.toml").read_bytes()
+        traversal_results = []
+        encoded_paths = (
+            "/../package.json",
+            "/%2e%2e/package.json",
+            "/assets/%2e%2e/%2e%2e/package.json",
+            "/%2e%2e/%2e%2e/VERSION",
+            "/..%2fpackage.json",
+            "/%5c..%5cpackage.json",
+            "/assets/%2e%2e/%2e%2e/%2e%2e/backend/pyproject.toml",
+        )
+        for path in encoded_paths:
+            status, headers, body = _raw_http("GET", path)
+            assert status == 404, (path, status)
+            assert "application/json" in headers.get("content-type", ""), (path, headers)
+            assert package_content not in body and version_content not in body
+            assert pyproject_content not in body
+            json.loads(body)
+            traversal_results.append({"path": path, "status": status})
+        status, headers, body = _raw_http("GET", "/%252e%252e/package.json")
+        assert status in (200, 404), status
+        if status == 200:
+            assert body == index_bytes
+        else:
+            assert "application/json" in headers.get("content-type", "")
+            json.loads(body)
+        assert package_content not in body
+        status, headers, body = _raw_http("HEAD", "/")
+        assert status == 200 and body == b""
+        assert int(headers.get("content-length", "0")) == len(index_bytes)
+
+        for origin in (PROD_ORIGIN, "http://localhost:8000"):
+            status, headers, body = _raw_http(
+                "GET", "/api/v1/health", headers={"Origin": origin}
+            )
+            assert status == 200, origin
+            assert headers.get("access-control-allow-origin") == origin, headers
+            assert headers.get("access-control-allow-credentials") == "true", headers
+
+        browser_events: dict[str, list[str]] = {}
+        captures: dict[str, Any] = {}
+        csrf_results: dict[str, Any] = {}
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(channel=BROWSER_CHANNEL, headless=True)
+            context, page, events = _tracked_page(browser)
+            browser_events = events
+            try:
+                _login_ui(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+                assert page.url == PROD_ORIGIN + "/"
+                page.wait_for_selector(".app-shell .topbar")
+                page.goto(PROD_ORIGIN + "/library", wait_until="domcontentloaded")
+                page.wait_for_selector(".app-shell .topbar", timeout=30_000)
+                assert page.url.endswith("/library")
+                _open_settings_system(page)
+                update_section = page.locator('[data-testid="settings-update-section"]')
+                update_section.wait_for(state="visible", timeout=30_000)
+                version = page.locator('[data-testid="update-current-version"]')
+                version.wait_for(state="visible", timeout=30_000)
+                assert version.inner_text().strip() == "Versión actual: v1.0.0"
+                page.locator("#settings-backup-heading").wait_for(state="visible", timeout=30_000)
+                captures["system"] = _screenshot(
+                    page, f"{EVIDENCE_PREFIX}-prod-system-1440-light.png"
+                )
+
+                patch_ok = context.request.patch(
+                    PROD_ORIGIN + "/api/v1/auth/me/preferences",
+                    headers={"Origin": PROD_ORIGIN},
+                    data={"preferred_language": "es"},
+                )
+                assert patch_ok.status == 200, patch_ok.text()
+                assert patch_ok.headers.get("access-control-allow-origin") == PROD_ORIGIN
+                patch_localhost = context.request.patch(
+                    PROD_ORIGIN + "/api/v1/auth/me/preferences",
+                    headers={"Origin": "http://localhost:8000"},
+                    data={"preferred_language": "es"},
+                )
+                assert patch_localhost.status == 200, patch_localhost.text()
+                patch_foreign = context.request.patch(
+                    PROD_ORIGIN + "/api/v1/auth/me/preferences",
+                    headers={"Origin": FOREIGN_ORIGIN},
+                    data={"preferred_language": "es"},
+                )
+                _assert_expect_error(patch_foreign, 403, "ORIGIN_NOT_ALLOWED")
+
+                created = context.request.post(
+                    PROD_ORIGIN + "/api/v1/settings/backup",
+                    headers={"Origin": PROD_ORIGIN},
+                )
+                assert created.status == 200, created.text()
+                assert created.headers.get("access-control-allow-origin") == PROD_ORIGIN
+                artifact = str(created.json()["artifact_name"])
+                backups_dir = storage / ".backups"
+                assert (backups_dir / artifact).is_file()
+                foreign_delete = context.request.delete(
+                    PROD_ORIGIN + "/api/v1/settings/backups/" + artifact,
+                    headers={"Origin": FOREIGN_ORIGIN},
+                )
+                _assert_expect_error(foreign_delete, 403, "ORIGIN_NOT_ALLOWED")
+                assert (backups_dir / artifact).is_file(), "foreign origin deleted backup"
+                delete_ok = context.request.delete(
+                    PROD_ORIGIN + "/api/v1/settings/backups/" + artifact,
+                    headers={"Origin": PROD_ORIGIN},
+                )
+                assert delete_ok.status == 204, delete_ok.text()
+                assert not (backups_dir / artifact).exists()
+                csrf_results = {
+                    "patch_8000": patch_ok.status,
+                    "patch_localhost": patch_localhost.status,
+                    "patch_foreign": patch_foreign.status,
+                    "delete_foreign": foreign_delete.status,
+                    "delete_8000": delete_ok.status,
+                }
+                assert events["page_errors"] == [], events["page_errors"]
+                assert events["server_errors"] == [], events["server_errors"]
+            finally:
+                context.close()
+                browser.close()
+
+        details = {
+            "workdir": workdir.relative_to(PROJECT_ROOT).as_posix(),
+            "served_index_sha256": _sha256_bytes(index_bytes),
+            "index_matches_real_dist": True,
+            "assets": asset_checks,
+            "api_health": health,
+            "api_missing_404_json": True,
+            "openapi_json": True,
+            "docs_not_intercepted": True,
+            "traversal": traversal_results,
+            "double_encoded_no_leak": True,
+            "csrf": csrf_results,
+            "browser_page_errors": browser_events.get("page_errors", []),
+            "browser_5xx": browser_events.get("server_errors", []),
+            "captures": captures,
+        }
+        _write_evidence_json(f"{EVIDENCE_PREFIX}-ca02-production.json", details)
+    finally:
+        teardown_note = _stop_production_server(process)
+        assert teardown_note == "port 8000: 0 listeners"
+        _cleanup_workdir(workdir)
+
+
+def test_imp20_ca04_update_isolated_root_8000() -> None:
+    workdir = _make_workdir("prod-ca04")
+    process: subprocess.Popen[Any] | None = None
+    try:
+        releases_dir = workdir / "releases"
+        zip_v100 = _build_release(releases_dir)["update_zip"]
+        zip_v101 = _build_release(releases_dir, version="1.0.1")["update_zip"]
+        with zipfile.ZipFile(zip_v101) as archive:
+            manifest_101 = json.loads(archive.read("manifest.json").decode("utf-8"))
+            expected_file_count = len(manifest_101["files"])
+            expected_total_bytes = sum(int(item["size"]) for item in manifest_101["files"])
+            original_main = archive.read("backend/app/main.py")
+        tampered = _rewrite_zip(
+            zip_v101,
+            workdir / "doclenz-update-v1.0.1-manipulado.zip",
+            replace={"backend/app/main.py": original_main + b"\n# tampered synthetic\n"},
+        )
+        with_data = _rewrite_zip(
+            zip_v101,
+            workdir / "doclenz-update-v1.0.1-con-data.zip",
+            add={"data/archivo-prohibido.txt": b"synthetic forbidden data\n"},
+        )
+        with_env = _rewrite_zip(
+            zip_v101,
+            workdir / "doclenz-update-v1.0.1-con-env.zip",
+            add={".env": b"DOCLENZ_SYNTHETIC_EVIL=1\n"},
+        )
+        with zipfile.ZipFile(zip_v101) as archive:
+            manifest_101_original = json.loads(archive.read("manifest.json").decode("utf-8"))
+        mismatch_payload = dict(manifest_101_original)
+        mismatch_payload["version"] = "1.0.2"
+        manifest_version_mismatch = _rewrite_zip(
+            zip_v101,
+            workdir / "doclenz-update-v1.0.2-manifiesto-incoherente.zip",
+            replace={
+                "manifest.json": (
+                    json.dumps(mismatch_payload, ensure_ascii=False, indent=2, sort_keys=True)
+                    + "\n"
+                ).encode("utf-8")
+            },
+        )
+        manifest_empty_files = workdir / "doclenz-update-v1.0.1-files-vacio.zip"
+        empty_manifest = {
+            "format_version": 1,
+            "app": "doclenz",
+            "version": "1.0.1",
+            "built_at": manifest_101_original["built_at"],
+            "files": [],
+        }
+        with zipfile.ZipFile(
+            manifest_empty_files, "w", compression=zipfile.ZIP_DEFLATED
+        ) as archive:
+            archive.writestr(
+                "manifest.json",
+                json.dumps(empty_manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+            )
+
+        root = _prepare_isolated_app_root(workdir)
+        app_root: Path = root["app_root"]
+        storage: Path = root["storage"]
+        backups_dir: Path = root["backups_dir"]
+        env_file: Path = root["env_file"]
+        sentinel: Path = root["sentinel"]
+        env_before = env_file.read_bytes()
+        sentinel_before = sentinel.read_bytes()
+        backups_before = sorted(path.name for path in backups_dir.iterdir())
+        staging_dir = app_root / ".update-staging"
+
+        manifest, fixtures_dir = _provision(
+            workdir / "fixtures-only",
+            storage=workdir / "fixture-storage",
+            db_file=workdir / "fixture-db.sqlite3",
+        )
+        process, _log = _start_production_server(
+            workdir,
+            app_root=app_root,
+            db_file=root["db_file"],
+            storage=storage,
+            frontend_dist=PROJECT_ROOT / "frontend" / "dist",
+        )
+        admin = ApiClient.login(PROD_ORIGIN, ADMIN_USERNAME, ADMIN_PASSWORD)
+        user = ApiClient.login(PROD_ORIGIN, USER_USERNAME, USER_PASSWORD)
+        document_id = _upload_synthetic_document(admin, fixtures_dir, manifest)
+        document_before = _wait_receipt_ready(admin, document_id)
+        users_before = expect(admin.request("GET", "/api/v1/users"), 200).json()
+        documents_before = expect(admin.request("GET", "/api/v1/documents"), 200).json()
+
+        browser_events: dict[str, list[str]] = {}
+        user_events: dict[str, list[str]] = {}
+        captures: dict[str, Any] = {}
+        observations: dict[str, Any] = {}
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(channel=BROWSER_CHANNEL, headless=True)
+            context, page, events = _tracked_page(browser)
+            browser_events = events
+            try:
+                _login_ui(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+                _open_settings_system(page)
+                section = page.locator('[data-testid="settings-update-section"]')
+                section.wait_for(state="visible", timeout=30_000)
+                version = page.locator('[data-testid="update-current-version"]')
+                version.wait_for(state="visible", timeout=30_000)
+                assert version.inner_text().strip() == "Versión actual: v1.0.0"
+                captures["before"] = _screenshot(
+                    page, f"{EVIDENCE_PREFIX}-update-before-1440-light.png"
+                )
+                file_input = page.locator('[data-testid="settings-update-file"]')
+                apply_button = page.locator('[data-testid="update-apply"]')
+
+                with page.expect_response(
+                    lambda response: "/api/v1/settings/update/inspect" in response.url
+                    and response.request.method == "POST",
+                    timeout=120_000,
+                ) as inspect_101:
+                    file_input.set_input_files(str(zip_v101))
+                response_101 = inspect_101.value
+                assert response_101.status == 200, response_101.text()
+                body_101 = response_101.json()
+                assert body_101 == {
+                    "valid": True,
+                    "current_version": "1.0.0",
+                    "target_version": "1.0.1",
+                    "file_count": expected_file_count,
+                    "total_bytes": expected_total_bytes,
+                    "sha256_verified": True,
+                    "is_same_version": False,
+                    "is_downgrade": False,
+                }, body_101
+                card = page.locator('[data-testid="update-inspect-card"]')
+                card.wait_for(state="visible", timeout=30_000)
+                card_text = card.inner_text()
+                assert "doclenz-update-v1.0.1.zip" in card_text, card_text
+                assert "v1.0.0 → v1.0.1" in card_text, card_text
+                assert f"{expected_file_count} archivos" in card_text, card_text
+                assert "Integridad SHA-256 verificada" in card_text, card_text
+                assert page.locator('[data-testid="update-same-version-warning"]').count() == 0
+                assert page.locator('[data-testid="update-downgrade-warning"]').count() == 0
+                assert apply_button.is_enabled()
+                captures["inspect_card"] = _screenshot(
+                    page, f"{EVIDENCE_PREFIX}-update-inspect-card-1440-light.png"
+                )
+                observations["inspect_101"] = body_101
+
+                with page.expect_response(
+                    lambda response: "/api/v1/settings/update/inspect" in response.url
+                    and response.request.method == "POST",
+                    timeout=120_000,
+                ) as inspect_same:
+                    file_input.set_input_files(str(zip_v100))
+                response_same = inspect_same.value
+                assert response_same.status == 200, response_same.text()
+                body_same = response_same.json()
+                assert body_same["is_same_version"] is True
+                assert body_same["target_version"] == "1.0.0"
+                same_warning = page.locator('[data-testid="update-same-version-warning"]')
+                same_warning.wait_for(state="visible", timeout=30_000)
+                assert "misma versión" in same_warning.inner_text().lower()
+                assert page.locator('[data-testid="update-downgrade-warning"]').count() == 0
+                observations["inspect_same_100"] = body_same
+
+                with page.expect_response(
+                    lambda response: "/api/v1/settings/update/inspect" in response.url
+                    and response.request.method == "POST",
+                    timeout=120_000,
+                ) as inspect_tampered:
+                    file_input.set_input_files(str(tampered))
+                response_tampered = inspect_tampered.value
+                body_tampered = _assert_expect_error(
+                    response_tampered, 422, "UPDATE_HASH_MISMATCH"
+                )
+                error_box = page.locator('[data-testid="update-inspect-error"]')
+                error_box.wait_for(state="visible", timeout=30_000)
+                assert "SHA-256" in error_box.inner_text()
+                assert page.locator('[data-testid="update-inspect-card"]').count() == 0
+                assert apply_button.is_disabled()
+                assert str(PROJECT_ROOT) not in response_tampered.text()
+                observations["inspect_tampered"] = body_tampered
+
+                for label, zip_path in (("data", with_data), ("env", with_env)):
+                    with page.expect_response(
+                        lambda response: "/api/v1/settings/update/inspect" in response.url
+                        and response.request.method == "POST",
+                        timeout=120_000,
+                    ) as inspect_protected:
+                        file_input.set_input_files(str(zip_path))
+                    response_protected = inspect_protected.value
+                    body_protected = _assert_expect_error(
+                        response_protected, 422, "UPDATE_PROTECTED_PATH"
+                    )
+                    error_box.wait_for(state="visible", timeout=30_000)
+                    assert "rutas protegidas" in error_box.inner_text().lower()
+                    assert page.locator('[data-testid="update-inspect-card"]').count() == 0
+                    assert apply_button.is_disabled()
+                    assert (app_root / "VERSION").read_bytes() == b"1.0.0\n"
+                    assert env_file.read_bytes() == env_before
+                    assert sentinel.read_bytes() == sentinel_before
+                    assert not staging_dir.exists() or list(staging_dir.iterdir()) == []
+                    observations[f"inspect_protected_{label}"] = body_protected
+
+                for label, zip_path in (
+                    ("manifest_version_mismatch", manifest_version_mismatch),
+                    ("manifest_empty_files", manifest_empty_files),
+                ):
+                    with page.expect_response(
+                        lambda response: "/api/v1/settings/update/inspect" in response.url
+                        and response.request.method == "POST",
+                        timeout=120_000,
+                    ) as inspect_manifest:
+                        file_input.set_input_files(str(zip_path))
+                    body_manifest = _assert_expect_error(
+                        inspect_manifest.value, 422, "UPDATE_MANIFEST_INVALID"
+                    )
+                    error_box.wait_for(state="visible", timeout=30_000)
+                    assert "manifiesto" in error_box.inner_text().lower()
+                    assert page.locator('[data-testid="update-inspect-card"]').count() == 0
+                    assert apply_button.is_disabled()
+                    assert (app_root / "VERSION").read_bytes() == b"1.0.0\n"
+                    assert env_file.read_bytes() == env_before
+                    assert sentinel.read_bytes() == sentinel_before
+                    assert not staging_dir.exists() or list(staging_dir.iterdir()) == []
+                    observations[f"inspect_{label}"] = body_manifest
+
+                no_confirm = context.request.post(
+                    PROD_ORIGIN + "/api/v1/settings/update/apply",
+                    headers={"Origin": PROD_ORIGIN},
+                    multipart={
+                        "file": {
+                            "name": zip_v101.name,
+                            "mimeType": "application/zip",
+                            "buffer": zip_v101.read_bytes(),
+                        },
+                        "confirm": "false",
+                    },
+                )
+                _assert_expect_error(no_confirm, 422, "UPDATE_CONFIRMATION_REQUIRED")
+                foreign_apply = context.request.post(
+                    PROD_ORIGIN + "/api/v1/settings/update/apply",
+                    headers={"Origin": FOREIGN_ORIGIN},
+                    multipart={
+                        "file": {
+                            "name": zip_v101.name,
+                            "mimeType": "application/zip",
+                            "buffer": zip_v101.read_bytes(),
+                        },
+                        "confirm": "true",
+                    },
+                )
+                _assert_expect_error(foreign_apply, 403, "ORIGIN_NOT_ALLOWED")
+                assert (app_root / "VERSION").read_bytes() == b"1.0.0\n"
+                assert env_file.read_bytes() == env_before
+                assert sentinel.read_bytes() == sentinel_before
+                assert sorted(path.name for path in backups_dir.iterdir()) == backups_before
+                assert not staging_dir.exists() or list(staging_dir.iterdir()) == []
+                observations["apply_without_confirm"] = "UPDATE_CONFIRMATION_REQUIRED"
+                observations["apply_foreign_origin"] = "ORIGIN_NOT_ALLOWED"
+
+                with page.expect_response(
+                    lambda response: "/api/v1/settings/update/inspect" in response.url
+                    and response.request.method == "POST",
+                    timeout=120_000,
+                ):
+                    file_input.set_input_files(str(zip_v101))
+                card.wait_for(state="visible", timeout=30_000)
+                assert apply_button.is_enabled()
+                apply_button.click()
+                dialog = page.locator('[data-testid="settings-update-confirm-dialog"]')
+                dialog.wait_for(state="visible", timeout=30_000)
+                assert dialog.get_attribute("role") == "dialog"
+                assert dialog.get_attribute("aria-modal") == "true"
+                assert (
+                    page.get_by_role(
+                        "dialog", name="Confirmar actualización del sistema", exact=True
+                    ).count()
+                    == 1
+                )
+                dialog_text = dialog.inner_text()
+                assert "respaldo preventivo" in dialog_text.lower(), dialog_text
+                assert "comprobantes, usuarios y configuraciones locales se conservan intactos" in (
+                    dialog_text.lower()
+                ), dialog_text
+                assert dialog.evaluate("(el) => el.contains(document.activeElement)") is True
+                dialog.get_by_role("button", name="Cancelar", exact=True).click()
+                dialog.wait_for(state="detached", timeout=10_000)
+                assert (app_root / "VERSION").read_bytes() == b"1.0.0\n"
+                assert sorted(path.name for path in backups_dir.iterdir()) == backups_before
+
+                apply_button.click()
+                dialog.wait_for(state="visible", timeout=30_000)
+                with page.expect_response(
+                    lambda response: "/api/v1/settings/update/apply" in response.url
+                    and response.request.method == "POST",
+                    timeout=180_000,
+                ) as apply_response:
+                    dialog.locator('[data-testid="update-confirm-apply"]').click()
+                applied_response = apply_response.value
+                assert applied_response.status == 200, applied_response.text()
+                applied_body = applied_response.json()
+                assert applied_body == {
+                    "status": "applied",
+                    "previous_version": "1.0.0",
+                    "target_version": "1.0.1",
+                    "backup_created": True,
+                    "restart_required": False,
+                }, applied_body
+                applied_banner = page.locator('[data-testid="update-applied"]')
+                applied_banner.wait_for(state="visible", timeout=30_000)
+                assert applied_banner.inner_text().strip() == (
+                    "Actualización aplicada. Nueva versión: v1.0.1."
+                )
+                page.wait_for_function(
+                    """() => document.querySelector('[data-testid="update-current-version"]')
+                        ?.textContent.trim() === 'Versión actual: v1.0.1'""",
+                    timeout=30_000,
+                )
+                assert version.inner_text().strip() == "Versión actual: v1.0.1"
+                captures["applied"] = _screenshot(
+                    page, f"{EVIDENCE_PREFIX}-update-applied-1440-light.png"
+                )
+                observations["apply"] = applied_body
+
+                assert (app_root / "VERSION").read_bytes() == b"1.0.1\n"
+                assert env_file.read_bytes() == env_before
+                assert sentinel.read_bytes() == sentinel_before
+                backups_after = sorted(path.name for path in backups_dir.iterdir())
+                new_backups = sorted(set(backups_after) - set(backups_before))
+                assert len(new_backups) == 1, new_backups
+                preventive = backups_dir / new_backups[0]
+                assert re.fullmatch(r"doclenz-backup-\d{8}-\d{2,}\.zip", new_backups[0])
+                assert preventive.is_file() and preventive.stat().st_size > 512
+                with zipfile.ZipFile(preventive) as backup_archive:
+                    assert backup_archive.testzip() is None
+                    assert "metadata.json" in backup_archive.namelist()
+                assert not staging_dir.exists() or list(staging_dir.iterdir()) == []
+                status_file = app_root / ".update-status.json"
+                assert json.loads(status_file.read_text(encoding="utf-8"))["status"] == "applied"
+
+                status_after = expect(
+                    admin.request("GET", "/api/v1/settings/update/status"), 200
+                ).json()
+                assert status_after == {
+                    "current_version": "1.0.1",
+                    "update_supported": True,
+                    "last_update_status": "applied",
+                }, status_after
+                assert expect(admin.request("GET", "/api/v1/users"), 200).json() == users_before
+                assert (
+                    expect(admin.request("GET", "/api/v1/documents"), 200).json()
+                    == documents_before
+                )
+                assert (
+                    expect(admin.request("GET", f"/api/v1/documents/{document_id}"), 200).json()
+                    == document_before
+                )
+
+                page.reload(wait_until="domcontentloaded")
+                page.wait_for_selector(".app-shell .topbar", timeout=30_000)
+                _open_settings_system(page)
+                version.wait_for(state="visible", timeout=30_000)
+                page.wait_for_function(
+                    """() => document.querySelector('[data-testid="update-current-version"]')
+                        ?.textContent.trim() === 'Versión actual: v1.0.1'""",
+                    timeout=30_000,
+                )
+                page.set_viewport_size({"width": 360, "height": 800})
+                _set_theme(page, "dark")
+                _set_language(page, "English", "en")
+                assert version.inner_text().strip() == "Current version: v1.0.1"
+                overflow_360 = _measure_overflow(page)
+                assert overflow_360 == 0, overflow_360
+                captures["applied_360_en_dark"] = _screenshot(
+                    page, f"{EVIDENCE_PREFIX}-update-applied-360x800-dark-en.png"
+                )
+                assert events["page_errors"] == [], events["page_errors"]
+                assert events["server_errors"] == [], events["server_errors"]
+            finally:
+                context.close()
+
+            user_context, user_page, user_tracked = _tracked_page(browser)
+            user_events = user_tracked
+            try:
+                _login_ui(user_page, USER_USERNAME, USER_PASSWORD)
+                user_page.goto(PROD_ORIGIN + "/settings", wait_until="domcontentloaded")
+                user_page.wait_for_selector(".app-shell .topbar", timeout=30_000)
+                assert user_page.locator("#settings-tab-system").count() == 0
+                assert user_page.locator('[data-testid="settings-update-section"]').count() == 0
+                assert user_page.locator('[data-testid="settings-backups"]').count() == 0
+                assert user_page.locator('[data-testid="settings-delete-backup"]').count() == 0
+                assert "Actualización del sistema" not in user_page.locator("body").inner_text()
+                assert not any(
+                    "/api/v1/settings/update/status" in entry
+                    for entry in user_tracked["requests"]
+                ), user_tracked["requests"]
+                captures["user_no_section"] = _screenshot(
+                    user_page, f"{EVIDENCE_PREFIX}-update-user-no-section-1440-light.png"
+                )
+                expect(user.request("GET", "/api/v1/settings/update/status"), 403)
+                inspect_user = user.request(
+                    "POST",
+                    "/api/v1/settings/update/inspect",
+                    files=[
+                        ("file", zip_v101.name, zip_v101.read_bytes(), "application/zip")
+                    ],
+                )
+                expect(inspect_user, 403)
+                apply_user = user.request(
+                    "POST",
+                    "/api/v1/settings/update/apply",
+                    form={"confirm": "true"},
+                    files=[
+                        ("file", zip_v101.name, zip_v101.read_bytes(), "application/zip")
+                    ],
+                )
+                expect(apply_user, 403)
+                assert user_tracked["page_errors"] == [], user_tracked["page_errors"]
+                assert user_tracked["server_errors"] == [], user_tracked["server_errors"]
+                observations["user_rbac"] = {
+                    "status_api": 403,
+                    "inspect_api": 403,
+                    "apply_api": 403,
+                    "ui_section_visible": False,
+                }
+            finally:
+                user_context.close()
+                browser.close()
+
+        details = {
+            "workdir": workdir.relative_to(PROJECT_ROOT).as_posix(),
+            "app_root": "app-root",
+            "zip_v101": zip_v101.name,
+            "zip_v100": zip_v100.name,
+            "expected_file_count": expected_file_count,
+            "expected_total_bytes": expected_total_bytes,
+            "observations": observations,
+            "env_sha256_before": _sha256_bytes(env_before),
+            "env_marker_preserved": env_file.read_bytes() == env_before,
+            "sentinel_preserved": sentinel.read_bytes() == sentinel_before,
+            "version_after": (app_root / "VERSION").read_text(encoding="utf-8").strip(),
+            "l01_valid_v101_accepted": True,
+            "l01_version_mismatch_rejected": True,
+            "l01_empty_files_rejected": True,
+            "preventive_backup": new_backups[0],
+            "backups_count_after": len(backups_after),
+            "update_staging_clean": not staging_dir.exists() or list(staging_dir.iterdir()) == [],
+            "users_preserved": True,
+            "documents_preserved": True,
+            "document_id": document_id,
+            "admin_page_errors": browser_events.get("page_errors", []),
+            "admin_5xx": browser_events.get("server_errors", []),
+            "admin_console_errors_expected_4xx": len(browser_events.get("console_errors", [])),
+            "user_page_errors": user_events.get("page_errors", []),
+            "user_5xx": user_events.get("server_errors", []),
+            "captures": captures,
+        }
+        _write_evidence_json(f"{EVIDENCE_PREFIX}-ca04-update.json", details)
+    finally:
+        teardown_note = _stop_production_server(process)
+        assert teardown_note == "port 8000: 0 listeners"
+        _cleanup_workdir(workdir)

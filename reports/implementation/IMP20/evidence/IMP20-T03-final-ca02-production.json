@@ -1,0 +1,72 @@
+{
+  "api_health": {
+    "db_backend": "sqlite",
+    "llm_enabled": false,
+    "status": "ok"
+  },
+  "api_missing_404_json": true,
+  "assets": [
+    {
+      "bytes": 593050,
+      "content_type": "text/javascript; charset=utf-8",
+      "path": "assets/index-wXpOXjbp.js"
+    },
+    {
+      "bytes": 59960,
+      "content_type": "text/css; charset=utf-8",
+      "path": "assets/index-CVmCDmhK.css"
+    }
+  ],
+  "browser_5xx": [],
+  "browser_page_errors": [],
+  "captures": {
+    "system": {
+      "bytes": 62258,
+      "captured": true,
+      "file": "IMP20-T03-final-prod-system-1440-light.png"
+    }
+  },
+  "csrf": {
+    "delete_8000": 204,
+    "delete_foreign": 403,
+    "patch_8000": 200,
+    "patch_foreign": 403,
+    "patch_localhost": 200
+  },
+  "docs_not_intercepted": true,
+  "double_encoded_no_leak": true,
+  "index_matches_real_dist": true,
+  "openapi_json": true,
+  "served_index_sha256": "debe5b406db85c42f82a67f03104219d113832413ccfb429bf4198834c8fa723",
+  "traversal": [
+    {
+      "path": "/../package.json",
+      "status": 404
+    },
+    {
+      "path": "/%2e%2e/package.json",
+      "status": 404
+    },
+    {
+      "path": "/assets/%2e%2e/%2e%2e/package.json",
+      "status": 404
+    },
+    {
+      "path": "/%2e%2e/%2e%2e/VERSION",
+      "status": 404
+    },
+    {
+      "path": "/..%2fpackage.json",
+      "status": 404
+    },
+    {
+      "path": "/%5c..%5cpackage.json",
+      "status": 404
+    },
+    {
+      "path": "/assets/%2e%2e/%2e%2e/%2e%2e/backend/pyproject.toml",
+      "status": 404
+    }
+  ],
+  "workdir": "tests/.tmp/imp20-prod-ca02-2b2b4c99225d"
+}

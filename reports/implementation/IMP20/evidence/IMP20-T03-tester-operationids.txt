@@ -1,0 +1,2 @@
+operationIds 48 unique 48
+new ['apply_update', 'delete_backup', 'get_update_status', 'inspect_update']

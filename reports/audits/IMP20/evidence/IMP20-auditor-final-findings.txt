@@ -1,0 +1,37 @@
+IMP20-AUDIT REAUDITORIA FINAL - cierre de hallazgos (reproducciones propias, temporales eliminados)
+
+M01 - tools/scripts/build-release.py
+- Diff: sin rglob; _is_link_or_reparse (is_symlink, is_junction, S_ISLNK, FILE_ATTRIBUTE_REPARSE_POINT via os.lstat); recorrido os.scandir ordenado; resolve(strict=True)+is_relative_to(source_root) en raices whitelisted, subdirectorios, archivos exactos e instalador.
+- Prueba sintetica propia con junction real frontend/dist/link -> carpeta externa con private_note.txt:
+  M01_JUNCTION_REJECTED True out_exists False (ReleaseError antes de crear ZIP; directorio de salida vacio).
+- Escaneo del repo real en backend/app, backend/alembic, frontend/dist: repo_reparse_in_whitelisted [].
+- Guardia de prohibidos: prohibited_guard_check [] (las 11 rutas prohibidas de control siguen rechazadas).
+- Tests nuevos: junction anidada y junction como raiz frontend/dist pasaron (mklink /J real); symlink directorio/archivo quedan SKIPPED 2 con motivo real de permisos en Windows (documentado; se ejecutan en Linux/CI con permiso).
+
+L01 - backend/app/modules/settings/updater.py
+- Diff: MAX_VERSION_FILE_BYTES=1024; _manifest_files exige files no vacio y VERSION presente, con tope de tamano; _extract_verified_files retiene contenido de VERSION, verifica SHA-256/tamano y luego VERSION.strip()==manifest.version; errores UPDATE_MANIFEST_INVALID.
+- Pruebas propias con ZIPs sinteticos:
+  L01_MISMATCH UPDATE_MANIFEST_INVALID (manifest 9.9.9 con VERSION 1.0.0)
+  L01_EMPTY UPDATE_MANIFEST_INVALID (manifest files[])
+- Tests nuevos (mismatch, sin VERSION, files vacio) pasaron en pytest focal.
+
+L03/L04 - tools/dist/install-doclenz.ps1
+- grep: no existen jwtSecret ni DOCLENZ_JWT_SECRET; solo DOCLENZ_AUTH_SECRET con New-RandomHex 32 bytes.
+- Test-DevelopmentFolderOrAncestor recorre destino y ancestros hasta la raiz de unidad buscando .git o frontend/src; se invoca antes de validar destino.
+- Sonda PowerShell 5.1 real sobre funciones extraidas del script:
+  Get-Sha256Hex devuelve 64 hex minusculas y coincide exactamente con hashlib.sha256 de Python para el mismo archivo.
+  Ancestro con .git => True; ancestro con frontend/src => True.
+  Ruta existente ajena a un repo de desarrollo (directorio de sistema, solo lectura) => False.
+  Nota: una carpeta temporal dentro de este repo devolvio True porque el propio repo tiene .git como ancestro (comportamiento esperado).
+- Parser PowerShell de ambos scripts sin errores (test de la suite focal).
+
+L05 - frontend/src/features/settings/components/SystemTab.tsx
+- Diff: refetchStatusAndSync devuelve Promise<string|null>; el poll solo hace setRestarting(false)+setAppliedVersion si confirmedVersion!=null y formatVersion(confirmedVersion)===formatVersion(restartTargetVersion); si no, continua; al agotar 45 intentos muestra restartTimeout; cleanup de timer y bandera cancelled se conserva.
+- Prueba nueva imp20-t02-loop2.test.tsx (3 casos) ejecutada por el Auditor: 3/3 passed; suite frontend focal IMP20 (4 archivos) 36/36 passed.
+- docs/architecture/04 seccion 22 actualizada de forma coherente (health 200 no basta; comparacion con formatVersion; timeout; prueba loop2 referenciada).
+
+I02 - tools/dist/apply-update.ps1
+- Diff: Assert-PayloadMatchesArchive abre JobDir/archive.zip, lee manifest.json, valida app/format_version, rutas whitelisted/protegidas via Assert-SafeRelativePath, conjunto exacto manifiesto vs payload, SHA-256 y tamano reales de cada archivo y VERSION contra manifest.version; se ejecuta antes de cualquier copia a AppRoot.
+- Archivo ausente en staging legitimo: el backend siempre deja archive.zip en modo gestionado (routes.py:601 crea archive_path en job_dir; updater.py:754 lanza worker con job_dir; routes.py:642 keep_job=True y routes.py:657-658 omite cleanup_update_job). Si faltara, el script falla cerrado con status failed sin tocar AppRoot.
+- Riesgos nuevos revisados: el worker no extrae el ZIP (solo lee manifest.json), por lo que zip-slip/symlink en archive.zip no se materializa; el payload del servidor se produce con extraccion verificada O_EXCL/O_NOFOLLOW y sin enlaces; Assert valida hashes antes de copiar y el bucle principal sigue rechazando atributos ReparsePoint. Un actor local con escritura en staging podria alterar archive+payload de forma coherente, pero ya tendria escritura en la instalacion (sin elevacion nueva); no se abre ruta de datos/secretos fuera de whitelist.
+- Smoke del Developer en IMP20-T01-smoke.txt: exito applied y tamper rechazado con root intacto (1.0.0).

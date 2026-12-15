@@ -1,0 +1,9 @@
+IMP20-AUDIT - pruebas focales ejecutadas por el Auditor
+
+Backend focal (pytest -p no:cacheprovider; tests unit/build/contracts/production/updater + integracion backup delete/update api):
+- 83 passed, 0 failed (23.59s)
+- 3 warnings: deprecacion Starlette TestClient/httpx; operationId duplicado de la ruta lambda de prueba; nombre duplicado VERSION esperado en el caso zip duplicado
+Frontend focal (vitest run; imp20-t02-api, imp20-t02-delete-backup, imp20-t02-update-ui):
+- 3 test files passed, 33 tests passed (4.91s)
+Guardia de contratos: 4 passed
+Nota: el Auditor no re-ejecuto las suites completas ni el Gate E2E (92/742/1070 y E2E pertenecen a Developer/Designer/Tester); se verifico codigo y pruebas focales.

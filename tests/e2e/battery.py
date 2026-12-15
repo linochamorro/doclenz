@@ -11813,6 +11813,378 @@ def s105_restore_option_datetime(ctx: BatteryContext) -> dict[str, Any]:
     }
 
 
+# ---------------------------------------------------------------------------
+# IMP20-T03 (CA-01): eliminar respaldo con confirmacion, CSRF, RBAC y errores.
+# ---------------------------------------------------------------------------
+
+
+def _imp20_backup_row(page: Any, filename: str) -> Any:
+    return page.locator('[data-testid="settings-backups"] li.backup-row').filter(
+        has_text=filename
+    )
+
+
+@scenario(
+    "S106",
+    "IMP20 CA-01: Eliminar respaldo (dialogo, cancelar, DELETE 204, selector, 422/404, CSRF y RBAC)",
+)
+def s106_delete_backup(ctx: BatteryContext) -> dict[str, Any]:
+    """Crea respaldos sinteticos reales y verifica borrado, CSRF y RBAC en vivo."""
+
+    evidence = ctx.recorder.evidence_dir
+    evidence_prefix = os.environ.get("DOCLENZ_IMP20_EVIDENCE_PREFIX", "IMP20-T03-tester")
+    settings = expect(ctx.admin.request("GET", "/api/v1/settings/system"), 200).json()
+    backups_dir = Path(settings["storage_path"]) / ".backups"
+    backups_dir.mkdir(parents=True, exist_ok=True)
+    preexisting = {
+        str(item["filename"])
+        for item in expect(ctx.admin.request("GET", "/api/v1/settings/backups"), 200).json()[
+            "backups"
+        ]
+    }
+    created: list[str] = []
+    captures: dict[str, Any] = {}
+    measurements: dict[str, Any] = {}
+    server_errors_before = [entry for entry in ctx.recorder.network_events if "HTTP 5" in entry]
+    try:
+        for _ in range(4):
+            response = expect(ctx.admin.request("POST", "/api/v1/settings/backup"), 200).json()
+            name = str(response["artifact_name"])
+            created.append(name)
+            assert (backups_dir / name).is_file(), name
+        b1, b2, b3, b4 = created
+        api_origin = ctx.env.api_base
+
+        # --- ES/EN, Claro/Oscuro, 1366/1440/360: botones, dialogo y contraste ---
+        for width, height, theme, language in (
+            (1440, 900, "light", "Espa\u00f1ol"),
+            (1366, 768, "dark", "English"),
+            (360, 800, "light", "Espa\u00f1ol"),
+            (360, 800, "dark", "English"),
+        ):
+            code = "es" if language == "Espa\u00f1ol" else "en"
+            label = f"{width}x{height}-{theme}-{code}"
+            context, page = _ui_context(ctx, viewport={"width": width, "height": height})
+            try:
+                _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+                if theme == "dark":
+                    _theme(page, "dark")
+                if language != "Espa\u00f1ol":
+                    _language(page, language)
+                    page.wait_for_function("() => document.documentElement.lang === 'en'")
+                page.goto(UI_BASE + "/settings", wait_until="domcontentloaded")
+                page.locator("#settings-tab-system").click()
+                page.locator("#settings-panel-system").wait_for(state="visible", timeout=20_000)
+                page.wait_for_function(
+                    """(names) => {
+                        const list = document.querySelector('[data-testid="settings-backups"]');
+                        if (!list) return false;
+                        const text = list.innerText;
+                        return names.every((name) => text.includes(name));
+                    }""",
+                    arg=[b1, b2, b3, b4],
+                    timeout=90_000,
+                )
+                overflow = _measure_overflow(page)
+                assert overflow["overflow"] <= 0, (label, overflow)
+                download_word = "Descargar" if code == "es" else "Download"
+                delete_word = "Eliminar" if code == "es" else "Delete"
+                for name in (b1, b2, b3, b4):
+                    row = _imp20_backup_row(page, name)
+                    assert row.count() == 1, (label, name)
+                    actions = row.locator(".backup-actions")
+                    assert actions.count() == 1, (label, name)
+                    assert actions.get_by_role(
+                        "button", name=f"{download_word} {name}", exact=True
+                    ).count() == 1, (label, name)
+                    assert actions.get_by_role(
+                        "button", name=f"{delete_word} {name}", exact=True
+                    ).count() == 1, (label, name)
+                delete_button = _imp20_backup_row(page, b1).get_by_role(
+                    "button", name=f"{delete_word} {b1}", exact=True
+                )
+                contrast = _text_contrast_sample(delete_button)
+                assert contrast["textRatio"] >= 3.0, (label, contrast)
+                captures[f"{label}-settings"] = _capture_evidence(
+                    page, evidence / f"{evidence_prefix}-backup-settings-{label}.png"
+                )
+                delete_button.click()
+                dialog = page.locator('[data-testid="settings-delete-backup-dialog"]')
+                dialog.wait_for(state="visible", timeout=10_000)
+                expected_dialog = "Eliminar respaldo" if code == "es" else "Delete backup"
+                assert dialog.get_attribute("role") == "dialog"
+                assert dialog.get_attribute("aria-modal") == "true"
+                assert (
+                    page.get_by_role("dialog", name=expected_dialog, exact=True).count() == 1
+                )
+                assert dialog.locator("#settings-delete-backup-dialog-title").inner_text().strip() == (
+                    expected_dialog
+                )
+                assert b1 in dialog.inner_text()
+                assert dialog.evaluate("(el) => el.contains(document.activeElement)") is True
+                dialog_overflow = _measure_overflow(page)
+                assert dialog_overflow["overflow"] <= 0, (label, dialog_overflow)
+                if label in {"1440x900-light-es", "360x800-dark-en"}:
+                    captures[f"{label}-dialog"] = _capture_evidence(
+                        page,
+                        evidence / f"{evidence_prefix}-backup-delete-dialog-{label}.png",
+                    )
+                page.keyboard.press("Escape")
+                dialog.wait_for(state="detached", timeout=10_000)
+                measurements[label] = {
+                    "overflow": overflow["overflow"],
+                    "dialog_overflow": dialog_overflow["overflow"],
+                    "delete_text_contrast": contrast["textRatio"],
+                    "dialog_title": expected_dialog,
+                    "language": language,
+                    "theme": theme,
+                }
+            finally:
+                context.close()
+
+        # --- Flujo funcional completo en ES/Claro 1440x900 --------------------
+        context, page = _ui_context(ctx)
+        try:
+            _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+            _theme(page, "light")
+            _language(page, "Espa\u00f1ol")
+            page.wait_for_function("() => document.documentElement.lang === 'es'")
+            page.goto(UI_BASE + "/settings", wait_until="domcontentloaded")
+            page.locator("#settings-tab-system").click()
+            page.locator("#settings-panel-system").wait_for(state="visible", timeout=20_000)
+            backup_section = page.locator(
+                "section[aria-labelledby='settings-backup-heading']"
+            )
+            page.wait_for_function(
+                """(names) => {
+                    const list = document.querySelector('[data-testid="settings-backups"]');
+                    if (!list) return false;
+                    const text = list.innerText;
+                    return names.every((name) => text.includes(name));
+                }""",
+                arg=[b1, b2, b3, b4],
+                timeout=90_000,
+            )
+
+            # Escape y Cancelar no borran.
+            delete_b1 = _imp20_backup_row(page, b1).get_by_role(
+                "button", name=f"Eliminar {b1}", exact=True
+            )
+            delete_b1.click()
+            dialog = page.locator('[data-testid="settings-delete-backup-dialog"]')
+            dialog.wait_for(state="visible", timeout=10_000)
+            page.keyboard.press("Escape")
+            dialog.wait_for(state="detached", timeout=10_000)
+            delete_b1.click()
+            dialog.wait_for(state="visible", timeout=10_000)
+            dialog.get_by_role("button", name="Cancelar", exact=True).click()
+            dialog.wait_for(state="detached", timeout=10_000)
+            assert (backups_dir / b1).is_file()
+            api_names = {
+                str(item["filename"])
+                for item in expect(
+                    ctx.admin.request("GET", "/api/v1/settings/backups"), 200
+                ).json()["backups"]
+            }
+            assert b1 in api_names
+
+            # Seleccionar b3 y borrar b2: se refresca lista, se conserva b3.
+            page.locator("#settings-restore-backup").select_option(b3)
+            page.wait_for_function(
+                "(value) => document.querySelector('#settings-restore-backup')?.value === value",
+                arg=b3,
+                timeout=10_000,
+            )
+            _imp20_backup_row(page, b2).get_by_role(
+                "button", name=f"Eliminar {b2}", exact=True
+            ).click()
+            dialog.wait_for(state="visible", timeout=10_000)
+            with page.expect_response(
+                lambda response: response.request.method == "DELETE"
+                and response.url.endswith(f"/api/v1/settings/backups/{b2}"),
+                timeout=60_000,
+            ) as delete_b2:
+                dialog.get_by_role(
+                    "button", name="S\u00ed, eliminar respaldo", exact=True
+                ).click()
+            assert delete_b2.value.status == 204, delete_b2.value.status
+            dialog.wait_for(state="detached", timeout=10_000)
+            page.wait_for_function(
+                """(name) => {
+                    const list = document.querySelector('[data-testid="settings-backups"]');
+                    const select = document.querySelector('#settings-restore-backup');
+                    const success = document.querySelector('[data-testid="delete-backup-success"]');
+                    return !!list && !list.innerText.includes(name) && !!select
+                        && !Array.from(select.options).some((option) => option.value === name)
+                        && select.value !== name && !!success
+                        && success.textContent.trim() === 'Respaldo eliminado: ' + name;
+                }""",
+                arg=b2,
+                timeout=60_000,
+            )
+            assert page.locator("#settings-restore-backup").input_value() == b3
+            assert not (backups_dir / b2).exists()
+            expect(
+                ctx.admin.request("GET", f"/api/v1/settings/backups/{b2}/download"), 404
+            )
+
+            # Borrar b3 (estaba seleccionado): limpia la seleccion.
+            _imp20_backup_row(page, b3).get_by_role(
+                "button", name=f"Eliminar {b3}", exact=True
+            ).click()
+            dialog.wait_for(state="visible", timeout=10_000)
+            with page.expect_response(
+                lambda response: response.request.method == "DELETE"
+                and response.url.endswith(f"/api/v1/settings/backups/{b3}"),
+                timeout=60_000,
+            ) as delete_b3:
+                dialog.get_by_role(
+                    "button", name="S\u00ed, eliminar respaldo", exact=True
+                ).click()
+            assert delete_b3.value.status == 204, delete_b3.value.status
+            dialog.wait_for(state="detached", timeout=10_000)
+            page.wait_for_function(
+                """(name) => {
+                    const list = document.querySelector('[data-testid="settings-backups"]');
+                    const select = document.querySelector('#settings-restore-backup');
+                    const success = document.querySelector('[data-testid="delete-backup-success"]');
+                    return !!list && !list.innerText.includes(name) && !!select
+                        && !Array.from(select.options).some((option) => option.value === name)
+                        && select.value === '' && !!success
+                        && success.textContent.trim() === 'Respaldo eliminado: ' + name;
+                }""",
+                arg=b3,
+                timeout=60_000,
+            )
+            assert not (backups_dir / b3).exists()
+            assert page.locator("#settings-restore-backup").input_value() == ""
+
+            # Error controlado 404 real en UI: el archivo desaparece antes de confirmar.
+            row_b4 = _imp20_backup_row(page, b4)
+            assert row_b4.count() == 1
+            expect(ctx.admin.request("DELETE", f"/api/v1/settings/backups/{b4}"), 204)
+            assert not (backups_dir / b4).exists()
+            row_b4.get_by_role("button", name=f"Eliminar {b4}", exact=True).click()
+            dialog.wait_for(state="visible", timeout=10_000)
+            with page.expect_response(
+                lambda response: response.request.method == "DELETE"
+                and response.url.endswith(f"/api/v1/settings/backups/{b4}"),
+                timeout=60_000,
+            ) as delete_b4:
+                dialog.get_by_role(
+                    "button", name="S\u00ed, eliminar respaldo", exact=True
+                ).click()
+            assert delete_b4.value.status == 404, delete_b4.value.status
+            dialog.wait_for(state="detached", timeout=10_000)
+            alert = backup_section.locator(".form-error[role='alert']")
+            alert.wait_for(state="visible", timeout=10_000)
+            alert_text = alert.inner_text().strip()
+            assert alert_text == "El respaldo ya no existe.", alert_text
+
+            # Errores de API: 422 nombre invalido, 404 inexistente, 403 user.
+            expect(
+                ctx.admin.request("DELETE", "/api/v1/settings/backups/no-es-un-respaldo.zip"),
+                422,
+                "INVALID_BACKUP_NAME",
+            )
+            expect(
+                ctx.admin.request(
+                    "DELETE", "/api/v1/settings/backups/.pre-restore-20260101-01.zip"
+                ),
+                422,
+                "INVALID_BACKUP_NAME",
+            )
+            expect(
+                ctx.admin.request(
+                    "DELETE", "/api/v1/settings/backups/doclenz-backup-20990101-99.zip"
+                ),
+                404,
+                "BACKUP_NOT_FOUND",
+            )
+            expect(ctx.user.request("DELETE", f"/api/v1/settings/backups/{b1}"), 403)
+            assert (backups_dir / b1).is_file(), "user must not delete backups"
+
+            # Origin 8000 con cookie permitido; origen ajeno 403.
+            cookie_create = context.request.post(
+                f"{api_origin}/api/v1/settings/backup",
+                headers={"Origin": api_origin},
+            )
+            assert cookie_create.status == 200, cookie_create.text()
+            assert (
+                cookie_create.headers.get("access-control-allow-origin") == api_origin
+            ), cookie_create.headers
+            cookie_backup = str(cookie_create.json()["artifact_name"])
+            created.append(cookie_backup)
+            assert (backups_dir / cookie_backup).is_file()
+            foreign_delete = context.request.delete(
+                f"{api_origin}/api/v1/settings/backups/{cookie_backup}",
+                headers={"Origin": "http://origen-ajeno.invalid"},
+            )
+            assert foreign_delete.status == 403, foreign_delete.text()
+            assert foreign_delete.json()["error"]["code"] == "ORIGIN_NOT_ALLOWED"
+            assert (backups_dir / cookie_backup).is_file()
+            allowed_delete = context.request.delete(
+                f"{api_origin}/api/v1/settings/backups/{cookie_backup}",
+                headers={"Origin": api_origin},
+            )
+            assert allowed_delete.status == 204, allowed_delete.text()
+            assert allowed_delete.headers.get("access-control-allow-origin") == api_origin
+            assert not (backups_dir / cookie_backup).exists()
+        finally:
+            context.close()
+
+        # --- user sin boton ni seccion de borrado ------------------------------
+        user_context, user_page = _ui_context(ctx)
+        try:
+            _login(user_page, USER_USERNAME, USER_PASSWORD)
+            user_page.goto(UI_BASE + "/settings", wait_until="domcontentloaded")
+            user_page.wait_for_selector(".app-shell .topbar", timeout=20_000)
+            assert user_page.locator("#settings-tab-system").count() == 0
+            assert user_page.locator('[data-testid="settings-delete-backup"]').count() == 0
+            assert user_page.locator('[data-testid="settings-backups"]').count() == 0
+            assert "Actualizaci\u00f3n del sistema" not in user_page.locator("body").inner_text()
+        finally:
+            user_context.close()
+
+        assert [entry for entry in ctx.recorder.network_events if "HTTP 5" in entry] == (
+            server_errors_before
+        )
+        return {
+            "backups": {"cancel": b1, "deleted_selected": b2, "deleted_other": b3, "stale": b4},
+            "created_count": len(created),
+            "cancel_escape": True,
+            "cancel_button": True,
+            "delete_selected_status": delete_b2.value.status,
+            "delete_cleared_selection": True,
+            "delete_other_preserved_selection": True,
+            "ui_404_alert": alert_text,
+            "api_invalid_name_422": "INVALID_BACKUP_NAME",
+            "api_missing_404": "BACKUP_NOT_FOUND",
+            "user_delete_403": True,
+            "user_ui_delete_button": False,
+            "origin_8000_cookie_create": 200,
+            "origin_8000_cookie_delete": 204,
+            "foreign_origin_status": 403,
+            "foreign_origin_code": "ORIGIN_NOT_ALLOWED",
+            "measurements": measurements,
+            "captures": captures,
+        }
+    finally:
+        for name in created:
+            ctx.admin.request("DELETE", f"/api/v1/settings/backups/{name}")
+        remaining = {
+            str(item["filename"])
+            for item in expect(
+                ctx.admin.request("GET", "/api/v1/settings/backups"), 200
+            ).json()["backups"]
+        }
+        assert preexisting.issubset(remaining), (preexisting, remaining)
+        for name in created:
+            assert name not in remaining, name
+        for name in preexisting:
+            assert (backups_dir / name).is_file(), name
+
+
 
 
 
