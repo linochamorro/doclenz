@@ -27,6 +27,8 @@ export interface AuthContextValue {
   isLoading: boolean;
   login: (credentials: LoginRequest) => Promise<void>;
   logout: () => Promise<void>;
+  /** `IMP21-T02` (`CA-02`): refleja al instante el perfil guardado (Topbar). */
+  updateUser: (user: UserResponse) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -89,6 +91,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [logoutRequest, clearAuth]);
 
+  /**
+   * `IMP21-T02` (`CA-02`): el perfil viene de `PATCH auth/me`; se actualiza el
+   * estado de React y la caché de `keys.me` a la vez para que `Topbar` muestre
+   * el nuevo `display_name` sin recargar ni esperar otra consulta.
+   */
+  const updateUser = useCallback(
+    (next: UserResponse) => {
+      setUser(next);
+      queryClient.setQueryData(keys.me, next);
+    },
+    [queryClient],
+  );
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -96,8 +111,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoading,
       login,
       logout,
+      updateUser,
     }),
-    [user, isLoading, login, logout],
+    [user, isLoading, login, logout, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

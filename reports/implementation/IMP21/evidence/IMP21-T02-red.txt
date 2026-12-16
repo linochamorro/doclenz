@@ -1,0 +1,8152 @@
+$ vitest run imp21-t02-personal-account
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:17292) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ÔØ» ../tests/frontend/imp21-t02-personal-account.test.tsx (16 tests | 16 failed) 15408ms
+     ├ù 1. precarga los datos del admin, muestra la secci├│n encima de contrase├▒a y conserva labels/testids 1104ms
+     ├ù 2. precarga los datos de un usuario normal y presenta la secci├│n en ingl├®s 1028ms
+     ├ù 3. valida en espa├▒ol nombre vac├¡o, usuario corto y correo inv├ílido con ARIA y sin PATCH 1026ms
+     ├ù 4. valida usuario con espacio/car├ícter inv├ílido/longitud, nombre >120 y correo >254 1021ms
+     ├ù 5. valida en ingl├®s y permite guardar con correo vac├¡o (se env├¡a cadena vac├¡a) 1025ms
+     ├ù 6. env├¡a PATCH api/v1auth/me con valores recortados y conserva los valores normalizados del servidor 1020ms
+     ├ù 7. al guardar actualiza AuthProvider y el Topbar al instante sin recargar ni reconsultar auth/me 1021ms
+     ├ù 8. USERNAME_TAKEN (409) muestra el mensaje espec├¡fico, conserva el formulario y limpia el error al reintentar 1018ms
+     ├ù 9. EMAIL_TAKEN (409) muestra el mensaje espec├¡fico de correo 1022ms
+     ├ù 10. 422 (EMPTY_UPDATE y validaci├│n de esquema) muestra el mensaje de datos inv├ílidos 1020ms
+     ├ù 11. error gen├®rico traducido sin filtrar detalles internos ni rutas 1021ms
+     ├ù 12. deshabilita el bot├│n mientras guarda y lo restaura al terminar 1015ms
+     ├ù 13. los formularios de cuenta y contrase├▒a mantienen estados independientes 1020ms
+     ├ù 14. guardar datos conserva el idioma y el tema seleccionados 1016ms
+     ├ù 15. sincroniza los campos solo cuando cambia user.id y no pisa una edici├│n en curso 1019ms
+     ├ù 16. CSS sobrio: formulario de cuenta acotado, sin gradientes y con estados de error accesibles 7ms
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ» Failed Tests 16 ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+
+ FAIL  ../tests/frontend/imp21-t02-personal-account.test.tsx > IMP21-T02 ┬À Datos de la cuenta en Configuraci├│n ÔåÆ Personal > 1. precarga los datos del admin, muestra la secci├│n encima de contrase├▒a y conserva labels/testids
+TestingLibraryElementError: Unable to find an element by: [data-testid="account-display-name"]
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="panel settings-panel-content"
+    >
+      <h2>
+        Preferencias personales
+      </h2>
+      <div
+        class="settings-preferences"
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="settings-language"
+          >
+            Idioma
+          </label>
+          <select
+            id="settings-language"
+          >
+            <option
+              value="es"
+            >
+              Espa├▒ol
+            </option>
+            <option
+              value="en"
+            >
+              English
+            </option>
+          </select>
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-theme"
+          >
+            Apariencia
+          </label>
+          <select
+            id="settings-theme"
+          >
+            <option
+              value="light"
+            >
+              Claro
+            </option>
+            <option
+              value="dark"
+            >
+              Oscuro
+            </option>
+          </select>
+        </div>
+      </div>
+      <form
+        class="settings-password-form"
+        novalidate=""
+      >
+        <h3>
+          Cambiar contrase├▒a
+        </h3>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-current-password"
+          >
+            Contrase├▒a actual
+          </label>
+          <input
+            autocomplete="current-password"
+            id="settings-current-password"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-new-password"
+          >
+            Nueva contrase├▒a
+          </label>
+          <input
+            autocomplete="new-password"
+            id="settings-new-password"
+            minlength="12"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Cambiar contrase├▒a
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<html
+  data-theme="light"
+  lang="es"
+>
+  <head />
+  <body>
+    <div>
+      <section
+        class="panel settings-panel-content"
+      >
+        <h2>
+          Preferencias personales
+        </h2>
+        <div
+          class="settings-preferences"
+        >
+          <div
+            class="field"
+          >
+            <label
+              for="settings-language"
+            >
+              Idioma
+            </label>
+            <select
+              id="settings-language"
+            >
+              <option
+                value="es"
+              >
+                Espa├▒ol
+              </option>
+              <option
+                value="en"
+              >
+                English
+              </option>
+            </select>
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-theme"
+            >
+              Apariencia
+            </label>
+            <select
+              id="settings-theme"
+            >
+              <option
+                value="light"
+              >
+                Claro
+              </option>
+              <option
+                value="dark"
+              >
+                Oscuro
+              </option>
+            </select>
+          </div>
+        </div>
+        <form
+          class="settings-password-form"
+          novalidate=""
+        >
+          <h3>
+            Cambiar contrase├▒a
+          </h3>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-current-password"
+            >
+              Contrase├▒a actual
+            </label>
+            <input
+              autocomplete="current-password"
+              id="settings-current-password"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-new-password"
+            >
+              Nueva contrase├▒a
+            </label>
+            <input
+              autocomplete="new-password"
+              id="settings-new-password"
+              minlength="12"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="form-actions"
+          >
+            <button
+              class="button-primary"
+              type="submit"
+            >
+              Cambiar contrase├▒a
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </body>
+</html>
+ ÔØ» waitForWrapper node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ÔØ» renderPersonal ../tests/frontend/imp21-t02-personal-account.test.tsx:144:9
+    142|   const state = setupApi({ user, onPatch });
+    143|   const view = render(<Harness topbar={topbar} />);
+    144|   await waitFor(() => {
+       |         ^
+    145|     expect(screen.getByTestId("account-display-name")).toHaveValue(useÔÇª
+    146|   });
+ ÔØ» ../tests/frontend/imp21-t02-personal-account.test.tsx:159:11
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[1/16]ÔÄ»
+
+ FAIL  ../tests/frontend/imp21-t02-personal-account.test.tsx > IMP21-T02 ┬À Datos de la cuenta en Configuraci├│n ÔåÆ Personal > 2. precarga los datos de un usuario normal y presenta la secci├│n en ingl├®s
+TestingLibraryElementError: Unable to find an element by: [data-testid="account-display-name"]
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="panel settings-panel-content"
+    >
+      <h2>
+        Personal preferences
+      </h2>
+      <div
+        class="settings-preferences"
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="settings-language"
+          >
+            Language
+          </label>
+          <select
+            id="settings-language"
+          >
+            <option
+              value="es"
+            >
+              Espa├▒ol
+            </option>
+            <option
+              value="en"
+            >
+              English
+            </option>
+          </select>
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-theme"
+          >
+            Appearance
+          </label>
+          <select
+            id="settings-theme"
+          >
+            <option
+              value="light"
+            >
+              Light
+            </option>
+            <option
+              value="dark"
+            >
+              Dark
+            </option>
+          </select>
+        </div>
+      </div>
+      <form
+        class="settings-password-form"
+        novalidate=""
+      >
+        <h3>
+          Change password
+        </h3>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-current-password"
+          >
+            Current password
+          </label>
+          <input
+            autocomplete="current-password"
+            id="settings-current-password"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-new-password"
+          >
+            New password
+          </label>
+          <input
+            autocomplete="new-password"
+            id="settings-new-password"
+            minlength="12"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Change password
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<html
+  data-theme="light"
+  lang="en"
+>
+  <head />
+  <body>
+    <div>
+      <section
+        class="panel settings-panel-content"
+      >
+        <h2>
+          Personal preferences
+        </h2>
+        <div
+          class="settings-preferences"
+        >
+          <div
+            class="field"
+          >
+            <label
+              for="settings-language"
+            >
+              Language
+            </label>
+            <select
+              id="settings-language"
+            >
+              <option
+                value="es"
+              >
+                Espa├▒ol
+              </option>
+              <option
+                value="en"
+              >
+                English
+              </option>
+            </select>
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-theme"
+            >
+              Appearance
+            </label>
+            <select
+              id="settings-theme"
+            >
+              <option
+                value="light"
+              >
+                Light
+              </option>
+              <option
+                value="dark"
+              >
+                Dark
+              </option>
+            </select>
+          </div>
+        </div>
+        <form
+          class="settings-password-form"
+          novalidate=""
+        >
+          <h3>
+            Change password
+          </h3>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-current-password"
+            >
+              Current password
+            </label>
+            <input
+              autocomplete="current-password"
+              id="settings-current-password"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-new-password"
+            >
+              New password
+            </label>
+            <input
+              autocomplete="new-password"
+              id="settings-new-password"
+              minlength="12"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="form-actions"
+          >
+            <button
+              class="button-primary"
+              type="submit"
+            >
+              Change password
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </body>
+</html>
+ ÔØ» waitForWrapper node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ÔØ» renderPersonal ../tests/frontend/imp21-t02-personal-account.test.tsx:144:9
+    142|   const state = setupApi({ user, onPatch });
+    143|   const view = render(<Harness topbar={topbar} />);
+    144|   await waitFor(() => {
+       |         ^
+    145|     expect(screen.getByTestId("account-display-name")).toHaveValue(useÔÇª
+    146|   });
+ ÔØ» ../tests/frontend/imp21-t02-personal-account.test.tsx:191:11
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[2/16]ÔÄ»
+
+ FAIL  ../tests/frontend/imp21-t02-personal-account.test.tsx > IMP21-T02 ┬À Datos de la cuenta en Configuraci├│n ÔåÆ Personal > 3. valida en espa├▒ol nombre vac├¡o, usuario corto y correo inv├ílido con ARIA y sin PATCH
+TestingLibraryElementError: Unable to find an element by: [data-testid="account-display-name"]
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="panel settings-panel-content"
+    >
+      <h2>
+        Preferencias personales
+      </h2>
+      <div
+        class="settings-preferences"
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="settings-language"
+          >
+            Idioma
+          </label>
+          <select
+            id="settings-language"
+          >
+            <option
+              value="es"
+            >
+              Espa├▒ol
+            </option>
+            <option
+              value="en"
+            >
+              English
+            </option>
+          </select>
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-theme"
+          >
+            Apariencia
+          </label>
+          <select
+            id="settings-theme"
+          >
+            <option
+              value="light"
+            >
+              Claro
+            </option>
+            <option
+              value="dark"
+            >
+              Oscuro
+            </option>
+          </select>
+        </div>
+      </div>
+      <form
+        class="settings-password-form"
+        novalidate=""
+      >
+        <h3>
+          Cambiar contrase├▒a
+        </h3>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-current-password"
+          >
+            Contrase├▒a actual
+          </label>
+          <input
+            autocomplete="current-password"
+            id="settings-current-password"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-new-password"
+          >
+            Nueva contrase├▒a
+          </label>
+          <input
+            autocomplete="new-password"
+            id="settings-new-password"
+            minlength="12"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Cambiar contrase├▒a
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<html
+  data-theme="light"
+  lang="es"
+>
+  <head />
+  <body>
+    <div>
+      <section
+        class="panel settings-panel-content"
+      >
+        <h2>
+          Preferencias personales
+        </h2>
+        <div
+          class="settings-preferences"
+        >
+          <div
+            class="field"
+          >
+            <label
+              for="settings-language"
+            >
+              Idioma
+            </label>
+            <select
+              id="settings-language"
+            >
+              <option
+                value="es"
+              >
+                Espa├▒ol
+              </option>
+              <option
+                value="en"
+              >
+                English
+              </option>
+            </select>
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-theme"
+            >
+              Apariencia
+            </label>
+            <select
+              id="settings-theme"
+            >
+              <option
+                value="light"
+              >
+                Claro
+              </option>
+              <option
+                value="dark"
+              >
+                Oscuro
+              </option>
+            </select>
+          </div>
+        </div>
+        <form
+          class="settings-password-form"
+          novalidate=""
+        >
+          <h3>
+            Cambiar contrase├▒a
+          </h3>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-current-password"
+            >
+              Contrase├▒a actual
+            </label>
+            <input
+              autocomplete="current-password"
+              id="settings-current-password"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-new-password"
+            >
+              Nueva contrase├▒a
+            </label>
+            <input
+              autocomplete="new-password"
+              id="settings-new-password"
+              minlength="12"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="form-actions"
+          >
+            <button
+              class="button-primary"
+              type="submit"
+            >
+              Cambiar contrase├▒a
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </body>
+</html>
+ ÔØ» waitForWrapper node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ÔØ» renderPersonal ../tests/frontend/imp21-t02-personal-account.test.tsx:144:9
+    142|   const state = setupApi({ user, onPatch });
+    143|   const view = render(<Harness topbar={topbar} />);
+    144|   await waitFor(() => {
+       |         ^
+    145|     expect(screen.getByTestId("account-display-name")).toHaveValue(useÔÇª
+    146|   });
+ ÔØ» ../tests/frontend/imp21-t02-personal-account.test.tsx:203:29
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[3/16]ÔÄ»
+
+ FAIL  ../tests/frontend/imp21-t02-personal-account.test.tsx > IMP21-T02 ┬À Datos de la cuenta en Configuraci├│n ÔåÆ Personal > 4. valida usuario con espacio/car├ícter inv├ílido/longitud, nombre >120 y correo >254
+TestingLibraryElementError: Unable to find an element by: [data-testid="account-display-name"]
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="panel settings-panel-content"
+    >
+      <h2>
+        Preferencias personales
+      </h2>
+      <div
+        class="settings-preferences"
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="settings-language"
+          >
+            Idioma
+          </label>
+          <select
+            id="settings-language"
+          >
+            <option
+              value="es"
+            >
+              Espa├▒ol
+            </option>
+            <option
+              value="en"
+            >
+              English
+            </option>
+          </select>
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-theme"
+          >
+            Apariencia
+          </label>
+          <select
+            id="settings-theme"
+          >
+            <option
+              value="light"
+            >
+              Claro
+            </option>
+            <option
+              value="dark"
+            >
+              Oscuro
+            </option>
+          </select>
+        </div>
+      </div>
+      <form
+        class="settings-password-form"
+        novalidate=""
+      >
+        <h3>
+          Cambiar contrase├▒a
+        </h3>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-current-password"
+          >
+            Contrase├▒a actual
+          </label>
+          <input
+            autocomplete="current-password"
+            id="settings-current-password"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-new-password"
+          >
+            Nueva contrase├▒a
+          </label>
+          <input
+            autocomplete="new-password"
+            id="settings-new-password"
+            minlength="12"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Cambiar contrase├▒a
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<html
+  data-theme="light"
+  lang="es"
+>
+  <head />
+  <body>
+    <div>
+      <section
+        class="panel settings-panel-content"
+      >
+        <h2>
+          Preferencias personales
+        </h2>
+        <div
+          class="settings-preferences"
+        >
+          <div
+            class="field"
+          >
+            <label
+              for="settings-language"
+            >
+              Idioma
+            </label>
+            <select
+              id="settings-language"
+            >
+              <option
+                value="es"
+              >
+                Espa├▒ol
+              </option>
+              <option
+                value="en"
+              >
+                English
+              </option>
+            </select>
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-theme"
+            >
+              Apariencia
+            </label>
+            <select
+              id="settings-theme"
+            >
+              <option
+                value="light"
+              >
+                Claro
+              </option>
+              <option
+                value="dark"
+              >
+                Oscuro
+              </option>
+            </select>
+          </div>
+        </div>
+        <form
+          class="settings-password-form"
+          novalidate=""
+        >
+          <h3>
+            Cambiar contrase├▒a
+          </h3>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-current-password"
+            >
+              Contrase├▒a actual
+            </label>
+            <input
+              autocomplete="current-password"
+              id="settings-current-password"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-new-password"
+            >
+              Nueva contrase├▒a
+            </label>
+            <input
+              autocomplete="new-password"
+              id="settings-new-password"
+              minlength="12"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="form-actions"
+          >
+            <button
+              class="button-primary"
+              type="submit"
+            >
+              Cambiar contrase├▒a
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </body>
+</html>
+ ÔØ» waitForWrapper node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ÔØ» renderPersonal ../tests/frontend/imp21-t02-personal-account.test.tsx:144:9
+    142|   const state = setupApi({ user, onPatch });
+    143|   const view = render(<Harness topbar={topbar} />);
+    144|   await waitFor(() => {
+       |         ^
+    145|     expect(screen.getByTestId("account-display-name")).toHaveValue(useÔÇª
+    146|   });
+ ÔØ» ../tests/frontend/imp21-t02-personal-account.test.tsx:229:29
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[4/16]ÔÄ»
+
+ FAIL  ../tests/frontend/imp21-t02-personal-account.test.tsx > IMP21-T02 ┬À Datos de la cuenta en Configuraci├│n ÔåÆ Personal > 5. valida en ingl├®s y permite guardar con correo vac├¡o (se env├¡a cadena vac├¡a)
+TestingLibraryElementError: Unable to find an element by: [data-testid="account-display-name"]
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="panel settings-panel-content"
+    >
+      <h2>
+        Personal preferences
+      </h2>
+      <div
+        class="settings-preferences"
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="settings-language"
+          >
+            Language
+          </label>
+          <select
+            id="settings-language"
+          >
+            <option
+              value="es"
+            >
+              Espa├▒ol
+            </option>
+            <option
+              value="en"
+            >
+              English
+            </option>
+          </select>
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-theme"
+          >
+            Appearance
+          </label>
+          <select
+            id="settings-theme"
+          >
+            <option
+              value="light"
+            >
+              Light
+            </option>
+            <option
+              value="dark"
+            >
+              Dark
+            </option>
+          </select>
+        </div>
+      </div>
+      <form
+        class="settings-password-form"
+        novalidate=""
+      >
+        <h3>
+          Change password
+        </h3>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-current-password"
+          >
+            Current password
+          </label>
+          <input
+            autocomplete="current-password"
+            id="settings-current-password"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-new-password"
+          >
+            New password
+          </label>
+          <input
+            autocomplete="new-password"
+            id="settings-new-password"
+            minlength="12"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Change password
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<html
+  data-theme="light"
+  lang="en"
+>
+  <head />
+  <body>
+    <div>
+      <section
+        class="panel settings-panel-content"
+      >
+        <h2>
+          Personal preferences
+        </h2>
+        <div
+          class="settings-preferences"
+        >
+          <div
+            class="field"
+          >
+            <label
+              for="settings-language"
+            >
+              Language
+            </label>
+            <select
+              id="settings-language"
+            >
+              <option
+                value="es"
+              >
+                Espa├▒ol
+              </option>
+              <option
+                value="en"
+              >
+                English
+              </option>
+            </select>
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-theme"
+            >
+              Appearance
+            </label>
+            <select
+              id="settings-theme"
+            >
+              <option
+                value="light"
+              >
+                Light
+              </option>
+              <option
+                value="dark"
+              >
+                Dark
+              </option>
+            </select>
+          </div>
+        </div>
+        <form
+          class="settings-password-form"
+          novalidate=""
+        >
+          <h3>
+            Change password
+          </h3>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-current-password"
+            >
+              Current password
+            </label>
+            <input
+              autocomplete="current-password"
+              id="settings-current-password"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-new-password"
+            >
+              New password
+            </label>
+            <input
+              autocomplete="new-password"
+              id="settings-new-password"
+              minlength="12"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="form-actions"
+          >
+            <button
+              class="button-primary"
+              type="submit"
+            >
+              Change password
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </body>
+</html>
+ ÔØ» waitForWrapper node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ÔØ» renderPersonal ../tests/frontend/imp21-t02-personal-account.test.tsx:144:9
+    142|   const state = setupApi({ user, onPatch });
+    143|   const view = render(<Harness topbar={topbar} />);
+    144|   await waitFor(() => {
+       |         ^
+    145|     expect(screen.getByTestId("account-display-name")).toHaveValue(useÔÇª
+    146|   });
+ ÔØ» ../tests/frontend/imp21-t02-personal-account.test.tsx:275:29
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[5/16]ÔÄ»
+
+ FAIL  ../tests/frontend/imp21-t02-personal-account.test.tsx > IMP21-T02 ┬À Datos de la cuenta en Configuraci├│n ÔåÆ Personal > 6. env├¡a PATCH api/v1auth/me con valores recortados y conserva los valores normalizados del servidor
+TestingLibraryElementError: Unable to find an element by: [data-testid="account-display-name"]
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="panel settings-panel-content"
+    >
+      <h2>
+        Preferencias personales
+      </h2>
+      <div
+        class="settings-preferences"
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="settings-language"
+          >
+            Idioma
+          </label>
+          <select
+            id="settings-language"
+          >
+            <option
+              value="es"
+            >
+              Espa├▒ol
+            </option>
+            <option
+              value="en"
+            >
+              English
+            </option>
+          </select>
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-theme"
+          >
+            Apariencia
+          </label>
+          <select
+            id="settings-theme"
+          >
+            <option
+              value="light"
+            >
+              Claro
+            </option>
+            <option
+              value="dark"
+            >
+              Oscuro
+            </option>
+          </select>
+        </div>
+      </div>
+      <form
+        class="settings-password-form"
+        novalidate=""
+      >
+        <h3>
+          Cambiar contrase├▒a
+        </h3>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-current-password"
+          >
+            Contrase├▒a actual
+          </label>
+          <input
+            autocomplete="current-password"
+            id="settings-current-password"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-new-password"
+          >
+            Nueva contrase├▒a
+          </label>
+          <input
+            autocomplete="new-password"
+            id="settings-new-password"
+            minlength="12"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Cambiar contrase├▒a
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<html
+  data-theme="light"
+  lang="es"
+>
+  <head />
+  <body>
+    <div>
+      <section
+        class="panel settings-panel-content"
+      >
+        <h2>
+          Preferencias personales
+        </h2>
+        <div
+          class="settings-preferences"
+        >
+          <div
+            class="field"
+          >
+            <label
+              for="settings-language"
+            >
+              Idioma
+            </label>
+            <select
+              id="settings-language"
+            >
+              <option
+                value="es"
+              >
+                Espa├▒ol
+              </option>
+              <option
+                value="en"
+              >
+                English
+              </option>
+            </select>
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-theme"
+            >
+              Apariencia
+            </label>
+            <select
+              id="settings-theme"
+            >
+              <option
+                value="light"
+              >
+                Claro
+              </option>
+              <option
+                value="dark"
+              >
+                Oscuro
+              </option>
+            </select>
+          </div>
+        </div>
+        <form
+          class="settings-password-form"
+          novalidate=""
+        >
+          <h3>
+            Cambiar contrase├▒a
+          </h3>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-current-password"
+            >
+              Contrase├▒a actual
+            </label>
+            <input
+              autocomplete="current-password"
+              id="settings-current-password"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-new-password"
+            >
+              Nueva contrase├▒a
+            </label>
+            <input
+              autocomplete="new-password"
+              id="settings-new-password"
+              minlength="12"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="form-actions"
+          >
+            <button
+              class="button-primary"
+              type="submit"
+            >
+              Cambiar contrase├▒a
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </body>
+</html>
+ ÔØ» waitForWrapper node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ÔØ» renderPersonal ../tests/frontend/imp21-t02-personal-account.test.tsx:144:9
+    142|   const state = setupApi({ user, onPatch });
+    143|   const view = render(<Harness topbar={topbar} />);
+    144|   await waitFor(() => {
+       |         ^
+    145|     expect(screen.getByTestId("account-display-name")).toHaveValue(useÔÇª
+    146|   });
+ ÔØ» ../tests/frontend/imp21-t02-personal-account.test.tsx:308:29
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[6/16]ÔÄ»
+
+ FAIL  ../tests/frontend/imp21-t02-personal-account.test.tsx > IMP21-T02 ┬À Datos de la cuenta en Configuraci├│n ÔåÆ Personal > 7. al guardar actualiza AuthProvider y el Topbar al instante sin recargar ni reconsultar auth/me
+TestingLibraryElementError: Unable to find an element by: [data-testid="account-display-name"]
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <header
+      aria-label="Barra superior"
+      class="topbar"
+    >
+      <button
+        aria-controls="app-sidebar"
+        aria-expanded="false"
+        aria-label="Abrir men├║"
+        class="menu-button"
+        type="button"
+      >
+        <svg
+          aria-hidden="true"
+          class="lucide lucide-menu"
+          fill="none"
+          height="20"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          width="20"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M4 5h16"
+          />
+          <path
+            d="M4 12h16"
+          />
+          <path
+            d="M4 19h16"
+          />
+        </svg>
+      </button>
+      <a
+        class="brand"
+        data-discover="true"
+        href="/"
+      >
+        <span
+          aria-hidden="true"
+          class="brand-mark"
+        >
+          DL
+        </span>
+        <span
+          class="brand-name"
+        >
+          DocLenz
+        </span>
+      </a>
+      <div
+        class="topbar-actions"
+      >
+        <button
+          aria-checked="false"
+          aria-label="Cambiar a tema oscuro"
+          class="theme-switch"
+          role="switch"
+          type="button"
+        >
+          <svg
+            aria-hidden="true"
+            class="lucide lucide-moon"
+            fill="none"
+            height="18"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            width="18"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"
+            />
+          </svg>
+        </button>
+        <div
+          class="user-menu"
+        >
+          <button
+            aria-controls="user-menu"
+            aria-expanded="false"
+            aria-haspopup="menu"
+            aria-label="Ana Admin"
+            class="user-menu-trigger"
+            title="Ana Admin"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-user"
+              fill="none"
+              height="18"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="18"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"
+              />
+              <circle
+                cx="12"
+                cy="7"
+                r="4"
+              />
+            </svg>
+            <span
+              class="topbar-user-name"
+              title="Ana Admin"
+            >
+              Ana Admin
+            </span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <section
+      class="panel settings-panel-content"
+    >
+      <h2>
+        Preferencias personales
+      </h2>
+      <div
+        class="settings-preferences"
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="settings-language"
+          >
+            Idioma
+          </label>
+          <select
+            id="settings-language"
+          >
+            <option
+              value="es"
+            >
+              Espa├▒ol
+            </option>
+            <option
+              value="en"
+            >
+              English
+            </option>
+          </select>
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-theme"
+          >
+            Apariencia
+          </label>
+          <select
+            id="settings-theme"
+          >
+            <option
+              value="light"
+            >
+              Claro
+            </option>
+            <option
+              value="dark"
+            >
+              Oscuro
+            </option>
+          </select>
+        </div>
+      </div>
+      <form
+        class="settings-password-form"
+        novalidate=""
+      >
+        <h3>
+          Cambiar contrase├▒a
+        </h3>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-current-password"
+          >
+            Contrase├▒a actual
+          </label>
+          <input
+            autocomplete="current-password"
+            id="settings-current-password"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-new-password"
+          >
+            Nueva contrase├▒a
+          </label>
+          <input
+            autocomplete="new-password"
+            id="settings-new-password"
+            minlength="12"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Cambiar contrase├▒a
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<html
+  data-theme="light"
+  lang="es"
+>
+  <head />
+  <body>
+    <div>
+      <header
+        aria-label="Barra superior"
+        class="topbar"
+      >
+        <button
+          aria-controls="app-sidebar"
+          aria-expanded="false"
+          aria-label="Abrir men├║"
+          class="menu-button"
+          type="button"
+        >
+          <svg
+            aria-hidden="true"
+            class="lucide lucide-menu"
+            fill="none"
+            height="20"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            width="20"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M4 5h16"
+            />
+            <path
+              d="M4 12h16"
+            />
+            <path
+              d="M4 19h16"
+            />
+          </svg>
+        </button>
+        <a
+          class="brand"
+          data-discover="true"
+          href="/"
+        >
+          <span
+            aria-hidden="true"
+            class="brand-mark"
+          >
+            DL
+          </span>
+          <span
+            class="brand-name"
+          >
+            DocLenz
+          </span>
+        </a>
+        <div
+          class="topbar-actions"
+        >
+          <button
+            aria-checked="false"
+            aria-label="Cambiar a tema oscuro"
+            class="theme-switch"
+            role="switch"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-moon"
+              fill="none"
+              height="18"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="18"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"
+              />
+            </svg>
+          </button>
+          <div
+            class="user-menu"
+          >
+            <button
+              aria-controls="user-menu"
+              aria-expanded="false"
+              aria-haspopup="menu"
+              aria-label="Ana Admin"
+              class="user-menu-trigger"
+              title="Ana Admin"
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-user"
+                fill="none"
+                height="18"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="18"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"
+                />
+                <circle
+                  cx="12"
+                  cy="7"
+                  r="4"
+                />
+              </svg>
+              <span
+                class="topbar-user-name"
+                title="Ana Admin"
+              >
+                Ana Admin
+              </span>
+            </button>
+          </div>
+        </div>
+      </header>
+      <section
+        class="panel settings-panel-content"
+      >
+        <h2>
+          Preferencias personales
+        </h2>
+        <div
+          class="settings-preferences"
+        >
+          <div
+            class="field"
+          >
+            <label
+              for="settings-language"
+            >
+              Idioma
+            </label>
+            <select
+              id="settings-language"
+            >
+              <option
+                value="es"
+              >
+                Espa├▒ol
+              </option>
+              <option
+                value="en"
+              >
+                English
+              </option>
+            </select>
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-theme"
+            >
+              Apariencia
+            </label>
+            <select
+              id="settings-theme"
+            >
+              <option
+                value="light"
+              >
+                Claro
+              </option>
+              <option
+                value="dark"
+              >
+                Oscuro
+              </option>
+            </select>
+          </div>
+        </div>
+        <form
+          class="settings-password-form"
+          novalidate=""
+        >
+          <h3>
+            Cambiar contrase├▒a
+          </h3>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-current-password"
+            >
+              Contrase├▒a actual
+            </label>
+            <input
+              autocomplete="current-password"
+              id="settings-current-password"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-new-password"
+            >
+              Nueva contrase├▒a
+            </label>
+            <input
+              autocomplete="new-password"
+              id="settings-new-password"
+              minlength="12"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="form-actions"
+          >
+            <button
+              class="button-primary"
+              type="submit"
+            >
+              Cambiar contrase├▒a
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </body>
+</html>
+ ÔØ» waitForWrapper node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ÔØ» renderPersonal ../tests/frontend/imp21-t02-personal-account.test.tsx:144:9
+    142|   const state = setupApi({ user, onPatch });
+    143|   const view = render(<Harness topbar={topbar} />);
+    144|   await waitFor(() => {
+       |         ^
+    145|     expect(screen.getByTestId("account-display-name")).toHaveValue(useÔÇª
+    146|   });
+ ÔØ» ../tests/frontend/imp21-t02-personal-account.test.tsx:353:29
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[7/16]ÔÄ»
+
+ FAIL  ../tests/frontend/imp21-t02-personal-account.test.tsx > IMP21-T02 ┬À Datos de la cuenta en Configuraci├│n ÔåÆ Personal > 8. USERNAME_TAKEN (409) muestra el mensaje espec├¡fico, conserva el formulario y limpia el error al reintentar
+TestingLibraryElementError: Unable to find an element by: [data-testid="account-display-name"]
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="panel settings-panel-content"
+    >
+      <h2>
+        Preferencias personales
+      </h2>
+      <div
+        class="settings-preferences"
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="settings-language"
+          >
+            Idioma
+          </label>
+          <select
+            id="settings-language"
+          >
+            <option
+              value="es"
+            >
+              Espa├▒ol
+            </option>
+            <option
+              value="en"
+            >
+              English
+            </option>
+          </select>
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-theme"
+          >
+            Apariencia
+          </label>
+          <select
+            id="settings-theme"
+          >
+            <option
+              value="light"
+            >
+              Claro
+            </option>
+            <option
+              value="dark"
+            >
+              Oscuro
+            </option>
+          </select>
+        </div>
+      </div>
+      <form
+        class="settings-password-form"
+        novalidate=""
+      >
+        <h3>
+          Cambiar contrase├▒a
+        </h3>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-current-password"
+          >
+            Contrase├▒a actual
+          </label>
+          <input
+            autocomplete="current-password"
+            id="settings-current-password"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-new-password"
+          >
+            Nueva contrase├▒a
+          </label>
+          <input
+            autocomplete="new-password"
+            id="settings-new-password"
+            minlength="12"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Cambiar contrase├▒a
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<html
+  data-theme="light"
+  lang="es"
+>
+  <head />
+  <body>
+    <div>
+      <section
+        class="panel settings-panel-content"
+      >
+        <h2>
+          Preferencias personales
+        </h2>
+        <div
+          class="settings-preferences"
+        >
+          <div
+            class="field"
+          >
+            <label
+              for="settings-language"
+            >
+              Idioma
+            </label>
+            <select
+              id="settings-language"
+            >
+              <option
+                value="es"
+              >
+                Espa├▒ol
+              </option>
+              <option
+                value="en"
+              >
+                English
+              </option>
+            </select>
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-theme"
+            >
+              Apariencia
+            </label>
+            <select
+              id="settings-theme"
+            >
+              <option
+                value="light"
+              >
+                Claro
+              </option>
+              <option
+                value="dark"
+              >
+                Oscuro
+              </option>
+            </select>
+          </div>
+        </div>
+        <form
+          class="settings-password-form"
+          novalidate=""
+        >
+          <h3>
+            Cambiar contrase├▒a
+          </h3>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-current-password"
+            >
+              Contrase├▒a actual
+            </label>
+            <input
+              autocomplete="current-password"
+              id="settings-current-password"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-new-password"
+            >
+              Nueva contrase├▒a
+            </label>
+            <input
+              autocomplete="new-password"
+              id="settings-new-password"
+              minlength="12"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="form-actions"
+          >
+            <button
+              class="button-primary"
+              type="submit"
+            >
+              Cambiar contrase├▒a
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </body>
+</html>
+ ÔØ» waitForWrapper node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ÔØ» renderPersonal ../tests/frontend/imp21-t02-personal-account.test.tsx:144:9
+    142|   const state = setupApi({ user, onPatch });
+    143|   const view = render(<Harness topbar={topbar} />);
+    144|   await waitFor(() => {
+       |         ^
+    145|     expect(screen.getByTestId("account-display-name")).toHaveValue(useÔÇª
+    146|   });
+ ÔØ» ../tests/frontend/imp21-t02-personal-account.test.tsx:371:29
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[8/16]ÔÄ»
+
+ FAIL  ../tests/frontend/imp21-t02-personal-account.test.tsx > IMP21-T02 ┬À Datos de la cuenta en Configuraci├│n ÔåÆ Personal > 9. EMAIL_TAKEN (409) muestra el mensaje espec├¡fico de correo
+TestingLibraryElementError: Unable to find an element by: [data-testid="account-display-name"]
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="panel settings-panel-content"
+    >
+      <h2>
+        Preferencias personales
+      </h2>
+      <div
+        class="settings-preferences"
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="settings-language"
+          >
+            Idioma
+          </label>
+          <select
+            id="settings-language"
+          >
+            <option
+              value="es"
+            >
+              Espa├▒ol
+            </option>
+            <option
+              value="en"
+            >
+              English
+            </option>
+          </select>
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-theme"
+          >
+            Apariencia
+          </label>
+          <select
+            id="settings-theme"
+          >
+            <option
+              value="light"
+            >
+              Claro
+            </option>
+            <option
+              value="dark"
+            >
+              Oscuro
+            </option>
+          </select>
+        </div>
+      </div>
+      <form
+        class="settings-password-form"
+        novalidate=""
+      >
+        <h3>
+          Cambiar contrase├▒a
+        </h3>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-current-password"
+          >
+            Contrase├▒a actual
+          </label>
+          <input
+            autocomplete="current-password"
+            id="settings-current-password"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-new-password"
+          >
+            Nueva contrase├▒a
+          </label>
+          <input
+            autocomplete="new-password"
+            id="settings-new-password"
+            minlength="12"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Cambiar contrase├▒a
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<html
+  data-theme="light"
+  lang="es"
+>
+  <head />
+  <body>
+    <div>
+      <section
+        class="panel settings-panel-content"
+      >
+        <h2>
+          Preferencias personales
+        </h2>
+        <div
+          class="settings-preferences"
+        >
+          <div
+            class="field"
+          >
+            <label
+              for="settings-language"
+            >
+              Idioma
+            </label>
+            <select
+              id="settings-language"
+            >
+              <option
+                value="es"
+              >
+                Espa├▒ol
+              </option>
+              <option
+                value="en"
+              >
+                English
+              </option>
+            </select>
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-theme"
+            >
+              Apariencia
+            </label>
+            <select
+              id="settings-theme"
+            >
+              <option
+                value="light"
+              >
+                Claro
+              </option>
+              <option
+                value="dark"
+              >
+                Oscuro
+              </option>
+            </select>
+          </div>
+        </div>
+        <form
+          class="settings-password-form"
+          novalidate=""
+        >
+          <h3>
+            Cambiar contrase├▒a
+          </h3>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-current-password"
+            >
+              Contrase├▒a actual
+            </label>
+            <input
+              autocomplete="current-password"
+              id="settings-current-password"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-new-password"
+            >
+              Nueva contrase├▒a
+            </label>
+            <input
+              autocomplete="new-password"
+              id="settings-new-password"
+              minlength="12"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="form-actions"
+          >
+            <button
+              class="button-primary"
+              type="submit"
+            >
+              Cambiar contrase├▒a
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </body>
+</html>
+ ÔØ» waitForWrapper node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ÔØ» renderPersonal ../tests/frontend/imp21-t02-personal-account.test.tsx:144:9
+    142|   const state = setupApi({ user, onPatch });
+    143|   const view = render(<Harness topbar={topbar} />);
+    144|   await waitFor(() => {
+       |         ^
+    145|     expect(screen.getByTestId("account-display-name")).toHaveValue(useÔÇª
+    146|   });
+ ÔØ» ../tests/frontend/imp21-t02-personal-account.test.tsx:410:11
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[9/16]ÔÄ»
+
+ FAIL  ../tests/frontend/imp21-t02-personal-account.test.tsx > IMP21-T02 ┬À Datos de la cuenta en Configuraci├│n ÔåÆ Personal > 10. 422 (EMPTY_UPDATE y validaci├│n de esquema) muestra el mensaje de datos inv├ílidos
+TestingLibraryElementError: Unable to find an element by: [data-testid="account-display-name"]
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="panel settings-panel-content"
+    >
+      <h2>
+        Preferencias personales
+      </h2>
+      <div
+        class="settings-preferences"
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="settings-language"
+          >
+            Idioma
+          </label>
+          <select
+            id="settings-language"
+          >
+            <option
+              value="es"
+            >
+              Espa├▒ol
+            </option>
+            <option
+              value="en"
+            >
+              English
+            </option>
+          </select>
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-theme"
+          >
+            Apariencia
+          </label>
+          <select
+            id="settings-theme"
+          >
+            <option
+              value="light"
+            >
+              Claro
+            </option>
+            <option
+              value="dark"
+            >
+              Oscuro
+            </option>
+          </select>
+        </div>
+      </div>
+      <form
+        class="settings-password-form"
+        novalidate=""
+      >
+        <h3>
+          Cambiar contrase├▒a
+        </h3>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-current-password"
+          >
+            Contrase├▒a actual
+          </label>
+          <input
+            autocomplete="current-password"
+            id="settings-current-password"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-new-password"
+          >
+            Nueva contrase├▒a
+          </label>
+          <input
+            autocomplete="new-password"
+            id="settings-new-password"
+            minlength="12"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Cambiar contrase├▒a
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<html
+  data-theme="light"
+  lang="es"
+>
+  <head />
+  <body>
+    <div>
+      <section
+        class="panel settings-panel-content"
+      >
+        <h2>
+          Preferencias personales
+        </h2>
+        <div
+          class="settings-preferences"
+        >
+          <div
+            class="field"
+          >
+            <label
+              for="settings-language"
+            >
+              Idioma
+            </label>
+            <select
+              id="settings-language"
+            >
+              <option
+                value="es"
+              >
+                Espa├▒ol
+              </option>
+              <option
+                value="en"
+              >
+                English
+              </option>
+            </select>
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-theme"
+            >
+              Apariencia
+            </label>
+            <select
+              id="settings-theme"
+            >
+              <option
+                value="light"
+              >
+                Claro
+              </option>
+              <option
+                value="dark"
+              >
+                Oscuro
+              </option>
+            </select>
+          </div>
+        </div>
+        <form
+          class="settings-password-form"
+          novalidate=""
+        >
+          <h3>
+            Cambiar contrase├▒a
+          </h3>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-current-password"
+            >
+              Contrase├▒a actual
+            </label>
+            <input
+              autocomplete="current-password"
+              id="settings-current-password"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-new-password"
+            >
+              Nueva contrase├▒a
+            </label>
+            <input
+              autocomplete="new-password"
+              id="settings-new-password"
+              minlength="12"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="form-actions"
+          >
+            <button
+              class="button-primary"
+              type="submit"
+            >
+              Cambiar contrase├▒a
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </body>
+</html>
+ ÔØ» waitForWrapper node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ÔØ» renderPersonal ../tests/frontend/imp21-t02-personal-account.test.tsx:144:9
+    142|   const state = setupApi({ user, onPatch });
+    143|   const view = render(<Harness topbar={topbar} />);
+    144|   await waitFor(() => {
+       |         ^
+    145|     expect(screen.getByTestId("account-display-name")).toHaveValue(useÔÇª
+    146|   });
+ ÔØ» ../tests/frontend/imp21-t02-personal-account.test.tsx:424:28
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[10/16]ÔÄ»
+
+ FAIL  ../tests/frontend/imp21-t02-personal-account.test.tsx > IMP21-T02 ┬À Datos de la cuenta en Configuraci├│n ÔåÆ Personal > 11. error gen├®rico traducido sin filtrar detalles internos ni rutas
+TestingLibraryElementError: Unable to find an element by: [data-testid="account-display-name"]
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="panel settings-panel-content"
+    >
+      <h2>
+        Preferencias personales
+      </h2>
+      <div
+        class="settings-preferences"
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="settings-language"
+          >
+            Idioma
+          </label>
+          <select
+            id="settings-language"
+          >
+            <option
+              value="es"
+            >
+              Espa├▒ol
+            </option>
+            <option
+              value="en"
+            >
+              English
+            </option>
+          </select>
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-theme"
+          >
+            Apariencia
+          </label>
+          <select
+            id="settings-theme"
+          >
+            <option
+              value="light"
+            >
+              Claro
+            </option>
+            <option
+              value="dark"
+            >
+              Oscuro
+            </option>
+          </select>
+        </div>
+      </div>
+      <form
+        class="settings-password-form"
+        novalidate=""
+      >
+        <h3>
+          Cambiar contrase├▒a
+        </h3>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-current-password"
+          >
+            Contrase├▒a actual
+          </label>
+          <input
+            autocomplete="current-password"
+            id="settings-current-password"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-new-password"
+          >
+            Nueva contrase├▒a
+          </label>
+          <input
+            autocomplete="new-password"
+            id="settings-new-password"
+            minlength="12"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Cambiar contrase├▒a
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<html
+  data-theme="light"
+  lang="es"
+>
+  <head />
+  <body>
+    <div>
+      <section
+        class="panel settings-panel-content"
+      >
+        <h2>
+          Preferencias personales
+        </h2>
+        <div
+          class="settings-preferences"
+        >
+          <div
+            class="field"
+          >
+            <label
+              for="settings-language"
+            >
+              Idioma
+            </label>
+            <select
+              id="settings-language"
+            >
+              <option
+                value="es"
+              >
+                Espa├▒ol
+              </option>
+              <option
+                value="en"
+              >
+                English
+              </option>
+            </select>
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-theme"
+            >
+              Apariencia
+            </label>
+            <select
+              id="settings-theme"
+            >
+              <option
+                value="light"
+              >
+                Claro
+              </option>
+              <option
+                value="dark"
+              >
+                Oscuro
+              </option>
+            </select>
+          </div>
+        </div>
+        <form
+          class="settings-password-form"
+          novalidate=""
+        >
+          <h3>
+            Cambiar contrase├▒a
+          </h3>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-current-password"
+            >
+              Contrase├▒a actual
+            </label>
+            <input
+              autocomplete="current-password"
+              id="settings-current-password"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-new-password"
+            >
+              Nueva contrase├▒a
+            </label>
+            <input
+              autocomplete="new-password"
+              id="settings-new-password"
+              minlength="12"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="form-actions"
+          >
+            <button
+              class="button-primary"
+              type="submit"
+            >
+              Cambiar contrase├▒a
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </body>
+</html>
+ ÔØ» waitForWrapper node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ÔØ» renderPersonal ../tests/frontend/imp21-t02-personal-account.test.tsx:144:9
+    142|   const state = setupApi({ user, onPatch });
+    143|   const view = render(<Harness topbar={topbar} />);
+    144|   await waitFor(() => {
+       |         ^
+    145|     expect(screen.getByTestId("account-display-name")).toHaveValue(useÔÇª
+    146|   });
+ ÔØ» ../tests/frontend/imp21-t02-personal-account.test.tsx:449:11
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[11/16]ÔÄ»
+
+ FAIL  ../tests/frontend/imp21-t02-personal-account.test.tsx > IMP21-T02 ┬À Datos de la cuenta en Configuraci├│n ÔåÆ Personal > 12. deshabilita el bot├│n mientras guarda y lo restaura al terminar
+TestingLibraryElementError: Unable to find an element by: [data-testid="account-display-name"]
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="panel settings-panel-content"
+    >
+      <h2>
+        Preferencias personales
+      </h2>
+      <div
+        class="settings-preferences"
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="settings-language"
+          >
+            Idioma
+          </label>
+          <select
+            id="settings-language"
+          >
+            <option
+              value="es"
+            >
+              Espa├▒ol
+            </option>
+            <option
+              value="en"
+            >
+              English
+            </option>
+          </select>
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-theme"
+          >
+            Apariencia
+          </label>
+          <select
+            id="settings-theme"
+          >
+            <option
+              value="light"
+            >
+              Claro
+            </option>
+            <option
+              value="dark"
+            >
+              Oscuro
+            </option>
+          </select>
+        </div>
+      </div>
+      <form
+        class="settings-password-form"
+        novalidate=""
+      >
+        <h3>
+          Cambiar contrase├▒a
+        </h3>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-current-password"
+          >
+            Contrase├▒a actual
+          </label>
+          <input
+            autocomplete="current-password"
+            id="settings-current-password"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-new-password"
+          >
+            Nueva contrase├▒a
+          </label>
+          <input
+            autocomplete="new-password"
+            id="settings-new-password"
+            minlength="12"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Cambiar contrase├▒a
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<html
+  data-theme="light"
+  lang="es"
+>
+  <head />
+  <body>
+    <div>
+      <section
+        class="panel settings-panel-content"
+      >
+        <h2>
+          Preferencias personales
+        </h2>
+        <div
+          class="settings-preferences"
+        >
+          <div
+            class="field"
+          >
+            <label
+              for="settings-language"
+            >
+              Idioma
+            </label>
+            <select
+              id="settings-language"
+            >
+              <option
+                value="es"
+              >
+                Espa├▒ol
+              </option>
+              <option
+                value="en"
+              >
+                English
+              </option>
+            </select>
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-theme"
+            >
+              Apariencia
+            </label>
+            <select
+              id="settings-theme"
+            >
+              <option
+                value="light"
+              >
+                Claro
+              </option>
+              <option
+                value="dark"
+              >
+                Oscuro
+              </option>
+            </select>
+          </div>
+        </div>
+        <form
+          class="settings-password-form"
+          novalidate=""
+        >
+          <h3>
+            Cambiar contrase├▒a
+          </h3>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-current-password"
+            >
+              Contrase├▒a actual
+            </label>
+            <input
+              autocomplete="current-password"
+              id="settings-current-password"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-new-password"
+            >
+              Nueva contrase├▒a
+            </label>
+            <input
+              autocomplete="new-password"
+              id="settings-new-password"
+              minlength="12"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="form-actions"
+          >
+            <button
+              class="button-primary"
+              type="submit"
+            >
+              Cambiar contrase├▒a
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </body>
+</html>
+ ÔØ» waitForWrapper node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ÔØ» renderPersonal ../tests/frontend/imp21-t02-personal-account.test.tsx:144:9
+    142|   const state = setupApi({ user, onPatch });
+    143|   const view = render(<Harness topbar={topbar} />);
+    144|   await waitFor(() => {
+       |         ^
+    145|     expect(screen.getByTestId("account-display-name")).toHaveValue(useÔÇª
+    146|   });
+ ÔØ» ../tests/frontend/imp21-t02-personal-account.test.tsx:469:11
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[12/16]ÔÄ»
+
+ FAIL  ../tests/frontend/imp21-t02-personal-account.test.tsx > IMP21-T02 ┬À Datos de la cuenta en Configuraci├│n ÔåÆ Personal > 13. los formularios de cuenta y contrase├▒a mantienen estados independientes
+TestingLibraryElementError: Unable to find an element by: [data-testid="account-display-name"]
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="panel settings-panel-content"
+    >
+      <h2>
+        Preferencias personales
+      </h2>
+      <div
+        class="settings-preferences"
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="settings-language"
+          >
+            Idioma
+          </label>
+          <select
+            id="settings-language"
+          >
+            <option
+              value="es"
+            >
+              Espa├▒ol
+            </option>
+            <option
+              value="en"
+            >
+              English
+            </option>
+          </select>
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-theme"
+          >
+            Apariencia
+          </label>
+          <select
+            id="settings-theme"
+          >
+            <option
+              value="light"
+            >
+              Claro
+            </option>
+            <option
+              value="dark"
+            >
+              Oscuro
+            </option>
+          </select>
+        </div>
+      </div>
+      <form
+        class="settings-password-form"
+        novalidate=""
+      >
+        <h3>
+          Cambiar contrase├▒a
+        </h3>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-current-password"
+          >
+            Contrase├▒a actual
+          </label>
+          <input
+            autocomplete="current-password"
+            id="settings-current-password"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-new-password"
+          >
+            Nueva contrase├▒a
+          </label>
+          <input
+            autocomplete="new-password"
+            id="settings-new-password"
+            minlength="12"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Cambiar contrase├▒a
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<html
+  data-theme="light"
+  lang="es"
+>
+  <head />
+  <body>
+    <div>
+      <section
+        class="panel settings-panel-content"
+      >
+        <h2>
+          Preferencias personales
+        </h2>
+        <div
+          class="settings-preferences"
+        >
+          <div
+            class="field"
+          >
+            <label
+              for="settings-language"
+            >
+              Idioma
+            </label>
+            <select
+              id="settings-language"
+            >
+              <option
+                value="es"
+              >
+                Espa├▒ol
+              </option>
+              <option
+                value="en"
+              >
+                English
+              </option>
+            </select>
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-theme"
+            >
+              Apariencia
+            </label>
+            <select
+              id="settings-theme"
+            >
+              <option
+                value="light"
+              >
+                Claro
+              </option>
+              <option
+                value="dark"
+              >
+                Oscuro
+              </option>
+            </select>
+          </div>
+        </div>
+        <form
+          class="settings-password-form"
+          novalidate=""
+        >
+          <h3>
+            Cambiar contrase├▒a
+          </h3>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-current-password"
+            >
+              Contrase├▒a actual
+            </label>
+            <input
+              autocomplete="current-password"
+              id="settings-current-password"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-new-password"
+            >
+              Nueva contrase├▒a
+            </label>
+            <input
+              autocomplete="new-password"
+              id="settings-new-password"
+              minlength="12"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="form-actions"
+          >
+            <button
+              class="button-primary"
+              type="submit"
+            >
+              Cambiar contrase├▒a
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </body>
+</html>
+ ÔØ» waitForWrapper node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ÔØ» renderPersonal ../tests/frontend/imp21-t02-personal-account.test.tsx:144:9
+    142|   const state = setupApi({ user, onPatch });
+    143|   const view = render(<Harness topbar={topbar} />);
+    144|   await waitFor(() => {
+       |         ^
+    145|     expect(screen.getByTestId("account-display-name")).toHaveValue(useÔÇª
+    146|   });
+ ÔØ» ../tests/frontend/imp21-t02-personal-account.test.tsx:504:11
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[13/16]ÔÄ»
+
+ FAIL  ../tests/frontend/imp21-t02-personal-account.test.tsx > IMP21-T02 ┬À Datos de la cuenta en Configuraci├│n ÔåÆ Personal > 14. guardar datos conserva el idioma y el tema seleccionados
+TestingLibraryElementError: Unable to find an element by: [data-testid="account-display-name"]
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="panel settings-panel-content"
+    >
+      <h2>
+        Preferencias personales
+      </h2>
+      <div
+        class="settings-preferences"
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="settings-language"
+          >
+            Idioma
+          </label>
+          <select
+            id="settings-language"
+          >
+            <option
+              value="es"
+            >
+              Espa├▒ol
+            </option>
+            <option
+              value="en"
+            >
+              English
+            </option>
+          </select>
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-theme"
+          >
+            Apariencia
+          </label>
+          <select
+            id="settings-theme"
+          >
+            <option
+              value="light"
+            >
+              Claro
+            </option>
+            <option
+              value="dark"
+            >
+              Oscuro
+            </option>
+          </select>
+        </div>
+      </div>
+      <form
+        class="settings-password-form"
+        novalidate=""
+      >
+        <h3>
+          Cambiar contrase├▒a
+        </h3>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-current-password"
+          >
+            Contrase├▒a actual
+          </label>
+          <input
+            autocomplete="current-password"
+            id="settings-current-password"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-new-password"
+          >
+            Nueva contrase├▒a
+          </label>
+          <input
+            autocomplete="new-password"
+            id="settings-new-password"
+            minlength="12"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Cambiar contrase├▒a
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<html
+  data-theme="light"
+  lang="es"
+>
+  <head />
+  <body>
+    <div>
+      <section
+        class="panel settings-panel-content"
+      >
+        <h2>
+          Preferencias personales
+        </h2>
+        <div
+          class="settings-preferences"
+        >
+          <div
+            class="field"
+          >
+            <label
+              for="settings-language"
+            >
+              Idioma
+            </label>
+            <select
+              id="settings-language"
+            >
+              <option
+                value="es"
+              >
+                Espa├▒ol
+              </option>
+              <option
+                value="en"
+              >
+                English
+              </option>
+            </select>
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-theme"
+            >
+              Apariencia
+            </label>
+            <select
+              id="settings-theme"
+            >
+              <option
+                value="light"
+              >
+                Claro
+              </option>
+              <option
+                value="dark"
+              >
+                Oscuro
+              </option>
+            </select>
+          </div>
+        </div>
+        <form
+          class="settings-password-form"
+          novalidate=""
+        >
+          <h3>
+            Cambiar contrase├▒a
+          </h3>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-current-password"
+            >
+              Contrase├▒a actual
+            </label>
+            <input
+              autocomplete="current-password"
+              id="settings-current-password"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-new-password"
+            >
+              Nueva contrase├▒a
+            </label>
+            <input
+              autocomplete="new-password"
+              id="settings-new-password"
+              minlength="12"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="form-actions"
+          >
+            <button
+              class="button-primary"
+              type="submit"
+            >
+              Cambiar contrase├▒a
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </body>
+</html>
+ ÔØ» waitForWrapper node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ÔØ» renderPersonal ../tests/frontend/imp21-t02-personal-account.test.tsx:144:9
+    142|   const state = setupApi({ user, onPatch });
+    143|   const view = render(<Harness topbar={topbar} />);
+    144|   await waitFor(() => {
+       |         ^
+    145|     expect(screen.getByTestId("account-display-name")).toHaveValue(useÔÇª
+    146|   });
+ ÔØ» ../tests/frontend/imp21-t02-personal-account.test.tsx:526:11
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[14/16]ÔÄ»
+
+ FAIL  ../tests/frontend/imp21-t02-personal-account.test.tsx > IMP21-T02 ┬À Datos de la cuenta en Configuraci├│n ÔåÆ Personal > 15. sincroniza los campos solo cuando cambia user.id y no pisa una edici├│n en curso
+TestingLibraryElementError: Unable to find an element by: [data-testid="account-display-name"]
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      class="panel settings-panel-content"
+    >
+      <h2>
+        Preferencias personales
+      </h2>
+      <div
+        class="settings-preferences"
+      >
+        <div
+          class="field"
+        >
+          <label
+            for="settings-language"
+          >
+            Idioma
+          </label>
+          <select
+            id="settings-language"
+          >
+            <option
+              value="es"
+            >
+              Espa├▒ol
+            </option>
+            <option
+              value="en"
+            >
+              English
+            </option>
+          </select>
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-theme"
+          >
+            Apariencia
+          </label>
+          <select
+            id="settings-theme"
+          >
+            <option
+              value="light"
+            >
+              Claro
+            </option>
+            <option
+              value="dark"
+            >
+              Oscuro
+            </option>
+          </select>
+        </div>
+      </div>
+      <form
+        class="settings-password-form"
+        novalidate=""
+      >
+        <h3>
+          Cambiar contrase├▒a
+        </h3>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-current-password"
+          >
+            Contrase├▒a actual
+          </label>
+          <input
+            autocomplete="current-password"
+            id="settings-current-password"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="field"
+        >
+          <label
+            for="settings-new-password"
+          >
+            Nueva contrase├▒a
+          </label>
+          <input
+            autocomplete="new-password"
+            id="settings-new-password"
+            minlength="12"
+            type="password"
+            value=""
+          />
+        </div>
+        <div
+          class="form-actions"
+        >
+          <button
+            class="button-primary"
+            type="submit"
+          >
+            Cambiar contrase├▒a
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<html
+  data-theme="light"
+  lang="es"
+>
+  <head />
+  <body>
+    <div>
+      <section
+        class="panel settings-panel-content"
+      >
+        <h2>
+          Preferencias personales
+        </h2>
+        <div
+          class="settings-preferences"
+        >
+          <div
+            class="field"
+          >
+            <label
+              for="settings-language"
+            >
+              Idioma
+            </label>
+            <select
+              id="settings-language"
+            >
+              <option
+                value="es"
+              >
+                Espa├▒ol
+              </option>
+              <option
+                value="en"
+              >
+                English
+              </option>
+            </select>
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-theme"
+            >
+              Apariencia
+            </label>
+            <select
+              id="settings-theme"
+            >
+              <option
+                value="light"
+              >
+                Claro
+              </option>
+              <option
+                value="dark"
+              >
+                Oscuro
+              </option>
+            </select>
+          </div>
+        </div>
+        <form
+          class="settings-password-form"
+          novalidate=""
+        >
+          <h3>
+            Cambiar contrase├▒a
+          </h3>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-current-password"
+            >
+              Contrase├▒a actual
+            </label>
+            <input
+              autocomplete="current-password"
+              id="settings-current-password"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="field"
+          >
+            <label
+              for="settings-new-password"
+            >
+              Nueva contrase├▒a
+            </label>
+            <input
+              autocomplete="new-password"
+              id="settings-new-password"
+              minlength="12"
+              type="password"
+              value=""
+            />
+          </div>
+          <div
+            class="form-actions"
+          >
+            <button
+              class="button-primary"
+              type="submit"
+            >
+              Cambiar contrase├▒a
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </body>
+</html>
+ ÔØ» waitForWrapper node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ÔØ» ../tests/frontend/imp21-t02-personal-account.test.tsx:570:11
+    568|     );
+    569|
+    570|     await waitFor(() => {
+       |           ^
+    571|       expect(screen.getByTestId("account-display-name")).toHaveValue("ÔÇª
+    572|     });
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[15/16]ÔÄ»
+
+ FAIL  ../tests/frontend/imp21-t02-personal-account.test.tsx > IMP21-T02 ┬À Datos de la cuenta en Configuraci├│n ÔåÆ Personal > 16. CSS sobrio: formulario de cuenta acotado, sin gradientes y con estados de error accesibles
+AssertionError: expected '/* DocLenz ÔÇö direcci├│n visual A ┬À MesÔÇª' to match /\.settings-account-form[\s\S]*?max-wiÔÇª/
+
+- Expected:
+/\.settings-account-form[\s\S]*?max-width:\s*520px/
+
++ Received:
+"/* DocLenz ÔÇö direcci├│n visual A ┬À Mesa de trabajo Navy (cero gradientes). */
+
+:root {
+  --color-background: #F8FAFC;
+  --color-foreground: #0F172A;
+  --color-surface: #FFFFFF;
+  --color-surface-foreground: #0F172A;
+  --color-muted: #E8ECF1;
+  --color-muted-foreground: #475569;
+  /* IMP12-T02 (`CA-01`): tres niveles de borde con prop├│sito expl├¡cito.
+     `--color-border` separa superficies; `--color-border-strong` remarca
+     contenedores; `--color-control-border` es el borde de todo control
+     interactivo y supera 3:1 contra blanco y fondo de p├ígina. */
+  --color-border: #CBD5E1;
+  --color-border-strong: #94A3B8;
+  --color-control-border: #64748B;
+  --color-control-border-hover: #475569;
+  --color-control-surface: #FFFFFF;
+  --color-focus-ring: #0369A1;
+  --color-tint: #F1F5F9;
+  --shadow-raised: 0 1px 2px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(15, 23, 42, 0.05);
+  --color-primary: #0F172A;
+  --color-primary-foreground: #FFFFFF;
+  --color-accent: #0369A1;
+  --color-accent-foreground: #FFFFFF;
+  --color-accent-soft: #DBEAFE;
+  --color-accent-soft-foreground: #0F172A;
+  --color-destructive: #DC2626;
+  --color-destructive-foreground: #FFFFFF;
+  --color-warning: #B45309;
+  --color-success: #047857;
+  --radius: 8px;
+
+  --font-heading: \"Lexend\", system-ui, sans-serif;
+  --font-body: \"Source Sans 3\", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, monospace;
+
+  color-scheme: light;
+}
+
+[data-theme=\"dark\"] {
+  --color-background: #0B1220;
+  --color-foreground: #F1F5F9;
+  --color-surface: #111C2E;
+  --color-surface-foreground: #F1F5F9;
+  --color-muted: #1A2940;
+  --color-muted-foreground: #A8B6C8;
+  --color-border: #33465F;
+  --color-border-strong: #3E5575;
+  --color-control-border: #64748B;
+  --color-control-border-hover: #94A3B8;
+  --color-control-surface: #0E1828;
+  --color-focus-ring: #38BDF8;
+  --color-tint: #16233A;
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --color-primary: #38BDF8;
+  --color-primary-foreground: #08111F;
+  --color-accent: #38BDF8;
+  --color-accent-foreground: #08111F;
+  --color-accent-soft: #0C4A6E;
+  --color-accent-soft-foreground: #E0F2FE;
+  --color-destructive: #F87171;
+  --color-destructive-foreground: #1A0505;
+  --color-warning: #FBBF24;
+  --color-success: #34D399;
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  background: var(--color-background);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+[data-theme=\"dark\"] :focus-visible {
+  outline-color: var(--color-accent);
+}
+
+mark {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-foreground);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ----------------------------------- Shell ----------------------------------- */
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 16px;
+  z-index: 50;
+  padding: 10px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 8px;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 64px;
+  padding: 0 16px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.brand {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-foreground);
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius);
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.brand-name {
+  flex: 0 0 auto;
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.menu-button,
+.theme-switch {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  cursor: pointer;
+}
+
+.menu-button:hover,
+.theme-switch:hover {
+  border-color: var(--color-control-border-hover);
+  background: var(--color-muted);
+}
+
+.topbar-actions {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.language-switch {
+  display: flex;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.language-switch button {
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.language-switch button[aria-pressed=\"true\"] {
+  background: var(--color-muted);
+  color: var(--color-foreground);
+  font-weight: 600;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-foreground);
+  font-family: var(--font-heading);
+  font-weight: 600;
+}
+
+.shell-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.sidebar {
+  position: fixed;
+  top: 64px;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  width: 248px;
+  max-width: 82vw;
+  padding: 16px 12px;
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+  transform: translateX(-100%);
+  transition: transform 180ms ease;
+}
+
+.sidebar-open {
+  transform: translateX(0);
+}
+
+.sidebar-backdrop {
+  position: fixed;
+  inset: 64px 0 0;
+  z-index: 15;
+  border: 0;
+  background: rgba(15, 23, 42, 0.45);
+  cursor: pointer;
+}
+
+.nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  color: var(--color-muted-foreground);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.nav-link:hover,
+.nav-link.is-active {
+  background: var(--color-muted);
+  color: var(--color-foreground);
+}
+
+.nav-link.is-active {
+  font-weight: 600;
+}
+
+.main-content {
+  flex: 1;
+  min-width: 0;
+  padding: 24px 16px 48px;
+}
+
+.view {
+  max-width: 1120px;
+  min-width: 0;
+  margin: 0 auto;
+}
+
+.view-header {
+  margin-bottom: 24px;
+}
+
+.view-header h1 {
+  font-size: 28px;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.view-subtitle {
+  max-width: 72ch;
+  margin: 6px 0 0;
+  color: var(--color-muted-foreground);
+}
+
+/* IMP11-T01 (`CA-03`): fecha de carga del comprobante en la cabecera. */
+.view-meta {
+  margin: 6px 0 0;
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty-state {
+  padding: 40px 24px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-surface-foreground);
+  text-align: center;
+}
+
+.empty-state h2 {
+  font-size: 18px;
+}
+
+.empty-state p {
+  margin: 8px 0 0;
+  color: var(--color-muted-foreground);
+}
+
+.empty-state-hint {
+  font-size: 13px;
+}
+
+.button-primary {
+  display: inline-block;
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* --------------------------------- Responsive -------------------------------- */
+
+@media (min-width: 768px) {
+  .menu-button {
+    display: none;
+  }
+
+  .sidebar {
+    width: 72px;
+    padding: 16px 8px;
+    transform: none;
+  }
+
+  .nav-label {
+    display: none;
+  }
+
+  .nav-link {
+    justify-content: center;
+  }
+
+  .sidebar-backdrop {
+    display: none;
+  }
+
+  .main-content {
+    margin-left: 72px;
+    padding: 24px 24px 48px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .sidebar {
+    width: 224px;
+    padding: 16px 12px;
+  }
+
+  .nav-label {
+    display: inline;
+  }
+
+  .nav-link {
+    justify-content: flex-start;
+  }
+
+  .main-content {
+    margin-left: 224px;
+    padding: 32px 32px 64px;
+  }
+
+  .view-header h1 {
+    font-size: 32px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .main-content {
+    padding: 40px 48px 72px;
+  }
+
+  .view {
+    max-width: 1200px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* ------------------------- F04-T02: vistas y estados ------------------------- */
+
+.panel {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-surface-foreground);
+  /* Elevaci├│n plana (sin gradientes) para que la tarjeta no se funda con el
+     fondo de p├ígina en Modo Claro. */
+  box-shadow: var(--shadow-raised);
+}
+
+.state-loading {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-muted-foreground);
+}
+
+.notice {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-surface-foreground);
+}
+
+.form-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-destructive);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-destructive);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.field label {
+  color: var(--color-foreground);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-control-surface);
+  color: var(--color-surface-foreground);
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* IMP12-T02 (`CA-01`): anillo de foco n├¡tido y borde reforzado al enfocar. */
+.field input:focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible,
+.items-table input:focus-visible,
+.items-table textarea:focus-visible {
+  border-color: var(--color-focus-ring);
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+.field textarea {
+  min-height: 44px;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.field input:disabled,
+.field select:disabled,
+.field textarea:disabled {
+  background: var(--color-muted);
+  color: var(--color-muted-foreground);
+  cursor: not-allowed;
+}
+
+.button-primary,
+.button-secondary,
+.button-danger {
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.button-secondary {
+  border-color: var(--color-control-border);
+  background: var(--color-surface);
+  color: var(--color-foreground);
+}
+
+.button-secondary:hover:not(:disabled) {
+  border-color: var(--color-control-border-hover);
+  background: var(--color-muted);
+}
+
+.button-secondary:active:not(:disabled) {
+  background: var(--color-tint);
+}
+
+/* IMP12-T02 (`CA-01`/`CA-03`): regreso a Biblioteca/lote siempre reconocible. */
+.button-back {
+  border-color: var(--color-accent);
+  background: var(--color-surface);
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.button-back:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-foreground);
+}
+
+/* IMP13-T02 (`CA-05`): ┬½ÔåÉ Atr├ís┬╗ encabeza cada vista interna. */
+.view-header > .button-back,
+.library-header .button-back {
+  margin-bottom: 10px;
+}
+
+.button-danger {
+  border-color: var(--color-destructive);
+  background: var(--color-surface);
+  color: var(--color-destructive);
+}
+
+.button-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-destructive) 8%, var(--color-surface));
+}
+
+.button-primary:disabled,
+.button-secondary:disabled,
+.button-danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Login */
+
+/* IMP17-T02 (`CA-01`): la vista se centra en el alto entre topbar y footer.
+   `.main-content` ya es `flex: 1` dentro de `.shell-body`, as├¡ que el alto
+   disponible se resuelve solo; sin `min-height` fija no hay scroll de 4 px. */
+.main-content-login {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 16px;
+}
+
+.login-view {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+/* IMP16-T01 (CA-01): una columna en m├│vil; dos equilibradas desde 960 px. */
+.login-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.login-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* IMP17-T02 (`CA-01`): el hero se acota por viewport y nunca recorta la
+   imagen (`contain`); as├¡ el Login entero cabe en una pantalla. */
+.login-hero-media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  max-height: clamp(190px, 34vh, 290px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-muted);
+}
+
+.login-hero-illustration,
+.login-hero-image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.login-hero-image {
+  object-fit: contain;
+}
+
+.login-hero-eyebrow {
+  margin: 0;
+  color: var(--color-accent);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.login-hero-title {
+  margin: 0;
+  font-size: clamp(24px, 5.4vw, 32px);
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.login-hero-summary {
+  margin: 0;
+  max-width: 56ch;
+  color: var(--color-muted-foreground);
+}
+
+.login-panel {
+  width: 100%;
+  max-width: 420px;
+  min-width: 0;
+  justify-self: center;
+}
+
+.login-panel-header {
+  margin-bottom: 14px;
+}
+
+.login-panel-header h2 {
+  font-size: 24px;
+  letter-spacing: -0.01em;
+}
+
+.login-form {
+  margin-top: 0;
+  padding: 22px;
+}
+
+.login-form .button-primary {
+  width: 100%;
+}
+
+@media (min-width: 960px) {
+  /* `CA-01`: centrado vertical real en escritorio (el m├│vil apila desde arriba
+     para que el contenido alto siga siendo alcanzable con scroll). */
+  .main-content-login {
+    justify-content: center;
+  }
+
+  .login-split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 48px;
+    padding: 8px 0;
+  }
+
+  .login-hero {
+    gap: 12px;
+  }
+
+  .login-hero-media {
+    aspect-ratio: 4 / 3;
+  }
+
+  .login-panel {
+    justify-self: end;
+  }
+
+  .login-form {
+    padding: 24px;
+  }
+}
+
+/* Equipo */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+/* IMP6-T02 (CA-05): resumen y exportaci├│n alineados en la barra. */
+.toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.library-header + .form-error,
+.library-header + .form-success {
+  margin: 0 0 16px;
+}
+
+.counter {
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-muted);
+  color: var(--color-foreground);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* IMP6-T03 (A01): el resumen de resultados vive en el panel diferido. */
+.search-counter {
+  display: inline-block;
+  margin: 0 0 12px;
+}
+
+.inline-form {
+  margin-bottom: 20px;
+}
+
+.table-scroll {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+/* IMP17-T02 (`CA-06`): ┬½Todos┬╗ carga hasta 1000 filas y el contenedor
+   scrollea en vertical (la cabecera queda dentro del mismo scroll). */
+.table-scroll-all {
+  max-height: 64vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--color-surface-foreground);
+}
+
+.data-table th,
+.data-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.data-table th {
+  background: var(--color-muted);
+  color: var(--color-foreground);
+  font-family: var(--font-heading);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.data-table tbody tr:hover {
+  background: var(--color-tint);
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.data-table a {
+  color: var(--color-accent);
+}
+
+.cell-secondary {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-muted-foreground);
+  font-size: 13px;
+}
+
+/* IMP11-T01 (`CA-03`): la fecha de carga no parte en dos l├¡neas. */
+.cell-timestamp {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* IMP6-T02 (CA-02): checkbox y etiqueta alineados en horizontal sin heredar
+   la columna de `.field`. */
+.field.inline-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.field.inline-check input {
+  width: auto;
+  margin: 0;
+}
+
+.inline-check input {
+  accent-color: var(--color-accent);
+}
+
+.table-actions {
+  text-align: right;
+}
+
+/* Equipo: cuentas activas e inactivas (IMP5-T03 ┬À M04) */
+.team-section-title {
+  margin: 20px 0 10px;
+  font-size: 16px;
+}
+
+.team-inactive {
+  margin-top: 18px;
+}
+
+.team-inactive h2 {
+  margin-bottom: 6px;
+  font-size: 16px;
+}
+
+.team-inactive-list {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-inactive-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+}
+
+.team-inactive-item > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Biblioteca y cuota */
+
+.library-grid {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.library-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* IMP6-T02 (CA-05): acciones de cabecera (Importar carpeta ┬À Exportar Excel). */
+.library-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.quota-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-family: var(--font-heading);
+  font-weight: 600;
+}
+
+.quota-marker-hint,
+.quota-detail {
+  color: var(--color-muted-foreground);
+  font-size: 13px;
+}
+
+.quota-detail {
+  margin: 8px 0 0;
+}
+
+.quota-bar {
+  position: relative;
+  height: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-muted);
+  overflow: hidden;
+}
+
+.quota-bar-fill {
+  height: 100%;
+  background: var(--color-accent);
+}
+
+.quota-level-alert .quota-bar-fill,
+.quota-level-blocked .quota-bar-fill {
+  background: var(--color-warning);
+}
+
+.quota-bar-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 85%;
+  width: 2px;
+  background: var(--color-warning);
+}
+
+.quota-message {
+  margin: 8px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.quota-message-alert,
+.quota-message-blocked {
+  color: var(--color-warning);
+}
+
+.drop-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 22px 16px;
+  border: 1px dashed var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+  text-align: center;
+}
+
+.drop-zone-dragging {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.drop-zone-disabled {
+  opacity: 0.6;
+}
+
+.drop-zone-hint {
+  margin: 0;
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+}
+
+.drop-zone input[type=\"file\"] {
+  max-width: 100%;
+  color: var(--color-muted-foreground);
+  font-size: 13px;
+}
+
+.drop-zone-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.drop-zone-progress {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.drop-zone-progress progress {
+  width: 100%;
+  height: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-muted);
+  -webkit-appearance: none;
+}
+
+.drop-zone-progress progress::-webkit-progress-bar {
+  background: var(--color-muted);
+  border-radius: var(--radius);
+}
+
+.drop-zone-progress progress::-webkit-progress-value {
+  background: var(--color-accent);
+  border-radius: var(--radius);
+}
+
+.drop-zone-progress progress::-moz-progress-bar {
+  background: var(--color-accent);
+  border-radius: var(--radius);
+}
+
+.drop-zone-progress-text {
+  font-size: 13px;
+  color: var(--color-muted-foreground);
+}
+
+/*
+ * IMP8-T01 (`CA-02`): durante el OCR la barra pulsa de forma plana (sin
+ * gradientes) para que el avance 35..92 no parezca congelado.
+ */
+.upload-progress-processing progress::-webkit-progress-value {
+  animation: upload-progress-pulse 1.4s ease-in-out infinite;
+}
+
+.upload-progress-processing progress::-moz-progress-bar {
+  animation: upload-progress-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes upload-progress-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .upload-progress-processing progress::-webkit-progress-value,
+  .upload-progress-processing progress::-moz-progress-bar {
+    animation: none;
+  }
+}
+
+.drop-zone-uploading {
+  opacity: 0.85;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+}
+
+.pagination button {
+  padding: 7px 12px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  cursor: pointer;
+}
+
+.pagination button:hover:not(:disabled) {
+  border-color: var(--color-control-border-hover);
+  background: var(--color-muted);
+}
+
+.pagination button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Visor y edici├│n */
+
+.document-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.document-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.viewer-grid {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+
+.viewer-grid > * {
+  min-width: 0;
+}
+
+/* IMP10-T02 (`CA-01`): la columna del visor nunca empuja el grid. */
+.viewer-pages {
+  min-width: 0;
+}
+
+.viewer-grid h2 {
+  margin-bottom: 12px;
+  font-size: 18px;
+}
+
+.viewer-grid h3 {
+  margin: 20px 0 10px;
+  font-size: 15px;
+}
+
+.chunk-list,
+.history-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chunk-list {
+  counter-reset: chunk;
+}
+
+.chunk {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+  color: var(--color-surface-foreground);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chunk + .chunk {
+  margin-top: 8px;
+}
+
+/* A05: fragmento citado abierto desde `?page&chunk` (foco program├ítico). */
+.chunk-highlight {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-foreground);
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.field-list {
+  display: grid;
+  gap: 0;
+}
+
+.inline-confirm {
+  color: var(--color-success);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.history-list li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+}
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.alertdialog {
+  width: min(100%, 420px);
+  padding: 20px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-surface-foreground);
+  box-shadow: var(--shadow-raised);
+}
+
+.alertdialog h2 {
+  font-size: 18px;
+}
+
+.alertdialog p {
+  margin: 10px 0 0;
+  color: var(--color-muted-foreground);
+}
+
+@media (min-width: 768px) {
+  .library-grid,
+  .viewer-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  /* IMP17-T02 (`CA-04`): en escritorio la imagen (pesta├▒as, zoom y visor) se
+     mantiene fija mientras se hace scroll en los datos de la derecha. El
+     visor conserva su propio scroll interno; en m├│vil no hay sticky.
+     El tope de 1 rem se suma a los 64 px del topbar sticky: con `top: 1rem`
+     las pesta├▒as y la barra de zoom quedaban ocultas bajo la barra superior. */
+  .viewer-pages {
+    position: sticky;
+    top: calc(64px + 1rem);
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 6rem);
+    overflow: hidden;
+  }
+
+  .viewer-pages .image-container,
+  .viewer-pages .ocr-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* ------------------------- F04-T03: perfiles y reglas ------------------------- */
+
+.field textarea {
+  width: 100%;
+  min-height: 72px;
+  padding: 9px 11px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-control-surface);
+  color: var(--color-surface-foreground);
+  resize: vertical;
+}
+
+.field textarea:disabled {
+  background: var(--color-muted);
+  color: var(--color-muted-foreground);
+  cursor: not-allowed;
+}
+
+.rules-fieldset {
+  margin: 8px 0 16px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.rules-fieldset legend {
+  padding: 0 6px;
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.rule-row {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.rule-row:last-child {
+  border-bottom: 0;
+}
+
+.profile-dialog {
+  width: min(100%, 620px);
+  max-height: min(90vh, 820px);
+  overflow-y: auto;
+}
+
+/* --------------------------- F04-T03: b├║squeda ------------------------------- */
+
+.search-form {
+  margin-bottom: 24px;
+}
+
+.filter-fieldset {
+  margin: 8px 0 16px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.filter-fieldset legend {
+  padding: 0 6px;
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* IMP6-T02 (CA-04): filas l├│gicas de filtros. Una columna en m├│vil. */
+.filter-row {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.filter-errors {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.search-results h2 {
+  font-size: 20px;
+}
+
+.result-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* IMP17-T02 (`CA-06`): ┬½Todos┬╗ carga hasta 1000 resultados; el contenedor
+   scrollea en vertical para no alargar la p├ígina. */
+.result-list-scroll {
+  max-height: 62vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+
+.result-card {
+  padding: 16px;
+}
+
+.result-title {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+
+.result-snippet {
+  margin: 0 0 10px;
+  color: var(--color-surface-foreground);
+  font-size: 15px;
+  white-space: pre-wrap;
+}
+
+/* IMP6-T02 (CA-03): ficha estructurada del comprobante en resultados. */
+.result-receipt-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.result-receipt-header .result-title {
+  margin: 0;
+}
+
+.result-receipt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: 8px 16px;
+  margin: 0 0 12px;
+}
+
+.result-field dt {
+  color: var(--color-muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.result-field dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.result-field-total dd {
+  font-size: 17px;
+}
+
+/* IMP6-T03 (A03): contexto acotado de coincidencias solo-OCR. */
+.result-match-context {
+  margin: 0 0 12px;
+  padding-left: 10px;
+  border-left: 2px solid var(--color-border);
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+}
+
+.result-match-label {
+  color: var(--color-foreground);
+  font-weight: 600;
+}
+
+.result-items {
+  margin-bottom: 12px;
+}
+
+.result-items h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.result-items ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.result-items li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.result-item-line {
+  min-width: 24px;
+  color: var(--color-muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.result-item-description {
+  font-weight: 600;
+}
+
+.citation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.citation-link {
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  text-decoration: none;
+}
+
+.citation-link:hover {
+  text-decoration: underline;
+}
+
+.citation-meta {
+  padding: 2px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-muted);
+  color: var(--color-muted-foreground);
+  font-size: 12px;
+}
+
+/* --------------------------- F04-T03: consulta ------------------------------- */
+
+.query-panel {
+  margin-top: 32px;
+}
+
+.query-panel h2 {
+  font-size: 22px;
+}
+
+.query-llm-controls {
+  margin-bottom: 8px;
+}
+
+.privacy-notice p {
+  margin: 0 0 12px;
+}
+
+.query-answer {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.query-answer h3 {
+  margin-bottom: 8px;
+  font-size: 18px;
+}
+
+.query-answer-text {
+  margin: 0 0 12px;
+  white-space: pre-wrap;
+}
+
+.query-meta {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0 0 16px;
+  font-size: 14px;
+}
+
+.query-meta dt {
+  color: var(--color-muted-foreground);
+  font-weight: 600;
+}
+
+.query-meta dd {
+  margin: 0;
+}
+
+.citation-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.query-citation {
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+}
+
+.citation-snippet {
+  margin: 0 0 8px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+
+@media (min-width: 768px) {
+  .filter-row-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-row-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .rule-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+}
+
+@media (min-width: 1024px) {
+  .rule-row {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  }
+}
+
+/* -------------------------- F04-T04: evals -------------------------------- */
+
+.evals-layout {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+  align-items: start;
+}
+
+.evals-detail h2 {
+  margin-bottom: 16px;
+  font-size: 18px;
+}
+
+.evals-metrics {
+  display: grid;
+  gap: 12px;
+}
+
+.evals-metric-group {
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+}
+
+.evals-metric-group h3 {
+  margin-bottom: 10px;
+  font-size: 15px;
+  color: var(--color-accent);
+}
+
+.evals-metric-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.evals-metric {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 14px;
+}
+
+.evals-metric dt {
+  color: var(--color-muted-foreground);
+}
+
+.evals-metric dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-foreground);
+}
+
+/* IMP14-T02 (`CA-02`): explicaci├│n no t├®cnica, direcci├│n y legibilidad. */
+.evals-intro {
+  display: grid;
+  gap: 10px;
+}
+
+.evals-intro h2 {
+  margin-bottom: 0;
+  font-size: 18px;
+}
+
+.evals-intro p {
+  max-width: 78ch;
+  margin: 0;
+  color: var(--color-muted-foreground);
+}
+
+.evals-intro p.evals-intro-safe {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--color-success);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--color-success) 8%, var(--color-surface));
+  color: var(--color-foreground);
+  font-weight: 600;
+}
+
+.evals-intro-safe svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-success);
+}
+
+.evals-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 6px;
+}
+
+.evals-group-head h3 {
+  margin-bottom: 0;
+}
+
+.evals-direction {
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.evals-direction-lower {
+  color: var(--color-warning);
+}
+
+.evals-direction-higher {
+  color: var(--color-success);
+}
+
+.evals-group-description {
+  margin: 0 0 10px;
+  color: var(--color-muted-foreground);
+  font-size: 13px;
+}
+
+.evals-run-id {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.evals-run-created {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.row-active {
+  background: var(--color-muted);
+}
+
+/* ------------------------ F04-T04: configuraci├│n -------------------------- */
+
+.settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.settings-tabs [role=\"tab\"] {
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: none;
+  color: var(--color-muted-foreground);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-tabs [role=\"tab\"][aria-selected=\"true\"] {
+  border-color: var(--color-control-border);
+  background: var(--color-surface);
+  color: var(--color-foreground);
+}
+
+.settings-tabs [role=\"tab\"]:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.settings-panel-content > h2 {
+  margin-bottom: 16px;
+  font-size: 18px;
+}
+
+.settings-preferences {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.settings-password-form,
+.settings-system-form {
+  max-width: 520px;
+}
+
+/* IMP16-T01 (CA-03): ruta de almacenamiento de solo lectura + ┬½Cambiar┬╗. */
+.readonly-field-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.readonly-field-row .input-readonly {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.field input.input-readonly {
+  border-color: var(--color-border);
+  background: var(--color-muted);
+  color: var(--color-muted-foreground);
+  cursor: default;
+}
+
+.settings-path-compare {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+}
+
+.settings-path-compare div {
+  min-width: 0;
+}
+
+.settings-path-compare dt {
+  color: var(--color-muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.settings-path-compare dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-subsection {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.settings-subsection h3 {
+  margin-bottom: 8px;
+  font-size: 16px;
+}
+
+/* IMP13-T02 (`CA-03`): respaldos locales y recuperaci├│n (Claro/Oscuro, 360px). */
+.settings-backup-location {
+  margin: 0 0 12px;
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.backup-list-title {
+  margin: 18px 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.backup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.backup-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-tint);
+}
+
+.backup-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.backup-name {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+/* IMP20-T02 (`CA-01`): Descargar + Eliminar en grupo que salta de l├¡nea a 360 px. */
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* IMP20-T02 (`CA-04`): ┬½Actualizaci├│n del sistema┬╗ sobria, plana y responsive. */
+.settings-update-version {
+  margin: 0 0 10px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.settings-update-file-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 0 12px;
+}
+
+.settings-update-file-row .field-hint {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 12px 0;
+}
+
+.update-inspect-card {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-tint);
+  overflow-wrap: anywhere;
+}
+
+.update-inspect-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.update-inspect-file {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.update-inspect-versions {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.update-inspect-meta {
+  margin: 0;
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.update-inspect-integrity {
+  margin: 0;
+  color: var(--color-success);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.update-inspect-warning {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.update-restarting-block {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 0 0 12px;
+}
+
+.update-restarting {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-tint);
+  color: var(--color-foreground);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.restore-source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.restore-source legend {
+  padding: 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.restore-selected {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-tint);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.settings-readonly {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
+.settings-readonly dt {
+  color: var(--color-muted-foreground);
+}
+
+.settings-readonly dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.field-hint {
+  color: var(--color-muted-foreground);
+  font-size: 13px;
+}
+
+.form-success {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-success);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-success);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.quota-warning,
+.quota-blocked {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-warning);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.quota-blocked {
+  border-color: var(--color-destructive);
+  color: var(--color-destructive);
+}
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--color-background);
+}
+
+.dialog {
+  width: 100%;
+  max-width: 420px;
+  padding: 20px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-surface-foreground);
+  box-shadow: var(--shadow-raised);
+}
+
+.dialog h3 {
+  margin-bottom: 8px;
+  font-size: 18px;
+}
+
+/* IMP14-T02 (`CA-03`): advertencia de sobreescritura visible y legible. */
+.dialog-wide {
+  max-width: 520px;
+}
+
+.restore-warning {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-warning);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--color-warning) 10%, var(--color-surface));
+  color: var(--color-foreground);
+}
+
+.restore-warning p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.restore-warning .restore-warning-title {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--color-warning);
+  font-weight: 700;
+}
+
+.restore-warning-title svg {
+  flex: none;
+}
+
+.restore-warning-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--color-muted-foreground);
+  font-size: 13px;
+}
+
+.restore-question {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* F05-T00: modal ┬½Importar carpeta┬╗ (RF-02b) ┬À superficies planas, 0 gradientes */
+/* IMP18-T02 (`CA-02`): 760 px en escritorio con grilla de 2 columnas y
+   espaciado compacto para que l├¡mites, selecci├│n, ┬½ImportandoÔÇª┬╗, barra y
+   botones quepan sin scroll vertical en 1440├ù900 y 1366├ù768. En m├│vil usa una
+   sola columna limpia. */
+.import-folder-dialog {
+  width: min(760px, 94vw);
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 16px 18px;
+}
+
+.import-folder-dialog h2 {
+  margin: 0 0 4px;
+}
+
+.import-folder-dialog > p {
+  margin: 0 0 10px;
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+}
+
+.import-folder-form {
+  display: grid;
+  gap: 10px;
+}
+
+.import-folder-layout {
+  display: grid;
+  gap: 10px 20px;
+  align-items: start;
+}
+
+.import-folder-column {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+}
+
+.import-folder-column .import-limits,
+.import-folder-column .import-origin,
+.import-folder-column .import-folder-selection,
+.import-folder-column .import-folder-manual {
+  margin: 0;
+}
+
+.import-folder-column .import-folder-picker,
+.import-folder-column .import-progress,
+.import-folder-column .import-summary {
+  margin: 0;
+}
+
+.import-folder-dialog .form-actions {
+  margin-top: 0;
+}
+
+@media (min-width: 768px) {
+  .import-folder-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+}
+
+/* IMP6-T02 (CA-02): selector nativo y conteos previos. */
+.import-folder-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.visually-hidden-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.import-folder-selection {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+}
+
+.import-folder-name {
+  margin: 0 0 6px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.import-folder-selection .import-count {
+  margin: 2px 0 0;
+}
+
+.import-folder-selection .form-error {
+  margin-top: 8px;
+}
+
+.import-folder-manual {
+  margin: 4px 0 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+}
+
+.import-folder-manual summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.import-folder-manual .field {
+  margin-top: 10px;
+}
+
+.import-folder-manual .field-hint {
+  display: block;
+  margin-top: 6px;
+}
+
+.import-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+}
+
+.import-summary > .form-success,
+.import-summary > .import-issues {
+  grid-column: 1 / -1;
+}
+
+.import-summary .import-count {
+  margin: 0;
+}
+
+/* IMP12-T02 (`CA-01`): ┬½L├¡mites del lote┬╗ como bloque informativo propio:
+   fondo tintado, borde completo y acento lateral Navy/Slate. */
+.import-limits {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-strong);
+  border-left: 4px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-tint);
+  color: var(--color-foreground);
+}
+
+.import-limits strong {
+  display: block;
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.import-limits p {
+  margin: 4px 0 0;
+  color: var(--color-muted-foreground);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* IMP11-T03: el di├ílogo tiene un ├║nico origen (carpeta) ┬À plano, 0 gradientes */
+.import-origin {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.import-origin-note {
+  margin: 0;
+  color: var(--color-muted-foreground);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.import-count {
+  margin: 6px 0 0;
+  color: var(--color-foreground);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.import-issues {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  max-height: 96px;
+  overflow-y: auto;
+  color: var(--color-muted-foreground);
+  font-size: 13px;
+}
+
+.import-issues li {
+  margin-top: 4px;
+}
+
+.issue-name {
+  color: var(--color-foreground);
+  font-family: var(--font-mono);
+}
+
+/* IMP3-T02: p├ígina de revisi├│n de lote (/import-review) ┬À 0 gradientes */
+.import-review {
+  max-width: min(100%, 1100px);
+  margin: 0 auto;
+  padding: 0 16px 32px;
+}
+
+.import-review-summary {
+  margin: 16px 0 24px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-background);
+}
+
+/* IMP12-T02 (`CA-03`): acciones de lote visibles en la barra superior. */
+.import-review-summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* Pie de la revisi├│n: misma acci├│n que arriba, separada del listado. */
+.import-review-footer-actions {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.import-review-summary h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.import-review-count {
+  margin: 4px 0;
+  font-size: 14px;
+  color: var(--color-foreground);
+}
+
+.import-review-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 24px;
+}
+
+.import-review-table th,
+.import-review-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 14px;
+}
+
+.import-review-table th {
+  background: var(--color-surface);
+  color: var(--color-muted-foreground);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.import-review-table td {
+  color: var(--color-foreground);
+}
+
+.import-review-warnings {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 14px;
+  color: var(--color-foreground);
+}
+
+.import-review-warnings li {
+  margin-top: 4px;
+}
+
+.cell-monospace {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.import-review-actions {
+  margin-top: 24px;
+  display: flex;
+  gap: 10px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.badge-ok {
+  background: var(--color-surface);
+  color: var(--color-success);
+  border-color: var(--color-success);
+}
+
+.badge-warnings {
+  background: var(--color-surface);
+  color: var(--color-warning);
+  border-color: var(--color-warning);
+}
+
+.badge-accepted {
+  background: var(--color-surface);
+  color: var(--color-success);
+  border-color: var(--color-success);
+}
+
+.badge-skipped {
+  background: var(--color-surface);
+  color: var(--color-muted-foreground);
+  border-color: var(--color-border);
+}
+
+.badge-failed {
+  background: var(--color-surface);
+  color: var(--color-destructive);
+  border-color: var(--color-destructive);
+}
+
+/* IMP10-T02 (`CA-02`): marca editorial de filas editadas. */
+.badge-edited {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-foreground);
+  border-color: var(--color-accent);
+}
+
+/* IMP4-T02: p├ígina de revisi├│n de archivo ilegible (/unreadable-review) ┬À 0 gradientes */
+.unreadable-review {
+  max-width: min(100%, 1100px);
+  margin: 0 auto;
+  padding: 0 16px 32px;
+}
+
+.unreadable-alert {
+  margin: 12px 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-destructive);
+  border-left: 4px solid var(--color-destructive);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--color-destructive) 10%, transparent);
+  color: var(--color-destructive);
+  font-size: 14px;
+}
+
+.unreadable-preview {
+  margin: 16px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.unreadable-image {
+  max-width: min(100%, 420px);
+  max-height: 540px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+  display: block;
+}
+
+@media (min-width: 768px) {
+  /* IMP14-T02 (`CA-02`): el historial ocupa todo el ancho para que el ID y
+     la fecha se lean completos, incluso con UUID hist├│ricos. */
+  .evals-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .evals-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .settings-preferences {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* IMP14-T02 (`CA-02`): a 360 px el ID `AAAAMMDD-XX` y la fecha caben juntos;
+   un UUID hist├│rico usa el scroll horizontal del contenedor, sin truncarse. */
+@media (max-width: 767px) {
+  /* El historial pasa a tarjetas apiladas: ID completo y fecha legible sin
+     competir por el ancho con una fila de UUID hist├│rico. */
+  .evals-layout .data-table,
+  .evals-layout .data-table tbody,
+  .evals-layout .data-table tr,
+  .evals-layout .data-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .evals-layout .data-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .evals-layout .data-table tr {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .evals-layout .data-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .evals-layout .data-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 2px 0;
+    border: 0;
+    font-size: 13px;
+  }
+
+  .evals-layout .data-table td::before {
+    content: attr(data-label);
+    color: var(--color-muted-foreground);
+    font-weight: 600;
+  }
+
+  .evals-layout .data-table td:first-child {
+    display: block;
+    margin-bottom: 4px;
+    overflow-x: auto;
+  }
+
+  .evals-layout .data-table td:first-child::before {
+    display: block;
+    margin-bottom: 2px;
+  }
+}
+
+/* -------------------------- IMP-T02: shell e Inicio ------------------------- */
+
+/* El pie global queda al final del flex de la aplicaci├│n, tambi├®n en /login. */
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-muted-foreground);
+}
+
+/* Bloque de usuario del Topbar (sin sesi├│n y con men├║ desplegable). */
+.user-login-link,
+.user-menu-trigger {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.user-login-link svg,
+.user-menu-trigger svg {
+  flex: 0 0 auto;
+}
+
+/* `TST-IMP5-T03-01`: a 320 px el nombre largo del seed debe truncarse, no
+   empujar la barra superior fuera del viewport. */
+.topbar-user-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Bajo 381 px el nombre del usuario se oculta a la vista y el bot├│n queda
+   icono-only; el nombre sigue disponible v├¡a `aria-label`/`title` y el men├║
+   (Configuraci├│n + Cerrar sesi├│n) no cambia. */
+@media (max-width: 380px) {
+  .user-menu-trigger .topbar-user-name {
+    display: none;
+  }
+}
+
+.user-login-link:hover,
+.user-menu-trigger:hover {
+  background: var(--color-muted);
+}
+
+.user-menu {
+  position: relative;
+  min-width: 0;
+}
+
+.user-menu-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  min-width: 220px;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-surface-foreground);
+}
+
+.user-menu-role {
+  margin: 4px 8px 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.user-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-surface-foreground);
+  font-size: 14px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.user-menu-item:hover,
+.user-menu-item:focus-visible {
+  background: var(--color-muted);
+}
+
+/* Inicio: resumen de comprobantes. */
+.home-layout {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.home-layout > * {
+  min-width: 0;
+}
+
+.home-cards {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+}
+
+.summary-card h2 {
+  margin: 0 0 8px;
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+}
+
+.summary-value {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-currencies {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summary-currencies li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.currency-code {
+  color: var(--color-muted-foreground);
+  font-weight: 600;
+}
+
+.summary-empty-value {
+  margin: 0;
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+}
+
+.home-recent h2,
+.home-quick h2 {
+  margin: 0 0 14px;
+  font-size: 18px;
+}
+
+.receipt-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-muted);
+  color: var(--color-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.home-quick {
+  margin-top: 16px;
+}
+
+.home-quick-links {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+}
+
+.quick-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+  color: var(--color-accent);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+}
+
+/* IMP8-T01 (`CA-01`): mismo aspecto para enlaces y botones de acci├│n real. */
+button.quick-link {
+  width: 100%;
+  cursor: pointer;
+}
+
+button.quick-link:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.quick-link:hover {
+  border-color: var(--color-accent);
+}
+
+.home-quick .upload-progress {
+  margin-top: 14px;
+}
+
+.home-quick .home-upload-error {
+  margin-top: 12px;
+}
+
+/* ------------------------ IMP-T03: comprobantes -------------------------- */
+
+.button-compact {
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+.library-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+/* IMP18-T02 (`CA-04`): ┬½Filtrar por tipo┬╗ + contador visible en la misma l├¡nea
+   l├│gica; en 360 ambos envuelven sin desbordar. */
+.library-toolbar-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
+.library-counter {
+  min-width: 0;
+  color: var(--color-muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* IMP17-T02 (`CA-06`): tama├▒o de vista + filtro por tipo en la misma barra. */
+.library-toolbar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.view-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.view-size-label {
+  color: var(--color-muted-foreground);
+  font-weight: 600;
+}
+
+.view-size select {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-control-surface);
+  color: var(--color-foreground);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.segmented button {
+  padding: 8px 14px;
+  border: 0;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segmented button:last-child {
+  border-right: 0;
+}
+
+.segmented button[aria-pressed=\"true\"] {
+  background: var(--color-muted);
+  color: var(--color-foreground);
+}
+
+.receipt-table .receipt-badge {
+  white-space: nowrap;
+}
+
+.viewer-grid > .receipt-editor {
+  min-width: 0;
+}
+
+.receipt-editor-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.receipt-reextract {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* IMP10-T02 (`CA-03`): barra y texto vivo de la re-extracci├│n bajo el bot├│n. */
+.receipt-reextract-track {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.receipt-reextract-progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--color-accent);
+}
+
+.receipt-reextract-status {
+  font-size: 13px;
+  color: var(--color-muted-foreground);
+}
+
+.receipt-editor h2 {
+  margin-bottom: 6px;
+  font-size: 20px;
+}
+
+.receipt-editor h3 {
+  margin: 20px 0 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 16px;
+  color: var(--color-accent);
+}
+
+/* IMP13-T02 (`CA-01`): sub-cards y celdas n├¡tidas del visor (Claro/Oscuro). */
+.receipt-card {
+  min-width: 0;
+  margin-top: 16px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+  overflow: hidden;
+}
+
+.receipt-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-muted);
+}
+
+.receipt-card-header h3 {
+  margin: 0;
+  padding: 0;
+  border-bottom: 0;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-foreground);
+}
+
+.receipt-card-body {
+  min-width: 0;
+  padding: 16px;
+}
+
+.receipt-card-body-items {
+  padding: 16px;
+}
+
+.receipt-card-body-items .table-scroll {
+  margin: 0;
+}
+
+.receipt-card .receipt-field-grid {
+  gap: 12px;
+}
+
+/* Cada par etiqueta + dato/campo es una celda con fondo sutil y borde. */
+.receipt-card .receipt-field-grid .field.receipt-cell {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-tint);
+}
+
+.receipt-card .receipt-field-grid .field.receipt-cell label {
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-muted-foreground);
+}
+
+/* IMP15-T02 (`CA-02`): fecha ISO completa sin icono nativo de calendario. */
+.receipt-date-input {
+  width: 100%;
+  min-width: 12ch;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.receipt-card .receipt-cell .readonly-value {
+  display: block;
+  color: var(--color-surface-foreground);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.receipt-field-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.receipt-field-grid .field {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+/* IMP8-T01 (`CA-03`): los textos largos nunca se cortan en columnas estrechas. */
+.receipt-field-grid .field-full {
+  grid-column: 1 / -1;
+}
+
+.receipt-field-grid .field-two-thirds {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 1024px) {
+  .receipt-field-grid .field-two-thirds {
+    grid-column: span 2;
+  }
+}
+
+.readonly-value-multiline {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.receipt-warnings {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-surface-foreground);
+}
+
+.receipt-warnings h3 {
+  margin: 0 0 8px;
+  border-bottom: 0;
+  padding-bottom: 0;
+  color: var(--color-warning);
+}
+
+.receipt-warnings ul {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+}
+
+.items-table input {
+  width: 100%;
+  min-width: 72px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-control-surface);
+  color: var(--color-surface-foreground);
+  font-size: 14px;
+}
+
+/* IMP8-T01 (`CA-03`): la descripci├│n prioriza ancho y se edita multil├¡nea. */
+.items-table .item-description,
+.items-table textarea {
+  width: 100%;
+  min-width: 72px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-control-surface);
+  color: var(--color-surface-foreground);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.items-table .item-description-cell {
+  min-width: 260px;
+}
+
+.items-table td {
+  vertical-align: top;
+}
+
+.evals-dataset {
+  margin-bottom: 16px;
+}
+
+.evals-dataset h2 {
+  margin-bottom: 6px;
+  font-size: 18px;
+}
+
+.dataset-list {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding-left: 20px;
+  color: var(--color-surface-foreground);
+  font-size: 14px;
+}
+
+@media (min-width: 768px) {
+  .receipt-field-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .receipt-field-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ------------------------ IMP4-T02: visor redise├▒ado ------------------------ */
+
+/* Banner de estado de borrador (cabecera del visor en modo draft) */
+.status-banner {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border: 1px solid;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-banner-success {
+  border-color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 8%, transparent);
+  color: var(--color-success);
+}
+
+.status-banner-warnings {
+  border-color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 8%, transparent);
+  color: var(--color-warning);
+}
+
+/* Tabs secundarios: Imagen | Texto OCR */
+/* IMP18-T02 (`CA-01`): las pesta├▒as nunca se comprimen cuando la imagen crece
+   con el zoom; el contenedor de imagen es el ├║nico que absorbe el espacio. */
+.viewer-tabs {
+  display: flex;
+  flex-shrink: 0;
+  min-height: 2.5rem;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.viewer-tabs [role=\"tab\"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 8px 16px;
+  border: 0;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.viewer-tabs [role=\"tab\"]:last-child {
+  border-right: 0;
+}
+
+.viewer-tabs [role=\"tab\"][aria-selected=\"true\"] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-foreground);
+}
+
+/* Contenedor de vista previa de imagen */
+.viewer-image-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* IMP10-T02 (`CA-01`): barra compacta de zoom sobre el visor. */
+/* IMP18-T02 (`CA-01`): fija su alto y evita que flexbox la aplaste al 300 %. */
+.viewer-zoom {
+  display: flex;
+  flex-shrink: 0;
+  min-height: 2.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.viewer-zoom-level {
+  min-width: 64px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+
+.image-container {
+  position: relative;
+  /* `IMP18-T02` (`CA-01`): ├║nico panel que absorbe el espacio y hace scroll
+     interno; las pesta├▒as y el zoom quedan fuera de este crecimiento. */
+  flex: 1 1 auto;
+  min-height: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+  max-width: 100%;
+  padding: 12px;
+  /* El zoom escala la imagen dentro del panel con scroll interno. */
+  overflow: auto;
+}
+
+/* IMP11-T01 (`CA-01`): arrastrar solo cuando la imagen supera el encaje. */
+.image-container[data-can-pan=\"true\"] {
+  cursor: grab;
+  /* Acota la altura para que el arrastre tambi├®n tenga recorrido vertical
+     sin hacer crecer la p├ígina. */
+  max-height: 640px;
+  overscroll-behavior: contain;
+}
+
+.image-container[data-dragging=\"true\"] {
+  cursor: grabbing;
+  /* Sin selecci├│n accidental de texto/imagen mientras se arrastra. */
+  user-select: none;
+}
+
+.image-container img {
+  max-width: 100%;
+  max-height: 640px;
+  display: block;
+  margin: 0 auto;
+}
+
+.image-placeholder {
+  min-height: 276px;
+  padding: 24px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+  text-align: center;
+}
+
+.image-placeholder-error {
+  color: var(--color-destructive);
+}
+
+.ocr-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ocr-text {
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+  color: var(--color-surface-foreground);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  max-height: 500px;
+}
+
+.page-selector {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.page-selector button {
+  padding: 6px 10px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.page-selector button:hover {
+  border-color: var(--color-control-border-hover);
+  background: var(--color-muted);
+}
+
+.page-selector button[aria-current=\"page\"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-foreground);
+  font-weight: 600;
+}
+
+/* Bot├│n \"A├▒adir ├¡tem\" destacado (borde de acento) */
+.button-add-item {
+  padding: 9px 16px;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-accent);
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.button-add-item:hover {
+  background: var(--color-accent-soft);
+}
+
+.button-add-item:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* L├¡nea de acciones del borrador (2 l├¡neas claras) */
+.draft-actions {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.action-line {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.action-line:first-child {
+  justify-content: flex-start;
+}
+
+/* Modo solo lectura: campos como texto plano (sin inputs) */
+.readonly-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.readonly-field label {
+  color: var(--color-foreground);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.readonly-field .readonly-value {
+  padding: 9px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-surface-foreground);
+  font-size: 14px;
+}
+
+.readonly-table td,
+.readonly-table th {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.readonly-table th {
+  background: var(--color-muted);
+  color: var(--color-foreground);
+  font-family: var(--font-heading);
+  font-size: 14px;
+}
+
+/* Columnas del visor en escritorio */
+@media (min-width: 768px) {
+  .viewer-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+
+/* Descargar original oculto en borrador se gestiona desde DocumentView; no hay estilos extra. */
+
+/* --------------------------- IMP4-T03: ImportFolderDialog progreso --------------------------- */
+
+.import-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.state-loading {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-muted-foreground);
+  font-weight: 600;
+}
+
+.import-progress-bar {
+  width: 100%;
+  height: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-muted);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.import-progress-bar::-webkit-progress-bar {
+  background: var(--color-muted);
+  border-radius: var(--radius);
+}
+
+.import-progress-bar::-webkit-progress-value {
+  background: var(--color-accent);
+  border-radius: var(--radius);
+}
+
+.import-progress-bar::-moz-progress-bar {
+  background: var(--color-accent);
+  border-radius: var(--radius);
+}
+
+.import-progress-text {
+  font-size: 12px;
+  color: var(--color-muted-foreground);
+}
+
+/* --------------------------- IMP4-T03: ImportReviewView renovaci├│n --------------------------- */
+
+.import-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 60vh;
+  overflow-y: auto;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  padding: 8px;
+}
+
+.import-review-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+}
+
+.import-review-row.import-review-row-ok {
+  border-left: 4px solid var(--color-success);
+}
+
+.import-review-row.import-review-row-warnings {
+  border-left: 4px solid var(--color-warning);
+}
+
+.import-review-row.import-review-row-skipped,
+.import-review-row.import-review-row-failed {
+  border-left: 4px solid var(--color-destructive);
+  opacity: 0.85;
+}
+
+.import-review-thumbnail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.import-review-thumb {
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  object-fit: cover;
+  background: var(--color-background);
+}
+
+.import-review-thumb-placeholder {
+  width: 64px;
+  height: 64px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-muted-foreground);
+  font-size: 11px;
+}
+
+.import-review-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.import-review-name {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-foreground);
+  word-break: break-all;
+}
+
+.import-review-abbrev {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--color-muted-foreground);
+}
+
+.import-review-field {
+  display: inline;
+  margin-right: 8px;
+}
+
+.import-review-status {
+  margin: 0 0 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.import-review-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.import-review-actions .button-secondary,
+.import-review-actions .button-danger {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+/* Resumen con conteos por estado */
+.import-review-count-ok {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.import-review-count-warnings {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
+.import-review-count-failed {
+  color: var(--color-destructive);
+  font-weight: 600;
+}
+
+.import-review-count-edited {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+/* IMP7-T02 (CA-03): duplicados ┬À alerta plana y acciones expl├¡citas */
+.import-duplicate {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-warning);
+  border-left: 4px solid var(--color-warning);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.import-duplicate-detail {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--color-muted-foreground);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+p.import-duplicate-detail {
+  padding-left: 0;
+}
+
+.import-duplicate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.import-duplicate-actions .button-primary,
+.import-duplicate-actions .button-secondary,
+.import-duplicate-actions .button-danger {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.import-duplicate-actions [aria-pressed=\"true\"] {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.duplicate-decision-mark {
+  margin-right: 4px;
+  font-weight: 700;
+}
+
+.import-duplicate-reason {
+  margin: 6px 0 0;
+  color: var(--color-warning);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* IMP16-T01 (L01): la consulta de duplicados fall├│ ┬À aviso recuperable. */
+.viewer-duplicate-check-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-destructive);
+  border-left: 4px solid var(--color-destructive);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-surface-foreground);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.viewer-duplicate-check-error > span {
+  flex: 1 1 240px;
+}
+
+.import-save-blocked {
+  margin: 12px 0 0;
+  color: var(--color-warning);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.import-review-actions {
+  margin-top: 24px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Nuevo: clave de vista completa y acciones de lote */
+@media (min-width: 768px) {
+  .import-review-row {
+    padding: 12px 16px;
+  }
+
+  .import-review-thumb {
+    width: 80px;
+    height: 80px;
+  }
+
+  .import-review-thumb-placeholder {
+    width: 80px;
+    height: 80px;
+  }
+}
+
+/* IMP7-T02: m├│vil 360├ù800 sin overflow horizontal en el lote. */
+@media (max-width: 640px) {
+  .import-review-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .import-review-content {
+    flex: 1 1 200px;
+  }
+
+  .import-review-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .import-duplicate-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .import-duplicate-actions .button-primary,
+  .import-duplicate-actions .button-secondary,
+  .import-duplicate-actions .button-danger {
+    width: 100%;
+  }
+
+  .import-origin .import-folder-picker {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .import-origin .import-folder-picker .button-secondary {
+    width: 100%;
+  }
+}
+
+
+/* ================= IMP10-T02 (CA-05): selecci├│n m├║ltiple ================= */
+
+.selection-cell {
+  width: 44px;
+  text-align: center;
+}
+
+.selection-cell input[type=\"checkbox\"],
+.selection-select-all input[type=\"checkbox\"],
+.result-select {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.selection-cell input[type=\"checkbox\"]:disabled {
+  cursor: not-allowed;
+}
+
+.selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-muted);
+}
+
+.selection-count {
+  font-weight: 600;
+}
+
+.selection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.selection-warning {
+  margin: 0 0 12px;
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+}
+
+.selection-notice {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.selection-notice p {
+  margin: 0;
+}
+
+.selection-notice p + p {
+  margin-top: 4px;
+}
+
+.search-selection-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.selection-select-all {
+  gap: 8px;
+  font-weight: 600;
+}
+
+/* La tarjeta seleccionable reserva espacio para el checkbox sin romper la
+   ficha; el borde/foco marcan la selecci├│n y la tarjeta actual de la cola. */
+.result-card {
+  position: relative;
+}
+
+.result-card-selectable {
+  padding-left: 46px;
+}
+
+.result-select {
+  position: absolute;
+  top: 18px;
+  left: 16px;
+}
+
+.result-card-selected {
+  border-color: var(--color-accent);
+}
+
+.result-card-current {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.selection-queue {
+  margin-top: 16px;
+  padding: 16px;
+  min-width: 0;
+}
+
+.selection-queue-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.selection-queue-header h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.selection-queue-position {
+  margin: 6px 0 10px;
+  color: var(--color-muted-foreground);
+  font-size: 14px;
+}
+
+.selection-queue-list {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.selection-queue-item {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.selection-queue-item:hover {
+  background: var(--color-muted);
+}
+
+.selection-queue-item-active {
+  border-color: var(--color-accent);
+  background: var(--color-muted);
+  font-weight: 600;
+}
+
+.selection-queue-item-index {
+  min-width: 1.5em;
+  color: var(--color-muted-foreground);
+}
+
+.selection-queue-summary {
+  margin-bottom: 12px;
+  min-width: 0;
+}
+
+.selection-queue-fallback {
+  margin: 0 0 10px;
+  color: var(--color-surface-foreground);
+  overflow-wrap: anywhere;
+}
+
+.selection-queue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .selection-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .selection-actions .button-danger,
+  .selection-actions .button-secondary {
+    flex: 1 1 auto;
+  }
+
+  .result-card-selectable {
+    padding-left: 42px;
+  }
+
+  .result-select {
+    left: 12px;
+  }
+}
+
+/* ================= IMP12-T02 (Pase B): picker nativo y edici├│n masiva ================= */
+
+/* `CA-02`: el preview nativo reutiliza la superficie del resumen de carpeta. */
+.import-native-preview {
+  margin: 0 0 12px;
+}
+
+/* `CA-05`: modal ┬½Editar en lote┬╗ ÔÇö plano, legible y sin overflow a 360 px. */
+.bulk-edit-dialog {
+  width: min(100%, 720px);
+  max-width: 720px;
+  max-height: min(90vh, 840px);
+  overflow-y: auto;
+}
+
+.bulk-edit-fields {
+  margin: 12px 0 16px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.bulk-edit-fields legend {
+  padding: 0 6px;
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.bulk-field-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.bulk-field-row:last-child {
+  border-bottom: 0;
+}
+
+.bulk-field-row label {
+  color: var(--color-foreground);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.bulk-field-check {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.bulk-field-row input[type=\"text\"],
+.bulk-field-row select {
+  grid-column: 1 / -1;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-control-surface);
+  color: var(--color-surface-foreground);
+  font-size: 14px;
+}
+
+.bulk-field-row input[type=\"text\"]:focus-visible,
+.bulk-field-row select:focus-visible {
+  border-color: var(--color-focus-ring);
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+@media (min-width: 640px) {
+  .bulk-field-row {
+    grid-template-columns: auto 240px minmax(0, 1fr);
+  }
+
+  .bulk-field-row input[type=\"text\"],
+  .bulk-field-row select {
+    grid-column: 3;
+  }
+}
+"
+
+ ÔØ» ../tests/frontend/imp21-t02-personal-account.test.tsx:601:17
+    599|     const css = readFileSync(join(process.cwd(), "src", "styles.css"),ÔÇª
+    600|     expect(css).not.toMatch(/linear-gradient|radial-gradient/i);
+    601|     expect(css).toMatch(/\.settings-account-form[\s\S]*?max-width:\s*5ÔÇª
+       |                 ^
+    602|     expect(css).toMatch(/\.field-error\s*\{/);
+    603|     expect(css).toMatch(/\.field input\[aria-invalid="true"\]/);
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[16/16]ÔÄ»
+
+
+ Test Files  1 failed (1)
+      Tests  16 failed (16)
+   Start at  22:13:02
+   Duration  29.29s (transform 941ms, setup 2.42s, import 2.39s, tests 15.41s, environment 8.37s)
+
+[ELIFECYCLE] Test failed. See above for more details.

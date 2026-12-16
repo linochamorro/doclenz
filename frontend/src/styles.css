@@ -1871,9 +1871,36 @@ mark {
   border-bottom: 1px solid var(--color-border);
 }
 
+.settings-account-form,
 .settings-password-form,
 .settings-system-form {
   max-width: 520px;
+}
+
+/* IMP21-T02 (`CA-02`): «Datos de la cuenta» es un formulario independiente,
+   encima de «Cambiar contraseña», con separador sobrio y cero gradientes. */
+.settings-account-form {
+  min-width: 0;
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.settings-account-form h3,
+.settings-password-form h3 {
+  margin-bottom: 12px;
+  font-size: 16px;
+}
+
+.field-error {
+  margin: 0;
+  color: var(--color-destructive);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.field input[aria-invalid="true"] {
+  border-color: var(--color-destructive);
 }
 
 /* IMP16-T01 (CA-03): ruta de almacenamiento de solo lectura + «Cambiar». */

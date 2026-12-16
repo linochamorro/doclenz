@@ -1,0 +1,365 @@
+{
+  "engine": "impeccable 0.1.5 no disponible; procedimiento manual (audit + polish + harden)",
+  "environment": "Vite real en 127.0.0.1:5199 + respuestas API sinteticas interceptadas en navegador (Playwright Chromium)",
+  "main_screenshots": [
+    "IMP21-T02-settings-light-1366x768.png",
+    "IMP21-T02-settings-light-1440x900.png",
+    "IMP21-T02-settings-light-360x800.png",
+    "IMP21-T02-settings-dark-1366x768.png",
+    "IMP21-T02-settings-dark-1440x900.png",
+    "IMP21-T02-settings-dark-360x800.png"
+  ],
+  "extra_screenshots": [
+    "IMP21-T02-settings-en-1440x900-light.png",
+    "IMP21-T02-success-dark-1440x900.png",
+    "IMP21-T02-validation-light-1440x900.png"
+  ],
+  "measurements": [
+    {
+      "name": "IMP21-T02-settings-light-1366x768",
+      "theme": "light",
+      "locale": "es",
+      "viewport": [
+        1366,
+        768
+      ],
+      "scrollWidth": 1366,
+      "clientWidth": 1366,
+      "overflow": false,
+      "lang": "es",
+      "dataTheme": "light",
+      "accountWidth": 520,
+      "accountAbovePassword": true,
+      "accountMaxRight": 797,
+      "passwordMaxRight": 797,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "action": {}
+    },
+    {
+      "name": "IMP21-T02-settings-light-1440x900",
+      "theme": "light",
+      "locale": "es",
+      "viewport": [
+        1440,
+        900
+      ],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false,
+      "lang": "es",
+      "dataTheme": "light",
+      "accountWidth": 520,
+      "accountAbovePassword": true,
+      "accountMaxRight": 813,
+      "passwordMaxRight": 813,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "action": {}
+    },
+    {
+      "name": "IMP21-T02-settings-light-360x800",
+      "theme": "light",
+      "locale": "es",
+      "viewport": [
+        360,
+        800
+      ],
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "overflow": false,
+      "lang": "es",
+      "dataTheme": "light",
+      "accountWidth": 286,
+      "accountAbovePassword": true,
+      "accountMaxRight": 323,
+      "passwordMaxRight": 323,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "action": {}
+    },
+    {
+      "name": "IMP21-T02-settings-dark-1366x768",
+      "theme": "dark",
+      "locale": "es",
+      "viewport": [
+        1366,
+        768
+      ],
+      "scrollWidth": 1366,
+      "clientWidth": 1366,
+      "overflow": false,
+      "lang": "es",
+      "dataTheme": "dark",
+      "accountWidth": 520,
+      "accountAbovePassword": true,
+      "accountMaxRight": 797,
+      "passwordMaxRight": 797,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "action": {}
+    },
+    {
+      "name": "IMP21-T02-settings-dark-1440x900",
+      "theme": "dark",
+      "locale": "es",
+      "viewport": [
+        1440,
+        900
+      ],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false,
+      "lang": "es",
+      "dataTheme": "dark",
+      "accountWidth": 520,
+      "accountAbovePassword": true,
+      "accountMaxRight": 813,
+      "passwordMaxRight": 813,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "action": {}
+    },
+    {
+      "name": "IMP21-T02-settings-dark-360x800",
+      "theme": "dark",
+      "locale": "es",
+      "viewport": [
+        360,
+        800
+      ],
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "overflow": false,
+      "lang": "es",
+      "dataTheme": "dark",
+      "accountWidth": 286,
+      "accountAbovePassword": true,
+      "accountMaxRight": 323,
+      "passwordMaxRight": 323,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "action": {}
+    },
+    {
+      "name": "IMP21-T02-settings-en-1440x900-light",
+      "theme": "light",
+      "locale": "en",
+      "viewport": [
+        1440,
+        900
+      ],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false,
+      "lang": "en",
+      "dataTheme": "light",
+      "accountWidth": 520,
+      "accountAbovePassword": true,
+      "accountMaxRight": 813,
+      "passwordMaxRight": 813,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "action": {}
+    },
+    {
+      "name": "IMP21-T02-success-dark-1440x900",
+      "theme": "dark",
+      "locale": "es",
+      "viewport": [
+        1440,
+        900
+      ],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false,
+      "lang": "es",
+      "dataTheme": "dark",
+      "accountWidth": 520,
+      "accountAbovePassword": true,
+      "accountMaxRight": 813,
+      "passwordMaxRight": 813,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "action": {
+        "topbar": "Ana Actualizada",
+        "success": "Datos de la cuenta actualizados."
+      }
+    },
+    {
+      "name": "IMP21-T02-validation-light-1440x900",
+      "theme": "light",
+      "locale": "es",
+      "viewport": [
+        1440,
+        900
+      ],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false,
+      "lang": "es",
+      "dataTheme": "light",
+      "accountWidth": 520,
+      "accountAbovePassword": true,
+      "accountMaxRight": 813,
+      "passwordMaxRight": 813,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "action": {
+        "errors": [
+          "El nombre visible es obligatorio.",
+          "El nombre de usuario debe tener al menos 3 caracteres.",
+          "Introduce un correo electrónico válido."
+        ]
+      }
+    }
+  ],
+  "contrast": [
+    {
+      "name": "IMP21-T02-settings-light-1366x768",
+      "theme": "light",
+      "locale": "es",
+      "viewport": [
+        1366,
+        768
+      ],
+      "heading": 17.85,
+      "label": 17.85,
+      "inputText": 17.85,
+      "inputBorder": 4.76,
+      "hint": 7.58,
+      "submitText": 17.85,
+      "noGradientsDetected": true
+    },
+    {
+      "name": "IMP21-T02-settings-light-1440x900",
+      "theme": "light",
+      "locale": "es",
+      "viewport": [
+        1440,
+        900
+      ],
+      "heading": 17.85,
+      "label": 17.85,
+      "inputText": 17.85,
+      "inputBorder": 4.76,
+      "hint": 7.58,
+      "submitText": 17.85,
+      "noGradientsDetected": true
+    },
+    {
+      "name": "IMP21-T02-settings-light-360x800",
+      "theme": "light",
+      "locale": "es",
+      "viewport": [
+        360,
+        800
+      ],
+      "heading": 17.85,
+      "label": 17.85,
+      "inputText": 17.85,
+      "inputBorder": 4.76,
+      "hint": 7.58,
+      "submitText": 17.85,
+      "noGradientsDetected": true
+    },
+    {
+      "name": "IMP21-T02-settings-dark-1366x768",
+      "theme": "dark",
+      "locale": "es",
+      "viewport": [
+        1366,
+        768
+      ],
+      "heading": 15.59,
+      "label": 15.59,
+      "inputText": 16.25,
+      "inputBorder": 3.74,
+      "hint": 8.29,
+      "submitText": 8.83,
+      "noGradientsDetected": true
+    },
+    {
+      "name": "IMP21-T02-settings-dark-1440x900",
+      "theme": "dark",
+      "locale": "es",
+      "viewport": [
+        1440,
+        900
+      ],
+      "heading": 15.59,
+      "label": 15.59,
+      "inputText": 16.25,
+      "inputBorder": 3.74,
+      "hint": 8.29,
+      "submitText": 8.83,
+      "noGradientsDetected": true
+    },
+    {
+      "name": "IMP21-T02-settings-dark-360x800",
+      "theme": "dark",
+      "locale": "es",
+      "viewport": [
+        360,
+        800
+      ],
+      "heading": 15.59,
+      "label": 15.59,
+      "inputText": 16.25,
+      "inputBorder": 3.74,
+      "hint": 8.29,
+      "submitText": 8.83,
+      "noGradientsDetected": true
+    },
+    {
+      "name": "IMP21-T02-settings-en-1440x900-light",
+      "theme": "light",
+      "locale": "en",
+      "viewport": [
+        1440,
+        900
+      ],
+      "heading": 17.85,
+      "label": 17.85,
+      "inputText": 17.85,
+      "inputBorder": 4.76,
+      "hint": 7.58,
+      "submitText": 17.85,
+      "noGradientsDetected": true
+    },
+    {
+      "name": "IMP21-T02-success-dark-1440x900",
+      "theme": "dark",
+      "locale": "es",
+      "viewport": [
+        1440,
+        900
+      ],
+      "heading": 15.59,
+      "label": 15.59,
+      "inputText": 16.25,
+      "inputBorder": 3.74,
+      "hint": 8.29,
+      "submitText": 8.83,
+      "noGradientsDetected": true
+    },
+    {
+      "name": "IMP21-T02-validation-light-1440x900",
+      "theme": "light",
+      "locale": "es",
+      "viewport": [
+        1440,
+        900
+      ],
+      "heading": 17.85,
+      "label": 17.85,
+      "inputText": 17.85,
+      "inputBorder": 4.83,
+      "hint": 7.58,
+      "submitText": 17.85,
+      "fieldError": 4.83,
+      "errorBorderVsBg": 4.83,
+      "noGradientsDetected": true
+    }
+  ]
+}

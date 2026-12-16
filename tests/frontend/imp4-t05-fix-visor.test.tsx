@@ -65,6 +65,7 @@ vi.mock(import("../../frontend/src/features/auth/AuthProvider"), async (importOr
       isLoading: false,
       login: vi.fn(),
       logout: vi.fn(),
+      updateUser: vi.fn(),
     }),
   };
 });

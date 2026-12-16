@@ -20,6 +20,14 @@ export type UserUpdate = Frozen["UserUpdate"];
 export type ValidationError = Frozen["ValidationError"];
 export type HTTPValidationError = Frozen["HTTPValidationError"];
 
+/**
+ * `IMP21-T02` (`CA-02`): cuerpo de `PATCH api/v1/auth/me`, alias del
+ * `ProfileUpdate` regenerado por `IMP21-T01` (`extra="forbid"`). Solo permite
+ * editar los datos propios de la cuenta; nunca `role`, `is_active`,
+ * `password_hash` ni `session_version`. `email` vacío o `null` borra el correo.
+ */
+export type AccountProfileUpdate = Frozen["ProfileUpdate"];
+
 /* --------------------- IMP-T03: DTOs congelados de comprobantes ----------------- */
 
 /** Alias cortos de los DTO regenerados en IMP-T02 (nunca editar `schema.ts`). */

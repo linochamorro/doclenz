@@ -93,6 +93,7 @@ vi.mock("../../frontend/src/features/auth/AuthProvider", () => ({
     isLoading: false,
     login: vi.fn(),
     logout: vi.fn(),
+    updateUser: vi.fn(),
   }),
 }));
 
