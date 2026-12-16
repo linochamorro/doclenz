@@ -1,0 +1,31 @@
+IMP22 - Auditoria independiente - Instantanea final de higiene y gates
+Fecha: 2026-12-16 - HEAD auditado: 78443ae (base 01050b0)
+
+python tools/scripts/check-hygiene.py:
+- exit 1
+- 2 findings globales, ambos en archivos concurrentes del Tester (no versionados, fuera de HEAD):
+  FAIL: reports/implementation/IMP22/evidence/IMP22-T03-tester-managed-windows.txt: host path
+  FAIL: reports/implementation/IMP22/evidence/IMP22-T03-tester-production.txt: host path
+- 0 findings en HEAD 78443ae (backend, frontend, tools/dist, docs/architecture, tests versionados)
+- 0 findings en archivos del Auditor:
+  reports/audits/IMP22/IMP22-auditor.md
+  reports/audits/IMP22/evidence/IMP22-audit-static-checks.txt
+  reports/audits/IMP22/evidence/IMP22-audit-packages.txt
+  reports/audits/IMP22/evidence/IMP22-audit-contracts-hygiene.txt
+  reports/audits/IMP22/evidence/IMP22-audit-windows-and-e2e.txt
+  reports/audits/IMP22/evidence/IMP22-audit-higiene-final.txt
+- Causa de los 2 findings: salida cruda de pytest (resumen de plataforma/rutas) en evidencias T03 del Tester en curso; deben normalizarse antes del cierre (I01).
+
+Gates:
+- temporary/: Test-Path False (ausente; no recreado)
+- tests/.tmp/: Test-Path True al cierre por el Gate concurrente del Tester (I01); ausente al inicio de la auditoria y tras las verificaciones focales del Auditor; no creado por el Auditor. El Tester debe retirarlo al terminar.
+- dist-releases/: ignorado por Git (.gitignore:33); sin archivos versionados
+- git remote -v: vacio (G-12 cerrado, sin push)
+- docs/images/: 16 PNG imp-* vigentes
+
+Arbol concurrente (no versionado / sin confirmar durante la auditoria):
+- M tests/e2e/battery.py (+343 lineas, escenario S108)
+- M tests/e2e/test_imp20_production.py (+555/-5; refuerza aserciones del Gate)
+- ?? reports/implementation/IMP22/evidence/IMP22-T03-* (evidencias y capturas del Tester)
+- ?? .pi/
+- Diff E2E revisado: no elimina ni debilita aserciones; las 5 lineas retiradas son la asercion parcial de health y 4 constantes de hash/tamano de los ZIP v1.0.1, reemplazadas por comprobaciones exactas mas estrictas.

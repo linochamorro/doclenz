@@ -12768,3 +12768,346 @@ def s107_account_profile(ctx: BatteryContext) -> dict[str, Any]:
         assert expect(ctx.admin.request("GET", "/api/v1/users"), 200).json() == users_before
         ApiClient.login(ctx.env.api_base, ADMIN_USERNAME, ADMIN_PASSWORD)
         ApiClient.login(ctx.env.api_base, USER_USERNAME, USER_PASSWORD)
+
+
+# ---------------------------------------------------------------------------
+# IMP22-T03 (CA-02): version viva en el Footer global (login y autenticado)
+# ---------------------------------------------------------------------------
+
+_FOOTER_MEASURE_JS = """() => {
+  const footer = document.querySelector('footer.footer');
+  const version = document.querySelector('[data-testid="footer-version"]');
+  const language = document.querySelector('footer.footer .language-switch');
+  if (!footer || !version || !language) return null;
+  const vStyle = getComputedStyle(version);
+  const vRect = version.getBoundingClientRect();
+  const lRect = language.getBoundingClientRect();
+  const fRect = footer.getBoundingClientRect();
+  const root = document.documentElement;
+  const body = document.body;
+  const isTransparent = (color) =>
+    !color || color === 'transparent' || /^rgba\\([^)]*,\\s*0(?:\\.0+)?\\)$/.test(color);
+  let background = vStyle.backgroundColor;
+  let node = version;
+  while (node && isTransparent(background)) {
+    node = node.parentElement;
+    if (node) background = getComputedStyle(node).backgroundColor;
+  }
+  const overlap = !(
+    vRect.right <= lRect.left
+    || lRect.right <= vRect.left
+    || vRect.bottom <= lRect.top
+    || lRect.bottom <= vRect.top
+  );
+  const pressed = language.querySelector('button[aria-pressed="true"]');
+  return {
+    theme: root.getAttribute('data-theme'),
+    lang: root.getAttribute('lang'),
+    innerHeight: window.innerHeight,
+    innerWidth: window.innerWidth,
+    scrollHeight: Math.max(root.scrollHeight, body.scrollHeight),
+    overflow: Math.max(
+      root.scrollWidth - root.clientWidth,
+      body.scrollWidth - body.clientWidth,
+    ),
+    versionText: version.textContent.trim(),
+    versionAria: version.getAttribute('aria-label'),
+    display: vStyle.display,
+    visibility: vStyle.visibility,
+    opacity: parseFloat(vStyle.opacity || '1'),
+    fontSize: vStyle.fontSize,
+    color: vStyle.color,
+    background: background,
+    versionWidth: vRect.width,
+    versionHeight: vRect.height,
+    versionInsideFooter: fRect.top - 1 <= vRect.top && vRect.bottom <= fRect.bottom + 1,
+    overlap: overlap,
+    footerInViewportWidth: fRect.left >= -1 && fRect.right <= window.innerWidth + 1,
+    languageVisible: !!(language.offsetWidth && language.offsetHeight),
+    languageText: language.textContent.trim(),
+    languagePressed: pressed ? pressed.textContent.trim() : '',
+    themeSwitchPresent: !!document.querySelector('button.theme-switch'),
+    versionTagInsideFooter: version.closest('footer.footer') === footer,
+    languageTagInsideFooter: language.closest('footer.footer') === footer,
+  };
+}"""
+
+
+def _footer_rgb(color: str) -> tuple[int, int, int]:
+    match = re.match(r"rgba?\((\d+),\s*(\d+),\s*(\d+)", color or "")
+    assert match is not None, f"color CSS no reconocido: {color!r}"
+    return int(match.group(1)), int(match.group(2)), int(match.group(3))
+
+
+def _relative_luminance(rgb: tuple[int, int, int]) -> float:
+    values = []
+    for channel in rgb:
+        value = channel / 255.0
+        values.append(
+            value / 12.92 if value <= 0.03928 else ((value + 0.055) / 1.055) ** 2.4
+        )
+    return 0.2126 * values[0] + 0.7152 * values[1] + 0.0722 * values[2]
+
+
+def _contrast_ratio(foreground: str, background: str) -> float:
+    first = _relative_luminance(_footer_rgb(foreground))
+    second = _relative_luminance(_footer_rgb(background))
+    lighter, darker = (first, second) if first >= second else (second, first)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+@scenario(
+    "S108",
+    "IMP22 CA-02: Footer DocLenz v<version> en login y rutas autenticadas (ES/EN, Claro/Oscuro, 1366/1440/360)",
+)
+def s108_footer_version(ctx: BatteryContext) -> dict[str, Any]:
+    """Verifica el Footer global con la version viva de GET api/v1/health."""
+
+    evidence = ctx.recorder.evidence_dir
+    evidence_prefix = os.environ.get("DOCLENZ_IMP22_EVIDENCE_PREFIX", "IMP22-T03-tester")
+    server_errors_before = [entry for entry in ctx.recorder.network_events if "HTTP 5" in entry]
+
+    anon_health = ctx.anon.request("GET", "/api/v1/health")
+    assert anon_health.status == 200, anon_health.text()
+    health = anon_health.json()
+    assert health == {
+        "status": "ok",
+        "db_backend": "sqlite",
+        "llm_enabled": False,
+        "version": "1.0.1",
+    }, health
+    expected_version = str(health["version"])
+    expected_footer = f"DocLenz v{expected_version}"
+
+    def new_context(theme: str, width: int, height: int) -> tuple[Any, Any]:
+        context = ctx.browser.new_context(
+            viewport={"width": width, "height": height},
+            locale="es-ES",
+            color_scheme=theme,
+        )
+        page = context.new_page()
+
+        def on_console(message: Any) -> None:
+            if message.type == "error":
+                ctx.recorder.console(message.text)
+
+        def on_response(response: Any) -> None:
+            if response.status >= 400:
+                ctx.recorder.network(f"HTTP {response.status} {response.url}")
+
+        def on_pageerror(error: Any) -> None:
+            ctx.recorder.pageerror(str(error))
+
+        page.on("console", on_console)
+        page.on("response", on_response)
+        page.on("pageerror", on_pageerror)
+        return context, page
+
+    def expected_aria(lang: str) -> str:
+        if lang == "en":
+            return f"DocLenz version: v{expected_version}"
+        return f"Versi\u00f3n de DocLenz: v{expected_version}"
+
+    def measure(page: Any, lang: str, label: str) -> dict[str, Any]:
+        page.wait_for_selector(
+            "footer.footer [data-testid='footer-version']", state="visible", timeout=20_000
+        )
+        page.evaluate(
+            "() => (document.fonts && document.fonts.ready ? document.fonts.ready.then(() => true) : true)"
+        )
+        metrics = page.evaluate(_FOOTER_MEASURE_JS)
+        assert metrics is not None, label
+        assert metrics["versionText"] == expected_footer, (label, metrics["versionText"])
+        assert metrics["versionAria"] == expected_aria(lang), (label, metrics["versionAria"])
+        assert metrics["display"] != "none", (label, metrics["display"])
+        assert metrics["visibility"] == "visible", (label, metrics["visibility"])
+        assert metrics["opacity"] == 1, (label, metrics["opacity"])
+        assert metrics["versionWidth"] > 0 and metrics["versionHeight"] > 0, (label, metrics)
+        assert metrics["versionTagInsideFooter"], (label, metrics)
+        assert metrics["languageTagInsideFooter"], (label, metrics)
+        assert metrics["versionInsideFooter"], (label, metrics)
+        assert metrics["languageVisible"], (label, metrics)
+        assert "Espa\u00f1ol" in metrics["languageText"], (label, metrics["languageText"])
+        assert "English" in metrics["languageText"], (label, metrics["languageText"])
+        assert metrics["languagePressed"] == (
+            "English" if lang == "en" else "Espa\u00f1ol"
+        ), (label, metrics["languagePressed"])
+        assert metrics["overlap"] is False, (label, metrics)
+        assert metrics["footerInViewportWidth"], (label, metrics)
+        contrast = _contrast_ratio(metrics["color"], metrics["background"])
+        assert contrast >= 4.5, (label, round(contrast, 2), metrics)
+        metrics["contrast"] = round(contrast, 2)
+        return metrics
+
+    def full_page_capture(page: Any, filename: str) -> dict[str, Any]:
+        destination = evidence / filename
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(destination), full_page=True, animations="disabled")
+        size = destination.stat().st_size
+        assert size >= 2500, (filename, size)
+        return {"file": filename, "bytes": size}
+
+    measurements: dict[str, Any] = {}
+    captures: dict[str, Any] = {}
+
+    login_cases = (
+        (1366, 768, "light", "es"),
+        (1366, 768, "dark", "en"),
+        (1440, 900, "light", "es"),
+        (1440, 900, "dark", "en"),
+        (360, 800, "light", "es"),
+        (360, 800, "dark", "en"),
+    )
+    for width, height, theme, code in login_cases:
+        label = f"login-{width}x{height}-{theme}-{code}"
+        context, page = new_context(theme, width, height)
+        try:
+            with page.expect_response(
+                lambda response: "api/v1/health" in response.url and response.status == 200,
+                timeout=20_000,
+            ) as health_info:
+                page.goto(UI_BASE + "/login", wait_until="domcontentloaded")
+            health_payload = health_info.value.json()
+            assert health_payload["version"] == expected_version, (label, health_payload)
+            page.wait_for_selector("footer.footer", timeout=20_000)
+            page.wait_for_function(
+                "(theme) => document.documentElement.getAttribute('data-theme') === theme",
+                arg=theme,
+            )
+            page.wait_for_function("() => document.documentElement.lang === 'es'")
+            if code == "en":
+                _language(page, "English")
+                page.wait_for_function("() => document.documentElement.lang === 'en'")
+            public = page.evaluate(
+                """async () => {
+                    const response = await fetch('/api/v1/health');
+                    return { status: response.status, body: await response.json() };
+                }"""
+            )
+            assert public["status"] == 200, (label, public)
+            assert public["body"]["version"] == expected_version, (label, public)
+            assert page.locator("footer.footer .language-switch").is_visible(), label
+            metrics = measure(page, code, label)
+            assert metrics["theme"] == theme and metrics["lang"] == code, (label, metrics)
+            assert metrics["overflow"] <= 0, (label, metrics["overflow"])
+            if (width, height) in ((1366, 768), (1440, 900)):
+                assert metrics["scrollHeight"] <= metrics["innerHeight"], (
+                    label,
+                    metrics["scrollHeight"],
+                    metrics["innerHeight"],
+                )
+
+            other = "es" if code == "en" else "en"
+            _language(page, "Espa\u00f1ol" if other == "es" else "English")
+            page.wait_for_function(
+                "(code) => document.documentElement.lang === code", arg=other
+            )
+            other_metrics = measure(page, other, f"{label}-toggle-{other}")
+            assert other_metrics["theme"] == theme, (label, other_metrics)
+            assert other_metrics["overflow"] <= 0, (label, other_metrics["overflow"])
+            if (width, height) in ((1366, 768), (1440, 900)):
+                assert other_metrics["scrollHeight"] <= other_metrics["innerHeight"], (
+                    label,
+                    other_metrics["scrollHeight"],
+                    other_metrics["innerHeight"],
+                )
+            _language(page, "English" if code == "en" else "Espa\u00f1ol")
+            page.wait_for_function(
+                "(code) => document.documentElement.lang === code", arg=code
+            )
+            captures[label] = full_page_capture(
+                page, f"{evidence_prefix}-footer-{label}.png"
+            )
+            measurements[label] = {
+                "version": metrics["versionText"],
+                "aria": metrics["versionAria"],
+                "theme": metrics["theme"],
+                "lang": metrics["lang"],
+                "contrast": metrics["contrast"],
+                "overflow": metrics["overflow"],
+                "scrollHeight": metrics["scrollHeight"],
+                "innerHeight": metrics["innerHeight"],
+                "toggled_lang": other,
+                "toggled_aria": other_metrics["versionAria"],
+                "toggled_contrast": other_metrics["contrast"],
+                "toggled_overflow": other_metrics["overflow"],
+                "toggled_scrollHeight": other_metrics["scrollHeight"],
+                "public_health_status": public["status"],
+                "public_health_version": public["body"]["version"],
+            }
+        finally:
+            context.close()
+
+    auth_cases = (
+        (1440, 900, "light", "es"),
+        (1440, 900, "dark", "en"),
+        (360, 800, "light", "es"),
+        (360, 800, "dark", "en"),
+    )
+    routes = (
+        ("/", "home", "main h1"),
+        ("/library", "library", '[data-testid="library-counter"]'),
+        ("/settings", "settings", "#settings-tab-personal"),
+    )
+    capture_combos = {(1440, 900, "light", "es"), (360, 800, "dark", "en")}
+    for width, height, theme, code in auth_cases:
+        combo_label = f"{width}x{height}-{theme}-{code}"
+        context, page = new_context(theme, width, height)
+        try:
+            _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+            _theme(page, theme)
+            if code == "en":
+                _language(page, "English")
+                page.wait_for_function("() => document.documentElement.lang === 'en'")
+            else:
+                page.wait_for_function("() => document.documentElement.lang === 'es'")
+            for route, key, marker in routes:
+                label = f"{key}-{combo_label}"
+                with page.expect_response(
+                    lambda response: "api/v1/health" in response.url and response.status == 200,
+                    timeout=25_000,
+                ) as health_info:
+                    page.goto(UI_BASE + route, wait_until="domcontentloaded")
+                health_payload = health_info.value.json()
+                assert health_payload["version"] == expected_version, (label, health_payload)
+                page.wait_for_selector(".app-shell .topbar", timeout=20_000)
+                page.wait_for_selector(marker, timeout=20_000)
+                page.wait_for_function(
+                    "(theme) => document.documentElement.getAttribute('data-theme') === theme",
+                    arg=theme,
+                )
+                assert page.url.startswith(UI_BASE + route), (label, page.url)
+                metrics = measure(page, code, label)
+                assert metrics["theme"] == theme and metrics["lang"] == code, (label, metrics)
+                assert metrics["overflow"] <= 0, (label, metrics["overflow"])
+                if (width, height, theme, code) in capture_combos:
+                    captures[label] = full_page_capture(
+                        page, f"{evidence_prefix}-footer-{label}.png"
+                    )
+                measurements[label] = {
+                    "version": metrics["versionText"],
+                    "aria": metrics["versionAria"],
+                    "theme": metrics["theme"],
+                    "lang": metrics["lang"],
+                    "contrast": metrics["contrast"],
+                    "overflow": metrics["overflow"],
+                    "scrollHeight": metrics["scrollHeight"],
+                    "innerHeight": metrics["innerHeight"],
+                }
+        finally:
+            context.close()
+
+    assert [entry for entry in ctx.recorder.network_events if "HTTP 5" in entry] == (
+        server_errors_before
+    )
+    return {
+        "health_version": expected_version,
+        "footer_text": expected_footer,
+        "public_health_without_cookie_status": anon_health.status,
+        "public_health_without_cookie_version": expected_version,
+        "browser_public_health_status": 200,
+        "login_cases": len(login_cases),
+        "authenticated_cases": len(auth_cases) * len(routes),
+        "measurements": measurements,
+        "captures": captures,
+    }

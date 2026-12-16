@@ -1,0 +1,25 @@
+doclenz-installer-v1.0.1.zip: bytes=1038727 size_ok=True sha256=1c8675363cb4ce98e604c16c87712ede9ca1ece015ddbf96e89cf1181711496c sha_ok=True
+doclenz-update-v1.0.1.zip: bytes=1041098 size_ok=True sha256=c767ba106c60270e416b3e53e287d4ff3eee74ea62cc3929ed4f6eb6f16c2838 sha_ok=True
+doclenz-update-v1.0.2.zip: bytes=1041097 size_ok=True sha256=201d24d18b0a5123965a50ee7192f70a01fa93aa5a0fc21c1a536ace774abea2 sha_ok=True
+doclenz-installer-v1.0.2.zip: bytes=1038736 size_ok=True sha256=5fc85eb0e70f04b25bd97c9873b52460606736feaa31ad147133e8bb6507ed55 sha_ok=True
+installer v1.0.1: entries=4 names=['Instalar-DocLenz.bat', 'README-INSTALACION.txt', 'doclenz-update-v1.0.1.zip', 'scripts/install-doclenz.ps1'] payload_identical=True payload_sha256=c767ba106c60270e416b3e53e287d4ff3eee74ea62cc3929ed4f6eb6f16c2838 update_sha256=c767ba106c60270e416b3e53e287d4ff3eee74ea62cc3929ed4f6eb6f16c2838
+installer v1.0.1: prohibited=0
+installer v1.0.2: entries=4 names=['Instalar-DocLenz.bat', 'README-INSTALACION.txt', 'doclenz-update-v1.0.2.zip', 'scripts/install-doclenz.ps1'] payload_identical=True payload_sha256=201d24d18b0a5123965a50ee7192f70a01fa93aa5a0fc21c1a536ace774abea2 update_sha256=201d24d18b0a5123965a50ee7192f70a01fa93aa5a0fc21c1a536ace774abea2
+installer v1.0.2: prohibited=0
+update v1.0.1: zip_bytes=1041098 entries=114 manifest_entries=113 manifest_version=1.0.1 VERSION=1.0.1 total_payload_bytes=2089038 mismatches=0 extra=0 missing=0 prohibited=0 generar_release=False
+update v1.0.1: host_path_hits=0
+update v1.0.2: zip_bytes=1041097 entries=114 manifest_entries=113 manifest_version=1.0.2 VERSION=1.0.2 total_payload_bytes=2089038 mismatches=0 extra=0 missing=0 prohibited=0 generar_release=False
+update v1.0.2 required_present: backend/app/modules/settings/updater.py=True, backend/app/main.py=True, tools/dist/apply-update.ps1=True, tools/dist/Iniciar-DocLenz.bat=True, frontend/dist/index.html=True
+update v1.0.2 frontend_dist_assets=2 frontend_dist_total=5
+update v1.0.2 schema_version_present=False
+update v1.0.2: host_path_hits=0
+OK
+update v1.0.2 content markers:
+  updater CREATE_NO_WINDOW=True watchdog=True os_exit=True
+  main health version field=True read_app_version=True
+  apply-update -Port=True -NoBrowser=True .venv check=False Stop-Process=True frozen=True
+  launcher --no-browser=True DOCLENZ_PORT=True
+  frontend index has bundle=True footer-version testid/string in assets=True
+  assets=['frontend/dist/assets/index-C_eADabK.js', 'frontend/dist/assets/index-DJFIb4Kq.css']
+v1.0.1 vs v1.0.2 names equal=True
+v1.0.2 changed_entries_vs_v1.0.1=['VERSION', 'manifest.json']

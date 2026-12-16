@@ -1,0 +1,11 @@
+IMP22-T03 Tester - cierre higiene/teardown/packages (synthetic)
+package doclenz-installer-v1.0.1.zip: bytes=1038727 sha256=1c8675363cb4ce98e604c16c87712ede9ca1ece015ddbf96e89cf1181711496c intact=yes
+package doclenz-update-v1.0.1.zip: bytes=1041098 sha256=c767ba106c60270e416b3e53e287d4ff3eee74ea62cc3929ed4f6eb6f16c2838 intact=yes
+package doclenz-update-v1.0.2.zip: bytes=1041097 sha256=201d24d18b0a5123965a50ee7192f70a01fa93aa5a0fc21c1a536ace774abea2 intact=yes
+package doclenz-installer-v1.0.2.zip: bytes=1038736 sha256=5fc85eb0e70f04b25bd97c9873b52460606736feaa31ad147133e8bb6507ed55 intact=yes
+docs/images imp-*.png count=16
+temporary_exists=False
+tests_tmp_exists=False
+head=78443ae58858c24213ccdb896edf82c5c0fc0e8d
+tracked_modified= M tests/e2e/battery.py; M tests/e2e/test_imp20_production.py
+dist_releases_tracked_changes=False

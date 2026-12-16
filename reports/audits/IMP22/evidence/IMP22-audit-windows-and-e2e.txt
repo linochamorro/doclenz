@@ -1,0 +1,45 @@
+IMP22 - Auditoria independiente - Prueba real Windows y diff E2E concurrente
+Fecha: 2026-12-16 - HEAD auditado: 78443ae
+
+Prueba real Windows managed=True (revisada, no re-ejecutada por el Auditor):
+- tests/integration/ingestion/test_imp22_managed_windows.py (655 lineas) revisada integra:
+  - skip solo si no es Windows o no hay powershell.exe; sin muletas en Windows
+  - copia aislada bajo tests/.tmp/imp22-managed-<hex>; backend copiado sin .venv; venv propio con
+    Scripts/python.exe dentro de la copia y .pth al site-packages del repo; tools/dist actuales;
+    wrapper raiz Iniciar-DocLenz.bat; frontend/dist minimo; .env sintetico (secreto sintetico >=32,
+    DB/storage aislados, DOCLENZ_MANAGED_RESTART=1, puerto efimero, LLM_ENABLED=false)
+  - _clean_child_env retira PYTEST* y DOCLENZ_* del entorno hijo (evita heredar PYTEST_CURRENT_TEST)
+  - ZIP 1.0.2 real generado con build-release.py --version 1.0.2 --skip-build --output-dir <workdir>/releases
+  - aserciones reales: health inicial 1.0.1; POST api/v1/settings/update/apply multipart + confirm=true
+    con Bearer admin -> 200 restarting; PID antiguo muere <=10s; health posterior 1.0.2 <=90s;
+    PIDs nuevos distintos; .env/centinela/documento intactos byte a byte; usuarios/documento/comprobante
+    intactos en SQLite; VERSION en disco 1.0.2; staging limpio; sin update-error.log; estado applied;
+    respaldo preventivo >=1; update/status current_version=1.0.2
+  - finally: cierra conexion SQLite, taskkill /T /F del proceso antiguo y PIDs listener/relacionados al
+    workdir o puerto, cierra log, reintenta rmtree, intenta retirar tests/.tmp y afirma workdir ausente,
+    0 listeners y puerto libre
+- Evidencias revisadas:
+  - Developer T01: 1 passed en 42.28s; old_pid muere codigo 0 en 1.188s; health 1.0.2 en 13.0s
+  - Tester T03 (concurrente): IMP22_MANAGED_WINDOWS con version_before 1.0.1, version_after 1.0.2,
+    apply_request_seconds 6.328, old_process_exit_seconds 1.312, relaunch_health_seconds 13.047,
+    preservacion true, staging_clean true, update_error_log_absent true
+- El nuevo test unit test_imp22_updater_windows.py (12 pruebas) cubre _pytest_active, running_under_uvicorn
+  en ambas invocaciones, delay 0.75, watchdog daemon 1.5s, tolerancia de excepciones de senal, no-op en
+  pytest, os._exit(0) solo en Windows nt, y propagacion de -Port (explicito 8123 y default 8000).
+- test_imp20_update_api.py anade asercion -Port 8123 desde app_settings.port sin debilitar aserciones.
+
+Diff E2E concurrente del Tester (sin confirmar; no es parte de HEAD 78443ae):
+- Archivo: tests/e2e/test_imp20_production.py (+60/-5)
+- Cambios:
+  - test_imp20_ca02_production_mode_8000: health pasa de asercion parcial a igualdad exacta
+    {status ok, db_backend sqlite, llm_enabled false, version 1.0.1}; agrega verificacion de Footer
+    DocLenz v1.0.1 y selector language-switch en login sin sesion y tras login
+  - test_imp20_ca04_update_isolated_root_8000: agrega Footer DocLenz v1.0.2 sin recarga tras apply,
+    health version 1.0.2, Footer v1.0.2 tras recarga y en 360 EN oscuro
+  - actualiza constantes IMP21 al paquete v1.0.1 reconstruido (update 1041098 B / c767ba10..., installer
+    1038727 B / 1c867536...) y agrega constantes IMP22 v1.0.2 (update 1041097 B / 201d24d1..., installer
+    1038736 B / 5fc85eb0...)
+  - test_imp21_ca03_real_release_update_100_to_101_8000: agrega Footer v1.0.0 antes, Footer v1.0.1 sin
+    recarga tras apply, health version 1.0.0/1.0.1 y Footer v1.0.1 tras recarga
+- Evaluacion: refuerza aserciones existentes (health exacto + version + Footer en login/autenticado/
+  post-actualizacion/sin recarga/360), no elimina ni debilita comprobaciones previas del Gate.

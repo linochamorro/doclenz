@@ -1,0 +1,6 @@
+IMP22-T03-tester - GREEN: bateria E2E Human-Like real en navegador real
+Escenarios: 109 PASSED / 0 FAILED
+Sin clics artificiales en la pestaña Imagen (auto-carga verificada).
+Capturas del Visor renovadas: 2 / 2 (1440x900, Claro/Oscuro)
+Sin page.route, mocks, overrides ni credenciales demo.
+Evidencias en: reports/implementation/IMP22/evidence

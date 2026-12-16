@@ -1,0 +1,40 @@
+IMP22 - Auditoria independiente - Paquetes en dist-releases/ (recalculo propio)
+Fecha: 2026-12-16 - HEAD auditado: 78443ae
+
+Dist-releases ignorado por Git:
+- git check-ignore -v dist-releases/doclenz-update-v1.0.2.zip -> .gitignore:33:dist-releases/
+
+doclenz-installer-v1.0.1.zip:
+- bytes=1038727 (coincide)
+- sha256=1c8675363cb4ce98e604c16c87712ede9ca1ece015ddbf96e89cf1181711496c (recalculado, coincide)
+- entradas=4 exactas: Instalar-DocLenz.bat, scripts/install-doclenz.ps1, README-INSTALACION.txt, doclenz-update-v1.0.1.zip
+- payload embebido identico a doclenz-update-v1.0.1.zip (sha256 c767ba106c60270e416b3e53e287d4ff3eee74ea62cc3929ed4f6eb6f16c2838, 1041098 B)
+- scripts/install-doclenz.ps1: bootstrap admin via app.modules.auth.bootstrap (hasta 3 intentos), uv fijado 0.13.15 con URL de release y SHA-256 esperado acd56d3aa1f34368c52f7f5d3230abdf3e17f43247c396c0096821f5219b5c6c verificado antes de Expand-Archive
+- copias en disco de los 3 archivos de instalador coinciden byte a byte con la raiz del repo
+
+doclenz-update-v1.0.1.zip:
+- bytes=1041098 (coincide)
+- sha256=c767ba106c60270e416b3e53e287d4ff3eee74ea62cc3929ed4f6eb6f16c2838 (recalculado, coincide)
+- entradas=114 = manifest.json + 113 archivos; conjunto manifiesto == entradas
+- manifest format_version=1, app=doclenz, version=1.0.1; VERSION empaquetado=1.0.1
+- 113/113 archivos: tamano y SHA-256 reales coinciden con manifest (0 discrepancias)
+- prohibidos=0 (sin data/, .env, .backups/, tests/, reports/, temporary/, .agents/, .pi/, *.db, *.sqlite*, __pycache__, .pyc, Generar-Release.bat)
+- contenido identico byte a byte al arbol de trabajo en 113/113 archivos (incluye updater con watchdog/CREATE_NO_WINDOW, main con version, apply-update.ps1 con --frozen/Stop-Process/--no-browser, Iniciar-DocLenz.bat con DOCLENZ_PORT, frontend/dist nuevo con footer-version)
+
+doclenz-update-v1.0.2.zip (paquete para Lino, v1.0.1 -> v1.0.2):
+- bytes=1041097 (coincide)
+- sha256=201d24d18b0a5123965a50ee7192f70a01fa93aa5a0fc21c1a536ace774abea2 (recalculado, coincide)
+- entradas=114 = manifest.json + 113 archivos; conjunto manifiesto == entradas
+- manifest format_version=1, app=doclenz, version=1.0.2; VERSION empaquetado=1.0.2
+- 113/113 archivos: tamano y SHA-256 reales coinciden con manifest (0 discrepancias)
+- prohibidos=0 (mismas reglas; modulos de producto users/receipts bajo backend/app/modules son codigo legitimo, no datos)
+- unica diferencia byte a byte frente al arbol de trabajo: VERSION (1.0.2 empaquetado vs 1.0.1 en repo)
+- presentes: backend/app/modules/settings/updater.py, backend/app/main.py, tools/dist/apply-update.ps1, tools/dist/Iniciar-DocLenz.bat, frontend/dist/index.html + 2 assets + favicon + login-hero
+- frontend/dist/assets/index-C_eADabK.js incluye data-testid footer-version y texto DocLenz; no incluye devDependencies, doclenz-frontend ni vitest
+- frontend/dist/assets/index-DJFIb4Kq.css coincide con el build actual
+
+doclenz-installer-v1.0.2.zip (extra coexistente, no exigido por CA-03):
+- bytes=1038736, sha256=5fc85eb0e70f04b25bd97c9873b52460606736feaa31ad147133e8bb6507ed55
+- 4 entradas exactas; payload embebido identico a doclenz-update-v1.0.2.zip (sha256 201d24d1...bea2)
+
+Conclusión CA-03: los paquetes existen, son integros, no contienen prohibidos y el update v1.0.2 es el aplicable por Lino v1.0.1 -> v1.0.2.

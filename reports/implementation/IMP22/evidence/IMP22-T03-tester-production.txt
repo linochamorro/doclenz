@@ -1,0 +1,16 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- <PROJECT_ROOT>\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: <PROJECT_ROOT>\backend
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 6 items
+
+backend::test_imp20_ca03_release_builder_and_installer PASSED            [ 16%]
+backend::test_imp20_ca02_production_mode_8000 PASSED                     [ 33%]
+backend::test_imp20_ca04_update_isolated_root_8000 PASSED                [ 50%]
+backend::test_imp21_ca03_real_release_update_100_to_101_8000 PASSED      [ 66%]
+backend::test_imp22_ca03_release_packages_dist_releases PASSED           [ 83%]
+backend::test_imp22_ca03_real_update_101_to_102_8000 PASSED              [100%]
+
+======================== 6 passed in 152.28s (0:02:32) ========================

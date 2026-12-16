@@ -1,0 +1,10 @@
+IMP22-T03 - release verification (synthetic evidence)
+doclenz-installer-v1.0.1.zip: size=1038727 bytes sha256=1c8675363cb4ce98e604c16c87712ede9ca1ece015ddbf96e89cf1181711496c
+  installer OK: entries=4 payload identico=1041098B bootstrap+uv-pin presentes
+doclenz-update-v1.0.1.zip: size=1041098 bytes sha256=c767ba106c60270e416b3e53e287d4ff3eee74ea62cc3929ed4f6eb6f16c2838
+  update OK: entries=114 files=113 manifest_version=1.0.1 VERSION=1.0.1 protected=0 fix-windows+health+footer presente
+doclenz-update-v1.0.2.zip: size=1041097 bytes sha256=201d24d18b0a5123965a50ee7192f70a01fa93aa5a0fc21c1a536ace774abea2
+  update OK: entries=114 files=113 manifest_version=1.0.2 VERSION=1.0.2 protected=0 fix-windows+health+footer presente
+doclenz-installer-v1.0.2.zip: size=1038736 bytes sha256=5fc85eb0e70f04b25bd97c9873b52460606736feaa31ad147133e8bb6507ed55
+  installer OK: entries=4 payload identico=1041097B bootstrap+uv-pin presentes
+OK

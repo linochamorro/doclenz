@@ -1,0 +1,36 @@
+IMP22 - Auditoria independiente - Verificaciones estaticas y funcionales focales
+Fecha: 2026-12-16 - HEAD auditado: 78443ae (base 01050b0)
+
+Backend (cwd backend, venv del repo):
+- .venv/Scripts/ruff.exe check . -> All checks passed! (exit 0)
+- .venv/Scripts/mypy.exe --strict -> Success: no issues found in 94 source files (exit 0)
+- .venv/Scripts/python.exe tools/scripts/export-contracts.py --check (desde raiz)
+  -> Contratos sincronizados y hashes validos (exit 0, 0 drift)
+- pytest focal contratos: tests/unit/test_contract_guard.py + tests/unit/test_imp20_contracts.py
+  -> 9 passed in 3.69s (exit 0; --basetemp propio retirado; tests/.tmp ausente)
+  -> guardia de integridad 4/4; operationId unicos 49/49
+
+Frontend:
+- pnpm --dir frontend typecheck -> tsc --noEmit exit 0
+- pnpm --dir frontend lint -> eslint src exit 0
+- pnpm --dir frontend build -> tsc --noEmit && vite build exit 0
+  -> dist/assets/index-C_eADabK.js (602.85 kB; aviso informativo de chunk > 500 kB preexistente)
+  -> dist/assets/index-DJFIb4Kq.css (60.65 kB)
+  -> los nombres/hashes de assets coinciden con los paquetes v1.0.1/v1.0.2
+- pnpm --dir frontend exec vitest run ../tests/frontend/imp22-t02-footer.test.tsx
+  -> 1 archivo / 14 pruebas passed (exit 0)
+
+Dependencias y lock:
+- uv 0.11.22 (binario local del usuario)
+- uv lock --check --project backend -> Resolved 76 packages (exit 0)
+- uv audit --project backend -> Found no known vulnerabilities ... in 75 packages (exit 0)
+- pnpm --dir frontend audit -> No known vulnerabilities found (exit 0)
+
+Scripts:
+- Parser PowerShell sobre tools/dist/apply-update.ps1 -> PS_PARSER_OK (2373 tokens, 0 errores)
+- Sin Invoke-Expression en tools/dist/apply-update.ps1 (verificado por lectura y test estatico)
+
+Cobertura limitada declarada:
+- El Auditor no re-ejecuto la suite completa backend, el Gate E2E ni la prueba Windows real
+  managed=True (responsabilidad del Tester); se revisaron codigo, tests y evidencias de T01/T02
+  y la evidencia concurrente del Tester.

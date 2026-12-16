@@ -1,0 +1,37 @@
+IMP22 - Auditoria independiente - Contratos, gates e higiene
+Fecha: 2026-12-16 - HEAD auditado: 78443ae (base 01050b0)
+
+Contratos:
+- docs/architecture/openapi-v1.json: HealthPayload.version type=string y requerido
+- frontend/src/shared/api/schema.ts: HealthPayload incluye "version": string
+- docs/architecture/contracts-manifest.json: hashes SHA-256 de openapi-v1.json (6785cbd8...) y schema.ts (3df1aaf0...) coinciden con los bytes reales
+- export-contracts.py --check -> 0 drift
+- operaciones/operationId: 49 totales, 49 unicos, 0 duplicados
+- guardia de integridad: 4/4 (test_contract_guard.py) y contratos IMP20: 5/5 -> 9 passed
+
+Gates y arbol:
+- git log HEAD: 78443ae feat(IMP22-T02) <- a55bfc8 fix(IMP22-T01) <- 01050b0
+- sin remoto configurado (git remote -v vacio); sin push (G-12 cerrado)
+- temporary/: Test-Path False (ausente, no recreado)
+- tests/.tmp/: Test-Path False (ausente al cierre de la auditoria)
+- dist-releases/: ignorado por Git (.gitignore:33), sin archivos versionados
+- docs/images/: 16 PNG imp-* vigentes
+- archivos cambiados en 01050b0..HEAD: solo backend/, frontend/, tools/dist/, docs/architecture/,
+  docs/sdd/packages/P-05-IMP22..., tests/unit, tests/integration, tests/frontend y reports/implementation/IMP22
+- sin pruebas de Docker ni LLM reales; datos sinteticos en tests y evidencias
+
+Higiene:
+- check-hygiene.py (durante la auditoria): 0 findings al inicio; despues aparecieron 1 y luego 2 findings globales,
+  todos exclusivamente en archivos concurrentes del Tester (evidencias T03 con salida cruda de pytest y ruta del host):
+  reports/implementation/IMP22/evidence/IMP22-T03-tester-managed-windows.txt: host path
+  reports/implementation/IMP22/evidence/IMP22-T03-tester-production.txt: host path
+  (archivos no versionados, fuera de HEAD y fuera del alcance de escritura del Auditor)
+- Archivos propios del Auditor: escritos sin rutas del host ni rutas multi-segmento con barra inicial; se reverifica check-hygiene.py tras el reporte final.
+- Estado exacto de check-hygiene.py al cierre (incluidos reporte y evidencias del Auditor): ver IMP22-audit-higiene-final.txt.
+
+Archivos concurrentes observados durante la auditoria (no forman parte de HEAD 78443ae):
+- M tests/e2e/test_imp20_production.py (+60/-5): fortalece el Gate, no debilita aserciones (detalle en IMP22-audit-windows-and-e2e.txt)
+- ?? reports/implementation/IMP22/evidence/IMP22-T03-release-verification.txt
+- ?? reports/implementation/IMP22/evidence/IMP22-T03-tester-managed-windows.txt (con el finding de higiene citado)
+- ?? reports/implementation/IMP22/evidence/IMP22-T03-tester-packages.txt
+- ?? .pi/ (_aud_test_diff.txt y agents/*.md; no versionado, no introducido por el Auditor)
