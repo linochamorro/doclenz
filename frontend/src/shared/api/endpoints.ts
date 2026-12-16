@@ -33,6 +33,8 @@ function setIfActive(
 }
 
 export const endpoints = {
+  /** `IMP22-T02` (`CA-02`): salud pública con `version` activa. */
+  health: () => route("health"),
   login: () => route("auth", "login"),
   logout: () => route("auth", "logout"),
   me: () => route("auth", "me"),

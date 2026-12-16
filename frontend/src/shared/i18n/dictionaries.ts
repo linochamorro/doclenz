@@ -103,6 +103,8 @@ export const es = {
   /* ------------------------- IMP-T02: shell e Inicio ------------------------ */
   "footer.label": "Pie de página",
   "footer.language.label": "Idioma",
+  /* IMP22-T02 (CA-02): etiqueta accesible de la versión del sistema en el Footer. */
+  "footer.version.label": "Versión de DocLenz: {version}",
   "user.login": "Login",
   "user.menu": "Menú del usuario",
 
@@ -1029,6 +1031,7 @@ export const en: Record<TranslationKey, string> = {
   /* ------------------------- IMP-T02: shell e Inicio ------------------------ */
   "footer.label": "Footer",
   "footer.language.label": "Language",
+  "footer.version.label": "DocLenz version: {version}",
   "user.login": "Login",
   "user.menu": "User menu",
 

@@ -97,6 +97,7 @@ vi.mock("../../frontend/src/shared/api/hooks", async (importOriginal) => {
     await importOriginal<typeof import("../../frontend/src/shared/api/hooks")>();
   return {
     ...actual,
+    useHealthVersion: () => "1.0.1",
     useReceiptsSummary: () => ({
       data: {
         total_count: 0,

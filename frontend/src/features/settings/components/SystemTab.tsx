@@ -28,6 +28,7 @@ import {
   useSystemSettings,
   useUpdateStatus,
   useUpdateSystemSettings,
+  requestHealthRefresh,
 } from "../../../shared/api/hooks";
 import { API_BASE, ApiError } from "../../../shared/api/client";
 import type {
@@ -220,9 +221,13 @@ export function formatVersion(version: string): string {
   return /^v/i.test(clean) ? clean : `v${clean}`;
 }
 
-/** `IMP20-T02` (`CA-04`): polling controlado (2 s, máximo 45 intentos ≈ 90 s). */
-export const UPDATE_HEALTH_POLL_INTERVAL_MS = 2000;
-export const UPDATE_HEALTH_POLL_MAX_ATTEMPTS = 45;
+/**
+ * `IMP22-T02` (`CA-01`): ventana de ~90 s con intervalo de 1.5 s (60 intentos).
+ * Los fallos transitorios de red durante el reinicio no abortan el sondeo: el
+ * timeout solo se declara al agotar los intentos.
+ */
+export const UPDATE_HEALTH_POLL_INTERVAL_MS = 1500;
+export const UPDATE_HEALTH_POLL_MAX_ATTEMPTS = 60;
 
 /** Sonda pública de salud usada tras reiniciar el servicio. */
 export async function probeUpdateHealth(): Promise<boolean> {
@@ -347,12 +352,14 @@ export function SystemTab() {
     }
   }, [statusQuery.data?.current_version]);
 
-  // `IMP20-T02` (`CA-04` / Loop 2 `L05`): tras `restarting`, espera al cierre
-  // limpio y sondea `/api/v1/health` cada 2 s (máx. 45 intentos). Un 200 puede
-  // venir todavía del proceso anterior: solo se declara aplicada la
+  // `IMP20-T02` (`CA-04` / Loop 2 `L05`) + `IMP22-T02` (`CA-01`): tras
+  // `restarting`, espera al cierre limpio y sondea `/api/v1/health` cada
+  // 1.5 s (máx. 60 intentos ≈ 90 s). Un `fetch` rechazado o un error de red
+  // transitorio no marca error: se sigue sondeando hasta el máximo. Un 200
+  // puede venir todavía del proceso anterior: solo se declara aplicada la
   // actualización cuando el `update/status` reconsultado devuelve la versión
-  // objetivo. Mientras no coincida, continúa el polling; cualquier desmontaje
-  // o cambio cancela el temporizador.
+  // objetivo; entonces se invalida `keys.health` para refrescar el Footer.
+  // Cualquier desmontaje o cambio cancela el temporizador.
   useEffect(() => {
     if (!restarting) {
       return;
@@ -378,6 +385,7 @@ export function SystemTab() {
         if (versionMatches) {
           setRestarting(false);
           setAppliedVersion((current) => current ?? restartTargetVersion);
+          requestHealthRefresh();
           return;
         }
         // Health 200 pero el status aún no refleja la versión objetivo (o no
@@ -716,6 +724,8 @@ export function SystemTab() {
       } else {
         setAppliedVersion(result.target_version);
         await refetchStatusAndSync();
+        // `IMP22-T02` (`CA-02`): la versión nueva se refleja en el Footer.
+        requestHealthRefresh();
       }
     } catch (error) {
       setApplyError(updateErrorKey(error));

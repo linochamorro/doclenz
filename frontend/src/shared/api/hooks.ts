@@ -3,6 +3,8 @@
  * estables y las mutaciones invalidan las consultas afectadas.
  */
 
+import { useEffect } from "react";
+
 import {
   useMutation,
   useQuery,
@@ -51,6 +53,7 @@ import type {
   ExportSelectionRequest,
   FolderPreviewRequest,
   FolderPreviewResponse,
+  HealthResponse,
   ImportBatchSummary,
   ImportFolderIssue,
   ImportFolderRequest,
@@ -84,6 +87,8 @@ import type {
 } from "./v1-planned-types";
 
 export const keys = {
+  /** `IMP22-T02` (`CA-02`): salud pública con la versión activa del sistema. */
+  health: ["health"] as const,
   me: ["auth", "me"] as const,
   users: ["users"] as const,
   documents: ["documents"] as const,
@@ -130,6 +135,77 @@ function invalidateReceiptViews(queryClient: QueryClient, documentId?: string): 
   void queryClient.invalidateQueries({ queryKey: keys.searchAll });
   // Subir, borrar o reextraer cambia el espacio ocupado: la cuota real se refresca.
   void queryClient.invalidateQueries({ queryKey: keys.quota });
+}
+
+/* ----------------------- IMP22-T02 (`CA-02`): salud y versión ---------------- */
+
+/** Refresco moderado del Footer cuando la ventana sigue activa. */
+export const HEALTH_REFETCH_INTERVAL_MS = 30_000;
+
+type HealthRefreshListener = () => void;
+const healthRefreshListeners = new Set<HealthRefreshListener>();
+
+/**
+ * `IMP22-T02` (`CA-01`/`CA-02`): `SystemTab` avisa al confirmar una versión
+ * nueva (aplicación inmediata o reconexión tras reinicio) para invalidar
+ * `keys.health` y refrescar el Footer sin recargar la página.
+ */
+export function requestHealthRefresh(): void {
+  for (const listener of healthRefreshListeners) {
+    listener();
+  }
+}
+
+function subscribeHealthRefresh(listener: HealthRefreshListener): () => void {
+  healthRefreshListeners.add(listener);
+  return () => {
+    healthRefreshListeners.delete(listener);
+  };
+}
+
+/** Normaliza `version` de `GET api/v1/health`: recorta y quita una `v` inicial. */
+export function normalizeHealthVersion(raw: unknown): string | null {
+  if (typeof raw !== "string") {
+    return null;
+  }
+  const clean = raw.trim().replace(/^v/i, "");
+  return clean.length > 0 ? clean : null;
+}
+
+/**
+ * `IMP22-T02` (`CA-02`): `GET api/v1/health` es público y no bloquea la UI.
+ * `retry: false` evita esperas cuando el servidor se reinicia; el Footer pinta
+ * el fallback de build mientras carga o si falla. El aviso de `SystemTab`,
+ * el intervalo moderado y el retorno de foco invalidan `keys.health` para
+ * mostrar la versión nueva sin recargar.
+ */
+export function useHealth(enabled = true): UseQueryResult<HealthResponse, Error> {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!enabled) {
+      return undefined;
+    }
+    return subscribeHealthRefresh(() => {
+      void queryClient.invalidateQueries({ queryKey: keys.health });
+    });
+  }, [enabled, queryClient]);
+  return useQuery<HealthResponse, Error>({
+    queryKey: keys.health,
+    queryFn: ({ signal }) =>
+      request<HealthResponse>("GET", endpoints.health(), undefined, signal),
+    enabled,
+    retry: false,
+    staleTime: 5_000,
+    refetchInterval: HEALTH_REFETCH_INTERVAL_MS,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** Versión activa normalizada (o `null` mientras carga/falla). */
+export function useHealthVersion(enabled = true): string | null {
+  const { data } = useHealth(enabled);
+  return normalizeHealthVersion(data?.version);
 }
 
 /* -------------------------------- Autenticación -------------------------------- */

@@ -25,6 +25,7 @@ vi.mock("../../frontend/src/features/auth/AuthProvider", () => ({
 }));
 
 vi.mock("../../frontend/src/shared/api/hooks", () => ({
+  useHealthVersion: () => "1.0.1",
   usePickFolder: () => ({ mutateAsync: async () => ({ supported: false, cancelled: false, folder_path: null }), isPending: false }),
   useFolderPreview: () => ({ mutateAsync: async () => ({ folder_name: "", supported_count: 0, ignored_count: 0, files: [], issues: [] }), isPending: false }),
   useBulkUpdateReceipts: () => ({ mutateAsync: async () => ({ updated_ids: [], forbidden_ids: [], not_found_ids: [] }), isPending: false }),

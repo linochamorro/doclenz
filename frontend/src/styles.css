@@ -2737,16 +2737,40 @@ mark {
 
 /* -------------------------- IMP-T02: shell e Inicio ------------------------- */
 
-/* El pie global queda al final del flex de la aplicación, también en /login. */
+/* El pie global queda al final del flex de la aplicación, también en /login.
+   `IMP22-T02` (`CA-02`): versión del sistema a la izquierda y selector ES/EN a
+   la derecha; `flex-wrap`/`min-width: 0` evitan desborde a 360 px sin cambiar
+   la altura mínima de 48 px que mantiene /login en una sola pantalla. */
 .footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-width: 0;
   min-height: 48px;
   padding: 8px 16px;
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-muted-foreground);
+}
+
+.footer-version {
+  min-width: 0;
+  margin: 0;
+  color: var(--color-muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.footer .language-switch {
+  flex: 0 0 auto;
+  max-width: 100%;
+  min-width: 0;
 }
 
 /* Bloque de usuario del Topbar (sin sesión y con menú desplegable). */

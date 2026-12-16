@@ -195,6 +195,20 @@ export interface ProfileUpdate {
   rules?: ProfileFieldRule[];
 }
 
+/* ------------------ IMP22-T02 (`CA-02`): salud con versión activa ------------- */
+
+/**
+ * `GET api/v1/health` (público). Añade `version` en `IMP22-T01` (`VERSION`);
+ * el frontend tolera su ausencia mientras el servidor antiguo siga activo y
+ * usa el fallback de build en el Footer.
+ */
+export interface HealthResponse {
+  status: "ok";
+  db_backend: "sqlite" | "postgres";
+  llm_enabled: boolean;
+  version: string;
+}
+
 /* -------------------------------- Configuración -------------------------------- */
 
 export interface SystemSettings {

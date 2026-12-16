@@ -364,7 +364,8 @@ describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
     const view = wrap(<SystemTab />);
     await chooseFile();
 
-    expect(UPDATE_HEALTH_POLL_INTERVAL_MS).toBe(2000);
+    expect(UPDATE_HEALTH_POLL_INTERVAL_MS).toBe(1500);
+    expect(UPDATE_HEALTH_POLL_MAX_ATTEMPTS).toBe(60);
     expect(UPDATE_HEALTH_POLL_MAX_ATTEMPTS * UPDATE_HEALTH_POLL_INTERVAL_MS).toBeGreaterThanOrEqual(90000);
 
     vi.useFakeTimers();
@@ -383,7 +384,7 @@ describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(2000);
+      await vi.advanceTimersByTimeAsync(UPDATE_HEALTH_POLL_INTERVAL_MS);
     });
     expect(healthFetch).toHaveBeenCalledTimes(1);
     expect(String(healthFetch.mock.calls[0][0])).toBe(`${API_BASE}/health`);
@@ -391,7 +392,7 @@ describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
     expect(mocks.refetchStatus).not.toHaveBeenCalled();
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(2000);
+      await vi.advanceTimersByTimeAsync(UPDATE_HEALTH_POLL_INTERVAL_MS);
     });
     await act(async () => {
       await Promise.resolve();

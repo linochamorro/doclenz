@@ -1,0 +1,13 @@
+IMP22-T02 - TDD RED (antes de implementar)
+
+Comando: pnpm --dir frontend exec vitest run ../tests/frontend/imp22-t02-footer.test.tsx
+Resultado: 1 archivo, 14 pruebas -> 12 failed | 2 passed.
+
+Fallos representativos (esperados en RED):
+- Footer sin [data-testid="footer-version"] ni DocLenz v<version>.
+- CSS .footer sin flex-wrap/space-between/min-width y sin bloque .footer-version.
+- Claves i18n footer.version.label ausentes.
+- Constantes de polling aun 2000 ms / 45 intentos (esperado 1500 ms / 60).
+- Sin invalidation de keys.health ni refresco del Footer tras confirmar version.
+
+Datos 100 % sinteticos. Sin rutas del host ni temporary/.
