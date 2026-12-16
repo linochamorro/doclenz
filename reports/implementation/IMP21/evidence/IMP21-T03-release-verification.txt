@@ -1,0 +1,9 @@
+IMP21-T03 - release v1.0.1 verification (synthetic evidence)
+doclenz-update-v1.0.1.zip: size=1039829 bytes sha256=a53acfec614b01832110036daa199cae66ea279268d4ca9f402379e2c325341e
+doclenz-installer-v1.0.1.zip: size=1037470 bytes sha256=8ccd4358ab1044828f1e114c3899e9f7d895a33640e3f6014923a054434e4ead
+update entries=114 manifest_version=1.0.1 format_version=1 app=doclenz files=113
+manifest+sha256+size: OK; VERSION=1.0.1; prohibited entries: 0; Generar-Release.bat/installer script/tests absent; auth+updater included
+grouped summary: (root)=3, backend/alembic=7, backend/alembic.ini=1, backend/app=94, backend/pyproject.toml=1, backend/uv.lock=1, frontend/dist=5, tools/dist=2
+installer entries=4: Instalar-DocLenz.bat, README-INSTALACION.txt, doclenz-update-v1.0.1.zip, scripts/install-doclenz.ps1
+installer exact entries: OK; payload identical: OK; prohibited entries: 0; bootstrap admin+uv pinned present
+OK

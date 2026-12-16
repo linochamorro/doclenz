@@ -1,0 +1,72 @@
+{
+  "api_health": {
+    "db_backend": "sqlite",
+    "llm_enabled": false,
+    "status": "ok"
+  },
+  "api_missing_404_json": true,
+  "assets": [
+    {
+      "bytes": 601765,
+      "content_type": "text/javascript; charset=utf-8",
+      "path": "assets/index-CFOJnift.js"
+    },
+    {
+      "bytes": 60342,
+      "content_type": "text/css; charset=utf-8",
+      "path": "assets/index-BhF3NXGr.css"
+    }
+  ],
+  "browser_5xx": [],
+  "browser_page_errors": [],
+  "captures": {
+    "system": {
+      "bytes": 62315,
+      "captured": true,
+      "file": "IMP21-T03-loop-L01-nodist-prod-system-1440-light.png"
+    }
+  },
+  "csrf": {
+    "delete_8000": 204,
+    "delete_foreign": 403,
+    "patch_8000": 200,
+    "patch_foreign": 403,
+    "patch_localhost": 200
+  },
+  "docs_not_intercepted": true,
+  "double_encoded_no_leak": true,
+  "index_matches_real_dist": true,
+  "openapi_json": true,
+  "served_index_sha256": "658780f0d45de125472517dd14b60d51559c29c303cb3124701f4cae8033c39d",
+  "traversal": [
+    {
+      "path": "/../package.json",
+      "status": 404
+    },
+    {
+      "path": "/%2e%2e/package.json",
+      "status": 404
+    },
+    {
+      "path": "/assets/%2e%2e/%2e%2e/package.json",
+      "status": 404
+    },
+    {
+      "path": "/%2e%2e/%2e%2e/VERSION",
+      "status": 404
+    },
+    {
+      "path": "/..%2fpackage.json",
+      "status": 404
+    },
+    {
+      "path": "/%5c..%5cpackage.json",
+      "status": 404
+    },
+    {
+      "path": "/assets/%2e%2e/%2e%2e/%2e%2e/backend/pyproject.toml",
+      "status": 404
+    }
+  ],
+  "workdir": "tests/.tmp/imp20-prod-ca02-2fa007a388a3"
+}

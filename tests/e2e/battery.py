@@ -12188,3 +12188,583 @@ def s106_delete_backup(ctx: BatteryContext) -> dict[str, Any]:
 
 
 
+
+
+# ---------------------------------------------------------------------------
+# IMP21-T03 (CA-01 / CA-02): Datos de la cuenta en Configuracion -> Personal
+# ---------------------------------------------------------------------------
+
+
+@scenario(
+    "S107",
+    "IMP21 CA-01/CA-02: Datos de la cuenta (admin/user, Topbar inmediato, 409, CSRF/RBAC, ES/EN, 360)",
+)
+def s107_account_profile(ctx: BatteryContext) -> dict[str, Any]:
+    """Verifica en vivo edicion de perfil, validaciones, seguridad y persistencia."""
+
+    evidence = ctx.recorder.evidence_dir
+    evidence_prefix = os.environ.get("DOCLENZ_IMP21_EVIDENCE_PREFIX", "IMP21-T03-tester")
+    admin_before = expect(ctx.admin.request("GET", "/api/v1/auth/me"), 200).json()
+    user_before = expect(ctx.user.request("GET", "/api/v1/auth/me"), 200).json()
+    users_before = expect(ctx.admin.request("GET", "/api/v1/users"), 200).json()
+    server_errors_before = [entry for entry in ctx.recorder.network_events if "HTTP 5" in entry]
+    captures: dict[str, Any] = {}
+    measurements: dict[str, Any] = {}
+
+    admin_new_username = "admin.imp21"
+    user_new_username = "user.imp21"
+    admin_new_display = "Admin Perfil E2E"
+    user_new_display = "Usuario Perfil E2E"
+    admin_temp_email = "admin.imp21@doclenz.test"
+    admin_new_email = "admin.nuevo@doclenz.test"
+    user_new_email = "user.imp21@doclenz.test"
+    admin_username_current = str(admin_before["username"])
+    user_username_current = str(user_before["username"])
+
+    def wait_prefilled(page: Any, display: str, username: str, email: str) -> None:
+        page.wait_for_function(
+            """({ display, username, email }) => {
+                const d = document.querySelector('[data-testid="account-display-name"]');
+                const u = document.querySelector('[data-testid="account-username"]');
+                const e = document.querySelector('[data-testid="account-email"]');
+                return !!d && !!u && !!e
+                    && d.value === display
+                    && u.value === username
+                    && e.value === email;
+            }""",
+            arg={"display": display, "username": username, "email": email},
+            timeout=20_000,
+        )
+
+    def open_personal(page: Any) -> None:
+        page.goto(UI_BASE + "/settings", wait_until="domcontentloaded")
+        page.wait_for_selector(".app-shell .topbar", timeout=20_000)
+        page.locator("#settings-tab-personal").click()
+        page.locator(
+            "#settings-panel-personal [data-testid='account-form']"
+        ).wait_for(state="visible", timeout=20_000)
+
+    def assert_form_layout(page: Any, code: str, expected: dict[str, Any]) -> dict[str, Any]:
+        texts = {
+            "es": {
+                "title": "Datos de la cuenta",
+                "display": "Nombre visible",
+                "username": "Usuario",
+                "email": "Correo electr\u00f3nico",
+                "submit": "Guardar datos",
+                "password": "Cambiar contrase\u00f1a",
+            },
+            "en": {
+                "title": "Account data",
+                "display": "Display name",
+                "username": "Username",
+                "email": "Email",
+                "submit": "Save details",
+                "password": "Change password",
+            },
+        }[code]
+        form = page.locator("#settings-panel-personal [data-testid='account-form']")
+        form.wait_for(state="visible", timeout=20_000)
+        assert form.locator("h3").inner_text().strip() == texts["title"]
+        assert page.locator("label[for='account-display-name']").inner_text().strip() == texts["display"]
+        assert page.locator("label[for='account-username']").inner_text().strip() == texts["username"]
+        assert page.locator("label[for='account-email']").inner_text().strip() == texts["email"]
+        assert page.locator('[data-testid="account-submit"]').inner_text().strip() == texts["submit"]
+        geometry = page.evaluate(
+            """() => {
+                const accountForm = document.querySelector('.settings-account-form');
+                const passwordForm = document.querySelector('.settings-password-form');
+                if (!accountForm || !passwordForm) return null;
+                const accountRect = accountForm.getBoundingClientRect();
+                const passwordRect = passwordForm.getBoundingClientRect();
+                return {
+                    accountTop: accountRect.top,
+                    passwordTop: passwordRect.top,
+                    documentOrder: !!(
+                        accountForm.compareDocumentPosition(passwordForm)
+                        & Node.DOCUMENT_POSITION_FOLLOWING
+                    ),
+                    accountHeading: accountForm.querySelector('h3')?.textContent?.trim() ?? '',
+                    passwordHeading: passwordForm.querySelector('h3')?.textContent?.trim() ?? '',
+                };
+            }"""
+        )
+        assert geometry is not None, "account/password forms missing"
+        assert geometry["accountTop"] < geometry["passwordTop"], geometry
+        assert geometry["documentOrder"] is True, geometry
+        assert geometry["accountHeading"] == texts["title"], geometry
+        assert geometry["passwordHeading"] == texts["password"], geometry
+        wait_prefilled(
+            page,
+            str(expected["display_name"]),
+            str(expected["username"]),
+            str(expected["email"] or ""),
+        )
+        return geometry
+
+    def check_validation_es(page: Any, baseline: dict[str, Any]) -> dict[str, Any]:
+        patches: list[str] = []
+
+        def on_request(request: Any) -> None:
+            if request.method == "PATCH" and request.url.endswith("/api/v1/auth/me"):
+                patches.append(request.url)
+
+        page.on("request", on_request)
+        try:
+            submit = page.locator('[data-testid="account-submit"]')
+            display = page.locator('[data-testid="account-display-name"]')
+            username = page.locator('[data-testid="account-username"]')
+            email = page.locator('[data-testid="account-email"]')
+            baseline_display = str(baseline["display_name"])
+            baseline_username = str(baseline["username"])
+            baseline_email = str(baseline["email"] or "")
+
+            display.fill("")
+            username.fill(baseline_username)
+            email.fill(baseline_email)
+            submit.click()
+            display_error = page.locator("#account-display-name-error")
+            display_error.wait_for(state="visible", timeout=10_000)
+            assert (
+                display_error.inner_text().strip() == "El nombre visible es obligatorio."
+            ), display_error.inner_text()
+            assert display.get_attribute("aria-invalid") == "true"
+            assert patches == []
+
+            display.fill(baseline_display)
+            username.fill("ab")
+            submit.click()
+            username_error = page.locator("#account-username-error")
+            username_error.wait_for(state="visible", timeout=10_000)
+            page.wait_for_function(
+                """() => document.querySelector('#account-username-error')
+                    ?.textContent.trim()
+                    === 'El nombre de usuario debe tener al menos 3 caracteres.'""",
+                timeout=10_000,
+            )
+            assert username.get_attribute("aria-invalid") == "true"
+            assert patches == []
+
+            username.fill("ab cd")
+            submit.click()
+            page.wait_for_function(
+                """() => document.querySelector('#account-username-error')
+                    ?.textContent.trim()
+                    === 'El nombre de usuario no puede contener espacios.'""",
+                timeout=10_000,
+            )
+            assert patches == []
+
+            username.fill(baseline_username)
+            email.fill("no-es-email")
+            submit.click()
+            email_error = page.locator("#account-email-error")
+            email_error.wait_for(state="visible", timeout=10_000)
+            assert (
+                email_error.inner_text().strip()
+                == "Introduce un correo electr\u00f3nico v\u00e1lido."
+            ), email_error.inner_text()
+            assert email.get_attribute("aria-invalid") == "true"
+            assert patches == []
+
+            email.fill(baseline_email)
+            return {"cases": 4, "patches_during_validation": len(patches)}
+        finally:
+            page.remove_listener("request", on_request)
+
+    admin_context = None
+    user_context = None
+    try:
+        admin_context, admin_page = _ui_context(ctx)
+        user_context, user_page = _ui_context(ctx)
+
+        # --- API real: 401 sin sesion, 422 escalada, CSRF con cookie -------
+        anon_response = ctx.anon.request(
+            "PATCH", "/api/v1/auth/me", json_body={"display_name": "Sin Sesion"}
+        )
+        assert anon_response.status == 401, anon_response.text()
+        for payload in (
+            {"role": "admin"},
+            {"is_active": False},
+            {"display_name": "Escalada", "role": "admin"},
+        ):
+            response = ctx.user.request("PATCH", "/api/v1/auth/me", json_body=payload)
+            assert response.status == 422, (payload, response.status, response.text())
+        user_after_attempts = expect(ctx.user.request("GET", "/api/v1/auth/me"), 200).json()
+        assert user_after_attempts == user_before, (user_after_attempts, user_before)
+        assert user_after_attempts["role"] == "user"
+        assert user_after_attempts["is_active"] is True
+
+        # --- Admin UI: login, estructura, validacion cliente sin PATCH -----
+        _login(admin_page, admin_username_current, ADMIN_PASSWORD)
+        csrf_no_origin = admin_context.request.patch(
+            ctx.env.api_base + "/api/v1/auth/me",
+            data={"display_name": str(admin_before["display_name"])},
+        )
+        assert csrf_no_origin.status == 403, csrf_no_origin.text()
+        assert csrf_no_origin.json()["error"]["code"] == "ORIGIN_NOT_ALLOWED", csrf_no_origin.text()
+        csrf_foreign = admin_context.request.patch(
+            ctx.env.api_base + "/api/v1/auth/me",
+            headers={"Origin": "http://origen-ajeno.invalid"},
+            data={"display_name": str(admin_before["display_name"])},
+        )
+        assert csrf_foreign.status == 403, csrf_foreign.text()
+        assert csrf_foreign.json()["error"]["code"] == "ORIGIN_NOT_ALLOWED", csrf_foreign.text()
+        csrf_allowed = admin_context.request.patch(
+            ctx.env.api_base + "/api/v1/auth/me",
+            headers={"Origin": ctx.env.api_base},
+            data={"display_name": str(admin_before["display_name"])},
+        )
+        assert csrf_allowed.status == 200, csrf_allowed.text()
+        assert csrf_allowed.json()["username"] == admin_username_current, csrf_allowed.text()
+
+        open_personal(admin_page)
+        admin_geometry = assert_form_layout(admin_page, "es", admin_before)
+        admin_validation = check_validation_es(admin_page, admin_before)
+
+        # --- User UI: estructura + validacion cliente ---------------------
+        _login(user_page, user_username_current, USER_PASSWORD)
+        open_personal(user_page)
+        user_geometry = assert_form_layout(user_page, "es", user_before)
+        user_validation = check_validation_es(user_page, user_before)
+
+        # --- USERNAME_TAKEN en UI (case-insensitive) ----------------------
+        user_submit = user_page.locator('[data-testid="account-submit"]')
+        user_page.locator('[data-testid="account-display-name"]').fill(
+            str(user_before["display_name"])
+        )
+        user_page.locator('[data-testid="account-username"]').fill(
+            str(admin_before["username"]).upper()
+        )
+        user_page.locator('[data-testid="account-email"]').fill(str(user_before["email"] or ""))
+        with user_page.expect_response(
+            lambda response: response.url.endswith("/api/v1/auth/me")
+            and response.request.method == "PATCH",
+            timeout=30_000,
+        ) as username_taken_response:
+            user_submit.click()
+        username_taken = username_taken_response.value
+        assert username_taken.status == 409, username_taken.text()
+        assert username_taken.json()["error"]["code"] == "USERNAME_TAKEN", username_taken.text()
+        user_error = user_page.locator('[data-testid="account-error"]')
+        user_error.wait_for(state="visible", timeout=10_000)
+        assert (
+            user_error.inner_text().strip() == "Ese nombre de usuario ya est\u00e1 en uso."
+        ), user_error.inner_text()
+        assert user_page.locator('[data-testid="account-username"]').input_value() == str(
+            admin_before["username"]
+        ).upper()
+        assert expect(ctx.user.request("GET", "/api/v1/auth/me"), 200).json() == user_before
+        assert (
+            user_page.locator(".topbar .topbar-user-name").inner_text().strip()
+            == str(user_before["display_name"])
+        )
+
+        # --- EMAIL_TAKEN en UI (email de admin en mayusculas) -------------
+        admin_temp = ctx.admin.request(
+            "PATCH", "/api/v1/auth/me", json_body={"email": admin_temp_email}
+        )
+        admin_temp_body = expect(admin_temp, 200).json()
+        assert admin_temp_body["email"] == admin_temp_email, admin_temp_body
+        user_page.locator('[data-testid="account-display-name"]').fill(
+            str(user_before["display_name"])
+        )
+        user_page.locator('[data-testid="account-username"]').fill(str(user_before["username"]))
+        user_page.locator('[data-testid="account-email"]').fill(admin_temp_email.upper())
+        with user_page.expect_response(
+            lambda response: response.url.endswith("/api/v1/auth/me")
+            and response.request.method == "PATCH",
+            timeout=30_000,
+        ) as email_taken_response:
+            user_submit.click()
+        email_taken = email_taken_response.value
+        assert email_taken.status == 409, email_taken.text()
+        assert email_taken.json()["error"]["code"] == "EMAIL_TAKEN", email_taken.text()
+        user_page.wait_for_function(
+            """() => document.querySelector('[data-testid="account-error"]')
+                ?.textContent.trim() === 'Ese correo electr\u00f3nico ya est\u00e1 en uso.'""",
+            timeout=10_000,
+        )
+        assert expect(ctx.user.request("GET", "/api/v1/auth/me"), 200).json() == user_before
+
+        # --- Admin edita nombre/usuario/email desde UI --------------------
+        admin_page.locator('[data-testid="account-display-name"]').fill(
+            f"  {admin_new_display}  "
+        )
+        admin_page.locator('[data-testid="account-username"]').fill(admin_new_username)
+        admin_page.locator('[data-testid="account-email"]').fill(f"  {admin_new_email}  ")
+        admin_url_before_save = admin_page.url
+        with admin_page.expect_response(
+            lambda response: response.url.endswith("/api/v1/auth/me")
+            and response.request.method == "PATCH",
+            timeout=30_000,
+        ) as admin_saved_response:
+            admin_page.locator('[data-testid="account-submit"]').click()
+        admin_saved = admin_saved_response.value
+        assert admin_saved.status == 200, admin_saved.text()
+        admin_saved_body = admin_saved.json()
+        assert admin_saved_body["display_name"] == admin_new_display, admin_saved_body
+        assert admin_saved_body["username"] == admin_new_username, admin_saved_body
+        assert admin_saved_body["email"] == admin_new_email, admin_saved_body
+        assert admin_saved_body["role"] == "admin" and admin_saved_body["is_active"] is True
+        admin_success = admin_page.locator('[data-testid="account-success"]')
+        admin_success.wait_for(state="visible", timeout=10_000)
+        assert admin_success.inner_text().strip() == "Datos de la cuenta actualizados."
+        admin_page.wait_for_function(
+            """(name) => document.querySelector('.topbar .topbar-user-name')
+                ?.textContent.trim() === name""",
+            arg=admin_new_display,
+            timeout=10_000,
+        )
+        assert admin_page.url == admin_url_before_save, admin_page.url
+        assert (
+            admin_page.locator(".topbar .topbar-user-name").inner_text().strip()
+            == admin_new_display
+        )
+        assert admin_page.locator('[data-testid="account-display-name"]').input_value() == (
+            admin_new_display
+        )
+        assert admin_page.locator('[data-testid="account-username"]').input_value() == (
+            admin_new_username
+        )
+        assert admin_page.locator('[data-testid="account-email"]').input_value() == admin_new_email
+        admin_username_current = admin_new_username
+
+        # --- Sesion activa tras cambiar username: token, cookie y login ---
+        admin_after = expect(ctx.admin.request("GET", "/api/v1/auth/me"), 200).json()
+        assert admin_after["username"] == admin_new_username
+        assert admin_after["display_name"] == admin_new_display
+        assert admin_after["email"] == admin_new_email
+        assert admin_after["role"] == "admin" and admin_after["is_active"] is True
+        browser_me = admin_page.evaluate(
+            """async () => {
+                const response = await fetch('/api/v1/auth/me', { credentials: 'include' });
+                return { status: response.status, body: await response.json() };
+            }"""
+        )
+        assert browser_me["status"] == 200 and browser_me["body"]["username"] == admin_new_username
+        old_admin_login = ctx.anon.request(
+            "POST",
+            "/api/v1/auth/login",
+            json_body={"username": admin_before["username"], "password": ADMIN_PASSWORD},
+        )
+        assert old_admin_login.status == 401, old_admin_login.text()
+        new_admin_client = ApiClient.login(ctx.env.api_base, admin_new_username, ADMIN_PASSWORD)
+        assert (
+            expect(new_admin_client.request("GET", "/api/v1/auth/me"), 200).json()["username"]
+            == admin_new_username
+        )
+
+        # Persistencia tras recarga real y borrado de email con vacio.
+        admin_page.reload(wait_until="domcontentloaded")
+        admin_page.wait_for_selector(".app-shell .topbar", timeout=20_000)
+        admin_page.wait_for_function(
+            """(name) => document.querySelector('.topbar .topbar-user-name')
+                ?.textContent.trim() === name""",
+            arg=admin_new_display,
+            timeout=20_000,
+        )
+        open_personal(admin_page)
+        assert_form_layout(admin_page, "es", admin_after)
+        admin_page.locator('[data-testid="account-email"]').fill("")
+        with admin_page.expect_response(
+            lambda response: response.url.endswith("/api/v1/auth/me")
+            and response.request.method == "PATCH",
+            timeout=30_000,
+        ) as cleared_response:
+            admin_page.locator('[data-testid="account-submit"]').click()
+        cleared = cleared_response.value
+        assert cleared.status == 200, cleared.text()
+        cleared_body = cleared.json()
+        assert cleared_body["email"] is None, cleared_body
+        assert cleared_body["display_name"] == admin_new_display
+        assert cleared_body["username"] == admin_new_username
+        admin_success.wait_for(state="visible", timeout=10_000)
+        admin_after_clear = expect(ctx.admin.request("GET", "/api/v1/auth/me"), 200).json()
+        assert admin_after_clear["email"] is None, admin_after_clear
+        admin_page.reload(wait_until="domcontentloaded")
+        admin_page.wait_for_selector(".app-shell .topbar", timeout=20_000)
+        open_personal(admin_page)
+        assert_form_layout(admin_page, "es", admin_after_clear)
+
+        # --- User edita nombre/usuario/email desde UI ---------------------
+        user_page.locator('[data-testid="account-display-name"]').fill(user_new_display)
+        user_page.locator('[data-testid="account-username"]').fill(user_new_username)
+        user_page.locator('[data-testid="account-email"]').fill(user_new_email)
+        with user_page.expect_response(
+            lambda response: response.url.endswith("/api/v1/auth/me")
+            and response.request.method == "PATCH",
+            timeout=30_000,
+        ) as user_saved_response:
+            user_submit.click()
+        user_saved = user_saved_response.value
+        assert user_saved.status == 200, user_saved.text()
+        user_saved_body = user_saved.json()
+        assert user_saved_body["display_name"] == user_new_display, user_saved_body
+        assert user_saved_body["username"] == user_new_username, user_saved_body
+        assert user_saved_body["email"] == user_new_email, user_saved_body
+        assert user_saved_body["role"] == "user" and user_saved_body["is_active"] is True
+        user_success = user_page.locator('[data-testid="account-success"]')
+        user_success.wait_for(state="visible", timeout=10_000)
+        assert user_success.inner_text().strip() == "Datos de la cuenta actualizados."
+        user_page.wait_for_function(
+            """(name) => document.querySelector('.topbar .topbar-user-name')
+                ?.textContent.trim() === name""",
+            arg=user_new_display,
+            timeout=10_000,
+        )
+        user_after = expect(ctx.user.request("GET", "/api/v1/auth/me"), 200).json()
+        assert user_after["username"] == user_new_username
+        assert user_after["display_name"] == user_new_display
+        assert user_after["email"] == user_new_email
+        assert user_after["role"] == "user" and user_after["is_active"] is True
+        old_user_login = ctx.anon.request(
+            "POST",
+            "/api/v1/auth/login",
+            json_body={"username": user_before["username"], "password": USER_PASSWORD},
+        )
+        assert old_user_login.status == 401, old_user_login.text()
+        new_user_client = ApiClient.login(ctx.env.api_base, user_new_username, USER_PASSWORD)
+        assert (
+            expect(new_user_client.request("GET", "/api/v1/auth/me"), 200).json()["username"]
+            == user_new_username
+        )
+        user_page.reload(wait_until="domcontentloaded")
+        user_page.wait_for_selector(".app-shell .topbar", timeout=20_000)
+        user_page.wait_for_function(
+            """(name) => document.querySelector('.topbar .topbar-user-name')
+                ?.textContent.trim() === name""",
+            arg=user_new_display,
+            timeout=20_000,
+        )
+        open_personal(user_page)
+        assert_form_layout(user_page, "es", user_after)
+        user_username_current = user_new_username
+
+        # --- ES/EN, Claro/Oscuro y 360 px sin overflow --------------------
+        visual_admin = expect(ctx.admin.request("GET", "/api/v1/auth/me"), 200).json()
+        english_validation_patches: list[str] = []
+        for width, height, theme, language in (
+            (1440, 900, "light", "Espa\u00f1ol"),
+            (1440, 900, "dark", "English"),
+            (360, 800, "light", "Espa\u00f1ol"),
+            (360, 800, "dark", "English"),
+        ):
+            code = "es" if language == "Espa\u00f1ol" else "en"
+            label = f"{width}x{height}-{theme}-{code}"
+            context, page = _ui_context(ctx, viewport={"width": width, "height": height})
+            try:
+                _login(page, admin_username_current, ADMIN_PASSWORD)
+                if theme == "dark":
+                    _theme(page, "dark")
+                if language != "Espa\u00f1ol":
+                    _language(page, language)
+                    page.wait_for_function("() => document.documentElement.lang === 'en'")
+                else:
+                    page.wait_for_function("() => document.documentElement.lang === 'es'")
+                open_personal(page)
+                layout = assert_form_layout(page, code, visual_admin)
+                overflow = _measure_overflow(page)
+                assert overflow["overflow"] <= 0, (label, overflow)
+                captures[label] = _capture_evidence(
+                    page, evidence / f"{evidence_prefix}-account-{label}.png"
+                )
+                if label == "1440x900-dark-en":
+
+                    def on_request(request: Any) -> None:
+                        if request.method == "PATCH" and request.url.endswith(
+                            "/api/v1/auth/me"
+                        ):
+                            english_validation_patches.append(request.url)
+
+                    page.on("request", on_request)
+                    try:
+                        page.locator('[data-testid="account-display-name"]').fill("")
+                        page.locator('[data-testid="account-submit"]').click()
+                        display_error = page.locator("#account-display-name-error")
+                        display_error.wait_for(state="visible", timeout=10_000)
+                        assert (
+                            display_error.inner_text().strip() == "Display name is required."
+                        ), display_error.inner_text()
+                        assert english_validation_patches == []
+                    finally:
+                        page.remove_listener("request", on_request)
+                measurements[label] = {
+                    "overflow": overflow["overflow"],
+                    "language": language,
+                    "theme": theme,
+                    "layout": layout,
+                }
+            finally:
+                context.close()
+
+        assert [entry for entry in ctx.recorder.network_events if "HTTP 5" in entry] == (
+            server_errors_before
+        )
+        return {
+            "admin": {
+                "before": admin_before["username"],
+                "after_username": admin_new_username,
+                "after_display": admin_new_display,
+                "email_cleared": True,
+            },
+            "user": {
+                "before": user_before["username"],
+                "after_username": user_new_username,
+                "after_display": user_new_display,
+            },
+            "security": {
+                "anon_401": True,
+                "role_escalation_422": True,
+                "csrf_no_origin_403": True,
+                "csrf_foreign_403": True,
+                "csrf_allowed_200": True,
+                "old_admin_login_401": True,
+                "new_admin_login_200": True,
+                "old_user_login_401": True,
+                "new_user_login_200": True,
+                "session_valid_after_username_change": True,
+            },
+            "username_taken_ui": "Ese nombre de usuario ya est\u00e1 en uso.",
+            "email_taken_ui": "Ese correo electr\u00f3nico ya est\u00e1 en uso.",
+            "validation": {
+                "admin": admin_validation,
+                "user": user_validation,
+                "english": "Display name is required.",
+            },
+            "layout_admin": admin_geometry,
+            "layout_user": user_geometry,
+            "measurements": measurements,
+            "captures": captures,
+            "topbar_instant_refresh": True,
+            "reload_persisted": True,
+            "restored": True,
+        }
+    finally:
+        if admin_context is not None:
+            admin_context.close()
+        if user_context is not None:
+            user_context.close()
+        restore_errors: list[str] = []
+        for label, client, original in (
+            ("admin", ctx.admin, admin_before),
+            ("user", ctx.user, user_before),
+        ):
+            restore_payload = {
+                "display_name": original["display_name"],
+                "username": original["username"],
+                "email": original["email"] if original["email"] is not None else "",
+            }
+            restore_response = client.request(
+                "PATCH", "/api/v1/auth/me", json_body=restore_payload
+            )
+            if restore_response.status != 200:
+                restore_errors.append(f"{label}: HTTP {restore_response.status}")
+        assert not restore_errors, restore_errors
+        restored_admin = expect(ctx.admin.request("GET", "/api/v1/auth/me"), 200).json()
+        restored_user = expect(ctx.user.request("GET", "/api/v1/auth/me"), 200).json()
+        assert restored_admin == admin_before, (restored_admin, admin_before)
+        assert restored_user == user_before, (restored_user, user_before)
+        assert expect(ctx.admin.request("GET", "/api/v1/users"), 200).json() == users_before
+        ApiClient.login(ctx.env.api_base, ADMIN_USERNAME, ADMIN_PASSWORD)
+        ApiClient.login(ctx.env.api_base, USER_USERNAME, USER_PASSWORD)

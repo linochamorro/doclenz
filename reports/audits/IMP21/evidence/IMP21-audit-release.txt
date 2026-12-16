@@ -1,0 +1,54 @@
+P-05-IMP21 - Auditoria independiente - Paquetes v1.0.1 (CA-03)
+=============================================================
+Fecha: 2026-12-15 - Verificacion independiente en memoria de los ZIP de
+dist-releases/ (sin modificar los paquetes).
+
+1) doclenz-update-v1.0.1.zip:
+   - Tamano real: 1039829 bytes (esperado 1039829) -> OK.
+   - SHA-256 real: a53acfec614b01832110036daa199cae66ea279268d4ca9f402379e2c325341e
+     (esperado identico) -> OK.
+   - zipfile.testzip(): None (integridad OK).
+   - Entradas: 114 unicas, sin entradas de directorio, sin duplicados.
+   - manifest.json: format_version=1, app="doclenz", version="1.0.1",
+     built_at=2026-12-16T03:59:16.457355Z, files=113 entradas con path/sha256/size.
+   - Conjunto exacto de files == entradas del ZIP menos manifest.json: OK
+     (missing=[], extra=[]).
+   - SHA-256 y tamano reales de cada una de las 113 entradas vs manifiesto:
+     0 discrepancias. Bytes desempaquetados: 2084342.
+   - VERSION empaquetado: "1.0.1\n".
+   - Archivos prohibidos: 0 (sin data/, .env, .backups/, tests/, reports/,
+     temporary/, .agents/, .pi/, docs/sdd/, IMP/, IMP2/, *.db, *.sqlite*,
+     __pycache__). .env.example presente y permitido por lista blanca.
+   - Ausentes Generar-Release.bat y scripts/install-doclenz.ps1: OK.
+   - Incluye backend/app/modules/auth/routes.py (con operation_id="update_me") y
+     schemas.py (ProfileUpdate extra=forbid), backend/app/modules/settings/updater.py
+     y 5 archivos de frontend/dist; los archivos empaquetados de auth coinciden
+     byte a byte con el arbol de trabajo.
+   - Resumen agrupado: manifest.json=1, .env.example=1, VERSION=1,
+     backend/alembic.ini=1, backend/alembic=7, backend/app=94,
+     backend/pyproject.toml=1, backend/uv.lock=1, frontend/dist=5, tools/dist=2.
+
+2) doclenz-installer-v1.0.1.zip:
+   - Tamano real: 1037470 bytes (esperado 1037470) -> OK.
+   - SHA-256 real: 8ccd4358ab1044828f1e114c3899e9f7d895a33640e3f6014923a054434e4ead
+     (esperado identico) -> OK.
+   - zipfile.testzip(): None.
+   - 4 entradas exactas: Instalar-DocLenz.bat, README-INSTALACION.txt,
+     doclenz-update-v1.0.1.zip, scripts/install-doclenz.ps1.
+   - Payload doclenz-update-v1.0.1.zip identico byte a byte al update ZIP
+     (1039829 bytes) -> OK.
+   - scripts/install-doclenz.ps1 (15348 bytes): fija uv 0.13.15 en URL sin
+     latest, con SHA-256 esperado acd56d3aa1f34368c52f7f5d3230abdf3e17f43247c396c0096821f5219b5c6c
+     comparado con Get-Sha256Hex antes de Expand-Archive; incluye bootstrap
+     interactivo app.modules.auth.bootstrap con hasta 3 intentos.
+   - README-INSTALACION.txt menciona uv 0.13.15 y bootstrap; no menciona 1.0.0.
+
+3) Git y coexistencia:
+   - dist-releases/ ignorado por Git (.gitignore:33) y ausente de git status.
+   - Los ZIP v1.0.0 (update 1037324 B / installer 1034937 B) coexisten en
+     dist-releases/ junto a los v1.0.1.
+   - Evidencia no versionada reports/implementation/IMP21/evidence/IMP21-T03-release-verification.txt
+     coincide con esta verificacion independiente (tamanos, SHA-256, 114/113
+     entradas, 4 entradas de instalador y payload identico).
+
+Conclusion CA-03: CONFORME.

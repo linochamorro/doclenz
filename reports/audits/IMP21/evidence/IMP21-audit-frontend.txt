@@ -1,0 +1,58 @@
+P-05-IMP21 - Auditoria independiente - Frontend y UX (CA-02)
+===========================================================
+Base: db64891 - HEAD auditado: 4014b69 - Fecha: 2026-12-15
+Modo: solo lectura salvo build de verificacion (frontend/dist ignorado por Git).
+
+1) Calidad frontend ejecutada por el Auditor:
+   - pnpm --dir frontend typecheck (tsc --noEmit): exit 0.
+   - pnpm --dir frontend lint (eslint src): exit 0.
+   - pnpm --dir frontend build (tsc --noEmit && vite build): exit 0;
+     warning preexistente de chunk > 500 kB; assets generados:
+     frontend/dist/assets/index-BhF3NXGr.css y frontend/dist/assets/index-CFOJnift.js.
+     Los 5 archivos de frontend/dist coinciden byte a byte con los empaquetados
+     en doclenz-update-v1.0.1.zip.
+   - Focal vitest (imp21-t02-personal-account, t04-settings, imp4-t05-fix-visor):
+     3 archivos, 35 pruebas passed (16 nuevas + regresiones) (exit 0).
+   - Suite completa pnpm --dir frontend test: 92 archivos, 771 pruebas passed (exit 0).
+   - pnpm --dir frontend audit: No known vulnerabilities found (exit 0).
+
+2) Revision estatica de PersonalTab.tsx, AuthProvider.tsx, Topbar.tsx,
+   dictionaries.ts y styles.css:
+   - Formulario account-form (data-testid) dentro de PersonalTab.tsx:242-342,
+     ubicado encima de settings-password-form (linea 344) y con estados propios
+     accountSaving/accountSuccess/accountFormError/accountFieldErrors.
+   - Precarga desde useAuth().user y sincronizacion por user.id
+     (PersonalTab.tsx:114-138); no pisa edicion en curso del mismo usuario.
+   - validateAccount (PersonalTab.tsx:64-109) alineado al backend:
+     display_name recortado 1..120; username recortado 3..64, sin espacios y con
+     patron ^[A-Za-z0-9][A-Za-z0-9._-]*$; email opcional <=254 con patron basico;
+     correo vacio se envia como "".
+   - Envio request<UserResponse>("PATCH", endpoints.me(), payload)
+     (PersonalTab.tsx:154) con credentials include del cliente HTTP; solo envia
+     display_name, username y email.
+   - accountErrorKey (PersonalTab.tsx:43-62) mapea USERNAME_TAKEN, EMAIL_TAKEN,
+     EMPTY_UPDATE/422 y generico a claves i18n ES/EN; nunca muestra str(exc) ni rutas.
+   - AuthProvider.tsx:99-105: updateUser actualiza setUser y
+     queryClient.setQueryData(keys.me, next); login/logout/isLoading conservan su
+     comportamiento. Topbar.tsx:23 muestra user.display_name al instante.
+   - Accesibilidad: labels htmlFor, aria-required en nombre/usuario, aria-invalid,
+     aria-describedby hacia errores role=alert, exito role=status, errores de
+     servidor role=alert; foco visible global y de campos en styles.css.
+   - Estilos: .settings-account-form max-width 520 px, separador inferior,
+     .field-error y borde aria-invalid (styles.css:1874-1904), tokens semantico
+     Claro/Oscuro y cero gradientes.
+
+3) Evidencia visual T02 revisada:
+   reports/implementation/IMP21/evidence/IMP21-T02-measurements.json: 9 casos
+   (Claro/Oscuro 1366x768, 1440x900, 360x800; EN; exito; validacion), overflow
+   false en los 9, consoleErrors 0, pageErrors 0, accountAbovePassword true.
+   Account width: 520 px (360x800: 286 px segun JSON). Los 9 PNG de evidencia
+   T02 existen. Nota documental: el reporte Designer §4 indica 318 px en 360x800
+   (ver hallazgo INFO I01).
+   docs/images conserva 16 PNG imp-*.
+
+4) Documentacion: docs/architecture/04-api-and-component-contract.md §23
+   (linea 252) coherente con el formulario, el contrato PATCH api/v1/auth/me,
+   AccountProfileUpdate, errores traducidos, refresco inmediato y pruebas.
+
+Conclusion CA-02: CONFORME.
