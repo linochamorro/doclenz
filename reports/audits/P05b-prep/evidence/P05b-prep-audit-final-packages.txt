@@ -1,0 +1,35 @@
+P05b-prep — Reauditoría final acotada — paquetes v1.0.0 en dist-releases/
+========================================================================
+Fecha: 2026-12-15 · HEAD esperado: ac2c8b0
+Verificación independiente con Python (zipfile/hashlib, solo lectura).
+
+doclenz-update-v1.0.0.zip:
+- Tamaño: 1037324 bytes
+- SHA-256: 778addcb7bd5bd5d14a14013112db43e479cf48ab6c88cb9efea89383fa5bb77
+- Entradas: 114 (manifest.json + 113 archivos); conjunto exacto manifiesto == ZIP.
+- manifest: format_version=1, app=doclenz, version=1.0.0; VERSION empaquetado "1.0.0\n";
+  manifest.version coincide con VERSION y con VERSION raíz (1.0.0).
+- SHA-256 y tamaños de las 113 entradas: 0 discrepancias.
+- Rutas prohibidas (data, .backups, .git, .venv, node_modules, tests, reports, temporary,
+  .agents, .pi, imp, imp2, docs/sdd, .env/.env.* salvo .env.example, *.db/sqlite*):
+  0 hallazgos.
+- Sin Generar-Release.bat ni build-release.py.
+- Todas las entradas son idénticas byte a byte al árbol de trabajo/HEAD (incluidos
+  VERSION, .env.example, backend/app, backend/uv.lock, tools/dist/Iniciar-DocLenz.bat,
+  tools/dist/apply-update.ps1 y frontend/dist).
+
+doclenz-installer-v1.0.0.zip:
+- Tamaño: 1034937 bytes
+- SHA-256: e53ebc666da7a8508dbd909605a773ff958d0938d85384a89516a99f12cb1260
+- Entradas exactas (4): Instalar-DocLenz.bat, scripts/install-doclenz.ps1,
+  README-INSTALACION.txt, doclenz-update-v1.0.0.zip.
+- Payload embebido idéntico byte a byte al update ZIP de dist-releases.
+- Instalar-DocLenz.bat, scripts/install-doclenz.ps1 y README-INSTALACION.txt coinciden
+  byte a byte con tools/dist/ del HEAD ac2c8b0.
+- scripts/install-doclenz.ps1 incluye app.modules.auth.bootstrap y uv fijado 0.13.15 +
+  SHA-256 oficial; sin Get-Command; README incluye bootstrap/12 caracteres.
+
+Estado Git:
+- dist-releases/ está ignorado (.gitignore:33;) y no aparece en git status.
+- Paquetes generados el 2026-12-15 20:48 tras ac2c8b0; corresponden a VERSION 1.0.0 y al
+  contenido de HEAD ac2c8b0.

@@ -1,0 +1,59 @@
+{
+  "apply_payload_reverify": true,
+  "installer_100": {
+    "entries": 4,
+    "installer_bytes": 1034543,
+    "payload_sha256": "15b5ce91d4dc63592eaca06d6f73e9bc9cb9536bc8664f47d1b9c329b94abd08",
+    "version": "1.0.0"
+  },
+  "installer_101": {
+    "entries": 4,
+    "installer_bytes": 1034531,
+    "payload_sha256": "98768abba90eb15041890ee6db76b7e06ad1baa80cac4d30c03e3c59b28cb5d9",
+    "version": "1.0.1"
+  },
+  "installer_dev_ancestor_check": true,
+  "invoke_expression": 0,
+  "jwt_secret_removed": true,
+  "powershell_parser": [
+    "PARSE_OK install-doclenz.ps1",
+    "PARSE_OK apply-update.ps1"
+  ],
+  "prohibited_entries": 0,
+  "pycache_entries": 0,
+  "update_100": {
+    "entries": 114,
+    "file_count": 113,
+    "manifest_keys": [
+      "app",
+      "built_at",
+      "files",
+      "format_version",
+      "version"
+    ],
+    "total_bytes": 2072125,
+    "version": "1.0.0",
+    "version_content": "1.0.0\\n",
+    "zip_bytes": 1037324,
+    "zip_sha256": "15b5ce91d4dc63592eaca06d6f73e9bc9cb9536bc8664f47d1b9c329b94abd08"
+  },
+  "update_101": {
+    "entries": 114,
+    "file_count": 113,
+    "manifest_keys": [
+      "app",
+      "built_at",
+      "files",
+      "format_version",
+      "version"
+    ],
+    "total_bytes": 2072125,
+    "version": "1.0.1",
+    "version_content": "1.0.1\\n",
+    "zip_bytes": 1037322,
+    "zip_sha256": "98768abba90eb15041890ee6db76b7e06ad1baa80cac4d30c03e3c59b28cb5d9"
+  },
+  "version": "1.0.0",
+  "version_101": "1.0.1",
+  "workdir": "tests/.tmp/imp20-release-f3c12c059e96"
+}

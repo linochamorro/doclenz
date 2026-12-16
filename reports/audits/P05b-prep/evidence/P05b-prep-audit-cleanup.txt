@@ -1,0 +1,32 @@
+P05b-prep — Auditoría F05-T05 pre-release — CA-01 limpieza y G-11
+==================================================================
+Fecha: 2026-12-15
+Base: 874d130 · HEAD auditado: 5829c97 (commit P05BP-T01)
+
+Comprobaciones de solo lectura ejecutadas:
+- Test-Path temporary = False
+- Test-Path tests/.tmp = False (al inicio; un Tester concurrente lo recreó después durante la
+  auditoría — ver P05b-prep-audit-hygiene.txt y el hallazgo INFO I02 del reporte)
+- docs/images: 16 archivos, todos PNG imp-01..imp-08 claro/oscuro:
+  imp-01-login-light.png, imp-01-login-dark.png
+  imp-02-home-summary-light.png, imp-02-home-summary-dark.png
+  imp-03-library-receipts-light.png, imp-03-library-receipts-dark.png
+  imp-04-import-folder-light.png, imp-04-import-folder-dark.png
+  imp-05-viewer-receipt-items-light.png, imp-05-viewer-receipt-items-dark.png
+  imp-06-search-citations-light.png, imp-06-search-citations-dark.png
+  imp-07-evals-light.png, imp-07-evals-dark.png
+  imp-08-settings-team-light.png, imp-08-settings-team-dark.png
+- PNG obsoletos 01-home-*.png .. 07-settings-*.png en docs/images: 0
+- git ls-files sin temporary/, tests/.tmp/, dist-releases/, *.zip ni docs/images/0x-*
+- git grep de los 14 nombres obsoletos en README.md y tests: 0 referencias
+  (solo coincidencias textuales en docs/architecture/04-api-and-component-contract.md
+  sobre nombres de pruebas, no imágenes, y en el paquete P-05b-prep).
+- git show --name-status 5829c97: altas/modificaciones/bajas limitadas a LICENSE, README.md,
+  backend/pyproject.toml, backend/uv.lock, 14 PNG obsoletos de docs/images/, paquete P-05b-prep,
+  frontend/package.json, frontend/pnpm-lock.yaml, 5 fuentes frontend, reportes/evidencias P05BP-T01,
+  tests de frontend/integración/unitarios y 3 archivos tools/dist. Nada fuera de alcance.
+- data/ y .env existen en el árbol local, están ignorados por Git y no están versionados.
+- IMP/ e IMP2/ no están presentes en el árbol de trabajo actual ni versionados; el commit no
+  contiene entradas para ellos. Observación de entorno registrada como INFO (I01).
+
+Conclusión CA-01: CONFORME (G-11 respetado; temporary/ y tests/.tmp/ ausentes).

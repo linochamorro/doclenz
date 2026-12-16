@@ -1,0 +1,10 @@
+COUNTS={"failed": 0, "passed": 107, "screenshots": 16, "total": 107}
+SCENARIOS_TOTAL=107
+SCENARIOS_PASSED=107
+SCENARIOS_FAILED=0
+GATE_TEARDOWN=port 8000: 0 listeners | port 5173: 0 listeners | workdir removed: yes | capturas reescritas: solo imp-05-viewer-receipt-items-{light,dark}.png
+CONSOLE_KEYS=console_events,network_events,page_errors,teardown
+PAGE_ERRORS=0
+SERVER_5XX=0
+CONSOLE_SUMMARY={"console_events": 173, "page_errors": 0, "network_events": 172, "teardown": 4}
+RESULTS_KEYS=console_events,counts,generated_at,network_events,page_errors,scenarios,screenshots,teardown

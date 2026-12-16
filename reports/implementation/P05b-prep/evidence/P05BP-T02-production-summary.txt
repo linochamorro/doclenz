@@ -1,0 +1,16 @@
+FILE P05BP-T02-ca02-production.json EXISTS True
+  PAGE_ERRORS 0
+  HTTP_5XX 0
+  INDEX_MATCHES_REAL_DIST True
+  ASSET_COUNT 2
+  VERSION None
+  CSRF {"delete_8000": 204, "delete_foreign": 403, "patch_8000": 200, "patch_foreign": 403, "patch_localhost": 200}
+FILE P05BP-T02-ca03-release.json EXISTS True
+  VERSION 1.0.0 VERSION_101 1.0.1
+  PROHIBITED 0 PYCACHE 0
+  PS_PARSER ['PARSE_OK install-doclenz.ps1', 'PARSE_OK apply-update.ps1']
+  UPDATE_100_ENTRIES 114 INSTALLER_100 4
+FILE P05BP-T02-ca04-update.json EXISTS True
+  UPDATE_STATUS see keys
+  KEYS admin_5xx,admin_console_errors_expected_4xx,admin_page_errors,app_root,backups_count_after,captures,document_id,documents_preserved,env_marker_preserved,env_sha256_before,expected_file_count,expected_total_bytes,l01_empty_files_rejected,l01_valid_v101_accepted,l01_version_mismatch_rejected,observations,preventive_backup,sentinel_preserved,update_staging_clean,user_5xx,user_page_errors,users_preserved,version_after,workdir,zip_v100,zip_v101
+  user_page_errors 0

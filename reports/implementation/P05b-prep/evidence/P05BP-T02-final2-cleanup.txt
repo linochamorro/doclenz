@@ -1,0 +1,16 @@
+P05BP-T02 - re-verificacion final acotada ac2c8b0
+==============================================
+HEAD=ac2c8b0 (delta 5829c97..ac2c8b0)
+Test-Path temporary=False
+Test-Path tests/.tmp=False
+listeners_8000_5173=0
+dist-releases_exists=True (ignorado por Git; git status dist-releases = 0 lineas)
+update_zip=doclenz-update-v1.0.0.zip bytes=1037324 sha256=778addcb7bd5bd5d14a14013112db43e479cf48ab6c88cb9efea89383fa5bb77
+installer_zip=doclenz-installer-v1.0.0.zip bytes=1034937 sha256=e53ebc666da7a8508dbd909605a773ff958d0938d85384a89516a99f12cb1260
+docs_images_imp_count=16
+docs_images_aggregate_sha256=2216666cd0f778019828dfe07a7d025680479d1ed9f7ce26beb310c30d4f5eb5
+docs_images_matches_baseline=True
+tracked_modified_files=0
+check_hygiene=0
+git_commit=False
+git_push=False

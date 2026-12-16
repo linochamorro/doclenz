@@ -1,0 +1,35 @@
+P05b-prep — Auditoría F05-T05 pre-release — instalador y release
+================================================================
+Fecha: 2026-12-15 · HEAD auditado: 5829c97
+
+tools/dist/install-doclenz.ps1:
+- uv fijado a 0.13.15 en URL explícita:
+  https://github.com/astral-sh/uv/releases/download/0.13.15/uv-x86_64-pc-windows-msvc.zip
+- Nombre de asset y SHA-256 verificados contra GitHub API (release 0.13.15):
+  asset uv-x86_64-pc-windows-msvc.zip (id 869648563)
+  digest api: sha256:acd56d3aa1f34368c52f7f5d3230abdf3e17f43247c396c0096821f5219b5c6c
+  script:     acd56d3aa1f34368c52f7f5d3230abdf3e17f43247c396c0096821f5219b5c6c (coincide)
+- Sin /latest/ ni releases/latest; sin Get-Command uv de PATH; sin Invoke-Expression/iex.
+- Orden confirmado (líneas 258-265): Invoke-WebRequest -> Get-Sha256Hex -> comparación
+  $actualUvSha256 -ne $uvExpectedSha256 (throw) -> Expand-Archive.
+- El finally elimina $uvZip siempre; el fallo de hash lanza error y aborta el script/bat.
+- Instalación aislada: uv.exe, Python 3.12 y caché bajo destino/tools; backend/.venv local;
+  uv sync --no-dev.
+- .env generado solo si falta, con DOCLENZ_AUTH_SECRET desde RandomNumberGenerator
+  (New-RandomHex -ByteCount 32); sin secretos fijos; LLM_ENABLED=false; LLM_PROVIDER=disabled.
+- Parser PowerShell OK (install-doclenz.ps1 y apply-update.ps1).
+- Residual LOW L02: si ya existe destino/tools/uv/uv.exe se reutiliza sin revalidar hash.
+
+tools/dist/Generar-Release.bat:
+- Lee versión por defecto de VERSION, pide versión, rechaza vacía, llama
+  `uv run --project backend python tools/scripts/build-release.py --version "%VER%"`,
+  comprueba errorlevel, abre dist-releases con explorer.exe y pausa/exit 1 en error.
+- Exclusiones: build-release.py usa whitelist exacta/prefijos (no incluye Generar-Release.bat);
+  installer ZIP escribe exactamente 4 entradas. Test sintético en
+  tests/unit/test_imp20_build_release.py:82,187,200 afirma ausencia en ambos ZIP.
+
+build-release.py / updater.py:
+- Sin cambios en 874d130..5829c97 (no figuran en git show --name-status 5829c97).
+- Propiedades revisadas: guardia de junctions/symlinks/reparse en recorrido con os.scandir,
+  whitelist/prohibidos, SHA-256 y tamaño reales en manifiesto/ZIP, VERSION sellado y coherente
+  con manifest.version, rutas protegidas, staging confinado, aplicación atómica y rollback.

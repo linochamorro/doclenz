@@ -1,0 +1,46 @@
+P05b-prep — Reauditoría final acotada — instalador, bootstrap y L02
+===================================================================
+Fecha: 2026-12-15 · HEAD auditado: ac2c8b0
+
+Bootstrap del administrador inicial (tools/dist/install-doclenz.ps1:312-340):
+- Orden comprobado en código: Import-DotEnvToProcess -Path $envPath (línea 312) ->
+  Push-Location $backendDir -> & $venvPython -m alembic upgrade head (319-320) ->
+  mensaje interactivo (323) -> bucle for ($attempt = 1; $attempt -le 3; $attempt++)
+  con & $venvPython -m app.modules.auth.bootstrap (325-334) -> si los 3 fallan,
+  throw 'No se pudo crear el administrador inicial de DocLenz.' (335-337).
+- Iniciar-DocLenz.bat y New-DocLenzShortcut se crean después (342-356); un fallo del
+  bootstrap termina el script por ErrorActionPreference = Stop y no deja accesos directos.
+- No se pasan contraseñas por parámetros ni se capturan en variables/logs; bootstrap.py
+  usa getpass para contraseña y confirmación (mínimo 12 caracteres, dos veces).
+- getpass en consola Windows/PowerShell 5.1 usa msvcrt y hereda la consola de
+  Instalar-DocLenz.bat; la entrada es interactiva en consola real.
+- .env queda en la raíz destino con $destination = GetFullPath($selected) (ruta definitiva,
+  sin %LOCALAPPDATA% literal): URL SQLAlchemy sqlite+pysqlite hacia la BD en data/doclenz.db
+  del destino (ruta absoluta resuelta), DOCLENZ_AUTH_SECRET aleatorio de 64 hex (32 bytes),
+  DOCLENZ_MANAGED_RESTART=1 y LLM_ENABLED=false/LLM_PROVIDER=disabled; DOCLENZ_APP_ROOT lo
+  fija Iniciar-DocLenz.bat al arrancar.
+  Import-DotEnvToProcess lo carga en el proceso y config.py (env_file en la raíz destino)
+  lo lee; bootstrap normaliza la URL absoluta Windows con sqlite_url.py y aplica/valida
+  con el mismo .env. Alembic upgrade es idempotente y bootstrap también lo ejecuta.
+- Mensaje y README/README-INSTALACION describen usuario, nombre visible, email opcional y
+  contraseña ≥12 caracteres escrita dos veces; hasta 3 intentos.
+
+L02 (reutilización uv.exe sin rehash) — CERRADO:
+- tools/dist/install-doclenz.ps1:254-274: si existe $uvDir se elimina, se recrea,
+  se descarga SIEMPRE el ZIP fijado
+  https://github.com/astral-sh/uv/releases/download/0.13.15/uv-x86_64-pc-windows-msvc.zip,
+  se calcula Get-Sha256Hex y se compara con
+  acd56d3aa1f34368c52f7f5d3230abdf3e17f43247c396c0096821f5219b5c6c (coincide con
+  digest oficial del asset verificado en GitHub API) antes de Expand-Archive;
+  finally elimina siempre el ZIP; luego localiza/copia uv.exe y usa $resolvedUv = $uvExe.
+- Sin /latest/ ni releases/latest; sin Get-Command; sin Invoke-Expression/iex.
+- Parser PowerShell OK para install-doclenz.ps1 y apply-update.ps1.
+- Prueba estática actualizada en tests/unit/test_imp20_build_release.py:495-529:
+  sin Test-Path $uvExe antes de descarga, Remove-Item/New-Item uvDir antes de descarga,
+  orden download < hash < comparación < extracción < limpieza, sin Get-Command/$uvCommand.
+- Riesgo nuevo residual L03 (LOW): Remove-Item -LiteralPath $uvDir -Recurse -Force sobre
+  un tools/uv preexistente que fuera junction/symlink en Windows PowerShell 5.1 podría
+  seguir el reparse point y borrar contenido del destino enlazado. Requiere destino
+  elegido por el usuario con reparse point preexistente (amenaza local, sin elevación).
+  Fix recomendado: rechazar/eliminar enlace sin recursión (comprobar Attributes ReparsePoint)
+  antes de borrar $uvDir o validar que destino/tools no sea reparse point.

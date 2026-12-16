@@ -1,0 +1,12 @@
+README_ADMIN_INICIAL=True
+README_DOC_usuario=True
+README_DOC_nombre_visible=True
+README_DOC_email_opcional=True
+README_DOC_12_caracteres=True
+README_DOC_dos_veces=True
+README_DOC_hasta_3_intentos=True
+README_DOC_creaste=True
+README_DOC_iniciar_sesi¾n=True
+README_DOC_contrase±a=True
+README_REUTILIZA_UV=False
+README_CONTROL_CHARS=0

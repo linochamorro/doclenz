@@ -1,0 +1,46 @@
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:2416) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18312) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7872) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ Ô£ô ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À helper NDJSON > 1. parsea l├¡neas completas y fragmentos con TextDecoder y devuelve ┬½streamed┬╗ 15ms
+ Ô£ô ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À helper NDJSON > 2. un 2xx no NDJSON con resumen JSON v├ílido se entrega como ┬½complete┬╗ sin fallback 6ms
+ Ô£ô ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À helper NDJSON > 3. un 2xx no interpretable o sin lector lanza ApiError(502, IMPORT_STREAM_INVALID) 4ms
+ Ô£ô ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À helper NDJSON > 4. un fallo del lector a mitad del stream lanza ApiError(502, IMPORT_STREAM_INVALID) 2ms
+ Ô£ô ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À helper NDJSON > 5. 404 y 405 devuelven ┬½unsupported┬╗ para conservar el fallback legado 2ms
+ Ô£ô ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À helper NDJSON > 6. 401 notifica a la sesi├│n y lanza ApiError(401) 2ms
+ Ô£ô ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À helper NDJSON > 7. un error de red al abrir el stream lanza ApiError(0) sin permitir un segundo POST 2ms
+ Ô£ô ../tests/frontend/imp19-t02-import-progress.test.tsx > IMP19-T02 ┬À CA-02 ┬À progreso del modal de carpeta > 1. avanza 0 ÔåÆ 1 ÔåÆ 2, fija el 100 % antes de guardar y navegar 63ms
+ Ô£ô ../tests/frontend/imp19-t02-import-progress.test.tsx > IMP19-T02 ┬À CA-02 ┬À progreso del modal de carpeta > 2. env├¡a el perfil por defecto y `as_draft` junto con el callback de progreso 17ms
+ Ô£ô ../tests/frontend/imp19-t02-import-progress.test.tsx > IMP19-T02 ┬À CA-02 ┬À progreso del modal de carpeta > 4. una parada temprana conserva el avance parcial y no fuerza el 100 % 14ms
+ Ô£ô ../tests/frontend/imp19-t02-import-progress.test.tsx > IMP19-T02 ┬À CA-02 ┬À progreso del modal de carpeta > 3. un error del backend se traduce a su clave i18n sin navegar 17ms
+ Ô£ô ../tests/frontend/imp8-t01-workflow.test.tsx > IMP8-T01 ┬À useReceiptUpload ┬À CA-02 ┬À progreso por fases > 1. subida 0..35, OCR temporizado 35..92 y 100/completed antes de /documents/:id 68ms
+ Ô£ô ../tests/frontend/imp8-t01-workflow.test.tsx > IMP8-T01 ┬À useReceiptUpload ┬À CA-02 ┬À progreso por fases > 2. UNREADABLE_RECEIPT completa al 100 % y navega a /unreadable-review con el File en memoria 11ms
+ Ô£ô ../tests/frontend/imp8-t01-workflow.test.tsx > IMP8-T01 ┬À useReceiptUpload ┬À CA-02 ┬À progreso por fases > 9. desmontar antes del primer `processing` no arranca temporizador ni actualiza estado 7ms
+ Ô£ô ../tests/frontend/imp8-t01-workflow.test.tsx > IMP8-T01 ┬À useReceiptUpload ┬À validaciones locales y errores > 3. extensi├│n no admitida: clave estable y ninguna llamada a la API 4ms
+ Ô£ô ../tests/frontend/imp8-t01-workflow.test.tsx > IMP8-T01 ┬À useReceiptUpload ┬À validaciones locales y errores > 4. archivo de m├ís de 50 MB y cuota llena: claves actuales sin llamar a la API 8ms
+ Ô£ô ../tests/frontend/imp8-t01-workflow.test.tsx > IMP8-T01 ┬À useReceiptUpload ┬À validaciones locales y errores > 5. error del servidor traducido a i18n (nunca str(exc)) y clearError 7ms
+ Ô£ô ../tests/frontend/imp8-t01-workflow.test.tsx > IMP8-T01 ┬À useFolderImportWorkflow ┬À modal, lote y navegaci├│n > 6. abre/cierra el modal e importa una ruta manual con el perfil por defecto 13ms
+ Ô£ô ../tests/frontend/imp8-t01-workflow.test.tsx > IMP8-T01 ┬À useFolderImportWorkflow ┬À modal, lote y navegaci├│n > 7. importa la selecci├│n secuencialmente, conserva el resumen y pinta el 100 % antes de navegar 8ms
+ Ô£ô ../tests/frontend/imp8-t01-workflow.test.tsx > IMP8-T01 ┬À useFolderImportWorkflow ┬À modal, lote y navegaci├│n > 7b. una parada temprana de la selecci├│n conserva el avance parcial sin forzar el 100 % 8ms
+ Ô£ô ../tests/frontend/imp8-t01-workflow.test.tsx > IMP8-T01 ┬À useFolderImportWorkflow ┬À modal, lote y navegaci├│n > 8. error de la petici├│n de importaci├│n traducido a su clave i18n 4ms
+ Ô£ô ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À useImportFolder con progreso real > 5. emite ÔëÑ2 progresos intermedios, resuelve el resumen e invalida las vistas 66ms
+ Ô£ô ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À useImportFolder con progreso real > 6. si el endpoint stream no existe (404) cae limpiamente a import-folder con el mismo cuerpo 14ms
+ Ô£ô ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À useImportFolder con progreso real > 6b. un 2xx JSON de resumen resuelve sin re-POST a import-folder 9ms
+ Ô£ô ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À useImportFolder con progreso real > 6c. un 2xx no interpretable falla con IMPORT_STREAM_INVALID sin re-POST 12ms
+ Ô£ô ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À useImportFolder con progreso real > 6d. un error de red no provoca una segunda importaci├│n ciega 16ms
+ Ô£ô ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À useImportFolder con progreso real > 7. un error estable del stream se propaga como ApiError con su c├│digo 8ms
+ Ô£ô ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À modal con barra determinada y texto vivo > 8. pinta value/max y ┬½Importando archivo X de N (P %) ÔÇö nombre┬╗ 149ms
+ Ô£ô ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À modal con barra determinada y texto vivo > 9. al 100 % muestra el cierre del lote 16ms
+ Ô£ô ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À modal con barra determinada y texto vivo > 10. una parada temprana conserva el avance parcial y muestra el copy ES 17ms
+ Ô£ô ../tests/frontend/imp19-t02-import-stream.test.tsx > IMP19-T02 ┬À CA-02 ┬À modal con barra determinada y texto vivo > 11. una parada temprana muestra el copy EN 18ms
+
+ Test Files  3 passed (3)
+      Tests  31 passed (31)
+   Start at  20:18:14
+   Duration  4.66s (transform 1.66s, setup 2.36s, import 3.05s, tests 619ms, environment 5.78s)
+
