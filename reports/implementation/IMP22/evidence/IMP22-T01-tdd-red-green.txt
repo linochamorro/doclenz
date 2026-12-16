@@ -1,0 +1,37 @@
+IMP22-T01 — TDD RED -> GREEN
+Fecha: 2026-12-16 · Base: 01050b0
+
+RED (comportamiento nuevo/modificado antes de producto):
+  Comando focal:
+    uv run --project backend python -m pytest -c backend/pyproject.toml \
+      tests/unit/test_imp22_updater_windows.py \
+      tests/unit/test_health_and_config.py \
+      tests/integration/ingestion/test_imp20_update_api.py::test_apply_managed_mode_spawns_detached_worker_and_keeps_staging \
+      tests/unit/test_imp20_build_release.py::test_tools_dist_static_security_contract \
+      tests/integration/ingestion/test_imp22_managed_windows.py -q
+  Resultado: 17 failed, 2 passed in 71.31s
+  Desglose aritmetico: 12 fallos en test_imp22_updater_windows.py (falta _pytest_active,
+  falta puerto en launch_managed_update, faltan watchdog/guardas) + 2 fallos en
+  test_health_and_config.py (falta version en HealthPayload) + 1 fallo en
+  test_imp20_update_api.py (sin -Port en argv) + 1 fallo en test_imp20_build_release.py
+  (estaticos de Iniciar-DocLenz.bat/apply-update.ps1) + 1 fallo en la prueba real
+  (health respondia sin version). Los 2 passed son los 2 tests preexistentes de
+  health/config que no dependian del cambio.
+
+GREEN focal (implementacion):
+  Mismos archivos + tests/unit/test_imp20_build_release.py completo:
+    38 passed, 2 skipped in 6.38s
+  Prueba real Windows managed=True:
+    1 passed, 1 warning in 42.28s
+  Evidencia de la prueba real: IMP22-T01-managed-windows.txt
+
+REFACTOR:
+  - Helper _pytest_active() separado y parcheable; constante SHUTDOWN_DELAY_SECONDS=0.75
+    y SHUTDOWN_WATCHDOG_SECONDS=1.5; callback _watchdog_force_exit() con os._exit(0).
+  - Start-DocLenzServer() en apply-update.ps1 centraliza launcher/fallback, DOCLENZ_PORT,
+    --no-browser y WorkingDirectory.
+  - Prueba real con conexion SQLite cerrada explicitamente, limpieza por PID/puerto y por
+    procesos ligados al workdir/puerto, y *_rmtree_retry*; sin rutas absolutas en fuente.
+
+Conteo neto de pruebas backend: 1121 + 14 = 1135 (12 unit nuevas + 1 unit health nueva +
+1 integracion real nueva; 0 skipped nuevos en Windows).

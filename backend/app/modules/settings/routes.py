@@ -610,6 +610,7 @@ async def apply_update(
                 session=session,
                 storage=adapter,
                 managed=updater.managed_restart_enabled(app_settings.managed_restart),
+                port=app_settings.port,
             )
         except updater.UpdateError as error:
             raise HTTPException(

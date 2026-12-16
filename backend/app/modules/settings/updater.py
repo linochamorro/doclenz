@@ -15,6 +15,7 @@ import signal
 import stat
 import subprocess
 import sys
+import threading
 import time
 import zipfile
 from collections.abc import Callable, Sequence
@@ -49,6 +50,8 @@ MAX_UPDATE_COMPRESSION_RATIO = 100
 MIN_RATIO_CHECK_BYTES = 64 * 1024
 MAX_UPDATE_MANIFEST_BYTES = 4 * 1024 * 1024
 MAX_VERSION_FILE_BYTES = 1024
+SHUTDOWN_DELAY_SECONDS = 0.75
+SHUTDOWN_WATCHDOG_SECONDS = 1.5
 
 _VERSION_PATTERN = re.compile(r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
@@ -678,7 +681,7 @@ def managed_restart_enabled(managed_restart: bool) -> bool:
     return os.environ.get("DOCLENZ_MANAGED_RESTART", "").strip().lower() in {"1", "true", "yes"}
 
 
-def launch_managed_update(app_root: Path, job_dir: Path) -> None:
+def launch_managed_update(app_root: Path, job_dir: Path, port: int = 8000) -> None:
     script = app_root / "tools" / "dist" / "apply-update.ps1"
     if not script.is_file() or _is_reparse_point(script):
         raise UpdateError("UPDATE_APPLY_FAILED", status_code=500)
@@ -695,10 +698,12 @@ def launch_managed_update(app_root: Path, job_dir: Path) -> None:
         str(job_dir),
         "-ServerPid",
         str(os.getpid()),
+        "-Port",
+        str(port),
     ]
     if os.name == "nt":
         creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | getattr(
-            subprocess, "DETACHED_PROCESS", 0
+            subprocess, "CREATE_NO_WINDOW", 0
         )
         subprocess.Popen(
             argv,
@@ -730,6 +735,7 @@ def apply_update_archive(
     session: Session,
     storage: LocalQuotaStorageAdapter,
     managed: bool,
+    port: int = 8000,
     migration_runner: Callable[[Path], None] | None = None,
 ) -> UpdateApplyOutcome:
     try:
@@ -751,7 +757,7 @@ def apply_update_archive(
                 raise UpdateError("UPDATE_APPLY_FAILED", status_code=500) from error
         if managed:
             try:
-                launch_managed_update(app_root, job_dir)
+                launch_managed_update(app_root, job_dir, port=port)
             except UpdateError:
                 raise
             except OSError as error:
@@ -783,20 +789,34 @@ def apply_update_archive(
     )
 
 
+def _pytest_active() -> bool:
+    if "pytest" in sys.modules:
+        return True
+    return "PYTEST_CURRENT_TEST" in os.environ
+
+
+def _watchdog_force_exit() -> None:
+    if os.name == "nt":
+        os._exit(0)
+
+
 def running_under_uvicorn() -> bool:
-    if "uvicorn.server" not in sys.modules:
+    if _pytest_active():
         return False
-    if not sys.argv:
-        return False
-    return "uvicorn" in sys.argv[0].lower()
+    return "uvicorn.server" in sys.modules
 
 
-def schedule_process_shutdown(delay: float = 0.5) -> None:
+def schedule_process_shutdown(delay: float = SHUTDOWN_DELAY_SECONDS) -> None:
+    if _pytest_active():
+        return
     time.sleep(delay)
     try:
         signal.raise_signal(signal.SIGINT)
     except (OSError, ValueError):
         pass
+    watchdog = threading.Timer(SHUTDOWN_WATCHDOG_SECONDS, _watchdog_force_exit)
+    watchdog.daemon = True
+    watchdog.start()
 
 
 __all__ = [

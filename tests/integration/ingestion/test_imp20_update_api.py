@@ -477,8 +477,12 @@ def test_apply_managed_mode_spawns_detached_worker_and_keeps_staging(
     _seed_receipt(f02_api)
     script = update_root / "tools" / "dist" / "apply-update.ps1"
     script.parent.mkdir(parents=True)
-    script.write_text("param([string]$AppRoot, [string]$JobDir, [int]$ServerPid = 0)\n", encoding="utf-8")
+    script.write_text(
+        "param([string]$AppRoot, [string]$JobDir, [int]$ServerPid = 0, [int]$Port = 8000)\n",
+        encoding="utf-8",
+    )
     monkeypatch.setattr(f02_api.client.app.state.settings, "managed_restart", True)
+    monkeypatch.setattr(f02_api.client.app.state.settings, "port", 8123)
     calls: list[tuple[list[str], dict[str, Any]]] = []
 
     class _FakeProcess:
@@ -513,6 +517,7 @@ def test_apply_managed_mode_spawns_detached_worker_and_keeps_staging(
     assert job_dir.parent == (update_root / ".update-staging").resolve()
     assert job_dir.is_dir()
     assert "-ServerPid" in argv and argv[argv.index("-ServerPid") + 1] == str(os.getpid())
+    assert "-Port" in argv and argv[argv.index("-Port") + 1] == "8123"
     script_argument = argv[argv.index("-File") + 1]
     assert Path(script_argument).name == "apply-update.ps1"
     assert (job_dir / "payload" / "VERSION").read_text(encoding="utf-8") == "1.0.1\n"

@@ -1,7 +1,9 @@
 param(
   [Parameter(Mandatory = $true)][string]$AppRoot,
   [Parameter(Mandatory = $true)][string]$JobDir,
-  [int]$ServerPid = 0
+  [int]$ServerPid = 0,
+  [int]$Port = 8000,
+  [bool]$NoBrowser = $true
 )
 
 Set-StrictMode -Version Latest
@@ -133,16 +135,60 @@ function Assert-PayloadMatchesArchive {
   }
 }
 
+function Start-DocLenzServer {
+  param([string]$Root, [int]$Port, [bool]$NoBrowser)
+  $launcher = Join-Path $Root 'Iniciar-DocLenz.bat'
+  if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) {
+    $launcher = Join-Path (Join-Path (Join-Path $Root 'tools') 'dist') 'Iniciar-DocLenz.bat'
+  }
+  if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) { return }
+  $env:DOCLENZ_PORT = [string]$Port
+  if ($NoBrowser) {
+    Start-Process -FilePath $launcher -ArgumentList '--no-browser' -WorkingDirectory $Root | Out-Null
+  } else {
+    Start-Process -FilePath $launcher -WorkingDirectory $Root | Out-Null
+  }
+}
+
 $root = [System.IO.Path]::GetFullPath($AppRoot)
 $job = [System.IO.Path]::GetFullPath($JobDir)
 $payload = Join-Path $job 'payload'
 $previous = Join-Path $job 'previous'
 
 if ($ServerPid -gt 0) {
-  $deadline = (Get-Date).AddSeconds(180)
-  while (Get-Process -Id $ServerPid -ErrorAction SilentlyContinue) {
-    if ((Get-Date) -ge $deadline) { throw 'El servidor no se detuvo a tiempo.' }
+  $deadline = (Get-Date).AddSeconds(12)
+  while ((Get-Date) -lt $deadline) {
+    if ($null -eq (Get-Process -Id $ServerPid -ErrorAction SilentlyContinue)) { break }
     Start-Sleep -Milliseconds 250
+  }
+  $remainingProcess = Get-Process -Id $ServerPid -ErrorAction SilentlyContinue
+  if ($null -ne $remainingProcess) {
+    $processPath = $null
+    try {
+      $processPath = [string]$remainingProcess.Path
+    } catch {
+      $processPath = $null
+    }
+    if ([string]::IsNullOrWhiteSpace($processPath)) {
+      throw 'No se pudo verificar la ruta del proceso del servidor; no se forzo el cierre.'
+    }
+    $fullProcessPath = [System.IO.Path]::GetFullPath($processPath)
+    $expectedVenv = [System.IO.Path]::GetFullPath((Join-Path (Join-Path $root 'backend') '.venv'))
+    if (-not $expectedVenv.EndsWith('\')) { $expectedVenv = $expectedVenv + '\' }
+    $fileName = [System.IO.Path]::GetFileName($fullProcessPath)
+    $inVenv = $fullProcessPath.StartsWith($expectedVenv, [System.StringComparison]::OrdinalIgnoreCase)
+    $isPython = [string]::Equals($fileName, 'python.exe', [System.StringComparison]::OrdinalIgnoreCase)
+    if (-not $inVenv -or -not $isPython) {
+      throw 'El proceso del servidor no pertenece al entorno .venv; no se forzo el cierre.'
+    }
+    Stop-Process -Id $ServerPid -Force -ErrorAction SilentlyContinue
+    $forceDeadline = (Get-Date).AddSeconds(5)
+    while ($null -ne (Get-Process -Id $ServerPid -ErrorAction SilentlyContinue)) {
+      if ((Get-Date) -ge $forceDeadline) {
+        throw 'El servidor no se detuvo tras forzar el cierre.'
+      }
+      Start-Sleep -Milliseconds 250
+    }
   }
 }
 
@@ -153,9 +199,11 @@ New-Item -ItemType Directory -Path $previous -Force | Out-Null
 $newFiles = New-Object System.Collections.Generic.List[string]
 $savedFiles = New-Object System.Collections.Generic.List[string]
 $lockChanged = $false
+$currentStep = 'verify-payload'
 
 try {
   Assert-PayloadMatchesArchive -ArchivePath (Join-Path $job 'archive.zip') -PayloadDir $payload
+  $currentStep = 'copy-files'
   $payloadFiles = @(Get-ChildItem -LiteralPath $payload -Recurse -File | Sort-Object FullName)
   foreach ($file in $payloadFiles) {
     $attributes = [System.IO.File]::GetAttributes($file.FullName)
@@ -189,6 +237,7 @@ try {
   }
 
   if ($lockChanged) {
+    $currentStep = 'uv-sync'
     $uvExe = Join-Path (Join-Path (Join-Path $root 'tools') 'uv') 'uv.exe'
     if (-not (Test-Path -LiteralPath $uvExe -PathType Leaf)) {
       $uvCommand = Get-Command -Name uv -ErrorAction SilentlyContinue
@@ -197,10 +246,11 @@ try {
     }
     $env:UV_PYTHON_INSTALL_DIR = Join-Path (Join-Path $root 'tools') 'python'
     $env:UV_CACHE_DIR = Join-Path (Join-Path $root 'tools') 'uv-cache'
-    & $uvExe sync --project (Join-Path $root 'backend') --no-dev
+    & $uvExe sync --project (Join-Path $root 'backend') --no-dev --frozen
     if ($LASTEXITCODE -ne 0) { throw 'uv sync fallo durante la actualizacion.' }
   }
 
+  $currentStep = 'migrate'
   $envFile = Join-Path $root '.env'
   Import-DotEnvToProcess -Path $envFile
   $backendDir = Join-Path $root 'backend'
@@ -214,7 +264,6 @@ try {
       Pop-Location
     }
   }
-  Set-UpdateStatus -Root $root -Status 'applied'
 } catch {
   $failure = $_
   foreach ($relative in $newFiles) {
@@ -232,7 +281,7 @@ try {
   }
   Set-UpdateStatus -Root $root -Status 'failed'
   $logPath = Join-Path $job 'update-error.log'
-  $logText = 'DocLenz update failed: ' + $failure.Exception.GetType().Name
+  $logText = 'DocLenz update failed at step ' + $currentStep + ' (' + $failure.Exception.GetType().Name + ').' + [Environment]::NewLine
   $encoding = New-Object System.Text.UTF8Encoding -ArgumentList $false
   [System.IO.File]::WriteAllText($logPath, $logText, $encoding)
   foreach ($cleanupName in @('env.copy', 'archive.zip')) {
@@ -241,24 +290,23 @@ try {
       Remove-Item -LiteralPath $cleanupPath -Force
     }
   }
+  Start-DocLenzServer -Root $root -Port $Port -NoBrowser $true
   exit 1
 }
 
-if (Test-Path -LiteralPath $job) {
-  Remove-Item -LiteralPath $job -Recurse -Force
-}
-$stagingParent = Split-Path -Parent $job
-if (Test-Path -LiteralPath $stagingParent) {
-  $remaining = @(Get-ChildItem -LiteralPath $stagingParent -Force)
-  if ($remaining.Count -eq 0) {
-    Remove-Item -LiteralPath $stagingParent -Force
+Set-UpdateStatus -Root $root -Status 'applied'
+try {
+  if (Test-Path -LiteralPath $job) {
+    Remove-Item -LiteralPath $job -Recurse -Force
   }
+  $stagingParent = Split-Path -Parent $job
+  if (Test-Path -LiteralPath $stagingParent) {
+    $remaining = @(Get-ChildItem -LiteralPath $stagingParent -Force)
+    if ($remaining.Count -eq 0) {
+      Remove-Item -LiteralPath $stagingParent -Force
+    }
+  }
+} catch {
 }
-$launcher = Join-Path $root 'Iniciar-DocLenz.bat'
-if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) {
-  $launcher = Join-Path (Join-Path (Join-Path $root 'tools') 'dist') 'Iniciar-DocLenz.bat'
-}
-if (Test-Path -LiteralPath $launcher -PathType Leaf) {
-  Start-Process -FilePath $launcher -WorkingDirectory $root | Out-Null
-}
+Start-DocLenzServer -Root $root -Port $Port -NoBrowser $NoBrowser
 exit 0

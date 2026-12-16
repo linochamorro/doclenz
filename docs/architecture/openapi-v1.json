@@ -1616,12 +1616,17 @@
             "const": "ok",
             "title": "Status",
             "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
           }
         },
         "required": [
           "status",
           "db_backend",
-          "llm_enabled"
+          "llm_enabled",
+          "version"
         ],
         "title": "HealthPayload",
         "type": "object"

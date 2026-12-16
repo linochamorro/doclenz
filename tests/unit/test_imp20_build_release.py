@@ -474,12 +474,31 @@ def test_tools_dist_static_security_contract() -> None:
     assert "127.0.0.1" in start
     assert "8000" in start
     assert "DOCLENZ_MANAGED_RESTART=1" in start
+    assert "DOCLENZ_APP_ROOT=%APP_ROOT%" in start
     assert "api/v1/health" in start
+    assert "--no-browser" in start.lower()
+    assert "DOCLENZ_PORT" in start
+    assert "if not defined DOCLENZ_PORT" in start
+    assert 'set "DOCLENZ_PORT=8000"' in start
+    assert "http://127.0.0.1:%DOCLENZ_PORT%/api/v1/health" in start
+    assert "'--port','%DOCLENZ_PORT%'" in start
+    assert "127.0.0.1:8000" not in start
     apply_update = texts["apply-update.ps1"]
     assert "param(" in apply_update
     assert "$AppRoot" in apply_update
     assert "$JobDir" in apply_update
     assert "$ServerPid" in apply_update
+    assert "[int]$Port = 8000" in apply_update
+    assert "[bool]$NoBrowser = $true" in apply_update
+    assert "AddSeconds(12)" in apply_update
+    assert "AddSeconds(5)" in apply_update
+    assert "Stop-Process -Id $ServerPid -Force" in apply_update
+    assert ".venv" in apply_update
+    assert "python.exe" in apply_update
+    assert "--no-dev --frozen" in apply_update
+    assert "--no-browser" in apply_update
+    assert "Start-DocLenzServer" in apply_update
+    assert "DOCLENZ_PORT" in apply_update
     assert "update-error.log" in apply_update
     assert "-LiteralPath" in apply_update
     assert "alembic" in apply_update

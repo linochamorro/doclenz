@@ -1,0 +1,31 @@
+IMP22-T01 (CA-03) — Prueba real Windows managed=True
+Fecha: 2026-12-16 · Base: 01050b0 · Entorno: Windows + PowerShell 5.1 + pytest (backend/.venv)
+
+Comando focal:
+  uv run --project backend python -m pytest -c backend/pyproject.toml tests/integration/ingestion/test_imp22_managed_windows.py -q -s
+
+Resultado:
+  1 passed, 1 warning in 42.28s
+  (warning: StarletteDeprecationWarning de TestClient; no afecta la ejecucion)
+
+Salida normalizada:
+  IMP22_MANAGED_WINDOWS {"apply_request_seconds": 4.219, "document_preserved": true, "env_preserved": true, "new_pid": 3512, "old_exit_code": 0, "old_pid": 18124, "old_process_exit_seconds": 1.188, "port": 51967, "preventive_backups": 1, "relaunch_health_seconds": 13.0, "receipts_preserved": true, "sentinel_preserved": true, "staging_clean": true, "update_error_log_absent": true, "users_preserved": true, "version_after": "1.0.2", "version_before": "1.0.1", "workdir": "tests/.tmp/imp22-managed-109466cb59974bb0"}
+
+Checklist verificado por la prueba real:
+  - Copia aislada bajo tests/.tmp/imp22-managed-<hex>, backend propio con .venv/Scripts/python.exe y .pth al site-packages del venv del repo.
+  - ZIP real 1.0.2 generado con build-release.py --version 1.0.2 --skip-build --output-dir <workdir>/releases.
+  - GET api/v1/health inicial 200 con version 1.0.1; registro old_pid 18124.
+  - POST api/v1/settings/update/apply multipart (file + confirm=true) con Bearer admin: 200 status=restarting, previous_version=1.0.1, target_version=1.0.2, backup_created=true, restart_required=true.
+  - old_pid muere con codigo 0 en 1.188 s tras la respuesta (limite 10 s).
+  - Worker real apply-update.ps1 aplica payload, ejecuta migraciones y relanza Iniciar-DocLenz.bat --no-browser con DOCLENZ_PORT.
+  - GET api/v1/health vuelve 200 con version 1.0.2 en 13.0 s (limite 90 s); nuevo listener en PID 3512 distinto de old_pid.
+  - .env identico byte a byte; centinela data/centinela-imp22.txt intacto; documento sintetico data/documents/doc-imp22.pdf intacto.
+  - Usuarios admin/user y documento/comprobante sintetico intactos en SQLite; respaldo preventivo .backups/doclenz-backup-*.zip presente.
+  - VERSION en disco 1.0.2; .update-status.json applied; .update-staging limpio; update-error.log ausente.
+  - GET api/v1/settings/update/status con admin: current_version=1.0.2, update_supported=true, last_update_status=applied.
+  - finally: old_pid y PID listener terminados con taskkill /T /F; 0 listeners en el puerto; puerto libre; workdir eliminado; tests/.tmp ausente.
+
+Nota de causa raiz adicional detectada por la prueba real:
+  En el primer intento real el worker PowerShell lanzado con DETACHED_PROCESS + CREATE_NEW_PROCESS_GROUP
+  (stdin/stdout/stderr DEVNULL) terminaba de inmediato sin ejecutar el script; se sustituyo por
+  CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW manteniendo shell=False y Popen desacoplado.

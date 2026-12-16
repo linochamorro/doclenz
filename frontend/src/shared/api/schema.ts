@@ -257,6 +257,7 @@ export interface components {
       "db_backend": "sqlite" | "postgres";
       "llm_enabled": boolean;
       "status": "ok";
+      "version": string;
     };
     "ImportBatchResponse":     {
       "batch_id": string;

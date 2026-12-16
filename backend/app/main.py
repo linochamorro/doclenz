@@ -112,6 +112,7 @@ class HealthPayload(TypedDict):
     status: Literal["ok"]
     db_backend: Literal["sqlite", "postgres"]
     llm_enabled: bool
+    version: str
 
 
 def create_app(
@@ -198,10 +199,18 @@ def create_app(
 
     @application.get("/api/v1/health", response_model=HealthPayload)
     def health() -> HealthPayload:
+        from app.modules.settings.updater import read_app_version
+
+        app_root = (
+            Path(active_settings.app_root)
+            if active_settings.app_root and active_settings.app_root.strip()
+            else _PROJECT_ROOT
+        )
         return {
             "status": "ok",
             "db_backend": active_settings.db_backend,
             "llm_enabled": active_settings.llm_enabled,
+            "version": read_app_version(app_root),
         }
 
     application.include_router(auth_router, prefix="/api/v1")
