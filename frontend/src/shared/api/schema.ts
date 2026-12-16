@@ -307,6 +307,11 @@ export interface components {
       "name_es": string;
       "slug": string;
     };
+    "ProfileUpdate":     {
+      "display_name"?: string | null;
+      "email"?: string | null;
+      "username"?: string | null;
+    };
     "QueryFilters":     {
       "date_eq"?: string | null;
       "date_from"?: string | null;

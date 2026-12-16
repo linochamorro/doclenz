@@ -6,7 +6,8 @@ from uuid import uuid4
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.adapters.db.models import User
@@ -22,7 +23,13 @@ from app.core.dependencies import (
     request_settings,
     require_cookie_write_origin,
 )
-from app.modules.auth.schemas import LoginRequest, LoginResponse, PreferencesUpdate, UserResponse
+from app.modules.auth.schemas import (
+    LoginRequest,
+    LoginResponse,
+    PreferencesUpdate,
+    ProfileUpdate,
+    UserResponse,
+)
 from app.modules.auth.security import hash_password, verify_and_update_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -126,6 +133,69 @@ def logout(
 
 @router.get("/me", response_model=UserResponse)
 def get_me(user: Annotated[User, Depends(current_user)]) -> User:
+    return user
+
+
+@router.patch("/me", response_model=UserResponse, operation_id="update_me")
+def update_me(
+    payload: ProfileUpdate,
+    request: Request,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(database_session)],
+    settings: Annotated[Settings, Depends(request_settings)],
+) -> User:
+    require_cookie_write_origin(request, settings)
+    updates = payload.model_dump(exclude_unset=True)
+    if not updates:
+        raise HTTPException(status_code=422, detail={"code": "EMPTY_UPDATE"})
+    new_display_name = updates.get("display_name")
+    new_username = updates.get("username")
+    new_email = updates.get("email")
+    if (
+        "display_name" in updates
+        and not isinstance(new_display_name, str)
+        or "username" in updates
+        and not isinstance(new_username, str)
+        or "email" in updates
+        and new_email is not None
+        and not isinstance(new_email, str)
+    ):
+        raise HTTPException(status_code=422, detail={"code": "INVALID_PROFILE"})
+    if isinstance(new_username, str):
+        username_taken = session.scalar(
+            select(User.id).where(
+                func.lower(User.username) == new_username.lower(),
+                User.id != user.id,
+            )
+        )
+        if username_taken is not None:
+            raise HTTPException(status_code=409, detail={"code": "USERNAME_TAKEN"})
+    if isinstance(new_email, str):
+        email_taken = session.scalar(
+            select(User.id).where(
+                func.lower(User.email) == new_email.lower(),
+                User.id != user.id,
+            )
+        )
+        if email_taken is not None:
+            raise HTTPException(status_code=409, detail={"code": "EMAIL_TAKEN"})
+    if isinstance(new_display_name, str):
+        user.display_name = new_display_name
+    if isinstance(new_username, str):
+        user.username = new_username
+    if "email" in updates:
+        user.email = new_email if isinstance(new_email, str) else None
+    try:
+        session.commit()
+    except IntegrityError as exc:
+        session.rollback()
+        message = str(exc.orig).lower()
+        if "username" in message:
+            raise HTTPException(status_code=409, detail={"code": "USERNAME_TAKEN"}) from None
+        if "email" in message:
+            raise HTTPException(status_code=409, detail={"code": "EMAIL_TAKEN"}) from None
+        raise HTTPException(status_code=409, detail={"code": "PROFILE_CONFLICT"}) from None
+    session.refresh(user)
     return user
 
 

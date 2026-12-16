@@ -1,0 +1,1287 @@
+RED IMP21-T01 (focal test_imp21_profile_api.py antes del producto)FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF..FFFF                                 [100%]
+================================== FAILURES ===================================
+_ test_admin_and_user_can_update_own_profile[admin-admin-[synthetic-password]-admin] _
+
+client = <starlette.testclient.TestClient object at 0x000002F18C532300>
+user_id = 'admin', username = 'admin', password = '[synthetic-password]'
+expected_role = 'admin'
+
+    @pytest.mark.parametrize(
+        ("user_id", "username", "password", "expected_role"),
+        [
+            ("admin", "admin", ADMIN_CREDENTIAL, "admin"),
+            ("user", "user", USER_CREDENTIAL, "user"),
+        ],
+    )
+    def test_admin_and_user_can_update_own_profile(
+        client: TestClient,
+        user_id: str,
+        username: str,
+        password: str,
+        expected_role: str,
+    ) -> None:
+        token = _login(client, username, password)
+        before = _me(client, token)
+        password_hash_before = _db_snapshot(client, user_id)["password_hash"]
+    
+        response = client.patch(
+            ME_PATH,
+            json={
+                "display_name": "  Nombre Actualizado  ",
+                "username": f"  {username}.editado  ",
+                "email": "  persona@example.test  ",
+            },
+            headers=_auth(token, origin=ORIGIN_5173),
+        )
+    
+>       assert response.status_code == 200
+E       assert 405 == 200
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:132: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> a7ef2dbdf480, core persistence schema
+INFO  [alembic.runtime.migration] Running upgrade a7ef2dbdf480 -> b19ac48ce6f2, add per-user auth session version
+INFO  [alembic.runtime.migration] Running upgrade b19ac48ce6f2 -> c1d2e3f4a5b6, receipts, receipt_items y catÃŸlogo fijo de dos perfiles SUNAT
+INFO  [alembic.runtime.migration] Running upgrade c1d2e3f4a5b6 -> d4e5f6a7b8c9, review_status en documents
+_ test_admin_and_user_can_update_own_profile[user-user-[synthetic-password]-user] _
+
+client = <starlette.testclient.TestClient object at 0x000002F18C754470>
+user_id = 'user', username = 'user', password = '[synthetic-password]'
+expected_role = 'user'
+
+    @pytest.mark.parametrize(
+        ("user_id", "username", "password", "expected_role"),
+        [
+            ("admin", "admin", ADMIN_CREDENTIAL, "admin"),
+            ("user", "user", USER_CREDENTIAL, "user"),
+        ],
+    )
+    def test_admin_and_user_can_update_own_profile(
+        client: TestClient,
+        user_id: str,
+        username: str,
+        password: str,
+        expected_role: str,
+    ) -> None:
+        token = _login(client, username, password)
+        before = _me(client, token)
+        password_hash_before = _db_snapshot(client, user_id)["password_hash"]
+    
+        response = client.patch(
+            ME_PATH,
+            json={
+                "display_name": "  Nombre Actualizado  ",
+                "username": f"  {username}.editado  ",
+                "email": "  persona@example.test  ",
+            },
+            headers=_auth(token, origin=ORIGIN_5173),
+        )
+    
+>       assert response.status_code == 200
+E       assert 405 == 200
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:132: AssertionError
+_____ test_user_can_keep_own_username_and_clear_email_with_empty_or_null ______
+
+client = <starlette.testclient.TestClient object at 0x000002F18C7C8140>
+
+    def test_user_can_keep_own_username_and_clear_email_with_empty_or_null(
+        client: TestClient,
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+    
+        keep_own = client.patch(
+            ME_PATH,
+            json={
+                "display_name": "User Editado",
+                "username": "user",
+                "email": "user@example.test",
+            },
+            headers=_auth(token, origin=ORIGIN_5173),
+        )
+>       assert keep_own.status_code == 200
+E       assert 405 == 200
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:169: AssertionError
+__________ test_profile_validation_rejects_invalid_values[payload0] ___________
+
+client = <starlette.testclient.TestClient object at 0x000002F18C88CB60>
+payload = {'display_name': '   '}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"display_name": "   "},
+            {"display_name": ""},
+            {"display_name": "x" * 121},
+            {"display_name": None},
+            {"username": "ab"},
+            {"username": "u" * 65},
+            {"username": "con espacio"},
+            {"username": "bad@name"},
+            {"username": "_inicio_invalido"},
+            {"username": "user!"},
+            {"username": None},
+            {"email": "no-es-correo"},
+            {"email": "a@b"},
+            {"email": "@example.test"},
+            {"email": f"{'x' * 250}@example.test"},
+        ],
+    )
+    def test_profile_validation_rejects_invalid_values(
+        client: TestClient, payload: dict[str, Any]
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH, json=payload, headers=_auth(token, origin=ORIGIN_5173)
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:254: AssertionError
+__________ test_profile_validation_rejects_invalid_values[payload1] ___________
+
+client = <starlette.testclient.TestClient object at 0x000002F18C955DC0>
+payload = {'display_name': ''}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"display_name": "   "},
+            {"display_name": ""},
+            {"display_name": "x" * 121},
+            {"display_name": None},
+            {"username": "ab"},
+            {"username": "u" * 65},
+            {"username": "con espacio"},
+            {"username": "bad@name"},
+            {"username": "_inicio_invalido"},
+            {"username": "user!"},
+            {"username": None},
+            {"email": "no-es-correo"},
+            {"email": "a@b"},
+            {"email": "@example.test"},
+            {"email": f"{'x' * 250}@example.test"},
+        ],
+    )
+    def test_profile_validation_rejects_invalid_values(
+        client: TestClient, payload: dict[str, Any]
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH, json=payload, headers=_auth(token, origin=ORIGIN_5173)
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:254: AssertionError
+__________ test_profile_validation_rejects_invalid_values[payload2] ___________
+
+client = <starlette.testclient.TestClient object at 0x000002F18CA09F40>
+payload = {'display_name': 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"display_name": "   "},
+            {"display_name": ""},
+            {"display_name": "x" * 121},
+            {"display_name": None},
+            {"username": "ab"},
+            {"username": "u" * 65},
+            {"username": "con espacio"},
+            {"username": "bad@name"},
+            {"username": "_inicio_invalido"},
+            {"username": "user!"},
+            {"username": None},
+            {"email": "no-es-correo"},
+            {"email": "a@b"},
+            {"email": "@example.test"},
+            {"email": f"{'x' * 250}@example.test"},
+        ],
+    )
+    def test_profile_validation_rejects_invalid_values(
+        client: TestClient, payload: dict[str, Any]
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH, json=payload, headers=_auth(token, origin=ORIGIN_5173)
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:254: AssertionError
+__________ test_profile_validation_rejects_invalid_values[payload3] ___________
+
+client = <starlette.testclient.TestClient object at 0x000002F18CAE1A00>
+payload = {'display_name': None}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"display_name": "   "},
+            {"display_name": ""},
+            {"display_name": "x" * 121},
+            {"display_name": None},
+            {"username": "ab"},
+            {"username": "u" * 65},
+            {"username": "con espacio"},
+            {"username": "bad@name"},
+            {"username": "_inicio_invalido"},
+            {"username": "user!"},
+            {"username": None},
+            {"email": "no-es-correo"},
+            {"email": "a@b"},
+            {"email": "@example.test"},
+            {"email": f"{'x' * 250}@example.test"},
+        ],
+    )
+    def test_profile_validation_rejects_invalid_values(
+        client: TestClient, payload: dict[str, Any]
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH, json=payload, headers=_auth(token, origin=ORIGIN_5173)
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:254: AssertionError
+__________ test_profile_validation_rejects_invalid_values[payload4] ___________
+
+client = <starlette.testclient.TestClient object at 0x000002F18CBA1C10>
+payload = {'username': 'ab'}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"display_name": "   "},
+            {"display_name": ""},
+            {"display_name": "x" * 121},
+            {"display_name": None},
+            {"username": "ab"},
+            {"username": "u" * 65},
+            {"username": "con espacio"},
+            {"username": "bad@name"},
+            {"username": "_inicio_invalido"},
+            {"username": "user!"},
+            {"username": None},
+            {"email": "no-es-correo"},
+            {"email": "a@b"},
+            {"email": "@example.test"},
+            {"email": f"{'x' * 250}@example.test"},
+        ],
+    )
+    def test_profile_validation_rejects_invalid_values(
+        client: TestClient, payload: dict[str, Any]
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH, json=payload, headers=_auth(token, origin=ORIGIN_5173)
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:254: AssertionError
+__________ test_profile_validation_rejects_invalid_values[payload5] ___________
+
+client = <starlette.testclient.TestClient object at 0x000002F18CC75CD0>
+payload = {'username': 'uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu'}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"display_name": "   "},
+            {"display_name": ""},
+            {"display_name": "x" * 121},
+            {"display_name": None},
+            {"username": "ab"},
+            {"username": "u" * 65},
+            {"username": "con espacio"},
+            {"username": "bad@name"},
+            {"username": "_inicio_invalido"},
+            {"username": "user!"},
+            {"username": None},
+            {"email": "no-es-correo"},
+            {"email": "a@b"},
+            {"email": "@example.test"},
+            {"email": f"{'x' * 250}@example.test"},
+        ],
+    )
+    def test_profile_validation_rejects_invalid_values(
+        client: TestClient, payload: dict[str, Any]
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH, json=payload, headers=_auth(token, origin=ORIGIN_5173)
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:254: AssertionError
+__________ test_profile_validation_rejects_invalid_values[payload6] ___________
+
+client = <starlette.testclient.TestClient object at 0x000002F18CBD1B20>
+payload = {'username': 'con espacio'}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"display_name": "   "},
+            {"display_name": ""},
+            {"display_name": "x" * 121},
+            {"display_name": None},
+            {"username": "ab"},
+            {"username": "u" * 65},
+            {"username": "con espacio"},
+            {"username": "bad@name"},
+            {"username": "_inicio_invalido"},
+            {"username": "user!"},
+            {"username": None},
+            {"email": "no-es-correo"},
+            {"email": "a@b"},
+            {"email": "@example.test"},
+            {"email": f"{'x' * 250}@example.test"},
+        ],
+    )
+    def test_profile_validation_rejects_invalid_values(
+        client: TestClient, payload: dict[str, Any]
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH, json=payload, headers=_auth(token, origin=ORIGIN_5173)
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:254: AssertionError
+__________ test_profile_validation_rejects_invalid_values[payload7] ___________
+
+client = <starlette.testclient.TestClient object at 0x000002F18CB5C980>
+payload = {'username': 'bad@name'}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"display_name": "   "},
+            {"display_name": ""},
+            {"display_name": "x" * 121},
+            {"display_name": None},
+            {"username": "ab"},
+            {"username": "u" * 65},
+            {"username": "con espacio"},
+            {"username": "bad@name"},
+            {"username": "_inicio_invalido"},
+            {"username": "user!"},
+            {"username": None},
+            {"email": "no-es-correo"},
+            {"email": "a@b"},
+            {"email": "@example.test"},
+            {"email": f"{'x' * 250}@example.test"},
+        ],
+    )
+    def test_profile_validation_rejects_invalid_values(
+        client: TestClient, payload: dict[str, Any]
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH, json=payload, headers=_auth(token, origin=ORIGIN_5173)
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:254: AssertionError
+__________ test_profile_validation_rejects_invalid_values[payload8] ___________
+
+client = <starlette.testclient.TestClient object at 0x000002F18CAAB440>
+payload = {'username': '_inicio_invalido'}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"display_name": "   "},
+            {"display_name": ""},
+            {"display_name": "x" * 121},
+            {"display_name": None},
+            {"username": "ab"},
+            {"username": "u" * 65},
+            {"username": "con espacio"},
+            {"username": "bad@name"},
+            {"username": "_inicio_invalido"},
+            {"username": "user!"},
+            {"username": None},
+            {"email": "no-es-correo"},
+            {"email": "a@b"},
+            {"email": "@example.test"},
+            {"email": f"{'x' * 250}@example.test"},
+        ],
+    )
+    def test_profile_validation_rejects_invalid_values(
+        client: TestClient, payload: dict[str, Any]
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH, json=payload, headers=_auth(token, origin=ORIGIN_5173)
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:254: AssertionError
+__________ test_profile_validation_rejects_invalid_values[payload9] ___________
+
+client = <starlette.testclient.TestClient object at 0x000002F18C9B3E60>
+payload = {'username': 'user!'}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"display_name": "   "},
+            {"display_name": ""},
+            {"display_name": "x" * 121},
+            {"display_name": None},
+            {"username": "ab"},
+            {"username": "u" * 65},
+            {"username": "con espacio"},
+            {"username": "bad@name"},
+            {"username": "_inicio_invalido"},
+            {"username": "user!"},
+            {"username": None},
+            {"email": "no-es-correo"},
+            {"email": "a@b"},
+            {"email": "@example.test"},
+            {"email": f"{'x' * 250}@example.test"},
+        ],
+    )
+    def test_profile_validation_rejects_invalid_values(
+        client: TestClient, payload: dict[str, Any]
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH, json=payload, headers=_auth(token, origin=ORIGIN_5173)
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:254: AssertionError
+__________ test_profile_validation_rejects_invalid_values[payload10] __________
+
+client = <starlette.testclient.TestClient object at 0x000002F18C8EE090>
+payload = {'username': None}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"display_name": "   "},
+            {"display_name": ""},
+            {"display_name": "x" * 121},
+            {"display_name": None},
+            {"username": "ab"},
+            {"username": "u" * 65},
+            {"username": "con espacio"},
+            {"username": "bad@name"},
+            {"username": "_inicio_invalido"},
+            {"username": "user!"},
+            {"username": None},
+            {"email": "no-es-correo"},
+            {"email": "a@b"},
+            {"email": "@example.test"},
+            {"email": f"{'x' * 250}@example.test"},
+        ],
+    )
+    def test_profile_validation_rejects_invalid_values(
+        client: TestClient, payload: dict[str, Any]
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH, json=payload, headers=_auth(token, origin=ORIGIN_5173)
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:254: AssertionError
+__________ test_profile_validation_rejects_invalid_values[payload11] __________
+
+client = <starlette.testclient.TestClient object at 0x000002F18C86B950>
+payload = {'email': 'no-es-correo'}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"display_name": "   "},
+            {"display_name": ""},
+            {"display_name": "x" * 121},
+            {"display_name": None},
+            {"username": "ab"},
+            {"username": "u" * 65},
+            {"username": "con espacio"},
+            {"username": "bad@name"},
+            {"username": "_inicio_invalido"},
+            {"username": "user!"},
+            {"username": None},
+            {"email": "no-es-correo"},
+            {"email": "a@b"},
+            {"email": "@example.test"},
+            {"email": f"{'x' * 250}@example.test"},
+        ],
+    )
+    def test_profile_validation_rejects_invalid_values(
+        client: TestClient, payload: dict[str, Any]
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH, json=payload, headers=_auth(token, origin=ORIGIN_5173)
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:254: AssertionError
+__________ test_profile_validation_rejects_invalid_values[payload12] __________
+
+client = <starlette.testclient.TestClient object at 0x000002F18C76A000>
+payload = {'email': 'a@b'}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"display_name": "   "},
+            {"display_name": ""},
+            {"display_name": "x" * 121},
+            {"display_name": None},
+            {"username": "ab"},
+            {"username": "u" * 65},
+            {"username": "con espacio"},
+            {"username": "bad@name"},
+            {"username": "_inicio_invalido"},
+            {"username": "user!"},
+            {"username": None},
+            {"email": "no-es-correo"},
+            {"email": "a@b"},
+            {"email": "@example.test"},
+            {"email": f"{'x' * 250}@example.test"},
+        ],
+    )
+    def test_profile_validation_rejects_invalid_values(
+        client: TestClient, payload: dict[str, Any]
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH, json=payload, headers=_auth(token, origin=ORIGIN_5173)
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:254: AssertionError
+__________ test_profile_validation_rejects_invalid_values[payload13] __________
+
+client = <starlette.testclient.TestClient object at 0x000002F18C67ABA0>
+payload = {'email': '@example.test'}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"display_name": "   "},
+            {"display_name": ""},
+            {"display_name": "x" * 121},
+            {"display_name": None},
+            {"username": "ab"},
+            {"username": "u" * 65},
+            {"username": "con espacio"},
+            {"username": "bad@name"},
+            {"username": "_inicio_invalido"},
+            {"username": "user!"},
+            {"username": None},
+            {"email": "no-es-correo"},
+            {"email": "a@b"},
+            {"email": "@example.test"},
+            {"email": f"{'x' * 250}@example.test"},
+        ],
+    )
+    def test_profile_validation_rejects_invalid_values(
+        client: TestClient, payload: dict[str, Any]
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH, json=payload, headers=_auth(token, origin=ORIGIN_5173)
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:254: AssertionError
+__________ test_profile_validation_rejects_invalid_values[payload14] __________
+
+client = <starlette.testclient.TestClient object at 0x000002F18C7A6B40>
+payload = {'email': 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx@example.test'}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"display_name": "   "},
+            {"display_name": ""},
+            {"display_name": "x" * 121},
+            {"display_name": None},
+            {"username": "ab"},
+            {"username": "u" * 65},
+            {"username": "con espacio"},
+            {"username": "bad@name"},
+            {"username": "_inicio_invalido"},
+            {"username": "user!"},
+            {"username": None},
+            {"email": "no-es-correo"},
+            {"email": "a@b"},
+            {"email": "@example.test"},
+            {"email": f"{'x' * 250}@example.test"},
+        ],
+    )
+    def test_profile_validation_rejects_invalid_values(
+        client: TestClient, payload: dict[str, Any]
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH, json=payload, headers=_auth(token, origin=ORIGIN_5173)
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:254: AssertionError
+_________________ test_empty_payload_returns_422_empty_update _________________
+
+client = <starlette.testclient.TestClient object at 0x000002F18CE12720>
+
+    def test_empty_payload_returns_422_empty_update(client: TestClient) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH, json={}, headers=_auth(token, origin=ORIGIN_5173)
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:267: AssertionError
+__ test_profile_rejects_mass_assignment_without_partial_changes[role-admin] ___
+
+client = <starlette.testclient.TestClient object at 0x000002F18CDAAF30>
+field = 'role', value = 'admin'
+
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("role", "admin"),
+            ("is_active", False),
+            ("password_hash", "synthetic-forbidden-hash"),
+            ("session_version", 99),
+            ("id", "attacker"),
+            ("preferred_theme", "dark"),
+            ("email_verified", True),
+        ],
+    )
+    def test_profile_rejects_mass_assignment_without_partial_changes(
+        client: TestClient, field: str, value: Any
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH,
+            json={"display_name": "No Debe Persistir", field: value},
+            headers=_auth(token, origin=ORIGIN_5173),
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:297: AssertionError
+_ test_profile_rejects_mass_assignment_without_partial_changes[is_active-False] _
+
+client = <starlette.testclient.TestClient object at 0x000002F18C62AC90>
+field = 'is_active', value = False
+
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("role", "admin"),
+            ("is_active", False),
+            ("password_hash", "synthetic-forbidden-hash"),
+            ("session_version", 99),
+            ("id", "attacker"),
+            ("preferred_theme", "dark"),
+            ("email_verified", True),
+        ],
+    )
+    def test_profile_rejects_mass_assignment_without_partial_changes(
+        client: TestClient, field: str, value: Any
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH,
+            json={"display_name": "No Debe Persistir", field: value},
+            headers=_auth(token, origin=ORIGIN_5173),
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:297: AssertionError
+_ test_profile_rejects_mass_assignment_without_partial_changes[password_hash-synthetic-forbidden-hash] _
+
+client = <starlette.testclient.TestClient object at 0x000002F18C769070>
+field = 'password_hash', value = 'synthetic-forbidden-hash'
+
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("role", "admin"),
+            ("is_active", False),
+            ("password_hash", "synthetic-forbidden-hash"),
+            ("session_version", 99),
+            ("id", "attacker"),
+            ("preferred_theme", "dark"),
+            ("email_verified", True),
+        ],
+    )
+    def test_profile_rejects_mass_assignment_without_partial_changes(
+        client: TestClient, field: str, value: Any
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH,
+            json={"display_name": "No Debe Persistir", field: value},
+            headers=_auth(token, origin=ORIGIN_5173),
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:297: AssertionError
+_ test_profile_rejects_mass_assignment_without_partial_changes[session_version-99] _
+
+client = <starlette.testclient.TestClient object at 0x000002F18C941DF0>
+field = 'session_version', value = 99
+
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("role", "admin"),
+            ("is_active", False),
+            ("password_hash", "synthetic-forbidden-hash"),
+            ("session_version", 99),
+            ("id", "attacker"),
+            ("preferred_theme", "dark"),
+            ("email_verified", True),
+        ],
+    )
+    def test_profile_rejects_mass_assignment_without_partial_changes(
+        client: TestClient, field: str, value: Any
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH,
+            json={"display_name": "No Debe Persistir", field: value},
+            headers=_auth(token, origin=ORIGIN_5173),
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:297: AssertionError
+__ test_profile_rejects_mass_assignment_without_partial_changes[id-attacker] __
+
+client = <starlette.testclient.TestClient object at 0x000002F18C9B0B90>
+field = 'id', value = 'attacker'
+
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("role", "admin"),
+            ("is_active", False),
+            ("password_hash", "synthetic-forbidden-hash"),
+            ("session_version", 99),
+            ("id", "attacker"),
+            ("preferred_theme", "dark"),
+            ("email_verified", True),
+        ],
+    )
+    def test_profile_rejects_mass_assignment_without_partial_changes(
+        client: TestClient, field: str, value: Any
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH,
+            json={"display_name": "No Debe Persistir", field: value},
+            headers=_auth(token, origin=ORIGIN_5173),
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:297: AssertionError
+_ test_profile_rejects_mass_assignment_without_partial_changes[preferred_theme-dark] _
+
+client = <starlette.testclient.TestClient object at 0x000002F18CB5C0E0>
+field = 'preferred_theme', value = 'dark'
+
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("role", "admin"),
+            ("is_active", False),
+            ("password_hash", "synthetic-forbidden-hash"),
+            ("session_version", 99),
+            ("id", "attacker"),
+            ("preferred_theme", "dark"),
+            ("email_verified", True),
+        ],
+    )
+    def test_profile_rejects_mass_assignment_without_partial_changes(
+        client: TestClient, field: str, value: Any
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH,
+            json={"display_name": "No Debe Persistir", field: value},
+            headers=_auth(token, origin=ORIGIN_5173),
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:297: AssertionError
+_ test_profile_rejects_mass_assignment_without_partial_changes[email_verified-True] _
+
+client = <starlette.testclient.TestClient object at 0x000002F18CB96E70>
+field = 'email_verified', value = True
+
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("role", "admin"),
+            ("is_active", False),
+            ("password_hash", "synthetic-forbidden-hash"),
+            ("session_version", 99),
+            ("id", "attacker"),
+            ("preferred_theme", "dark"),
+            ("email_verified", True),
+        ],
+    )
+    def test_profile_rejects_mass_assignment_without_partial_changes(
+        client: TestClient, field: str, value: Any
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        response = client.patch(
+            ME_PATH,
+            json={"display_name": "No Debe Persistir", field: value},
+            headers=_auth(token, origin=ORIGIN_5173),
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:297: AssertionError
+_________ test_admin_cannot_change_own_role_or_active_flag[payload0] __________
+
+client = <starlette.testclient.TestClient object at 0x000002F18CBD3BC0>
+payload = {'role': 'user'}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"role": "user"},
+            {"is_active": False},
+            {"display_name": "Admin Cambiado", "role": "user"},
+        ],
+    )
+    def test_admin_cannot_change_own_role_or_active_flag(
+        client: TestClient, payload: dict[str, Any]
+    ) -> None:
+        token = _login(client)
+        before_db = _db_snapshot(client, "admin")
+    
+        response = client.patch(
+            ME_PATH, json=payload, headers=_auth(token, origin=ORIGIN_5173)
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:322: AssertionError
+_________ test_admin_cannot_change_own_role_or_active_flag[payload1] __________
+
+client = <starlette.testclient.TestClient object at 0x000002F18C88D850>
+payload = {'is_active': False}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"role": "user"},
+            {"is_active": False},
+            {"display_name": "Admin Cambiado", "role": "user"},
+        ],
+    )
+    def test_admin_cannot_change_own_role_or_active_flag(
+        client: TestClient, payload: dict[str, Any]
+    ) -> None:
+        token = _login(client)
+        before_db = _db_snapshot(client, "admin")
+    
+        response = client.patch(
+            ME_PATH, json=payload, headers=_auth(token, origin=ORIGIN_5173)
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:322: AssertionError
+_________ test_admin_cannot_change_own_role_or_active_flag[payload2] __________
+
+client = <starlette.testclient.TestClient object at 0x000002F18CD37FB0>
+payload = {'display_name': 'Admin Cambiado', 'role': 'user'}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"role": "user"},
+            {"is_active": False},
+            {"display_name": "Admin Cambiado", "role": "user"},
+        ],
+    )
+    def test_admin_cannot_change_own_role_or_active_flag(
+        client: TestClient, payload: dict[str, Any]
+    ) -> None:
+        token = _login(client)
+        before_db = _db_snapshot(client, "admin")
+    
+        response = client.patch(
+            ME_PATH, json=payload, headers=_auth(token, origin=ORIGIN_5173)
+        )
+    
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:322: AssertionError
+________ test_username_duplicate_is_case_insensitive_and_does_not_leak ________
+
+client = <starlette.testclient.TestClient object at 0x000002F18CC25010>
+
+    def test_username_duplicate_is_case_insensitive_and_does_not_leak(
+        client: TestClient,
+    ) -> None:
+        admin_token = _login(client)
+        admin_email = client.patch(
+            ME_PATH,
+            json={"email": "admin.privado@example.test", "display_name": "Administrator"},
+            headers=_auth(admin_token, origin=ORIGIN_5173),
+        )
+>       assert admin_email.status_code == 200
+E       assert 405 == 200
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:337: AssertionError
+_______ test_email_duplicate_is_case_insensitive_without_partial_change _______
+
+client = <starlette.testclient.TestClient object at 0x000002F18CCF60F0>
+
+    def test_email_duplicate_is_case_insensitive_without_partial_change(
+        client: TestClient,
+    ) -> None:
+        admin_token = _login(client)
+        admin_update = client.patch(
+            ME_PATH,
+            json={"email": "admin.owner@example.test"},
+            headers=_auth(admin_token, origin=ORIGIN_5173),
+        )
+>       assert admin_update.status_code == 200
+E       assert 405 == 200
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:369: AssertionError
+_____ test_username_integrity_error_is_mapped_to_conflict_and_rolled_back _____
+
+client = <starlette.testclient.TestClient object at 0x000002F18CB63890>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002F18C85EF90>
+
+    def test_username_integrity_error_is_mapped_to_conflict_and_rolled_back(
+        client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+        before_me = _me(client, token)
+        before_db = _db_snapshot(client, "user")
+    
+        with monkeypatch.context() as context:
+            context.setattr(Session, "scalar", lambda self, *args, **kwargs: None)
+            response = client.patch(
+                ME_PATH,
+                json={"display_name": "Carrera", "username": "admin"},
+                headers=_auth(token, origin=ORIGIN_5173),
+            )
+    
+>       assert response.status_code == 409
+E       assert 405 == 409
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:411: AssertionError
+______ test_email_integrity_error_is_mapped_to_conflict_and_rolled_back _______
+
+client = <starlette.testclient.TestClient object at 0x000002F18CABB860>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002F18CAAA2D0>
+
+    def test_email_integrity_error_is_mapped_to_conflict_and_rolled_back(
+        client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        admin_token = _login(client)
+        admin_update = client.patch(
+            ME_PATH,
+            json={"email": "shared.race@example.test"},
+            headers=_auth(admin_token, origin=ORIGIN_5173),
+        )
+>       assert admin_update.status_code == 200
+E       assert 405 == 200
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:428: AssertionError
+_________________ test_profile_requires_authenticated_session _________________
+
+client = <starlette.testclient.TestClient object at 0x000002F18C839FA0>
+
+    def test_profile_requires_authenticated_session(client: TestClient) -> None:
+        response = client.patch(
+            ME_PATH, json={"display_name": "Sin Sesion"}, headers={"Origin": ORIGIN_5173}
+        )
+    
+>       assert response.status_code == 401
+E       assert 405 == 401
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:454: AssertionError
+___ test_profile_cookie_with_allowed_origin_succeeds[http://127.0.0.1:5173] ___
+
+client = <starlette.testclient.TestClient object at 0x000002F18C83B7A0>
+origin = 'http://127.0.0.1:5173'
+
+    @pytest.mark.parametrize("origin", [ORIGIN_5173, ORIGIN_8000])
+    def test_profile_cookie_with_allowed_origin_succeeds(
+        client: TestClient, origin: str
+    ) -> None:
+        _login(client, "user", USER_CREDENTIAL)
+    
+        response = client.patch(
+            ME_PATH,
+            json={"display_name": f"Origen {origin}"},
+            headers={"Origin": origin},
+        )
+    
+>       assert response.status_code == 200
+E       assert 405 == 200
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:494: AssertionError
+___ test_profile_cookie_with_allowed_origin_succeeds[http://127.0.0.1:8000] ___
+
+client = <starlette.testclient.TestClient object at 0x000002F18C65E2A0>
+origin = 'http://127.0.0.1:8000'
+
+    @pytest.mark.parametrize("origin", [ORIGIN_5173, ORIGIN_8000])
+    def test_profile_cookie_with_allowed_origin_succeeds(
+        client: TestClient, origin: str
+    ) -> None:
+        _login(client, "user", USER_CREDENTIAL)
+    
+        response = client.patch(
+            ME_PATH,
+            json={"display_name": f"Origen {origin}"},
+            headers={"Origin": origin},
+        )
+    
+>       assert response.status_code == 200
+E       assert 405 == 200
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:494: AssertionError
+________ test_username_change_keeps_existing_session_and_updates_login ________
+
+client = <starlette.testclient.TestClient object at 0x000002F18CC747A0>
+
+    def test_username_change_keeps_existing_session_and_updates_login(
+        client: TestClient,
+    ) -> None:
+        token = _login(client, "user", USER_CREDENTIAL)
+    
+        changed = client.patch(
+            ME_PATH,
+            json={"username": "user.nuevo", "display_name": "Usuario Nuevo"},
+            headers=_auth(token, origin=ORIGIN_5173),
+        )
+    
+>       assert changed.status_code == 200
+E       assert 405 == 200
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+..\tests\integration\test_imp21_profile_api.py:511: AssertionError
+__________________ test_profile_update_contract_is_exported ___________________
+
+    def test_profile_update_contract_is_exported() -> None:
+        openapi_path = PROJECT_ROOT / "docs" / "architecture" / "openapi-v1.json"
+        schema = json.loads(openapi_path.read_text(encoding="utf-8"))
+    
+>       operation = schema["paths"]["/api/v1/auth/me"]["patch"]
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'patch'
+
+..\tests\integration\test_imp21_profile_api.py:556: KeyError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  <VENV>\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_admin_and_user_can_update_own_profile[admin-admin-[synthetic-password]-admin]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_admin_and_user_can_update_own_profile[user-user-[synthetic-password]-user]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_user_can_keep_own_username_and_clear_email_with_empty_or_null
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_validation_rejects_invalid_values[payload0]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_validation_rejects_invalid_values[payload1]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_validation_rejects_invalid_values[payload2]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_validation_rejects_invalid_values[payload3]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_validation_rejects_invalid_values[payload4]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_validation_rejects_invalid_values[payload5]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_validation_rejects_invalid_values[payload6]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_validation_rejects_invalid_values[payload7]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_validation_rejects_invalid_values[payload8]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_validation_rejects_invalid_values[payload9]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_validation_rejects_invalid_values[payload10]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_validation_rejects_invalid_values[payload11]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_validation_rejects_invalid_values[payload12]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_validation_rejects_invalid_values[payload13]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_validation_rejects_invalid_values[payload14]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_empty_payload_returns_422_empty_update
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_rejects_mass_assignment_without_partial_changes[role-admin]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_rejects_mass_assignment_without_partial_changes[is_active-False]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_rejects_mass_assignment_without_partial_changes[password_hash-synthetic-forbidden-hash]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_rejects_mass_assignment_without_partial_changes[session_version-99]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_rejects_mass_assignment_without_partial_changes[id-attacker]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_rejects_mass_assignment_without_partial_changes[preferred_theme-dark]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_rejects_mass_assignment_without_partial_changes[email_verified-True]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_admin_cannot_change_own_role_or_active_flag[payload0]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_admin_cannot_change_own_role_or_active_flag[payload1]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_admin_cannot_change_own_role_or_active_flag[payload2]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_username_duplicate_is_case_insensitive_and_does_not_leak
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_email_duplicate_is_case_insensitive_without_partial_change
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_username_integrity_error_is_mapped_to_conflict_and_rolled_back
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_email_integrity_error_is_mapped_to_conflict_and_rolled_back
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_requires_authenticated_session
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_cookie_with_allowed_origin_succeeds[http://127.0.0.1:5173]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_cookie_with_allowed_origin_succeeds[http://127.0.0.1:8000]
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_username_change_keeps_existing_session_and_updates_login
+FAILED ..\tests\integration\test_imp21_profile_api.py::test_profile_update_contract_is_exported
+38 failed, 2 passed, 1 warning in 35.04s
+

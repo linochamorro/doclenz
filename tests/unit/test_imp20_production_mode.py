@@ -73,7 +73,7 @@ def test_canonical_version_is_synced_across_artifacts() -> None:
         r'name = "doclenz-backend"\r?\nversion = "([^"]+)"', lock_text
     )
 
-    assert root_version == "1.0.0"
+    assert root_version == "1.0.1"
     assert pyproject["project"]["version"] == root_version
     assert lock_match is not None
     assert lock_match.group(1) == root_version

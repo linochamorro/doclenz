@@ -53,14 +53,14 @@ def test_fully_qualified_operation_ids_match_expected_new_ids() -> None:
         assert schema["paths"][path][method]["operationId"] == expected
 
 
-def test_operation_ids_remain_unique_and_count_is_48_after_imp20() -> None:
+def test_operation_ids_remain_unique_and_count_is_49_after_imp21() -> None:
     operation_ids = [
         operation.get("operationId")
         for _, _, operation in _operations()
         if operation.get("operationId")
     ]
     assert len(operation_ids) == len(set(operation_ids))
-    assert len(operation_ids) == 48
+    assert len(operation_ids) == 49
 
 
 def test_delete_backup_documents_no_content_and_error_responses() -> None:

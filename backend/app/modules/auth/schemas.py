@@ -2,11 +2,31 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 Username = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 DisplayName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
 NewPassword = Annotated[str, StringConstraints(min_length=12, max_length=256)]
+ProfileDisplayName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
+]
+ProfileUsername = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=3,
+        max_length=64,
+        pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$",
+    ),
+]
+ProfileEmail = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        max_length=254,
+        pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+    ),
+]
 
 
 class StrictSchema(BaseModel):
@@ -30,6 +50,31 @@ class UserUpdate(StrictSchema):
     email: str | None = Field(default=None, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     role: str | None = Field(default=None, pattern="^(admin|user)$")
     is_active: bool | None = None
+
+
+class ProfileUpdate(StrictSchema):
+    display_name: ProfileDisplayName | None = None
+    username: ProfileUsername | None = None
+    email: ProfileEmail | None = None
+
+    @field_validator("display_name", "username", mode="before")
+    @classmethod
+    def _reject_explicit_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("campo obligatorio cuando se envía")
+        return value
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def _normalize_email(cls, value: object) -> object:
+        if value is None:
+            return None
+        if isinstance(value, str):
+            stripped = value.strip()
+            if not stripped:
+                return None
+            return stripped
+        return value
 
 
 class PreferencesUpdate(StrictSchema):
