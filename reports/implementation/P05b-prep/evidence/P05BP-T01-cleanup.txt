@@ -1,0 +1,21 @@
+﻿P05BP-T01 — CA-01 limpieza y G-11
+================================
+
+Antes:
+- temporary/ existente (50 entradas).
+- tests/.tmp existente.
+- docs/images: 14 PNG obsoletos (01-home-*.png .. 07-settings-*.png) y 16 PNG vigentes imp-*.png.
+
+Acciones:
+- Eliminados físicamente temporary/, tests/.tmp y los 14 PNG obsoletos.
+- `git grep` sobre README.md y tests/ sin referencias a los nombres obsoletos.
+- Conservados docs/images/imp-01-*.png .. imp-08-*.png (16 archivos, claro/oscuro).
+
+Después (inmediato):
+- Test-Path temporary = False
+- Test-Path tests/.tmp = False
+- PNG obsoletos = 0
+- PNG vigentes = 16
+- Referencias obsoletas en README.md y tests/ = 0
+
+Nota: las pruebas recrean tests/.tmp/<caso>; se elimina de nuevo en el cierre final (ver P05BP-T01-final-cleanup.txt).

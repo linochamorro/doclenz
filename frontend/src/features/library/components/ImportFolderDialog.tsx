@@ -109,10 +109,13 @@ function BatchProgressMeter({ progress }: { progress: BatchProgress }) {
   const percent = total > 0 ? Math.round((processed / total) * 100) : 0;
   const hasName = progress.currentName.trim() !== "";
   const done = total > 0 && processed >= total && !hasName;
+  const stopped = total > 0 && processed < total && !hasName;
 
   let text: string;
   if (done) {
     text = t("library.importFolder.progress.done", { total });
+  } else if (stopped) {
+    text = t("library.importFolder.progress.stopped", { processed, total });
   } else if (hasName) {
     text = t("library.importFolder.progress.live", {
       current: Math.min(processed + 1, total),

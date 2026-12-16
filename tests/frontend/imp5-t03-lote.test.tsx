@@ -31,6 +31,7 @@ import { uploadErrorKey } from "../../frontend/src/features/receipts/receiptMode
 const requestMock = vi.hoisted(() => vi.fn());
 const requestBlobMock = vi.hoisted(() => vi.fn());
 const requestWithProgressMock = vi.hoisted(() => vi.fn());
+const requestNdjsonStreamMock = vi.hoisted(() => vi.fn());
 
 vi.mock(import("../../frontend/src/shared/api/client"), async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../frontend/src/shared/api/client")>();
@@ -39,6 +40,9 @@ vi.mock(import("../../frontend/src/shared/api/client"), async (importOriginal) =
     request: requestMock,
     requestBlob: requestBlobMock,
     requestWithProgress: requestWithProgressMock,
+    // `P05BP-T01` (`L01`): estos casos cubren el flujo legado; el stream
+    // moderno se prueba en `imp19-t02-import-stream.test.tsx`.
+    requestNdjsonStream: requestNdjsonStreamMock,
   };
 });
 
@@ -176,6 +180,7 @@ let revokeMock: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  requestNdjsonStreamMock.mockResolvedValue("unsupported");
   sessionStorage.removeItem(STORAGE_KEY);
   window.localStorage.setItem("doclenz.locale", "es");
   objectUrlCount = 0;

@@ -346,6 +346,8 @@ export const es = {
   "library.importFolder.progress.live":
     "Importando archivo {current} de {total} ({percent} %) — {name}",
   "library.importFolder.progress.done": "Lote procesado al 100 % ({total} archivos).",
+  "library.importFolder.progress.stopped":
+    "Proceso detenido: {processed} de {total} archivos.",
   "library.importFolder.error.tooManyFiles":
     "El lote supera el máximo de 200 archivos. Reduce la selección.",
   "library.importFolder.error.batchTooLarge":
@@ -1239,6 +1241,7 @@ export const en: Record<TranslationKey, string> = {
   "library.importFolder.progress.live":
     "Importing file {current} of {total} ({percent} %) — {name}",
   "library.importFolder.progress.done": "Batch completed at 100% ({total} files).",
+  "library.importFolder.progress.stopped": "Stopped: {processed} of {total} files.",
   "library.importFolder.error.tooManyFiles":
     "The batch exceeds the 200-file limit. Reduce the selection.",
   "library.importFolder.error.batchTooLarge":

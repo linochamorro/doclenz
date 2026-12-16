@@ -109,7 +109,7 @@ function ndjsonResponse(body: unknown): Response {
   } as unknown as Response;
 }
 
-function jsonResponse(): Response {
+function jsonResponse(payload: unknown = null): Response {
   return {
     ok: true,
     status: 200,
@@ -117,6 +117,19 @@ function jsonResponse(): Response {
       get: (name: string) => (name.toLowerCase() === "content-type" ? "application/json" : null),
     },
     body: null,
+    json: async () => payload,
+  } as unknown as Response;
+}
+
+function statusResponse(status: number): Response {
+  return {
+    ok: false,
+    status,
+    headers: {
+      get: (name: string) => (name.toLowerCase() === "content-type" ? "application/json" : null),
+    },
+    body: null,
+    json: async () => ({ error: { code: `HTTP_${status}` } }),
   } as unknown as Response;
 }
 
@@ -193,27 +206,79 @@ describe("IMP19-T02 · CA-02 · helper NDJSON", () => {
     expect((init.headers as Headers).get("Content-Type")).toBe("application/json");
   });
 
-  it("2. devuelve «unsupported» si el Content-Type no es NDJSON o no hay body.getReader()", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse()));
-    expect(
-      await requestNdjsonStream(endpoints.importFolderStream(), {
-        method: "POST",
-        body: {},
-        onMessage: vi.fn(),
-      }),
-    ).toBe("unsupported");
+  it("2. un 2xx no NDJSON con resumen JSON válido se entrega como «complete» sin fallback", async () => {
+    const onMessage = vi.fn();
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(summary));
+    vi.stubGlobal("fetch", fetchMock);
 
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ndjsonResponse(null)));
-    expect(
-      await requestNdjsonStream(endpoints.importFolderStream(), {
-        method: "POST",
-        body: {},
-        onMessage: vi.fn(),
-      }),
-    ).toBe("unsupported");
+    const status = await requestNdjsonStream(endpoints.importFolderStream(), {
+      method: "POST",
+      body: {},
+      onMessage,
+    });
+
+    expect(status).toBe("streamed");
+    expect(onMessage).toHaveBeenCalledTimes(1);
+    expect(onMessage).toHaveBeenCalledWith({ type: "complete", summary });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("3. 401 notifica a la sesión y lanza ApiError(401)", async () => {
+  it("3. un 2xx no interpretable o sin lector lanza ApiError(502, IMPORT_STREAM_INVALID)", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ unexpected: true })));
+    await expect(
+      requestNdjsonStream(endpoints.importFolderStream(), {
+        method: "POST",
+        body: {},
+        onMessage: vi.fn(),
+      }),
+    ).rejects.toMatchObject({ status: 502, code: "IMPORT_STREAM_INVALID" });
+
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ndjsonResponse(null)));
+    await expect(
+      requestNdjsonStream(endpoints.importFolderStream(), {
+        method: "POST",
+        body: {},
+        onMessage: vi.fn(),
+      }),
+    ).rejects.toMatchObject({ status: 502, code: "IMPORT_STREAM_INVALID" });
+  });
+
+  it("4. un fallo del lector a mitad del stream lanza ApiError(502, IMPORT_STREAM_INVALID)", async () => {
+    const reader = {
+      read: async () => {
+        throw new Error("synthetic reader failure");
+      },
+      releaseLock: () => undefined,
+      cancel: async () => undefined,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(ndjsonResponse({ getReader: () => reader })),
+    );
+
+    await expect(
+      requestNdjsonStream(endpoints.importFolderStream(), {
+        method: "POST",
+        body: {},
+        onMessage: vi.fn(),
+      }),
+    ).rejects.toMatchObject({ status: 502, code: "IMPORT_STREAM_INVALID" });
+  });
+
+  it("5. 404 y 405 devuelven «unsupported» para conservar el fallback legado", async () => {
+    for (const status of [404, 405]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(statusResponse(status)));
+      expect(
+        await requestNdjsonStream(endpoints.importFolderStream(), {
+          method: "POST",
+          body: {},
+          onMessage: vi.fn(),
+        }),
+      ).toBe("unsupported");
+    }
+  });
+
+  it("6. 401 notifica a la sesión y lanza ApiError(401)", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -237,15 +302,15 @@ describe("IMP19-T02 · CA-02 · helper NDJSON", () => {
     unsubscribe();
   });
 
-  it("4. un error de red al abrir el stream devuelve «unsupported» y permite el fallback", async () => {
+  it("7. un error de red al abrir el stream lanza ApiError(0) sin permitir un segundo POST", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("fetch failed")));
-    expect(
-      await requestNdjsonStream(endpoints.importFolderStream(), {
+    await expect(
+      requestNdjsonStream(endpoints.importFolderStream(), {
         method: "POST",
         body: {},
         onMessage: vi.fn(),
       }),
-    ).toBe("unsupported");
+    ).rejects.toMatchObject({ status: 0, code: "http_error" });
   });
 });
 
@@ -312,10 +377,10 @@ describe("IMP19-T02 · CA-02 · useImportFolder con progreso real", () => {
     invalidateSpy.mockRestore();
   });
 
-  it("6. sin soporte de stream cae limpiamente a import-folder con el mismo cuerpo", async () => {
+  it("6. si el endpoint stream no existe (404) cae limpiamente a import-folder con el mismo cuerpo", async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(jsonResponse())
+      .mockResolvedValueOnce(statusResponse(404))
       .mockResolvedValueOnce(legacySummaryResponse(summary));
     vi.stubGlobal("fetch", fetchMock);
 
@@ -343,6 +408,70 @@ describe("IMP19-T02 · CA-02 · useImportFolder con progreso real", () => {
       recursive: true,
       as_draft: true,
     });
+  });
+
+  it("6b. un 2xx JSON de resumen resuelve sin re-POST a import-folder", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(summary));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { result } = renderHook(() => useImportFolder(), { wrapper: hookWrapper });
+
+    let resolved: ImportFolderSummary | undefined;
+    await act(async () => {
+      resolved = await result.current.mutateAsync({
+        folder_path: "lotes/sintetico",
+        profile_id: "boleta",
+        recursive: false,
+        as_draft: true,
+      });
+      await flushMicrotasks();
+    });
+
+    expect(resolved).toEqual(summary);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toContain(endpoints.importFolderStream());
+  });
+
+  it("6c. un 2xx no interpretable falla con IMPORT_STREAM_INVALID sin re-POST", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ unexpected: true }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { result } = renderHook(() => useImportFolder(), { wrapper: hookWrapper });
+
+    await act(async () => {
+      await expect(
+        result.current.mutateAsync({
+          folder_path: "lotes/sintetico",
+          profile_id: "boleta",
+          recursive: false,
+          as_draft: true,
+        }),
+      ).rejects.toMatchObject({ status: 502, code: "IMPORT_STREAM_INVALID" });
+      await flushMicrotasks();
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("6d. un error de red no provoca una segunda importación ciega", async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError("fetch failed"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { result } = renderHook(() => useImportFolder(), { wrapper: hookWrapper });
+
+    await act(async () => {
+      await expect(
+        result.current.mutateAsync({
+          folder_path: "lotes/sintetico",
+          profile_id: "boleta",
+          recursive: false,
+          as_draft: true,
+        }),
+      ).rejects.toMatchObject({ status: 0, code: "http_error" });
+      await flushMicrotasks();
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("7. un error estable del stream se propaga como ApiError con su código", async () => {
@@ -376,7 +505,8 @@ describe("IMP19-T02 · CA-02 · useImportFolder con progreso real", () => {
 });
 
 describe("IMP19-T02 · CA-02 · modal con barra determinada y texto vivo", () => {
-  function renderDialog(progress: BatchProgress) {
+  function renderDialog(progress: BatchProgress, locale: "es" | "en" = "es") {
+    window.localStorage.setItem("doclenz.locale", locale);
     return render(
       <I18nProvider>
         <ImportFolderDialog
@@ -404,6 +534,28 @@ describe("IMP19-T02 · CA-02 · modal con barra determinada y texto vivo", () =>
     renderDialog({ processed: 3, total: 3, currentName: "" });
     expect(screen.getByTestId("import-progress-text")).toHaveTextContent(
       "Lote procesado al 100 % (3 archivos).",
+    );
+  });
+
+  it("10. una parada temprana conserva el avance parcial y muestra el copy ES", () => {
+    renderDialog({ processed: 1, total: 3, currentName: "" }, "es");
+
+    const bar = screen.getByTestId("import-progress") as HTMLProgressElement;
+    expect(bar).toHaveAttribute("value", "1");
+    expect(bar).toHaveAttribute("max", "3");
+    const text = screen.getByTestId("import-progress-text");
+    expect(text).toHaveTextContent("Proceso detenido: 1 de 3 archivos.");
+    expect(text).not.toHaveTextContent("Lote procesado al 100 %");
+  });
+
+  it("11. una parada temprana muestra el copy EN", () => {
+    renderDialog({ processed: 2, total: 5, currentName: "" }, "en");
+
+    const bar = screen.getByTestId("import-progress") as HTMLProgressElement;
+    expect(bar).toHaveAttribute("value", "2");
+    expect(bar).toHaveAttribute("max", "5");
+    expect(screen.getByTestId("import-progress-text")).toHaveTextContent(
+      "Stopped: 2 of 5 files.",
     );
   });
 });

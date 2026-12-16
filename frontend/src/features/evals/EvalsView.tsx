@@ -5,7 +5,7 @@
  *
  * `IMP14-T02` (`CA-02`): explicación no técnica con comprobantes sintéticos,
  * dirección de lectura por grupo (`más bajo/alto, mejor`) e historial con ID
- * `AAAAMMDD-XX` (UUID históricos completos) y fecha `YYYY-MM-DD HH:MM`.
+ * `AAAAMMDD-XX` (UUID históricos completos) y fecha `DD-MM-AAAA HH:MM`.
  */
 
 import { ShieldCheck } from "lucide-react";
@@ -149,7 +149,7 @@ function RunHistory({
         </thead>
         <tbody>
           {runs.map((run) => {
-            // IMP14-T02 (`CA-02`): `YYYY-MM-DD HH:MM` legible; los UUID
+            // IMP14-T02 (`CA-02`): `DD-MM-AAAA HH:MM` legible; los UUID
             // históricos se muestran completos, sin truncar.
             const createdAt = formatUploadedAt(run.created_at) ?? run.created_at;
             return (

@@ -4,54 +4,68 @@
 </picture>
 
 ![Licencia: MIT](https://img.shields.io/badge/License-MIT-16a34a.svg)
+![Versión 1.0.0](https://img.shields.io/badge/versi%C3%B3n-1.0.0-1d4ed8.svg)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white)
 ![React y TypeScript](https://img.shields.io/badge/React%20%2B%20TypeScript-20232a?logo=react&logoColor=61dafb)
 ![Sin Docker](https://img.shields.io/badge/Docker-no%20requerido-6b7280)
-![Pruebas](https://img.shields.io/badge/pruebas-unitarias%20%2B%20integraci%C3%B3n%20%2B%20E2E-16a34a)
 
 # DocLenz — tu archivo local de boletas y facturas, con OCR y citas verificables
 
-DocLenz es una aplicación que he construido para equipos pequeños que quieren tener sus comprobantes de pago y compra bien ordenados sin depender de la nube. Está especializada en boletas de venta y facturas del Perú: subes un PDF o una imagen, o importas una carpeta entera, y DocLenz reconoce si es boleta o factura, extrae el emisor y su RUC, el cliente, el subtotal, el IGV, el total y la tabla de ítems. Tú revisas y corriges lo que haga falta en el visor, y después buscas por RUC, razón social, serie o producto, con citas que te llevan al comprobante, a la página y al fragmento exacto. Todo corre en tu equipo, sin Docker y sin GPU, con una cuenta de administrador y hasta tres usuarios.
+DocLenz es una aplicación local que he construido para equipos pequeños que quieren tener sus comprobantes de pago y compra bien ordenados sin depender de la nube. Está especializada en boletas de venta y facturas del Perú: subes un PDF o una imagen, o importas una carpeta entera, y DocLenz reconoce si es boleta o factura, extrae el emisor y su RUC, el cliente, el subtotal, el IGV, el total y la tabla de ítems. Tú revisas y corriges lo que haga falta en el visor, y después buscas por RUC, razón social, serie o producto, con citas que te llevan al comprobante, a la página y al fragmento exacto. Todo corre en tu equipo, sin Docker y sin GPU, con una cuenta de administrador y hasta tres usuarios.
 
-Solo entran PDFs e imágenes de hasta 50 MB, validados por su firma real. Un `.txt`, un `.md` o un archivo que no sea una boleta ni una factura se rechaza con un mensaje claro y no se guarda. Es un proyecto de portafolio: los comprobantes de ejemplo son sintéticos y lo que aquí describo funciona en local. La documentación explica el código y la configuración del repositorio, sin acreditar despliegues ni servicios externos activos. El desarrollo lo he llevado con una combinación de SDD y TDD, orquestando varios agentes que revisan, implementan y verifican cada pieza; este código y esta documentación son el resultado de ese trabajo.
+Solo entran PDFs e imágenes de hasta 50 MB, validados por su firma real. Un `.txt`, un `.md` o un archivo que no sea una boleta ni una factura se rechaza con un mensaje claro y no se guarda. Es un proyecto de portafolio: los comprobantes de ejemplo son sintéticos y lo que aquí describo funciona en local. El desarrollo lo he llevado con una combinación de SDD y TDD, orquestando varios agentes que revisan, implementan y verifican cada pieza; este código y esta documentación son el resultado de ese trabajo.
 
 ## Funcionalidades
 
-- **Clasificación y lectura de comprobantes:** PDFs digitales y escaneados y imágenes de hasta 50 MB validados por su firma real, con `PyMuPDF` y `RapidOCR` sobre ONNX en CPU. Reconoce tildes y `ñ` en español e inglés, distingue boleta de factura y rechaza con un mensaje claro tanto los archivos que no son comprobantes como los que están demasiado borrosos para leerse; ninguno de los dos se guarda.
-- **Datos estructurados que puedes corregir:** de cada comprobante guarda la cabecera (serie, correlativo, fecha, moneda, forma de pago), el emisor con su RUC, el cliente, los montos —subtotal, IGV, descuentos, otros cargos y total— y la tabla de ítems con cantidad, unidad, descripción, precio y importe. Todo se puede revisar y editar en el visor, y los cambios persisten.
-- **Búsqueda híbrida con citas:** combinación de coincidencia léxica exacta y embeddings locales en una fusión RRF, con filtros por tipo de comprobante, fecha exacta, rango y texto. Busca por RUC, razón social, serie o nombre de producto, y devuelve todas las coincidencias pertinentes con fragmentos resaltados y una cita que abre el visor en la página y el trozo correctos.
-- **Consulta local con LLM opcional:** por defecto la respuesta es una síntesis extractiva determinista hecha solo con los fragmentos recuperados y sus citas. Si tú lo activas, puedes conectar Gemini, OpenAI o DeepSeek; solo se envían esos fragmentos, con confirmación explícita y un botón para volver al modo local al instante.
-- ***Evals* reales:** un panel para medir OCR, clasificación y rechazo de comprobantes, extracción de campos e ítems, relevancia de la recuperación y exactitud de las citas sobre un corpus sintético reproducible. Lo ejecuta el administrador; los usuarios pueden consultar los resultados.
+- **Clasificación y lectura de comprobantes:** PDFs digitales y escaneados e imágenes de hasta 50 MB validados por su firma real, con `PyMuPDF` y `RapidOCR` sobre ONNX en CPU. Reconoce tildes y `ñ` en español e inglés, distingue boleta de factura y rechaza con un mensaje claro tanto los archivos que no son comprobantes (`NOT_A_RECEIPT`) como los que están demasiado borrosos para leerse (`UNREADABLE_RECEIPT`); ninguno de los dos se guarda.
+- **Datos estructurados que puedes corregir:** de cada comprobante guarda la cabecera (serie, correlativo, fecha, moneda, forma de pago), el emisor con su RUC, el cliente, los montos —subtotal, IGV, descuentos, otros cargos y total— y la tabla de ítems con cantidad, unidad, descripción, precio e importe. Todo se revisa y edita en el visor, con re-extracción, zoom, guardado de borradores y confirmación en lote; los cambios persisten.
+- **Revisión de lotes y duplicados:** cada lote nace como borrador, se revisa en `/import-review` y se confirma cuando está listo. Detecta duplicados por tipo, serie y correlativo, permite conservar ambos o reemplazar el anterior y muestra el estado de edición de cada comprobante.
+- **Búsqueda híbrida con citas:** combina coincidencia léxica exacta (SQLite FTS5) y embeddings locales de `fastembed` en una fusión RRF, con filtros por tipo de comprobante, fecha exacta, rango de fechas y texto. Busca por RUC, razón social, serie o nombre de producto, y devuelve las coincidencias pertinentes con fragmentos resaltados de forma segura y una cita que abre el visor en la página y el fragmento correctos.
+- **Importación por carpeta:** desde la biblioteca o desde Inicio eliges una carpeta local con el selector nativo (o escribes la ruta manualmente), opcionalmente con subcarpetas hasta 5 niveles. El procesamiento expone progreso real archivo por archivo mediante `import-folder/stream` (NDJSON), acepta hasta 200 archivos, 50 MB por archivo y 512 MB por lote, y muestra un resumen con importados, omitidos y fallidos explicando cada rechazo.
+- **Biblioteca y exportación:** listado ordenado por fecha de emisión (con la fecha de carga como respaldo), paginación, selección múltiple para editar o borrar en lote, y exportación a Excel (`.xlsx`) con dos hojas, formato de moneda y fechas, y neutralización de fórmulas.
+- ***Evals* reales:** un panel para medir OCR, clasificación y rechazo de comprobantes, extracción de campos e ítems, relevancia de la recuperación y exactitud de las citas sobre un corpus sintético reproducible. Lo ejecuta el administrador; los usuarios pueden ver los resultados.
+- **Respaldos y actualización local:** desde Configuración → Sistema, el administrador puede crear, descargar, restaurar y eliminar respaldos locales, y aplicar una actualización empaquetada como `.zip`: DocLenz inspecciona el manifiesto y los SHA-256, crea un respaldo preventivo, conserva tus datos y aplica la actualización con rollback si algo falla.
 - **Entrada limpia y trabajo en equipo:** al entrar sin sesión aparece una pantalla de acceso dedicada, sin menú lateral, con el selector de idioma en el pie de página. Ya dentro, el cabecero muestra tu nombre con un menú para ir a Configuración o cerrar sesión. Un administrador y hasta tres usuarios comparten los comprobantes: todos pueden subir, importar, leer, buscar, corregir y descargar, pero cada usuario solo borra los que él subió.
-- **Español e inglés, claro y oscuro:** interfaz sobria, sin gradientes y con contraste accesible. El idioma y el tema se recuerdan entre sesiones, y la ruta y la cuota de almacenamiento se configuran desde la aplicación.
-- **Importación por carpeta:** desde la biblioteca indicas una carpeta local y DocLenz procesa por lote los PDFs e imágenes, con opción recursiva y un resumen de importados y fallidos que explica cada rechazo con el mismo criterio que la subida individual.
+- **Español e inglés, claro y oscuro:** interfaz sobria, sin gradientes y con contraste accesible WCAG AA. El idioma y el tema se recuerdan entre sesiones, y la ruta y la cuota de almacenamiento se configuran desde la aplicación (mínimo 512 MB, reserva de 2 GB, alerta al 85 % y bloqueo al 100 %).
 
 La vista general del sistema está en [docs/architecture/00-overview.md](docs/architecture/00-overview.md).
 
 ## Tecnología y estructura
 
-El backend es Python 3.12 aislado con `uv` (FastAPI, SQLAlchemy 2.0, Alembic, PyMuPDF, RapidOCR y fastembed sobre ONNX CPU); el frontend es React 19 + TypeScript con Vite y Tailwind. Por defecto se usa SQLite con FTS5 e índice vectorial local, y el adaptador de PostgreSQL con `pgvector` se comprueba en la integración continua.
+El backend es Python 3.12 aislado con `uv` (FastAPI, SQLAlchemy 2.0, Alembic, PyMuPDF, RapidOCR y fastembed sobre ONNX CPU); el frontend es React 19 + TypeScript con Vite y Tailwind. La persistencia sigue el patrón de puertos y adaptadores: por defecto SQLite con FTS5 e índice vectorial local, y el adaptador de PostgreSQL con `pgvector` se verifica en la integración continua. No requiere Docker ni GPU y no envía datos a servicios externos.
 
 | Ruta | Contenido |
 |---|---|
-| `backend/` | API y lógica del producto: dominio, puertos y adaptadores (SQLite/FTS5, PostgreSQL/`pgvector`, OCR, embeddings, almacenamiento y LLM), clasificación y extracción de comprobantes, módulos de la API v1 y migraciones Alembic. |
-| `frontend/` | Interfaz React + TypeScript: acceso, inicio con resumen, biblioteca de comprobantes, importación por carpeta, visor con datos e ítems, búsqueda, consulta, *Evals* y configuración, en ES/EN y Claro/Oscuro. |
+| `backend/` | API y lógica del producto: dominio, puertos y adaptadores (SQLite/FTS5, PostgreSQL/`pgvector`, OCR, embeddings, almacenamiento y adaptadores opcionales desactivados por defecto), clasificación y extracción de comprobantes, módulos de la API v1, actualizador y migraciones Alembic. |
+| `frontend/` | Interfaz React + TypeScript: acceso, inicio con resumen, biblioteca de comprobantes, importación por carpeta, visor con datos e ítems, revisión de lotes, búsqueda con citas, *Evals* y configuración, en ES/EN y Claro/Oscuro. |
 | `tests/` | Pruebas permanentes: `unit/`, `integration/`, `evals/`, `frontend/` y `e2e/`. |
-| `tools/scripts/` | Utilidades de desarrollo: exportación y comprobación de contratos y `check-hygiene.py`. |
+| `tools/scripts/` | Utilidades de desarrollo: empaquetado de releases (`build-release.py`), exportación y comprobación de contratos y `check-hygiene.py`. |
+| `tools/dist/` | Instalador Windows (`Instalar-DocLenz.bat`, `install-doclenz.ps1`), lanzador `Iniciar-DocLenz.bat`, actualizador `apply-update.ps1`, guía de instalación y el lanzador local `Generar-Release.bat`. |
 | `docs/` | Documentación canónica: `sdd/`, `architecture/`, `decisions/`, `runbooks/` e `images/`. |
 | `data/` | Base SQLite, comprobantes y modelos locales. Está ignorado por Git y se crea al arrancar. |
 
-## Inicio local
+## Requisitos
 
-Necesitas `uv`, Node.js con `pnpm` y un Python 3.12 que `uv` gestiona por ti dentro de `backend/`. No hace falta Docker ni GPU. Todo se ejecuta desde la raíz del repositorio salvo donde se indica entrar en una carpeta.
+| Uso | CPU | RAM | Disco libre | GPU / Docker |
+|---|---|---|---|---|
+| Mínimo | 2 núcleos x64 | 4 GB | 2 GB, más la cuota de comprobantes que configures | No se necesitan |
+| Recomendado | 4 núcleos o más x64 | 8–16 GB | 10 GB o más en SSD, más la cuota de comprobantes | No se necesitan |
+
+- **Instalación en Windows:** Windows 10 u 11 de 64 bits con PowerShell 5.1 o superior. No hace falta Node.js, permisos de administrador ni un `uv` global: el instalador descarga su propio `uv` fijado y Python 3.12 aislado dentro de la carpeta destino. La primera vez necesita conexión a internet para descargar esas herramientas y las dependencias del backend.
+- **Desarrollo:** `uv` (gestiona Python 3.12 dentro de `backend/`), Node.js y `pnpm` para `frontend/`. No hace falta Docker ni GPU.
+- **Navegador:** versión reciente de Chrome, Edge o Firefox con soporte de `fetch` en streaming para el progreso en vivo de la importación por carpeta.
+
+## Desarrollo local
+
+Todo se ejecuta desde la raíz del repositorio salvo donde se indica entrar en una carpeta.
 
 ```bash
 # 1. Copia la plantilla de entorno y dale un secreto local
 cp .env.example .env
 # En Windows (PowerShell): Copy-Item .env.example .env
 # Edita .env y pon en DOCLENZ_AUTH_SECRET un valor aleatorio de al menos 32 caracteres.
-# La plantilla ya trae DOCLENZ_DB_URL=sqlite:///data/doclenz.db: la base se guarda en data/
-# y esa ruta se resuelve desde la raíz del proyecto aunque trabajes dentro de backend/.
+# La plantilla ya trae DOCLENZ_DB_BACKEND=sqlite, DOCLENZ_DB_URL=sqlite:///data/doclenz.db
+# y DOCLENZ_STORAGE_PATH=data/documents: la base y los comprobantes viven en data/.
 
 # 2. Prepara los entornos (una sola vez por checkout)
 cd backend
@@ -61,7 +75,7 @@ cd frontend
 pnpm install
 cd ..
 
-# 3. Crea el primer administrador: prepara las migraciones y te pide usuario y contraseña
+# 3. Crea el primer administrador: aplica migraciones y pide usuario y contraseña
 cd backend
 uv run python -m app.modules.auth.bootstrap
 cd ..
@@ -70,12 +84,66 @@ cd ..
 cd backend
 uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 
-# 5. Arranca la interfaz en otra terminal
+# 5. Arranca la interfaz de desarrollo en otra terminal
 cd frontend
 pnpm dev --host 127.0.0.1 --port 5173
 ```
 
 Abre http://127.0.0.1:5173 y entra con el usuario y la contraseña que acabas de elegir en el paso 3; no hay cuentas de demostración, la contraseña la pones tú en el bootstrap y debe tener al menos 12 caracteres. Desde la pantalla de administración puedes crear hasta tres usuarios más; cada uno elige su propio idioma, tema y contraseña. La API responde en http://127.0.0.1:8000/api/v1/health.
+
+## Modo producción local (`http://127.0.0.1:8000`)
+
+DocLenz puede servir la interfaz compilada y la API desde el mismo origen local en `http://127.0.0.1:8000`, sin Vite ni servidor de desarrollo:
+
+```bash
+# 1. Compila el frontend en frontend/dist
+pnpm --dir frontend build
+
+# 2. Arranca la API con el frontend compilado
+cd backend
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Abre http://127.0.0.1:8000 en el navegador. La aplicación lee la versión canónica de `VERSION` y sirve las rutas de la SPA desde `frontend/dist`; las rutas `/api/v1/*` siguen viviendo en la API. Si necesitas que la carpeta de la interfaz esté en otra ubicación, configura `DOCLENZ_FRONTEND_DIST` en el entorno.
+
+## Instalación en Windows con `Instalar-DocLenz.bat`
+
+El paquete de instalación se genera previamente (ver [Generar paquetes](#generar-paquetes-de-instalación-y-actualización)). Para instalar:
+
+1. Descomprime `doclenz-installer-v1.0.0.zip` en una carpeta temporal y ejecuta `Instalar-DocLenz.bat`.
+2. Elige la carpeta destino en el diálogo (por defecto `%LOCALAPPDATA%\DocLenz`). No puede ser la raíz de una unidad, una carpeta del sistema ni una carpeta de desarrollo existente; tampoco sobrescribe una instalación ya existente (para actualizar se usa la actualización ZIP desde la aplicación).
+3. El instalador verifica el manifiesto y los SHA-256 del paquete, descarga `uv` **0.13.15** desde su release oficial y comprueba su SHA-256 antes de extraerlo, o reutiliza `tools/uv/uv.exe` si ya está en la carpeta destino. Después instala Python 3.12 aislado y las dependencias del backend con `uv sync --no-dev` (sin dependencias de desarrollo).
+4. Crea `data/documents`, genera `.env` con un secreto aleatorio de 32 bytes para la sesión, aplica las migraciones Alembic, crea `Iniciar-DocLenz.bat` y crea los accesos directos **DocLenz** en el Escritorio y el Menú Inicio.
+5. Al terminar, abre DocLenz desde el acceso directo o ejecutando `Iniciar-DocLenz.bat`: comprueba el servicio en `http://127.0.0.1:8000/api/v1/health`, lo inicia si hace falta y abre `http://127.0.0.1:8000` en el navegador.
+
+Tus datos quedan en la carpeta destino: `data/` (base y comprobantes), `.env` y `.backups/`. No los muevas ni los borres si quieres conservarlos. La guía abreviada también viaja en el paquete como `README-INSTALACION.txt`.
+
+## Puesta al día con actualización ZIP
+
+La actualización se hace desde la propia aplicación, sin tocar a mano la carpeta instalada:
+
+1. Inicia sesión con el usuario administrador y entra en **Configuración → Sistema → Actualización del sistema**.
+2. Selecciona el archivo `doclenz-update-vX.Y.Z.zip` (se genera junto al instalador). DocLenz inspecciona el manifiesto, la versión y los SHA-256 de cada archivo antes de aplicar nada.
+3. Confirma la aplicación. El actualizador crea un respaldo preventivo en `.backups/`, conserva `data/`, `.env` y tus respaldos, aplica los archivos nuevos y reinicia el servicio con rollback automático si algo falla.
+4. Vuelve a abrir la aplicación y comprueba en la misma pantalla que la versión mostrada coincide con la del paquete aplicado.
+
+La actualización está restringida al administrador y usa el mismo formato de manifiesto (`format_version: 1`) que verifica `build-release.py`.
+
+## Generar paquetes de instalación y actualización
+
+Desde una copia de desarrollo con `uv` y `pnpm` disponibles:
+
+- **Doble clic:** ejecuta `tools/dist/Generar-Release.bat`. Pide la versión (si pulsas Intro usa la de `VERSION`), ejecuta `uv run --project backend python tools/scripts/build-release.py --version "<VER>"`, abre `dist-releases/` al terminar y, si algo falla, pausa y devuelve el código de error. Es un lanzador solo para desarrollo local: no se incluye en los ZIP generados.
+- **Terminal:**
+
+```bash
+uv run --project backend python tools/scripts/build-release.py --version 1.0.0
+```
+
+El script compila el frontend (salvo `--skip-build`), exige la lista blanca de archivos del backend, migraciones, `frontend/dist`, `VERSION`, `.env.example`, `Iniciar-DocLenz.bat` y `apply-update.ps1`, y genera en `dist-releases/` (ignorada por Git):
+
+- `doclenz-update-v1.0.0.zip`: actualización con `manifest.json` (formato 1, versión, fecha y SHA-256/tamaño por archivo) y sin `data/`, `.env`, usuarios, comprobantes, pruebas, reportes ni `temporary/`.
+- `doclenz-installer-v1.0.0.zip`: `Instalar-DocLenz.bat`, `scripts/install-doclenz.ps1`, `README-INSTALACION.txt` y el ZIP de actualización embebido como payload.
 
 ## Comandos del proyecto
 
@@ -85,7 +153,7 @@ Abre http://127.0.0.1:5173 y entra con el usuario y la contraseña que acabas de
 | `cd frontend && pnpm run typecheck` | Comprobación estática de tipos del frontend (`tsc --noEmit`). |
 | `cd backend && uv run ruff check .` | Análisis estático del backend. |
 | `cd frontend && pnpm run lint` | Análisis estático del frontend con ESLint. |
-| `cd backend && uv run pytest` | Pruebas del backend. |
+| `cd backend && uv run pytest` | Pruebas unitarias del backend. |
 | `cd backend && uv run python -m pytest ../tests/unit ../tests/integration ../tests/evals -q` | Suite completa del backend: dominio, API y *Evals*. |
 | `cd frontend && pnpm test` | Pruebas del frontend con Vitest. |
 | `cd frontend && pnpm run build` | Compilación de producción del frontend. |
@@ -94,7 +162,7 @@ Abre http://127.0.0.1:5173 y entra con el usuario y la contraseña que acabas de
 | `uv run --project backend python tools/scripts/export-contracts.py --check` | Comprueba que los contratos generados siguen siendo los vigentes. |
 | `python tools/scripts/check-hygiene.py` | Revisa que no haya rutas de equipo ni secretos en el repositorio. |
 
-El workflow de CI en `.github/workflows/ci.yml` ejecuta cuatro trabajos independientes: `check-hygiene`, `sqlite`, `pgvector` (con la imagen `pgvector/pgvector:pg16`) y `frontend`.
+El workflow de CI en [.github/workflows/ci.yml](.github/workflows/ci.yml) ejecuta cuatro trabajos independientes: `check-hygiene`, `sqlite`, `pgvector` (con la imagen `pgvector/pgvector:pg16`) y `frontend`.
 
 ## Imágenes
 
@@ -172,34 +240,6 @@ El workflow de CI en `.github/workflows/ci.yml` ejecuta cuatro trabajos independ
 
 </details>
 
-## Hardware
-
-| Perfil | CPU | RAM | Disco libre | GPU / Docker |
-|---|---|---|---|---|
-| Mínimo | 2 núcleos x64 | 4 GB | 2 GB, más la cuota de comprobantes que configures | No se necesitan |
-| Recomendado | 4 núcleos o más x64 | 8–16 GB | 10 GB o más en SSD, más la cuota de comprobantes | No se necesitan |
-
-Estos son los requisitos con los que he diseñado la aplicación. Lo que viene ahora no es una estimación: son tiempos medidos en mi equipo, repitiendo cada operación varias veces y quedándome con la mediana y el rango.
-
-**Equipo donde he medido:** Windows 11 (10.0.26300), AMD Ryzen 5 3500U (4 núcleos y 8 hilos lógicos), 9,9 GB de RAM, Python 3.12.13, Node 26.13 y pnpm 12.15. Los modelos son los que ya trae el proyecto: RapidOCR con PP-OCRv6 rec small sobre ONNX en CPU y fastembed con paraphrase-multilingual-MiniLM-L12-v2 de 384 dimensiones. El corpus de búsqueda y *Evals* es el sintético del proyecto y el OCR usa textos en español con tilde y eñe, además de PDFs digitales y escaneados.
-
-| Operación medida | Mediana | Rango observado | Repeticiones |
-|---|---|---|---|
-| OCR de PDF digital (1 página) | 4,7 ms | 4,6–5,1 ms | 7 |
-| OCR de imagen PNG en español | 1,20 s | 1,13–1,22 s | 7 |
-| OCR de PDF escaneado (1 página, solo imagen) | 1,21 s | 1,19–1,32 s | 5 |
-| OCR de PDF escaneado (3 páginas, solo imagen) | 3,54 s | 3,52–3,58 s | 3 |
-| OCR de PDF escaneado (100 páginas) | 128–159 s | dos corridas reales previas | 2 |
-| Búsqueda, frase exacta «Suiza Labs» | 0,54 ms | 0,53–0,61 ms | 7 |
-| Búsqueda híbrida con filtros combinados | 8,9 ms | 8,9–9,0 ms | 7 |
-| Búsqueda semántica pura | 7,3 ms | 7,2–7,5 ms | 7 |
-| Búsqueda semántica con respaldo léxico | 0,53 ms | 0,51–0,60 ms | 7 |
-| Importación de carpeta mixta sin recursión | 0,21 s | 0,16–0,26 s | 3 |
-| Importación de carpeta mixta con recursión | 0,33 s | 0,32–0,36 s | 3 |
-| Corrida completa de *Evals* (18 casos) | 4,81 s | 4,69–6,09 s | 3 |
-
-El pico de memoria que he registrado con `tracemalloc` ha sido de unos 90 MB para una imagen suelta y de algo más de 100 MB para un PDF escaneado de tres páginas o una corrida de *Evals*; es memoria del montón de Python, no el consumo total del proceso. La importación por lote se ha movido en torno a 1 MB de pico. La primera llamada al OCR tarda más porque carga el modelo —unos 3 s frente a los 1,2 s de las siguientes—, así que las cifras de arriba son con el modelo ya cargado. El caso de 100 páginas viene de dos corridas reales anteriores y no lo he extrapolado. Las muestras completas están en `reports/implementation/F05/evidence/F05-T03-benchmark.txt`.
-
 ## Documentación
 
 - [Visión general de la arquitectura](docs/architecture/00-overview.md)
@@ -210,4 +250,6 @@ El pico de memoria que he registrado con `tracemalloc` ha sido de unos 90 MB par
 
 ## Licencia
 
-DocLenz se distribuye bajo licencia MIT.
+DocLenz se distribuye bajo licencia MIT. El texto completo está en [LICENSE](LICENSE).
+
+Copyright (c) 2026 Lino Chamorro.

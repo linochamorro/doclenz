@@ -161,3 +161,75 @@ def test_import_folder_stream_supports_as_draft(f02_api) -> None:
     rows = _documents(f02_api)
     assert len(rows) == 1
     assert rows[0].review_status == "draft"
+
+
+def _assert_json_error_without_stream(response, status: int, code: str) -> None:
+    assert response.status_code == status, response.text
+    assert response.headers["content-type"].startswith("application/json")
+    assert "application/x-ndjson" not in response.headers["content-type"].lower()
+    assert response.json()["error"]["code"] == code
+    assert '"type":"progress"' not in response.text.replace(" ", "")
+    assert '"type":"complete"' not in response.text.replace(" ", "")
+
+
+def _cookie_headers(api, *, origin: str | None = None) -> dict[str, str]:
+    from app.core.dependencies import SESSION_COOKIE
+
+    bearer = api.auth("admin-test")["Authorization"]
+    headers = {"Cookie": f"{SESSION_COOKIE}={bearer.split(' ', 1)[1]}"}
+    if origin is not None:
+        headers["Origin"] = origin
+    return headers
+
+
+def test_stream_requires_session_before_opening_stream(f02_api) -> None:
+    (f02_api.folder_root / "sin-sesion.pdf").write_bytes(_pdf_bytes())
+
+    response = f02_api.client.post(
+        _STREAM_PATH,
+        json={"folder_path": str(f02_api.folder_root), "profile_id": "factura"},
+    )
+
+    _assert_json_error_without_stream(response, 401, "UNAUTHENTICATED")
+    assert _documents(f02_api) == []
+
+
+def test_stream_rejects_cookie_csrf_foreign_origin_before_opening_stream(f02_api) -> None:
+    (f02_api.folder_root / "csrf.pdf").write_bytes(_pdf_bytes())
+    payload = {
+        "folder_path": str(f02_api.folder_root),
+        "profile_id": "factura",
+        "as_draft": True,
+    }
+
+    missing_origin = f02_api.client.post(
+        _STREAM_PATH, headers=_cookie_headers(f02_api), json=payload
+    )
+    foreign_origin = f02_api.client.post(
+        _STREAM_PATH,
+        headers=_cookie_headers(f02_api, origin="http://127.0.0.1:9999"),
+        json=payload,
+    )
+
+    _assert_json_error_without_stream(missing_origin, 403, "ORIGIN_NOT_ALLOWED")
+    _assert_json_error_without_stream(foreign_origin, 403, "ORIGIN_NOT_ALLOWED")
+    assert _documents(f02_api) == []
+
+
+def test_stream_returns_503_json_without_opening_stream_when_storage_unavailable(
+    f02_api, monkeypatch
+) -> None:
+    from app.adapters.storage.local_quota import StoragePathError
+    from app.modules.ingestion import routes as ingestion_routes
+
+    (f02_api.folder_root / "storage.pdf").write_bytes(_pdf_bytes())
+
+    def _unavailable(_row):
+        raise StoragePathError("synthetic storage unavailable")
+
+    monkeypatch.setattr(ingestion_routes, "_storage_adapter", _unavailable)
+
+    response = _post_stream(f02_api, f02_api.folder_root)
+
+    _assert_json_error_without_stream(response, 503, "STORAGE_UNAVAILABLE")
+    assert _documents(f02_api) == []

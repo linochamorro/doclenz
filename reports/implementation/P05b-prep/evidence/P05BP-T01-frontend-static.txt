@@ -1,0 +1,10 @@
+P05BP-T01 — estáticos frontend, build y auditoría
+==================================================
+
+Desde frontend/:
+- `pnpm run typecheck` (tsc --noEmit) → exit 0
+- `pnpm run lint` (eslint src) → exit 0
+- `pnpm run build` (tsc --noEmit && vite build) → exit 0; 2257 modules transformed; dist/index.html,
+  dist/assets/index-*.css y dist/assets/index-*.js generados (aviso de chunk > 500 kB preexistente, no bloqueante).
+- `pnpm audit` → No known vulnerabilities found (exit 0)
+- `pnpm test` → 91 test files passed, 755 tests passed (exit 0)

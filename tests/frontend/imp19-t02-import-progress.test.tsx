@@ -167,6 +167,52 @@ describe("IMP19-T02 · CA-02 · progreso del modal de carpeta", () => {
     expect(typeof variables.onProgress).toBe("function");
   });
 
+  it("4. una parada temprana conserva el avance parcial y no fuerza el 100 %", async () => {
+    mocks.importFolder.mockImplementation(
+      async (variables: { onProgress?: (progress: BatchProgress) => void }) => {
+        variables.onProgress?.({ processed: 0, total: 4, currentName: "uno.pdf" });
+        variables.onProgress?.({ processed: 2, total: 4, currentName: "" });
+        return {
+          ...summary,
+          imported: 2,
+          total_found: 4,
+          imported_documents: ["d1", "d2"],
+          failed: [
+            { name: "tres.pdf", reason: "QUOTA_EXCEEDED" },
+            { name: "cuatro.pdf", reason: "QUOTA_EXCEEDED" },
+          ],
+        };
+      },
+    );
+    const { result } = renderHook(() => useFolderImportWorkflow());
+
+    let pending!: Promise<void>;
+    act(() => {
+      pending = result.current.importManual({
+        folder_path: "lotes/sintetico",
+        recursive: false,
+      });
+    });
+    await act(async () => {
+      await flushMicrotasks();
+    });
+
+    expect(result.current.importState).toEqual({
+      kind: "loading",
+      progress: { processed: 2, total: 4, currentName: "" },
+    });
+    expect(navigateMock).not.toHaveBeenCalled();
+
+    act(() => {
+      runAnimationFrames();
+    });
+    await act(async () => {
+      await pending;
+      await flushMicrotasks();
+    });
+    expect(navigateMock).toHaveBeenCalledWith("/import-review");
+  });
+
   it("3. un error del backend se traduce a su clave i18n sin navegar", async () => {
     mocks.importFolder.mockRejectedValue(new ApiError(404, "FOLDER_NOT_FOUND"));
     const { result } = renderHook(() => useFolderImportWorkflow());

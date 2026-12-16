@@ -39,6 +39,18 @@ import {
 export const IMPORT_REVIEW_STORAGE_KEY = "doclenz.importReviewBatch";
 
 /**
+ * `P05BP-T01` (`L04`): si el lote se detuvo antes (`processed < total` sin
+ * archivo en curso), conserva el avance parcial para no anunciar un 100 %
+ * falso con todos los candidatos; el cierre normal sí fija `processed = total`.
+ */
+function settledBatchProgress(last: BatchProgress): BatchProgress {
+  if (last.total > 0 && last.processed < last.total && last.currentName === "") {
+    return last;
+  }
+  return { ...last, processed: last.total, currentName: "" };
+}
+
+/**
  * Estado del modal: se reexporta desde el componente para no duplicar el tipo
  * (el diálogo sigue siendo su dueño visual hasta que el Designer lo ajuste).
  */
@@ -125,12 +137,13 @@ export function useFolderImportWorkflow(): FolderImportWorkflow {
         } as Parameters<typeof importFolder.mutateAsync>[0]);
         const last = readLastFolderProgress();
         if (last && last.total > 0) {
-          // `CA-02` (IMP7-T03 Loop 1 / IMP19-T02): `flushSync` commitea el 100 %
-          // y el siguiente frame lo pinta antes de abandonar la ruta.
+          // `CA-02` (IMP7-T03 Loop 1 / IMP19-T02): `flushSync` commitea el
+          // progreso final (100 % o avance parcial si se detuvo antes) y el
+          // siguiente frame lo pinta antes de abandonar la ruta.
           flushSync(() => {
             setImportState({
               kind: "loading",
-              progress: { ...last, processed: last.total, currentName: "" },
+              progress: settledBatchProgress(last),
             });
           });
           await nextPaintFrame();
@@ -170,12 +183,12 @@ export function useFolderImportWorkflow(): FolderImportWorkflow {
           // y `mutateAsync` resuelve en la misma microtarea, así que React
           // agrupa ese estado con `success` + `navigate` y el modal se
           // desmonta sin pintar nunca el 100 %. `flushSync` commitea el estado
-          // final de forma síncrona y el siguiente frame lo pinta antes de
-          // abandonar la ruta.
+          // final (o el avance parcial si se detuvo antes) de forma síncrona y
+          // el siguiente frame lo pinta antes de abandonar la ruta.
           flushSync(() => {
             setImportState({
               kind: "loading",
-              progress: { ...last, processed: last.total, currentName: "" },
+              progress: settledBatchProgress(last),
             });
           });
           await nextPaintFrame();

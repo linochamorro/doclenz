@@ -249,16 +249,17 @@ try {
 $toolsDir = Join-Path $destination 'tools'
 $uvDir = Join-Path $toolsDir 'uv'
 $uvExe = Join-Path $uvDir 'uv.exe'
-$uvCommand = Get-Command -Name uv -ErrorAction SilentlyContinue
-if ($null -ne $uvCommand) {
-  $resolvedUv = $uvCommand.Source
-} elseif (Test-Path -LiteralPath $uvExe -PathType Leaf) {
-  $resolvedUv = $uvExe
-} else {
+$uvDownloadUrl = 'https://github.com/astral-sh/uv/releases/download/0.13.15/uv-x86_64-pc-windows-msvc.zip'
+$uvExpectedSha256 = 'acd56d3aa1f34368c52f7f5d3230abdf3e17f43247c396c0096821f5219b5c6c'
+if (-not (Test-Path -LiteralPath $uvExe -PathType Leaf)) {
   New-Item -ItemType Directory -Path $uvDir -Force | Out-Null
   $uvZip = Join-Path ([System.IO.Path]::GetTempPath()) ('doclenz-uv-' + [Guid]::NewGuid().ToString('N') + '.zip')
   try {
-    Invoke-WebRequest -Uri 'https://github.com/astral-sh/uv/releases/latest/download/uv-x86_64-pc-windows-msvc.zip' -OutFile $uvZip -UseBasicParsing
+    Invoke-WebRequest -Uri $uvDownloadUrl -OutFile $uvZip -UseBasicParsing
+    $actualUvSha256 = Get-Sha256Hex -FilePath $uvZip
+    if ($actualUvSha256 -ne $uvExpectedSha256) {
+      throw 'La verificacion SHA-256 de uv fallo.'
+    }
     Expand-Archive -LiteralPath $uvZip -DestinationPath $uvDir -Force
   } finally {
     if (Test-Path -LiteralPath $uvZip) { Remove-Item -LiteralPath $uvZip -Force }
@@ -268,8 +269,8 @@ if ($null -ne $uvCommand) {
     if ($foundUv.Count -lt 1) { throw 'No se encontro uv.exe tras la descarga.' }
     Copy-Item -LiteralPath $foundUv[0].FullName -Destination $uvExe -Force
   }
-  $resolvedUv = $uvExe
 }
+$resolvedUv = $uvExe
 
 $pythonInstallDir = Join-Path $toolsDir 'python'
 $uvCacheDir = Join-Path $toolsDir 'uv-cache'

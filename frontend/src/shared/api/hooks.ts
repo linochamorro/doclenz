@@ -403,10 +403,12 @@ export interface ImportFolderVariables extends ImportFolderRequest {
  * `user` (decisión de Lino 2026-11-22): no se añade ninguna ruta de administración.
  *
  * `IMP19-T02` (`CA-02`): intenta `import-folder/stream` (NDJSON) para exponer
- * progreso real archivo por archivo. Si el entorno no soporta streaming
- * (mock, proxy o navegador sin `body.getReader()`), cae al endpoint compatible
- * `import-folder` con el mismo cuerpo. El 100 % visible lo fija el flujo del
- * modal antes de navegar; la invalidación de vistas es la misma en ambos caminos.
+ * progreso real archivo por archivo. `P05BP-T01` (`L01`): solo cae al endpoint
+ * compatible `import-folder` si `import-folder/stream` no existe (`404`/`405`);
+ * cualquier `2xx` ya pudo procesar archivos y nunca se reenvía a ciegas (un
+ * resumen JSON 2xx se entrega como `complete`; uno inválido o un fallo de red
+ * se propaga como `ApiError`). El 100 % visible lo fija el flujo del modal
+ * antes de navegar; la invalidación de vistas es la misma en ambos caminos.
  */
 export function useImportFolder(): UseMutationResult<
   ImportFolderSummary,
@@ -460,7 +462,8 @@ export function useImportFolder(): UseMutationResult<
         }
         return streamed.summary;
       }
-      // Sin soporte de stream nada se procesó: la petición compatible es segura.
+      // Solo `404`/`405` llegan aquí: el endpoint de stream no existe y el
+      // endpoint compatible es seguro. Cualquier 2xx ya se consumió arriba.
       return request<ImportFolderSummary>("POST", endpoints.importFolder(), payload);
     },
     onSuccess: () => {

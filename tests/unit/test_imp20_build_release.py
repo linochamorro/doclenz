@@ -79,6 +79,7 @@ def _synthetic_source(root: Path, *, version: str = "3.2.1") -> Path:
         "tools/dist/Instalar-DocLenz.bat": "@echo off\n",
         "tools/dist/install-doclenz.ps1": "Set-StrictMode -Version Latest\n",
         "tools/dist/README-INSTALACION.txt": "DocLenz synthetic installer\n",
+        "tools/dist/Generar-Release.bat": "@echo off\n",
         ".env.example": "DOCLENZ_ENV=local\n",
     }
     for relative, content in files.items():
@@ -183,6 +184,7 @@ def test_build_release_synthetic_tree_writes_manifest_and_installer(work_dir: Pa
         assert "frontend/dist/index.html" in names
         assert "tools/dist/Iniciar-DocLenz.bat" in names
         assert "tools/dist/apply-update.ps1" in names
+        assert "tools/dist/Generar-Release.bat" not in names
         assert ".env" not in names
         assert not any(name.startswith("data/") for name in names)
         assert not any(name.startswith("tests/") for name in names)
@@ -195,6 +197,7 @@ def test_build_release_synthetic_tree_writes_manifest_and_installer(work_dir: Pa
             "README-INSTALACION.txt",
             "doclenz-update-v3.2.1.zip",
         }
+        assert "Generar-Release.bat" not in installer_names
         assert installer.read("doclenz-update-v3.2.1.zip") == update_zip.read_bytes()
 
 
@@ -427,6 +430,7 @@ def _dist_texts() -> dict[str, str]:
         "Iniciar-DocLenz.bat": (DIST_DIR / "Iniciar-DocLenz.bat").read_text(encoding="utf-8"),
         "apply-update.ps1": (DIST_DIR / "apply-update.ps1").read_text(encoding="utf-8"),
         "README-INSTALACION.txt": (DIST_DIR / "README-INSTALACION.txt").read_text(encoding="utf-8"),
+        "Generar-Release.bat": (DIST_DIR / "Generar-Release.bat").read_text(encoding="utf-8"),
     }
 
 
@@ -457,6 +461,13 @@ def test_tools_dist_static_security_contract() -> None:
     assert "uv-x86_64-pc-windows-msvc.zip" in install
     assert "alembic" in install
     assert "-LiteralPath" in install
+    release_bat = texts["Generar-Release.bat"]
+    assert "VERSION" in release_bat
+    assert "uv run --project backend python tools/scripts/build-release.py --version" in release_bat
+    assert "dist-releases" in release_bat
+    assert "explorer" in release_bat.lower()
+    assert "pause" in release_bat.lower()
+    assert "if errorlevel 1" in release_bat.lower()
     start = texts["Iniciar-DocLenz.bat"]
     assert "uvicorn" in start
     assert "app.main:app" in start
@@ -479,6 +490,28 @@ def test_tools_dist_static_security_contract() -> None:
     assert "Get-Sha256Hex" in apply_update
     assert "SHA256" in apply_update
     assert "DOCLENZ_AUTH_SECRET" not in apply_update or "update-error.log" in apply_update
+
+
+def test_install_script_pins_uv_version_and_verifies_sha256_before_extracting() -> None:
+    install = (DIST_DIR / "install-doclenz.ps1").read_text(encoding="utf-8")
+    expected_url = (
+        "https://github.com/astral-sh/uv/releases/download/0.13.15/uv-x86_64-pc-windows-msvc.zip"
+    )
+    expected_sha = "acd56d3aa1f34368c52f7f5d3230abdf3e17f43247c396c0096821f5219b5c6c"
+
+    assert expected_url in install
+    assert expected_sha in install
+    assert "/latest/" not in install
+    assert "releases/latest" not in install
+    assert "Get-Command -Name uv" not in install
+    assert "Get-Command uv" not in install
+    assert "Test-Path -LiteralPath $uvExe -PathType Leaf" in install
+    hash_index = install.index("$actualUvSha256 = Get-Sha256Hex -FilePath $uvZip")
+    check_index = install.index("if ($actualUvSha256 -ne $uvExpectedSha256)")
+    extract_index = install.index("Expand-Archive -LiteralPath $uvZip -DestinationPath $uvDir -Force")
+    assert hash_index < check_index < extract_index
+    finally_cleanup = install.index("Remove-Item -LiteralPath $uvZip -Force")
+    assert extract_index < finally_cleanup
 
 
 def test_powershell_scripts_parse_without_syntax_errors() -> None:

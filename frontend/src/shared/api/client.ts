@@ -268,17 +268,36 @@ export interface NdjsonStreamOptions {
 
 const NDJSON_MEDIA_TYPE = /^application\/x-ndjson\b/i;
 
+function isImportSummaryPayload(value: unknown): value is NdjsonMessage {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.imported === "number" &&
+    typeof record.total_found === "number" &&
+    Array.isArray(record.imported_documents)
+  );
+}
+
+/** `P05BP-T01` (`L01`): cualquier 2xx no interpretable es error terminal, sin re-POST. */
+function invalidImportStream(message = "Invalid import stream response."): ApiError {
+  return new ApiError(502, "IMPORT_STREAM_INVALID", message);
+}
+
 /**
  * `IMP19-T02` (`CA-02`): consume una respuesta NDJSON en streaming con la misma
  * cookie `HttpOnly` y semántica de error que `request`.
  *
- * Devuelve `"unsupported"` —sin lanzar— cuando el entorno no permite avanzar en
- * vivo: el navegador no expone `body.getReader()`, la respuesta no declara
- * `application/x-ndjson` (p. ej. un mock o un proxy que la reescribe) o la
- * petición ni siquiera pudo abrirse. El flujo del llamador cae entonces al
- * endpoint compatible sin duplicar archivos, porque el stream aún no procesó
- * nada. Un `401` sí notifica a la sesión y un `4xx/5xx` previo se propaga como
- * `ApiError`; un fallo a mitad de lectura también, nunca como fallback.
+ * `P05BP-T01` (`L01`): solo devuelve `"unsupported"` cuando el endpoint no
+ * existe (`404`/`405`), para que el llamador use el endpoint legado sin miedo a
+ * duplicar archivos. Cualquier `2xx` ya pudo procesar la carpeta: si no declara
+ * `application/x-ndjson` pero trae un resumen JSON válido, se entrega como
+ * evento `complete`; si es un `2xx` no interpretable, falta el lector o falla la
+ * lectura, se lanza `ApiError(502, "IMPORT_STREAM_INVALID")` sin reintentar. Un
+ * error de red también lanza `ApiError(0, "http_error")` sin segundo POST. El
+ * `401` notifica a la sesión y el resto de `4xx/5xx` previos se propagan como
+ * `ApiError` con su código.
  */
 export async function requestNdjsonStream(
   path: string,
@@ -302,13 +321,15 @@ export async function requestNdjsonStream(
   try {
     response = await fetch(`${API_BASE}${path}`, init);
   } catch {
-    // La petición no llegó a abrirse: nada se procesó y el fallback es seguro.
-    return "unsupported";
+    throw new ApiError(0, "http_error", "Error de red al importar la carpeta.");
   }
 
   if (response.status === 401) {
     notifyUnauthorized();
     throw new ApiError(401, "unauthorized", "Unauthorized");
+  }
+  if (response.status === 404 || response.status === 405) {
+    return "unsupported";
   }
   if (!response.ok) {
     let payload: unknown;
@@ -326,11 +347,21 @@ export async function requestNdjsonStream(
 
   const contentType = response.headers.get("Content-Type") ?? "";
   if (!NDJSON_MEDIA_TYPE.test(contentType.trim())) {
-    return "unsupported";
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+    if (!isImportSummaryPayload(payload)) {
+      throw invalidImportStream();
+    }
+    options.onMessage({ type: "complete", summary: payload });
+    return "streamed";
   }
   const reader = response.body?.getReader?.();
   if (!reader) {
-    return "unsupported";
+    throw invalidImportStream("Import stream reader unavailable.");
   }
 
   const decoder = new TextDecoder();
@@ -344,7 +375,7 @@ export async function requestNdjsonStream(
     try {
       parsed = JSON.parse(line);
     } catch {
-      throw new ApiError(502, "INVALID_STREAM", "Invalid NDJSON line.");
+      throw invalidImportStream("Invalid NDJSON line.");
     }
     if (typeof parsed === "object" && parsed !== null) {
       options.onMessage(parsed as NdjsonMessage);
@@ -374,7 +405,10 @@ export async function requestNdjsonStream(
     } catch {
       // El cuerpo ya estaba cerrado: no hay nada más que liberar.
     }
-    throw error;
+    if (error instanceof ApiError) {
+      throw error;
+    }
+    throw invalidImportStream("Import stream read failed.");
   }
 }
 

@@ -491,6 +491,44 @@ describe("IMP8-T01 · useFolderImportWorkflow · modal, lote y navegación", () 
     expect(sessionStorage.getItem(STORAGE_KEY)).toContain("d2");
   });
 
+  it("7b. una parada temprana de la selección conserva el avance parcial sin forzar el 100 %", async () => {
+    const pending = deferred<ImportFolderSummary>();
+    let emit: ((progress: BatchProgress) => void) | null = null;
+    mocks.importBatchSequential.mockImplementation(
+      (variables: { onProgress?: (progress: BatchProgress) => void }) => {
+        emit = variables.onProgress ?? null;
+        return pending.promise;
+      },
+    );
+    const { result } = renderHook(() => useFolderImportWorkflow());
+
+    act(() => {
+      void result.current.importSelection({
+        files: [makeFile("uno.pdf"), makeFile("dos.pdf"), makeFile("tres.pdf")],
+        recursive: false,
+      });
+    });
+    await act(async () => {
+      emit!({ processed: 1, total: 3, currentName: "" });
+      pending.resolve(summary);
+      await flushMicrotasks();
+    });
+
+    expect(result.current.importState).toEqual({
+      kind: "loading",
+      progress: { processed: 1, total: 3, currentName: "" },
+    });
+    expect(navigateMock).not.toHaveBeenCalled();
+
+    act(() => {
+      runAnimationFrames();
+    });
+    await act(async () => {
+      await flushMicrotasks();
+    });
+    expect(navigateMock).toHaveBeenCalledWith("/import-review");
+  });
+
   it("8. error de la petición de importación traducido a su clave i18n", async () => {
     mocks.importFolder.mockRejectedValue(new ApiError(404, "FOLDER_NOT_FOUND"));
     const { result } = renderHook(() => useFolderImportWorkflow());

@@ -1,0 +1,17 @@
+﻿P05BP-T01 — CA-03 dependencias
+=============================
+
+Backend:
+- backend/pyproject.toml: [dependency-groups] dev incluye `playwright>=1.60,<2`.
+- backend/uv.lock actualizado con playwright (resolución 76 paquetes; lock con entrada name = "playwright").
+- Verificación de aislamiento:
+  - `uv sync`: PLAYWRIGHT_DEV=True
+  - `uv sync --no-dev`: PLAYWRIGHT_NODEV=False (playwright ausente del venv)
+  - `uv sync`: PLAYWRIGHT_RESTORED=True
+- `uv audit --project backend`: Found no known vulnerabilities and no adverse project statuses in 75 packages.
+
+Frontend:
+- frontend/package.json: "version": "1.0.0".
+- frontend/pnpm-lock.yaml: minimatch 11.0.9 → 11.0.13 (actualización con `pnpm update minimatch --depth Infinity --lockfile-only`).
+- `pnpm audit`: No known vulnerabilities found (0 info/low/moderate/high/critical).
+- No se añadió `pnpm.overrides` en package.json porque pnpm 12 ignora el campo `pnpm` y la actualización de lockfile resolvió la versión parcheada sin tocar otras dependencias.

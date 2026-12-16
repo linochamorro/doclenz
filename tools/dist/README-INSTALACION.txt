@@ -4,8 +4,9 @@ DocLenz — Instalacion local en Windows
 Requisitos
 - Windows 10 u 11 (64 bits) con PowerShell 5.1 o superior.
 - No requiere permisos de administrador ni Node.js en el equipo.
-- La primera vez necesita internet para descargar uv, Python 3.12 aislado
-  y las dependencias del backend dentro de la carpeta elegida.
+- La primera vez necesita internet para descargar uv 0.13.15 (fijado y
+  verificado por SHA-256), Python 3.12 aislado y las dependencias del
+  backend dentro de la carpeta elegida.
 
 Instalacion
 1. Descomprime el instalador en una carpeta temporal.
