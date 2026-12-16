@@ -251,24 +251,25 @@ $uvDir = Join-Path $toolsDir 'uv'
 $uvExe = Join-Path $uvDir 'uv.exe'
 $uvDownloadUrl = 'https://github.com/astral-sh/uv/releases/download/0.13.15/uv-x86_64-pc-windows-msvc.zip'
 $uvExpectedSha256 = 'acd56d3aa1f34368c52f7f5d3230abdf3e17f43247c396c0096821f5219b5c6c'
+if (Test-Path -LiteralPath $uvDir) {
+  Remove-Item -LiteralPath $uvDir -Recurse -Force
+}
+New-Item -ItemType Directory -Path $uvDir -Force | Out-Null
+$uvZip = Join-Path ([System.IO.Path]::GetTempPath()) ('doclenz-uv-' + [Guid]::NewGuid().ToString('N') + '.zip')
+try {
+  Invoke-WebRequest -Uri $uvDownloadUrl -OutFile $uvZip -UseBasicParsing
+  $actualUvSha256 = Get-Sha256Hex -FilePath $uvZip
+  if ($actualUvSha256 -ne $uvExpectedSha256) {
+    throw 'La verificacion SHA-256 de uv fallo.'
+  }
+  Expand-Archive -LiteralPath $uvZip -DestinationPath $uvDir -Force
+} finally {
+  if (Test-Path -LiteralPath $uvZip) { Remove-Item -LiteralPath $uvZip -Force }
+}
 if (-not (Test-Path -LiteralPath $uvExe -PathType Leaf)) {
-  New-Item -ItemType Directory -Path $uvDir -Force | Out-Null
-  $uvZip = Join-Path ([System.IO.Path]::GetTempPath()) ('doclenz-uv-' + [Guid]::NewGuid().ToString('N') + '.zip')
-  try {
-    Invoke-WebRequest -Uri $uvDownloadUrl -OutFile $uvZip -UseBasicParsing
-    $actualUvSha256 = Get-Sha256Hex -FilePath $uvZip
-    if ($actualUvSha256 -ne $uvExpectedSha256) {
-      throw 'La verificacion SHA-256 de uv fallo.'
-    }
-    Expand-Archive -LiteralPath $uvZip -DestinationPath $uvDir -Force
-  } finally {
-    if (Test-Path -LiteralPath $uvZip) { Remove-Item -LiteralPath $uvZip -Force }
-  }
-  if (-not (Test-Path -LiteralPath $uvExe -PathType Leaf)) {
-    $foundUv = @(Get-ChildItem -LiteralPath $uvDir -Filter 'uv.exe' -Recurse -File)
-    if ($foundUv.Count -lt 1) { throw 'No se encontro uv.exe tras la descarga.' }
-    Copy-Item -LiteralPath $foundUv[0].FullName -Destination $uvExe -Force
-  }
+  $foundUv = @(Get-ChildItem -LiteralPath $uvDir -Filter 'uv.exe' -Recurse -File)
+  if ($foundUv.Count -lt 1) { throw 'No se encontro uv.exe tras la descarga.' }
+  Copy-Item -LiteralPath $foundUv[0].FullName -Destination $uvExe -Force
 }
 $resolvedUv = $uvExe
 
@@ -317,6 +318,23 @@ Push-Location -LiteralPath $backendDir
 try {
   & $venvPython -m alembic upgrade head
   if ($LASTEXITCODE -ne 0) { throw 'No se pudieron aplicar las migraciones.' }
+
+  Write-Host ''
+  Write-Host 'Crea el administrador inicial de DocLenz: usuario, nombre visible, email opcional y contrasena (minimo 12 caracteres, dos veces).'
+  $bootstrapReady = $false
+  for ($attempt = 1; $attempt -le 3; $attempt++) {
+    & $venvPython -m app.modules.auth.bootstrap
+    if ($LASTEXITCODE -eq 0) {
+      $bootstrapReady = $true
+      break
+    }
+    if ($attempt -lt 3) {
+      Write-Host ('No se pudo crear el administrador inicial (intento ' + $attempt + ' de 3). Revisa los datos e intentalo de nuevo.')
+    }
+  }
+  if (-not $bootstrapReady) {
+    throw 'No se pudo crear el administrador inicial de DocLenz.'
+  }
 } finally {
   Pop-Location
 }
@@ -339,5 +357,6 @@ if (-not [string]::IsNullOrWhiteSpace($programsDir)) {
 }
 
 Write-Host ('DocLenz se instalo correctamente en: ' + $destination)
+Write-Host 'Ya puedes iniciar sesion en DocLenz con el administrador inicial que acabas de crear.'
 Write-Host 'Inicia DocLenz desde el acceso directo "DocLenz" o con Iniciar-DocLenz.bat.'
 exit 0

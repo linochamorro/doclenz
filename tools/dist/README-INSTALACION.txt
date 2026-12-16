@@ -14,9 +14,13 @@ Instalacion
 3. Elige una carpeta destino (por defecto %LOCALAPPDATA%\DocLenz) que no sea
    una raiz del sistema ni una carpeta de desarrollo existente.
 4. El asistente instala DocLenz de forma independiente, crea la base de datos,
-   el archivo .env local con secretos aleatorios y los accesos directos
-   "DocLenz" en el Escritorio y el Menu Inicio.
-5. Al terminar, abre DocLenz desde el acceso directo o ejecutando
+   el archivo .env local con secretos aleatorios, aplica las migraciones y pide
+   usuario, nombre visible, email opcional y contrasena (minimo 12 caracteres,
+   dos veces) para crear el administrador inicial (hasta 3 intentos). Despues
+   crea Iniciar-DocLenz.bat y los accesos directos "DocLenz" en el Escritorio y
+   el Menu Inicio.
+5. Al terminar, ya puedes iniciar sesion con el administrador inicial que
+   creaste. Abre DocLenz desde el acceso directo o ejecutando
    Iniciar-DocLenz.bat. La aplicacion queda en http://127.0.0.1:8000.
 
 Actualizaciones

@@ -503,15 +503,51 @@ def test_install_script_pins_uv_version_and_verifies_sha256_before_extracting() 
     assert expected_sha in install
     assert "/latest/" not in install
     assert "releases/latest" not in install
-    assert "Get-Command -Name uv" not in install
-    assert "Get-Command uv" not in install
-    assert "Test-Path -LiteralPath $uvExe -PathType Leaf" in install
+    assert "Get-Command" not in install
+    assert "$uvCommand" not in install
+    download_index = install.index("Invoke-WebRequest -Uri $uvDownloadUrl -OutFile $uvZip -UseBasicParsing")
+    # `L02` del Auditor: nunca se reutiliza un uv.exe previo sin rehash.
+    assert "Test-Path -LiteralPath $uvExe" not in install[:download_index]
+    assert "Remove-Item -LiteralPath $uvDir -Recurse -Force" in install
+    assert install.index("if (Test-Path -LiteralPath $uvDir)") < download_index
+    assert install.index("New-Item -ItemType Directory -Path $uvDir -Force") < download_index
     hash_index = install.index("$actualUvSha256 = Get-Sha256Hex -FilePath $uvZip")
     check_index = install.index("if ($actualUvSha256 -ne $uvExpectedSha256)")
     extract_index = install.index("Expand-Archive -LiteralPath $uvZip -DestinationPath $uvDir -Force")
-    assert hash_index < check_index < extract_index
+    assert download_index < hash_index < check_index < extract_index
     finally_cleanup = install.index("Remove-Item -LiteralPath $uvZip -Force")
     assert extract_index < finally_cleanup
+
+
+def test_install_script_creates_initial_admin_after_migrations_before_shortcuts() -> None:
+    install = (DIST_DIR / "install-doclenz.ps1").read_text(encoding="utf-8")
+    readme_install = (DIST_DIR / "README-INSTALACION.txt").read_text(encoding="utf-8")
+    readme = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
+
+    assert "Crea el administrador inicial de DocLenz" in install
+    assert "& $venvPython -m app.modules.auth.bootstrap" in install
+    assert "$attempt -le 3" in install
+    env_index = install.index("Import-DotEnvToProcess -Path $envPath")
+    migrations_index = install.index("alembic upgrade head")
+    bootstrap_index = install.index("& $venvPython -m app.modules.auth.bootstrap")
+    shortcut_index = install.index("New-DocLenzShortcut -LinkPath")
+    assert env_index < migrations_index < bootstrap_index < shortcut_index
+    assert "No se pudo crear el administrador inicial" in install
+    assert "Ya puedes iniciar sesion" in install
+
+    for docs_name, docs in (
+        ("README-INSTALACION.txt", readme_install),
+        ("README.md", readme),
+    ):
+        normalized = docs.lower()
+        assert "administrador inicial" in normalized, docs_name
+        assert "usuario" in normalized, docs_name
+        assert "nombre visible" in normalized, docs_name
+        assert "email opcional" in normalized, docs_name
+        assert "12 caracteres" in normalized, docs_name
+        assert "dos veces" in normalized, docs_name
+
+    assert "reutiliza `tools/uv/uv.exe`" not in readme
 
 
 def test_powershell_scripts_parse_without_syntax_errors() -> None:
