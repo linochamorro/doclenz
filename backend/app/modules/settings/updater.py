@@ -65,17 +65,18 @@ UPDATE_WHITELIST_EXACT = frozenset(
         "backend/pyproject.toml",
         "backend/uv.lock",
         ".env.example",
-        "tools/dist/Iniciar-DocLenz.bat",
-        "tools/dist/apply-update.ps1",
-        "tools/dist/Iniciar-DocLenz.vbs",
-        "tools/dist/Detener-DocLenz.bat",
     }
 )
 UPDATE_WHITELIST_PREFIXES = (
     "backend/app/",
     "backend/alembic/",
     "frontend/dist/",
+    "tools/dist/",
 )
+# El generador de releases solo es una herramienta local de desarrollo y nunca
+# debe viajar ni aplicarse en instalaciones finales (comparación sin distinguir
+# mayúsculas/minúsculas).
+_EXCLUDED_UPDATE_PATHS = frozenset({"tools/dist/generar-release.bat"})
 _PROTECTED_SEGMENTS = frozenset(
     {
         "data",
@@ -189,9 +190,15 @@ def _is_protected_path(path: str) -> bool:
     return False
 
 
+def _is_excluded_update_path(path: str) -> bool:
+    return path.replace("\\", "/").lower() in _EXCLUDED_UPDATE_PATHS
+
+
 def _is_whitelisted_path(path: str) -> bool:
     if path in UPDATE_WHITELIST_EXACT:
         return True
+    if _is_excluded_update_path(path):
+        return False
     return any(path.startswith(prefix) for prefix in UPDATE_WHITELIST_PREFIXES)
 
 
@@ -683,10 +690,29 @@ def managed_restart_enabled(managed_restart: bool) -> bool:
     return os.environ.get("DOCLENZ_MANAGED_RESTART", "").strip().lower() in {"1", "true", "yes"}
 
 
-def launch_managed_update(app_root: Path, job_dir: Path, port: int = 8000) -> None:
+def _resolve_managed_update_script(app_root: Path, job_dir: Path) -> Path:
+    staged_script = job_dir / "payload" / "tools" / "dist" / "apply-update.ps1"
+    if staged_script.is_file() and not _is_reparse_point(staged_script):
+        try:
+            resolved_job = job_dir.resolve(strict=True)
+            resolved_staged = staged_script.resolve(strict=True)
+        except OSError:
+            pass
+        else:
+            if (
+                resolved_job.is_dir()
+                and resolved_staged.is_file()
+                and resolved_staged.is_relative_to(resolved_job)
+            ):
+                return staged_script
     script = app_root / "tools" / "dist" / "apply-update.ps1"
     if not script.is_file() or _is_reparse_point(script):
         raise UpdateError("UPDATE_APPLY_FAILED", status_code=500)
+    return script
+
+
+def launch_managed_update(app_root: Path, job_dir: Path, port: int = 8000) -> None:
+    script = _resolve_managed_update_script(app_root, job_dir)
     argv = [
         "powershell.exe",
         "-NoProfile",

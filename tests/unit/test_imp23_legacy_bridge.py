@@ -67,8 +67,11 @@ def test_legacy_v102_whitelist_rejects_new_v103_entries() -> None:
     sys.path.insert(0, str(PROJECT_ROOT / "backend"))
     from app.modules.settings import updater
 
-    assert "tools/dist/Iniciar-DocLenz.vbs" in updater.UPDATE_WHITELIST_EXACT
-    assert "tools/dist/Detener-DocLenz.bat" in updater.UPDATE_WHITELIST_EXACT
+    assert "tools/dist/" in updater.UPDATE_WHITELIST_PREFIXES
+    assert "tools/dist/Iniciar-DocLenz.vbs" not in updater.UPDATE_WHITELIST_EXACT
+    assert "tools/dist/Detener-DocLenz.bat" not in updater.UPDATE_WHITELIST_EXACT
+    assert updater._is_whitelisted_path("tools/dist/Iniciar-DocLenz.vbs") is True
+    assert updater._is_whitelisted_path("tools/dist/Detener-DocLenz.bat") is True
 
 
 def test_build_legacy_bridge_is_accepted_by_v102_and_updates_worker(work_dir: Path) -> None:
@@ -98,8 +101,10 @@ def test_build_legacy_bridge_is_accepted_by_v102_and_updates_worker(work_dir: Pa
             assert len(content) == item["size"]
 
         updater_source = archive.read("backend/app/modules/settings/updater.py").decode("utf-8")
-        assert "tools/dist/Iniciar-DocLenz.vbs" in updater_source
-        assert "tools/dist/Detener-DocLenz.bat" in updater_source
+        assert '"tools/dist/"' in updater_source
+        assert "UPDATE_WHITELIST_PREFIXES" in updater_source
+        assert "_EXCLUDED_UPDATE_PATHS" in updater_source
+        assert "generar-release.bat" in updater_source.lower()
         apply_source = archive.read("tools/dist/apply-update.ps1").decode("utf-8")
         assert "app.adapters.ocr.model_assets" in apply_source
         assert "Update-DocLenzShortcuts" in apply_source

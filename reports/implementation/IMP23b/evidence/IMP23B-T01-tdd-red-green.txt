@@ -1,0 +1,58 @@
+IMP23B-T01 - TDD RED -> GREEN (CA-01/CA-02)
+Fecha: 2026-12-17 - Base: HEAD 0913c59 + implementacion IMP23B-T01
+
+Comando focalizado (6 archivos):
+  backend/.venv/Scripts/python.exe -m pytest -c backend/pyproject.toml \
+    tests/unit/test_imp23b_forward_updater.py tests/unit/test_imp22_updater_windows.py \
+    tests/unit/test_imp23_scripts_and_release.py tests/unit/test_imp23_legacy_bridge.py \
+    tests/unit/test_imp20_build_release.py tests/integration/ingestion/test_imp20_update_api.py -q
+
+== RED (pruebas finales contra productivo HEAD 0913c59, sin cambios de producto) ==
+Resultado: 19 failed, 65 passed, 2 skipped in 26.33s - EXIT=1.
+Fallos reales de comportamiento (esperados antes de implementar):
+- Whitelist con exactos 5 + prefijos 4 (incluye tools/dist/) en updater/build-release/scripts.
+- Inspect acepta archivos nuevos bajo tools/dist/ (nota-prueba.txt, README-INSTALACION.txt, subruta).
+- Build-release empaqueta tools/dist/nota-prueba.txt con hash/tamano y omite los 3 excluidos;
+  CLI --version 1.0.4 no toca VERSION del repo; rechazo directo de Generar-Release.bat.
+- launch_managed_update() no preferia job_dir/payload/tools/dist/apply-update.ps1 (usaba instalado).
+- apply_update API no preferia worker del payload verificado por SHA-256.
+- Inspect/apply API no aceptaban tools/dist/ nuevo ni rechazaban variantes case-insensitive
+  con la nueva regla; apply staged rechazaba archivos nuevos bajo tools/dist/.
+- Scripts PowerShell con whitelist antigua (9+3) y limpieza sin reintentos.
+- Puente legacy: updater nuevo debe usar prefijo tools/dist/ y exclusion explicita.
+- validate_release_entries no rechazaba tools/dist/Generar-Release.bat.
+- Tests existentes actualizados a la whitelist objetivo fallaban contra el productivo anterior.
+
+== GREEN (mismo comando, productivo implementado) ==
+Resultado: 84 passed, 2 skipped in 27.79s - EXIT=0.
+Los 2 skipped son preexistentes de entorno/pruebas no focalizadas de este comando.
+
+== GREEN ampliado ==
+- Suites backend canonicas e invertidas completas: 1208 passed, 5 skipped cada una.
+- Prueba real Windows 1.0.3 -> 1.0.4 (ZIP real y ZIP derivado con nota-prueba.txt): 2 passed.
+- Regresion real 1.0.2 -> 1.0.3 + lanzador silencioso: 2 passed.
+
+== Cobertura TDD anadida/actualizada (sin debilitar aserciones) ==
+- tests/unit/test_imp23b_forward_updater.py (nuevo, 20 casos):
+  constantes 5+4; inspect acepta 3 rutas nuevas bajo tools/dist/; rechazo de 4 variantes de
+  Generar-Release.bat con UpdateError 422; proteccion intacta de data/.env/.backups/db/sqlite/docs-sdd;
+  launch prefiere staged seguro; fallback por ausente/directorio/reparse; fallback por escape real
+  (junction/symlink fuera de job_dir); error UPDATE_APPLY_FAILED si no hay script seguro;
+  apply_staged_update rechaza Generar-Release.bat aunque este staged.
+- tests/unit/test_imp23_scripts_and_release.py (+3 casos y whitelists actualizadas):
+  sincronia build-release/updater/PS con exactos 5 y prefijos 4; source temporal con
+  tools/dist/nota-prueba.txt -> hash/tamano en manifiesto, 0 prohibidos, 3 excluidos ausentes;
+  CLI --version 1.0.4 deja repo VERSION=1.0.3 y ZIP de 118 entradas/117 archivos;
+  whitelist PowerShell real de install-doclenz.ps1 y apply-update.ps1 acepta README/nota/futuro y
+  rechaza variantes case-insensitive de Generar-Release.bat; limpieza de $job con reintentos y
+  orden cleanup < shortcuts < relanzamiento; rollback conserva update-error.log y exit 1.
+- tests/integration/ingestion/test_imp20_update_api.py (+10 casos netos):
+  inspect/apply API aceptan prefijo tools/dist/ y archivos nuevos; rechazan 4 variantes de
+  Generar-Release.bat (422 INVALID_UPDATE_ARCHIVE) y rutas protegidas/traversal/absolutas via API;
+  apply copia tools/dist/nota-prueba.txt y README preservando .env; modo managed prefiere worker del
+  payload; hash manipulado del worker -> 422 UPDATE_HASH_MISMATCH sin Popen.
+- tests/integration/ingestion/test_imp23b_managed_windows.py (nuevo, 2 pruebas reales Windows):
+  ciclo 1.0.3 -> 1.0.4 con worker instalado sustituido por centinela y ZIP derivado con nota-prueba.
+- Tests existentes actualizados: test_imp20_build_release.py (117/118 + README/excluidos +
+  Generar prohibido), test_imp22_updater_windows.py (5+4 + case-insensitive), test_imp23_legacy_bridge.py
+  (updater del puente con tools/dist/ y exclusion). test_imp23_legacy_bridge mantiene 4/4 en verde.

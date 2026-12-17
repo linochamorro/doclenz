@@ -248,7 +248,7 @@ def test_launch_managed_update_passes_port_to_worker(
     assert default_argv[default_argv.index("-Port") + 1] == "8000"
 
 
-def test_update_whitelist_includes_silent_launcher_and_detener_scripts() -> None:
+def test_update_whitelist_uses_exact_core_and_tools_dist_prefix() -> None:
     updater = _updater()
     assert set(updater.UPDATE_WHITELIST_EXACT) == {
         "VERSION",
@@ -256,16 +256,24 @@ def test_update_whitelist_includes_silent_launcher_and_detener_scripts() -> None
         "backend/pyproject.toml",
         "backend/uv.lock",
         ".env.example",
-        "tools/dist/Iniciar-DocLenz.bat",
-        "tools/dist/apply-update.ps1",
-        "tools/dist/Iniciar-DocLenz.vbs",
-        "tools/dist/Detener-DocLenz.bat",
     }
     assert tuple(updater.UPDATE_WHITELIST_PREFIXES) == (
         "backend/app/",
         "backend/alembic/",
         "frontend/dist/",
+        "tools/dist/",
     )
+    for allowed in (
+        "tools/dist/Iniciar-DocLenz.bat",
+        "tools/dist/apply-update.ps1",
+        "tools/dist/Iniciar-DocLenz.vbs",
+        "tools/dist/Detener-DocLenz.bat",
+        "tools/dist/README-INSTALACION.txt",
+        "tools/dist/nota-prueba.txt",
+    ):
+        assert updater._is_whitelisted_path(allowed) is True, allowed
+    for rejected in ("tools/dist/Generar-Release.bat", "tools/dist/GENERAR-RELEASE.BAT"):
+        assert updater._is_whitelisted_path(rejected) is False, rejected
 
 
 def test_windows_scripts_parse_and_stay_silent_without_invoke_expression() -> None:

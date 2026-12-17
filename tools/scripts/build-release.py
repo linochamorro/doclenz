@@ -31,16 +31,22 @@ _UPDATE_EXACT = (
     "backend/alembic.ini",
     "backend/pyproject.toml",
     "backend/uv.lock",
-    "tools/dist/Iniciar-DocLenz.bat",
-    "tools/dist/apply-update.ps1",
-    "tools/dist/Iniciar-DocLenz.vbs",
-    "tools/dist/Detener-DocLenz.bat",
     ".env.example",
 )
 _UPDATE_PREFIXES = (
     "backend/app/",
     "backend/alembic/",
     "frontend/dist/",
+    "tools/dist/",
+)
+# Bajo `tools/dist/` estos archivos solo pertenecen al instalador exterior o al
+# desarrollo local; nunca se empaquetan en el payload de actualización.
+_UPDATE_EXCLUDED_DIST_BASENAMES = frozenset(
+    {
+        "generar-release.bat",
+        "instalar-doclenz.bat",
+        "install-doclenz.ps1",
+    }
 )
 
 # Puente de compatibilidad para instalaciones legadas v1.0.2: su actualizador
@@ -96,6 +102,8 @@ def _is_prohibited(path: str) -> bool:
     lower = path.replace("\\", "/").lower()
     if lower == MANIFEST_NAME:
         return False
+    if lower == "tools/dist/generar-release.bat":
+        return True
     if lower == ".env" or (lower.startswith(".env.") and lower != ".env.example"):
         return True
     parts = lower.split("/")
@@ -127,7 +135,16 @@ def validate_release_entries(entries: Iterable[str]) -> None:
             raise ReleaseError(f"Archivo prohibido detectado: {normalized}")
 
 
+def _is_excluded_update_path(relative: str) -> bool:
+    normalized = relative.replace("\\", "/").lower()
+    if not normalized.startswith("tools/dist/"):
+        return False
+    return normalized.rsplit("/", 1)[-1] in _UPDATE_EXCLUDED_DIST_BASENAMES
+
+
 def _is_whitelisted_update_path(relative: str) -> bool:
+    if _is_excluded_update_path(relative):
+        return False
     if relative in _UPDATE_EXACT:
         return True
     return any(relative.startswith(prefix) for prefix in _UPDATE_PREFIXES)
@@ -261,6 +278,8 @@ def _walk_whitelisted_directory(
             _walk_whitelisted_directory(root, entry_path, relative, collected)
         elif is_file:
             if entry_path.suffix in {".pyc", ".pyo"}:
+                continue
+            if _is_excluded_update_path(relative):
                 continue
             validate_release_entries([relative])
             if not _is_whitelisted_update_path(relative):

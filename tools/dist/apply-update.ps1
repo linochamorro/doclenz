@@ -66,9 +66,10 @@ function Assert-SafeRelativePath {
   if ($name -eq '.env' -or ($name.StartsWith('.env.') -and $name -ne '.env.example')) { throw 'Ruta protegida.' }
   if ($name.EndsWith('.db') -or $name.Contains('.sqlite')) { throw 'Ruta protegida.' }
   if ($lower -eq 'docs/sdd' -or $lower.StartsWith('docs/sdd/')) { throw 'Ruta protegida.' }
+  if ($lower -eq 'tools/dist/generar-release.bat') { throw 'Ruta protegida.' }
   if ($Relative -eq 'manifest.json') { throw 'Manifiesto no aplicable.' }
-  $allowedExact = @('VERSION', 'backend/alembic.ini', 'backend/pyproject.toml', 'backend/uv.lock', '.env.example', 'tools/dist/Iniciar-DocLenz.bat', 'tools/dist/apply-update.ps1', 'tools/dist/Iniciar-DocLenz.vbs', 'tools/dist/Detener-DocLenz.bat')
-  $allowedPrefix = @('backend/app/', 'backend/alembic/', 'frontend/dist/')
+  $allowedExact = @('VERSION', 'backend/alembic.ini', 'backend/pyproject.toml', 'backend/uv.lock', '.env.example')
+  $allowedPrefix = @('backend/app/', 'backend/alembic/', 'frontend/dist/', 'tools/dist/')
   $allowed = $allowedExact -contains $Relative
   if (-not $allowed) {
     foreach ($prefix in $allowedPrefix) {
@@ -439,18 +440,43 @@ try {
 
 Set-UpdateStatus -Root $root -Status 'applied'
 try {
-  if (Test-Path -LiteralPath $job) {
-    Remove-Item -LiteralPath $job -Recurse -Force
+  $jobRemoved = -not (Test-Path -LiteralPath $job)
+  if (-not $jobRemoved) {
+    foreach ($attempt in 1..5) {
+      try {
+        if (Test-Path -LiteralPath $job) {
+          Remove-Item -LiteralPath $job -Recurse -Force -ErrorAction Stop
+        }
+        if (-not (Test-Path -LiteralPath $job)) {
+          $jobRemoved = $true
+          break
+        }
+      } catch {
+        if ($attempt -lt 5) {
+          Start-Sleep -Milliseconds 250
+        }
+      }
+    }
   }
-  $stagingParent = Split-Path -Parent $job
-  if (Test-Path -LiteralPath $stagingParent) {
-    $remaining = @(Get-ChildItem -LiteralPath $stagingParent -Force)
-    if ($remaining.Count -eq 0) {
-      Remove-Item -LiteralPath $stagingParent -Force
+  if ($jobRemoved) {
+    $stagingParent = Split-Path -Parent $job
+    if (Test-Path -LiteralPath $stagingParent) {
+      $remaining = @(Get-ChildItem -LiteralPath $stagingParent -Force -ErrorAction SilentlyContinue)
+      if ($remaining.Count -eq 0) {
+        Remove-Item -LiteralPath $stagingParent -Force -ErrorAction Stop
+      }
     }
   }
 } catch {
 }
-Update-DocLenzShortcuts -Root $root
-Start-DocLenzServer -Root $root -Port $Port -NoBrowser $NoBrowser
+try {
+  Update-DocLenzShortcuts -Root $root
+} catch {
+  Write-Warning ('No se pudieron actualizar los accesos directos: ' + $_.Exception.Message)
+}
+try {
+  Start-DocLenzServer -Root $root -Port $Port -NoBrowser $NoBrowser
+} catch {
+  Write-Warning ('No se pudo relanzar DocLenz: ' + $_.Exception.Message)
+}
 exit 0

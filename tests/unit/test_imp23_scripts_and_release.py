@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import re
 import shutil
 import subprocess
 import sys
+import zipfile
 from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
@@ -25,12 +27,13 @@ EXPECTED_EXACT = {
     "backend/pyproject.toml",
     "backend/uv.lock",
     ".env.example",
-    "tools/dist/Iniciar-DocLenz.bat",
-    "tools/dist/apply-update.ps1",
-    "tools/dist/Iniciar-DocLenz.vbs",
-    "tools/dist/Detener-DocLenz.bat",
 }
-EXPECTED_PREFIXES = ("backend/app/", "backend/alembic/", "frontend/dist/")
+EXPECTED_PREFIXES = ("backend/app/", "backend/alembic/", "frontend/dist/", "tools/dist/")
+EXCLUDED_UPDATE_DIST = (
+    "tools/dist/Generar-Release.bat",
+    "tools/dist/Instalar-DocLenz.bat",
+    "tools/dist/install-doclenz.ps1",
+)
 
 
 @pytest.fixture
@@ -111,6 +114,107 @@ def test_whitelists_are_synchronized_across_release_updater_and_scripts() -> Non
         assert set(_ps_array(text, "allowedExact")) == EXPECTED_EXACT, name
         assert tuple(_ps_array(text, "allowedPrefix")) == EXPECTED_PREFIXES, name
         assert "invoke-expression" not in text.lower(), name
+
+    assert set(build_release._UPDATE_EXACT) == EXPECTED_EXACT
+    assert tuple(build_release._UPDATE_PREFIXES) == EXPECTED_PREFIXES
+    for excluded in EXCLUDED_UPDATE_DIST:
+        assert build_release._is_whitelisted_update_path(excluded) is False, excluded
+        assert build_release._is_whitelisted_update_path(excluded.upper()) is False, excluded
+    assert build_release._is_whitelisted_update_path("tools/dist/nota-prueba.txt") is True
+    assert build_release._is_whitelisted_update_path("tools/dist/README-INSTALACION.txt") is True
+
+
+def test_build_release_packages_new_tools_dist_file_and_omits_excluded_scripts(
+    work_dir: Path,
+) -> None:
+    build_release = _load_build_release()
+    source = _synthetic_source(work_dir / "source", version="3.2.1")
+    (source / "tools" / "dist" / "nota-prueba.txt").write_bytes(
+        b"nota sintetica IMP23B\n"
+    )
+    output = work_dir / "out"
+    repo_version_before = (PROJECT_ROOT / "VERSION").read_text(encoding="utf-8")
+
+    result = build_release.build_release(
+        source_root=source,
+        output_dir=output,
+        version="9.9.9",
+        skip_build=True,
+    )
+
+    assert result == {
+        "version": "9.9.9",
+        "update_zip": "doclenz-update-v9.9.9.zip",
+        "installer_zip": "doclenz-installer-v9.9.9.zip",
+    }
+    update_zip = output / "doclenz-update-v9.9.9.zip"
+    assert update_zip.is_file()
+    with zipfile.ZipFile(update_zip) as archive:
+        names = set(archive.namelist())
+        manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
+        listed = {item["path"]: item for item in manifest["files"]}
+        assert "tools/dist/nota-prueba.txt" in names
+        assert "tools/dist/README-INSTALACION.txt" in names
+        assert "tools/dist/apply-update.ps1" in names
+        assert "tools/dist/Iniciar-DocLenz.vbs" in names
+        assert "tools/dist/Detener-DocLenz.bat" in names
+        for excluded in EXCLUDED_UPDATE_DIST:
+            assert excluded not in names
+        content = archive.read("tools/dist/nota-prueba.txt")
+        expected = b"nota sintetica IMP23B\n"
+        assert content == expected
+        assert listed["tools/dist/nota-prueba.txt"] == {
+            "path": "tools/dist/nota-prueba.txt",
+            "sha256": hashlib.sha256(expected).hexdigest(),
+            "size": len(expected),
+        }
+        assert manifest["version"] == "9.9.9"
+        assert set(listed) == names - {"manifest.json"}
+        for path, item in listed.items():
+            lower = path.lower()
+            assert not lower.startswith(("data/", ".backups/", "tests/", "reports/", "temporary/"))
+            assert not lower.endswith((".db", ".sqlite", ".sqlite3", ".sqlite-wal"))
+            assert lower not in {".env", ".env.local"}
+            stored = archive.read(path)
+            assert item["sha256"] == hashlib.sha256(stored).hexdigest()
+            assert item["size"] == len(stored)
+        assert archive.read("VERSION") == b"9.9.9\n"
+    assert (source / "VERSION").read_text(encoding="utf-8") == "3.2.1\n"
+    assert (PROJECT_ROOT / "VERSION").read_text(encoding="utf-8") == repo_version_before
+    assert repo_version_before.strip() == "1.0.3"
+
+    with pytest.raises(build_release.ReleaseError):
+        build_release.validate_release_entries(["tools/dist/Generar-Release.bat"])
+    with pytest.raises(build_release.ReleaseError):
+        build_release.validate_release_entries(["tools/dist/GENERAR-RELEASE.BAT"])
+
+
+def test_build_release_cli_explicit_version_keeps_repo_version(
+    work_dir: Path,
+) -> None:
+    if not (PROJECT_ROOT / "frontend" / "dist" / "index.html").is_file():
+        pytest.skip("frontend/dist no construido en este entorno; cubierto por arbol sintetico")
+    build_release = _load_build_release()
+    repo_version_before = (PROJECT_ROOT / "VERSION").read_text(encoding="utf-8")
+    code = build_release.main(
+        ["--version", "1.0.4", "--skip-build", "--output-dir", str(work_dir)]
+    )
+    assert code == 0
+    update_zip = work_dir / "doclenz-update-v1.0.4.zip"
+    installer_zip = work_dir / "doclenz-installer-v1.0.4.zip"
+    assert update_zip.is_file() and installer_zip.is_file()
+    with zipfile.ZipFile(update_zip) as archive:
+        names = set(archive.namelist())
+        manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
+        assert manifest["version"] == "1.0.4"
+        assert archive.read("VERSION") == b"1.0.4\n"
+        assert len(names) == 118
+        assert len(manifest["files"]) == 117
+        assert "tools/dist/README-INSTALACION.txt" in names
+        for excluded in EXCLUDED_UPDATE_DIST:
+            assert excluded not in names
+    assert (PROJECT_ROOT / "VERSION").read_text(encoding="utf-8") == repo_version_before
+    assert repo_version_before.strip() == "1.0.3"
 
 
 def test_build_release_rejects_desynchronized_source_versions(work_dir: Path) -> None:
@@ -217,6 +321,29 @@ def test_apply_update_script_provisions_ocr_and_embeddings_and_relaunches_silent
     assert "invoke-expression" not in script.lower()
 
 
+def test_apply_update_script_cleanup_retries_and_never_blocks_relaunch() -> None:
+    script = (DIST_DIR / "apply-update.ps1").read_text(encoding="utf-8")
+
+    applied_index = script.index("Set-UpdateStatus -Root $root -Status 'applied'")
+    cleanup_index = script.index("foreach ($attempt in 1..5)", applied_index)
+    shortcuts_index = script.index("Update-DocLenzShortcuts -Root $root", cleanup_index)
+    start_index = script.index(
+        "Start-DocLenzServer -Root $root -Port $Port -NoBrowser $NoBrowser", shortcuts_index
+    )
+    assert applied_index < cleanup_index < shortcuts_index < start_index
+    assert "Remove-Item -LiteralPath $job -Recurse -Force -ErrorAction Stop" in script
+    assert "Start-Sleep -Milliseconds 250" in script
+    assert "Write-Warning" in script
+    rollback_index = script.index("Set-UpdateStatus -Root $root -Status 'failed'")
+    error_log_index = script.index("$logPath = Join-Path $job 'update-error.log'")
+    rollback_relaunch_index = script.index(
+        "Start-DocLenzServer -Root $root -Port $Port -NoBrowser $true", error_log_index
+    )
+    assert rollback_index < error_log_index < rollback_relaunch_index
+    assert "exit 1" in script[rollback_relaunch_index:]
+    assert "invoke-expression" not in script.lower()
+
+
 def test_launcher_vbs_and_bats_are_silent_and_confined() -> None:
     vbs = (DIST_DIR / "Iniciar-DocLenz.vbs").read_text(encoding="utf-8")
     bat = (DIST_DIR / "Iniciar-DocLenz.bat").read_text(encoding="utf-8")
@@ -270,11 +397,18 @@ def test_install_whitelist_rejects_paths_outside_allowed_list_in_powershell() ->
     if executable is None:
         pytest.skip("PowerShell no disponible en este entorno")
     install = (DIST_DIR / "install-doclenz.ps1").read_text(encoding="utf-8")
-    function_source = _extract_powershell_function(install, "Assert-SafePayloadRelativePath")
+    apply_update = (DIST_DIR / "apply-update.ps1").read_text(encoding="utf-8")
+    scripts = (
+        ("Assert-SafePayloadRelativePath", install),
+        ("Assert-SafeRelativePath", apply_update),
+    )
     allowed = [
         "VERSION",
         "tools/dist/Iniciar-DocLenz.vbs",
         "tools/dist/Detener-DocLenz.bat",
+        "tools/dist/README-INSTALACION.txt",
+        "tools/dist/nota-prueba.txt",
+        "tools/dist/futuro/recurso.bin",
         "backend/app/core/config.py",
         "frontend/dist/index.html",
     ]
@@ -283,28 +417,33 @@ def test_install_whitelist_rejects_paths_outside_allowed_list_in_powershell() ->
         "manifest.json",
         "frontend/src/App.tsx",
         "tools/dist/Generar-Release.bat",
+        "tools/dist/GENERAR-RELEASE.BAT",
+        "tools/dist/generar-release.bat",
+        "tools/dist/GeNeRaR-rElEaSe.BaT",
         "data/doclenz.db",
         ".env",
         "../escape.txt",
         "C" + ":/absolute.txt",
     ]
-    probe = function_source + "\n"
-    for path in allowed:
-        probe += f"Assert-SafePayloadRelativePath -Relative '{path}'\n"
-    probe += "$failed = 0\n"
-    for path in rejected:
-        probe += (
-            f"try {{ Assert-SafePayloadRelativePath -Relative '{path}'; $failed++ }} catch {{ }}\n"
+    for function_name, source_text in scripts:
+        function_source = _extract_powershell_function(source_text, function_name)
+        probe = function_source + "\n"
+        for path in allowed:
+            probe += f"{function_name} -Relative '{path}'\n"
+        probe += "$failed = 0\n"
+        for path in rejected:
+            probe += (
+                f"try {{ {function_name} -Relative '{path}'; $failed++ }} catch {{ }}\n"
+            )
+        probe += "if ($failed -ne 0) { exit 2 }\nexit 0\n"
+        result = subprocess.run(
+            [executable, "-NoProfile", "-Command", probe],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
         )
-    probe += "if ($failed -ne 0) { exit 2 }\nexit 0\n"
-    result = subprocess.run(
-        [executable, "-NoProfile", "-Command", probe],
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=30,
-    )
-    assert result.returncode == 0, (result.stdout, result.stderr)
+        assert result.returncode == 0, (function_name, result.stdout, result.stderr)
 
 
 def test_readme_installation_has_no_host_absolute_paths() -> None:

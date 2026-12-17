@@ -42,6 +42,8 @@ _PROHIBITED_ENTRIES = [
     "frontend/dist/leak.sqlite3",
     "frontend/dist/leak.sqlite-wal",
     "backend/app/.env",
+    "tools/dist/Generar-Release.bat",
+    "tools/dist/GENERAR-RELEASE.BAT",
 ]
 
 
@@ -194,7 +196,10 @@ def test_build_release_synthetic_tree_writes_manifest_and_installer(work_dir: Pa
         assert "tools/dist/Iniciar-DocLenz.vbs" in names
         assert "tools/dist/Detener-DocLenz.bat" in names
         assert "tools/dist/apply-update.ps1" in names
+        assert "tools/dist/README-INSTALACION.txt" in names
         assert "tools/dist/Generar-Release.bat" not in names
+        assert "tools/dist/Instalar-DocLenz.bat" not in names
+        assert "tools/dist/install-doclenz.ps1" not in names
         assert ".env" not in names
         assert not any(name.startswith("data/") for name in names)
         assert not any(name.startswith("tests/") for name in names)
@@ -418,15 +423,19 @@ def test_build_release_real_repo_with_skip_build(work_dir: Path) -> None:
     _verify_update_zip(update_zip, expected_version=version)
     with zipfile.ZipFile(update_zip) as archive:
         names = set(archive.namelist())
-        assert len(names) == 117
+        assert len(names) == 118
         manifest = _manifest_from_archive(archive)
-        assert len(manifest["files"]) == 116
+        assert len(manifest["files"]) == 117
         assert "backend/app/main.py" in names
         assert "backend/app/core/version.py" in names
         assert "backend/app/modules/settings/updater.py" in names
         assert "backend/app/adapters/embeddings/model_assets.py" in names
         assert "tools/dist/Iniciar-DocLenz.vbs" in names
         assert "tools/dist/Detener-DocLenz.bat" in names
+        assert "tools/dist/README-INSTALACION.txt" in names
+        assert "tools/dist/Generar-Release.bat" not in names
+        assert "tools/dist/Instalar-DocLenz.bat" not in names
+        assert "tools/dist/install-doclenz.ps1" not in names
         assert not any(name.startswith(("tests/", "reports/", "temporary/", ".agents/", "data/")) for name in names)
         assert not any(name.endswith(("__pycache__", ".pyc")) for name in names)
         assert ".env" not in names

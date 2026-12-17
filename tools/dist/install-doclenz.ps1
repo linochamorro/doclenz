@@ -89,10 +89,11 @@ function Assert-SafePayloadRelativePath {
   if ($name -eq '.env' -or ($name.StartsWith('.env.') -and $name -ne '.env.example')) { throw 'Ruta de payload protegida.' }
   if ($name.EndsWith('.db') -or $name.Contains('.sqlite')) { throw 'Ruta de payload protegida.' }
   $lower = $Relative.ToLowerInvariant()
+  if ($lower -eq 'tools/dist/generar-release.bat') { throw 'Ruta de payload protegida.' }
   if ($lower -eq 'docs/sdd' -or $lower.StartsWith('docs/sdd/')) { throw 'Ruta de payload protegida.' }
   if ($Relative -eq 'manifest.json') { throw 'Manifiesto no aplicable.' }
-  $allowedExact = @('VERSION', 'backend/alembic.ini', 'backend/pyproject.toml', 'backend/uv.lock', '.env.example', 'tools/dist/Iniciar-DocLenz.bat', 'tools/dist/apply-update.ps1', 'tools/dist/Iniciar-DocLenz.vbs', 'tools/dist/Detener-DocLenz.bat')
-  $allowedPrefix = @('backend/app/', 'backend/alembic/', 'frontend/dist/')
+  $allowedExact = @('VERSION', 'backend/alembic.ini', 'backend/pyproject.toml', 'backend/uv.lock', '.env.example')
+  $allowedPrefix = @('backend/app/', 'backend/alembic/', 'frontend/dist/', 'tools/dist/')
   $allowed = $allowedExact -contains $Relative
   if (-not $allowed) {
     foreach ($prefix in $allowedPrefix) {

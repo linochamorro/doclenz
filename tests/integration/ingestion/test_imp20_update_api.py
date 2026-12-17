@@ -532,26 +532,170 @@ def test_apply_managed_mode_spawns_detached_worker_and_keeps_staging(
     assert _status(f02_api).json()["current_version"] == "1.0.0"
 
 
-def test_inspect_accepts_new_launcher_scripts_and_rejects_non_whitelisted(
+def test_inspect_accepts_tools_dist_prefix_and_rejects_generar_release_variants(
     f02_api, update_root: Path
 ) -> None:
     files = {
         **_update_files("1.0.1"),
         "tools/dist/Iniciar-DocLenz.vbs": b"Option Explicit\n",
         "tools/dist/Detener-DocLenz.bat": b"@echo off\n",
+        "tools/dist/README-INSTALACION.txt": b"README synthetic\n",
+        "tools/dist/nota-prueba.txt": b"nota sintetica IMP23B\n",
     }
     accepted = _inspect(f02_api, _archive_bytes(files, version="1.0.1"))
     assert accepted.status_code == 200, accepted.text
     assert accepted.json()["file_count"] == len(files)
 
-    rejected = {
+    for variant in (
+        "tools/dist/Generar-Release.bat",
+        "tools/dist/GENERAR-RELEASE.BAT",
+        "tools/dist/generar-release.bat",
+        "tools/dist/GeNeRaR-rElEaSe.BaT",
+    ):
+        rejected = {**_update_files("1.0.1"), variant: b"@echo off\n"}
+        payload = _archive_bytes(rejected, version="1.0.1")
+        denied = _inspect(f02_api, payload)
+        assert denied.status_code == 422, denied.text
+        assert denied.json()["error"]["code"] == "INVALID_UPDATE_ARCHIVE"
+        assert str(update_root) not in denied.text
+        applied = _apply(f02_api, payload, confirm="true")
+        assert applied.status_code == 422, applied.text
+        assert applied.json()["error"]["code"] == "INVALID_UPDATE_ARCHIVE"
+        assert str(update_root) not in applied.text
+        assert (update_root / "VERSION").read_text(encoding="utf-8") == "1.0.0\n"
+        assert _backup_artifacts(f02_api) == []
+        staging = update_root / ".update-staging"
+        assert not staging.exists() or list(staging.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    ("relative", "accepted_codes"),
+    [
+        ("data/leak.txt", {"UPDATE_PROTECTED_PATH"}),
+        (".env", {"UPDATE_PROTECTED_PATH"}),
+        (".backups/leak.zip", {"UPDATE_PROTECTED_PATH"}),
+        ("frontend/dist/leak.db", {"UPDATE_PROTECTED_PATH"}),
+        ("frontend/dist/leak.sqlite3", {"UPDATE_PROTECTED_PATH"}),
+        ("../escape.txt", {"INVALID_UPDATE_ARCHIVE"}),
+        ("C:" + "/abs.txt", {"INVALID_UPDATE_ARCHIVE"}),
+    ],
+)
+def test_inspect_and_apply_reject_protected_rare_paths_via_api(
+    f02_api,
+    update_root: Path,
+    relative: str,
+    accepted_codes: set[str],
+) -> None:
+    files = {**_update_files("1.0.1"), relative: b"synthetic malicious payload\n"}
+    payload = _archive_bytes(files, version="1.0.1")
+    inspected = _inspect(f02_api, payload)
+    assert inspected.status_code == 422, inspected.text
+    assert inspected.json()["error"]["code"] in accepted_codes
+    applied = _apply(f02_api, payload, confirm="true")
+    assert applied.status_code == 422, applied.text
+    assert applied.json()["error"]["code"] in accepted_codes
+    assert (update_root / "VERSION").read_text(encoding="utf-8") == "1.0.0\n"
+    assert _backup_artifacts(f02_api) == []
+
+
+def test_apply_accepts_new_tools_dist_file_and_preserves_env(
+    f02_api, update_root: Path
+) -> None:
+    _seed_receipt(f02_api)
+    env_before = (update_root / ".env").read_bytes()
+    files = {
         **_update_files("1.0.1"),
-        "tools/dist/Generar-Release.bat": b"@echo off\n",
+        "tools/dist/nota-prueba.txt": b"nota sintetica IMP23B\n",
+        "tools/dist/README-INSTALACION.txt": b"README update sintetico\n",
     }
-    denied = _inspect(f02_api, _archive_bytes(rejected, version="1.0.1"))
-    assert denied.status_code == 422, denied.text
-    assert denied.json()["error"]["code"] == "INVALID_UPDATE_ARCHIVE"
-    assert str(update_root) not in denied.text
+    response = _apply(f02_api, _archive_bytes(files, version="1.0.1"), confirm="true")
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["status"] == "applied"
+    assert body["target_version"] == "1.0.1"
+    assert (update_root / "tools" / "dist" / "nota-prueba.txt").read_bytes() == (
+        b"nota sintetica IMP23B\n"
+    )
+    assert (update_root / "tools" / "dist" / "README-INSTALACION.txt").read_bytes() == (
+        b"README update sintetico\n"
+    )
+    assert (update_root / ".env").read_bytes() == env_before
+    staging = update_root / ".update-staging"
+    assert not staging.exists() or list(staging.iterdir()) == []
+
+
+def test_apply_managed_mode_prefers_payload_worker_after_hash_verification(
+    f02_api, update_root: Path, monkeypatch
+) -> None:
+    _seed_receipt(f02_api)
+    installed = update_root / "tools" / "dist" / "apply-update.ps1"
+    installed.parent.mkdir(parents=True)
+    installed.write_text("# installed worker\n", encoding="utf-8")
+    monkeypatch.setattr(f02_api.client.app.state.settings, "managed_restart", True)
+    monkeypatch.setattr(f02_api.client.app.state.settings, "port", 8124)
+    calls: list[tuple[list[str], dict[str, Any]]] = []
+
+    class _FakeProcess:
+        pid = 424243
+
+    def _fake_popen(argv: list[str], **kwargs: Any) -> _FakeProcess:
+        calls.append((argv, kwargs))
+        return _FakeProcess()
+
+    monkeypatch.setattr(_updater().subprocess, "Popen", _fake_popen)
+    staged_worker = b"param([string]$AppRoot, [string]$JobDir)\n# staged verified worker\n"
+    files = {**_update_files("1.0.1"), "tools/dist/apply-update.ps1": staged_worker}
+    response = _apply(f02_api, _archive_bytes(files, version="1.0.1"), confirm="true")
+
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "restarting"
+    assert len(calls) == 1
+    argv, kwargs = calls[0]
+    assert kwargs["shell"] is False
+    job_dir = Path(argv[argv.index("-JobDir") + 1])
+    worker = Path(argv[argv.index("-File") + 1])
+    assert worker == job_dir / "payload" / "tools" / "dist" / "apply-update.ps1"
+    assert worker != installed
+    assert worker.read_bytes() == staged_worker
+    assert (update_root / "tools" / "dist" / "apply-update.ps1").read_text(
+        encoding="utf-8"
+    ) == "# installed worker\n"
+
+
+def test_apply_managed_mode_does_not_launch_on_payload_hash_mismatch(
+    f02_api, update_root: Path, monkeypatch
+) -> None:
+    _seed_receipt(f02_api)
+    installed = update_root / "tools" / "dist" / "apply-update.ps1"
+    installed.parent.mkdir(parents=True)
+    installed.write_text("# installed worker\n", encoding="utf-8")
+    monkeypatch.setattr(f02_api.client.app.state.settings, "managed_restart", True)
+    calls: list[object] = []
+
+    def _fake_popen(*args: Any, **kwargs: Any) -> object:
+        calls.append((args, kwargs))
+        return object()
+
+    monkeypatch.setattr(_updater().subprocess, "Popen", _fake_popen)
+    files = {
+        **_update_files("1.0.1"),
+        "tools/dist/apply-update.ps1": b"# staged worker\n",
+    }
+    manifest = _manifest(files, version="1.0.1")
+    for item in manifest["files"]:
+        if item["path"] == "tools/dist/apply-update.ps1":
+            item["sha256"] = "0" * 64
+    payload = _archive_bytes(files, version="1.0.1", manifest=manifest)
+    response = _apply(f02_api, payload, confirm="true")
+
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["code"] == "UPDATE_HASH_MISMATCH"
+    assert calls == []
+    assert (update_root / "VERSION").read_text(encoding="utf-8") == "1.0.0\n"
+    assert _backup_artifacts(f02_api) == []
+    staging = update_root / ".update-staging"
+    assert not staging.exists() or list(staging.iterdir()) == []
 
 
 def test_inspect_does_not_modify_root_or_create_backups(f02_api, update_root: Path) -> None:
