@@ -1,0 +1,30 @@
+{
+  "evidence_prefix": "IMP23-AUDIT-tester-",
+  "files": [
+    "IMP23-AUDIT-tester-evidence-index.json",
+    "IMP23-AUDIT-tester-hygiene.txt",
+    "IMP23-AUDIT-tester-p1-launcher.json",
+    "IMP23-AUDIT-tester-p10-update-managed.json",
+    "IMP23-AUDIT-tester-p2-login-footer.png",
+    "IMP23-AUDIT-tester-p2-personal-en-dark.png",
+    "IMP23-AUDIT-tester-p2-personal-saved.png",
+    "IMP23-AUDIT-tester-p2-system-version.png",
+    "IMP23-AUDIT-tester-p2-ui-account.json",
+    "IMP23-AUDIT-tester-p3-uploads-natural.json",
+    "IMP23-AUDIT-tester-p4-import-review-ui.json",
+    "IMP23-AUDIT-tester-p4-import-review.png",
+    "IMP23-AUDIT-tester-p4-picker-folder-stream.json",
+    "IMP23-AUDIT-tester-p5-duplicate.png",
+    "IMP23-AUDIT-tester-p5-viewer-boleta-image.png",
+    "IMP23-AUDIT-tester-p5-viewer.json",
+    "IMP23-AUDIT-tester-p6-search-export.json",
+    "IMP23-AUDIT-tester-p6-search-lexical.png",
+    "IMP23-AUDIT-tester-p7-backup-restore.json",
+    "IMP23-AUDIT-tester-p8-evals-error.png",
+    "IMP23-AUDIT-tester-p8-evals.json",
+    "IMP23-AUDIT-tester-p9-team-deactivated.png",
+    "IMP23-AUDIT-tester-p9-team.json",
+    "IMP23-AUDIT-tester-p9-team.png",
+    "IMP23-AUDIT-tester-teardown.json"
+  ]
+}

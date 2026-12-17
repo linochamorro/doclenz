@@ -1,0 +1,234 @@
+{
+  "tkinter_check": {
+    "returncode": 0,
+    "stdout": "{\"tkinter_import\": true, \"tk_version\": 8.6, \"tcl_version\": 8.6, \"filedialog_has_askdirectory\": true, \"hidden_root_ok\": true}",
+    "stderr_tail": ""
+  },
+  "picker_check": {
+    "returncode": 0,
+    "stdout": "{\"graphical_environment\": true, \"native_picker_available\": true, \"disable_native_picker\": false}",
+    "stderr_tail": ""
+  },
+  "tkinter": {
+    "tkinter_import": true,
+    "tk_version": 8.6,
+    "tcl_version": 8.6,
+    "filedialog_has_askdirectory": true,
+    "hidden_root_ok": true
+  },
+  "picker": {
+    "graphical_environment": true,
+    "native_picker_available": true,
+    "disable_native_picker": false
+  },
+  "health": {
+    "status": 200,
+    "body": {
+      "status": "ok",
+      "db_backend": "sqlite",
+      "llm_enabled": false,
+      "version": "1.0.2"
+    }
+  },
+  "login": {
+    "status": 200,
+    "body_keys": [
+      "access_token",
+      "expires_in",
+      "token_type"
+    ],
+    "cookie_set": true,
+    "cookie_httponly": true,
+    "cookie_samesite_lax": true,
+    "cookie_path_api_v1": true
+  },
+  "csrf_negative_empty_origin": {
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "ORIGIN_NOT_ALLOWED"
+      }
+    }
+  },
+  "csrf_negative_no_origin": {
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "ORIGIN_NOT_ALLOWED"
+      }
+    }
+  },
+  "pick_folder": {
+    "server_pids_count": 2,
+    "response_status": 200,
+    "response_body": {
+      "supported": true,
+      "cancelled": true,
+      "folder_path": null
+    },
+    "thread_alive_after_timeout": false,
+    "dialogs_seen": [
+      {
+        "hwnd": 1836768,
+        "pid": 12716,
+        "visible": true,
+        "title": "DocLenz — Seleccionar carpeta",
+        "class": "#32770"
+      }
+    ],
+    "closed_attempts": [
+      {
+        "hwnd": 1836768,
+        "title": "DocLenz — Seleccionar carpeta",
+        "class": "#32770",
+        "wm_close": true,
+        "still_exists_after": false
+      }
+    ],
+    "server_windows_after": [
+      {
+        "hwnd": 3409450,
+        "pid": 12716,
+        "visible": false,
+        "title": "TclNotifier",
+        "class": "TclNotifier"
+      },
+      {
+        "hwnd": 3147476,
+        "pid": 10820,
+        "visible": true,
+        "title": "<CLEAN_INSTALL_ROOT>\\backend\\.venv\\Scripts\\python.exe",
+        "class": "ConsoleWindowClass"
+      },
+      {
+        "hwnd": 3016498,
+        "pid": 12716,
+        "visible": false,
+        "title": "MSCTFIME UI",
+        "class": "MSCTFIME UI"
+      },
+      {
+        "hwnd": 4064976,
+        "pid": 12716,
+        "visible": false,
+        "title": "Default IME",
+        "class": "IME"
+      }
+    ]
+  },
+  "folder_preview": {
+    "status": 200,
+    "body": {
+      "folder_name": "import_folder",
+      "supported_count": 5,
+      "ignored_count": 1,
+      "files": [
+        "boleta_digital_imp23.pdf",
+        "boleta_imagen_imp23.png",
+        "factura_digital_imp23.pdf",
+        "ilegible_imp23.pdf",
+        "no_comprobante_imp23.pdf"
+      ],
+      "issues": [
+        {
+          "name": "notas_imp23.txt",
+          "reason": "UNSUPPORTED_EXTENSION"
+        }
+      ]
+    }
+  },
+  "import_folder_stream": {
+    "status": 200,
+    "content_type": "application/x-ndjson",
+    "event_count": 7,
+    "events": [
+      {
+        "type": "progress",
+        "processed": 0,
+        "total": 5,
+        "current_name": "boleta_digital_imp23.pdf"
+      },
+      {
+        "type": "progress",
+        "processed": 1,
+        "total": 5,
+        "current_name": "boleta_imagen_imp23.png"
+      },
+      {
+        "type": "progress",
+        "processed": 2,
+        "total": 5,
+        "current_name": "factura_digital_imp23.pdf"
+      },
+      {
+        "type": "progress",
+        "processed": 3,
+        "total": 5,
+        "current_name": "ilegible_imp23.pdf"
+      },
+      {
+        "type": "progress",
+        "processed": 4,
+        "total": 5,
+        "current_name": "no_comprobante_imp23.pdf"
+      },
+      {
+        "type": "progress",
+        "processed": 5,
+        "total": 5,
+        "current_name": ""
+      },
+      {
+        "type": "complete",
+        "summary": {
+          "imported": 2,
+          "total_found": 6,
+          "imported_documents": [
+            "6ae1769c-aeb9-4134-a816-fccf5d141ebb",
+            "9538f9e4-c0d1-4305-8461-75a79fe8f912"
+          ],
+          "skipped": [
+            {
+              "name": "notas_imp23.txt",
+              "reason": "UNSUPPORTED_EXTENSION",
+              "detail": null
+            }
+          ],
+          "failed": [
+            {
+              "name": "boleta_imagen_imp23.png",
+              "reason": "UNREADABLE_RECEIPT",
+              "detail": null
+            },
+            {
+              "name": "ilegible_imp23.pdf",
+              "reason": "UNSUPPORTED_MEDIA_TYPE",
+              "detail": null
+            },
+            {
+              "name": "no_comprobante_imp23.pdf",
+              "reason": "NOT_A_RECEIPT",
+              "detail": null
+            }
+          ],
+          "imported_items": [
+            {
+              "document_id": "6ae1769c-aeb9-4134-a816-fccf5d141ebb",
+              "name": "boleta_digital_imp23.pdf",
+              "receipt_type": "boleta",
+              "receipt_number": "B003-00000088",
+              "validation_warnings": []
+            },
+            {
+              "document_id": "9538f9e4-c0d1-4305-8461-75a79fe8f912",
+              "name": "factura_digital_imp23.pdf",
+              "receipt_type": "factura",
+              "receipt_number": "F002-00000123",
+              "validation_warnings": []
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

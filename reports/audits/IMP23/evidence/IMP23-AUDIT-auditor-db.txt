@@ -1,0 +1,46 @@
+IMP23-AUDIT - Auditoria independiente - Base de datos SQLite y migraciones (solo lectura)
+Fecha: 2026-12-16 - Raiz auditada: <CLEAN_INSTALL_ROOT>
+Metodo: sqlite3 de Python 3.12.16 con URI de solo lectura real
+file:<CLEAN_INSTALL_ROOT>/data/doclenz.db?mode=ro&immutable=1 (normalizado;
+original con la ruta del root auditado), uri=True, PRAGMA query_only=ON.
+No se copio la BD, no se escribio en ella ni en -wal/-shm. No se leyeron valores de
+system_settings ni filas de users/documents/receipts/receipt_items; solo COUNT(*), nombres de
+tablas/columnas y revision de Alembic. La BD conserva archivos -shm (32768 B) y -wal (4152 B);
+immutable=1 no reproduce frames pendientes del WAL (no se tocaron para preservar solo lectura).
+El quick_check solo lee la imagen principal.
+
+Resultados:
+- PRAGMA quick_check: ok
+- Objetos en sqlite_master (excluyendo sqlite_%): 36 (19 tablas, 10 indices, 7 triggers)
+- Tablas (19):
+  alembic_version, document_chunks, document_chunks_fts, document_chunks_fts_config,
+  document_chunks_fts_content, document_chunks_fts_data, document_chunks_fts_docsize,
+  document_chunks_fts_idx, document_field_values, document_pages, document_profiles,
+  documents, eval_case_results, eval_runs, profile_fields, receipt_items, receipts,
+  system_settings, users.
+  Comprobacion de esquema: 12 tablas de modelos ORM (users, document_profiles, profile_fields,
+  documents, receipts, receipt_items, document_pages, document_chunks, document_field_values,
+  eval_runs, eval_case_results, system_settings) + 6 tablas shadow de FTS5
+  (document_chunks_fts_config/_content/_data/_docsize/_idx) + alembic_version = 19. Sin tablas
+  faltantes ni sobrantes.
+- Indices: 10; triggers: 7.
+- alembic_version: ['d4e5f6a7b8c9'] (1 fila).
+- Cadena de migraciones en <PROJECT_ROOT> backend/alembic/versions:
+  a7ef2dbdf480 (down None) -> b19ac48ce6f2 (down a7ef2dbdf480) ->
+  c1d2e3f4a5b6 (down b19ac48ce6f2) -> d4e5f6a7b8c9 (down c1d2e3f4a5b6).
+  Head del repo = d4e5f6a7b8c9; coincide con alembic_version instalado. Sin drift de cabecera.
+- Conteos (solo COUNT(*)):
+  users = 1
+  documents = 0
+  receipts = 0
+  receipt_items = 0
+  system_settings = 1
+  alembic_version = 1
+- Columnas de system_settings (solo nombres, 6): id, storage_path, quota_bytes, llm_enabled,
+  llm_provider, semantic_enabled. No se consulto ningun valor de la fila.
+- Consistencia con instalacion limpia: 1 usuario (bootstrap inicial) y 1 fila de configuracion;
+  0 documentos/comprobantes/items, coherente con el rechazo 422 de la prueba de Lino (no se
+  persistio documento). No se accedio a nombres, emails, hashes ni contenidos.
+
+Conclusion BD/migraciones: OK. Esquema y revision de Alembic corresponden al head del repo;
+sin tablas faltantes ni sobrantes; lectura estrictamente de solo lectura.

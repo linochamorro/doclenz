@@ -1,0 +1,69 @@
+IMP23-AUDIT - Auditoria independiente - Estructura y reproducibilidad de la instalacion limpia
+Fecha: 2026-12-16
+Raiz auditada: <CLEAN_INSTALL_ROOT> (v1.0.2, solo lectura estricta)
+Arbol de referencia: <PROJECT_ROOT> HEAD af50c23 (VERSION versionada: 1.0.1)
+Nota: ninguna ruta absoluta del host ni contenido de .env, usuarios, secretos o comprobantes fue copiado.
+
+1) Raiz instalada (primer nivel, solo metadatos)
+- .env (499 B; solo nombres/booleanos en env-models.txt)
+- .env.example (381 B)
+- .update-status.json (20 B) -> {"status":"applied"} (estado no sensible)
+- Iniciar-DocLenz.bat (57 B) -> wrapper generado por el instalador: @echo off / call "%~dp0tools\dist\Iniciar-DocLenz.bat" %*
+- VERSION (6 B) -> 1.0.2
+- backend/ (app, alembic, alembic.ini, pyproject.toml, uv.lock, .venv; sin tests, sin reports, sin .env)
+- frontend/ (solo dist/)
+- tools/ (dist/, python/, uv/, uv-cache/)
+- data/ (documents/, doclenz.db, doclenz.db-shm, doclenz.db-wal)
+- .update-staging/ -> NO existe
+- data/models/ -> NO existe (ni ocr/ ni embeddings/)
+- data/logs/ -> NO existe
+- .backups/ raiz -> NO existe
+- tests/ instalado -> NO existe
+
+2) Comparacion de hashes SHA-256 contra <PROJECT_ROOT> HEAD af50c23
+(ignorando .venv, __pycache__, *.pyc/*.pyo y data/)
+- backend/app/          repo=94  inst=94  faltantes=0  sobrantes=0  diferentes=0
+- backend/alembic/      repo=7   inst=7   faltantes=0  sobrantes=0  diferentes=0
+- frontend/dist/        repo=5   inst=5   faltantes=0  sobrantes=0  diferentes=0
+- Coinciden byte a byte con HEAD: .env.example, backend/pyproject.toml, backend/uv.lock,
+  backend/alembic.ini, tools/dist/Iniciar-DocLenz.bat, tools/dist/apply-update.ps1.
+- VERSION: instalado=1.0.2; HEAD=1.0.1 -> UNICA diferencia del payload respecto a HEAD.
+- Payload esperado por whitelist (113 archivos = 94 app + 7 alembic + 5 dist + 7 exactos):
+  112/112 archivos no-VERSION coinciden con HEAD af50c23; VERSION sellado 1.0.2 por build-release.
+- frontend/dist/index.html referencia assets/index-C_eADabK.js y assets/index-DJFIb4Kq.css;
+  ambos existen en el arbol instalado y son identicos a HEAD. No se re-ejecuto build de frontend
+  (habria modificado dist/ en el repo).
+
+3) Archivos/artefactos instalados no presentes en el payload versionado (explicados)
+- .env: generado por install-doclenz.ps1 (secreto aleatorio; no se leyo su valor).
+- .update-status.json: escrito por el actualizador ({"status":"applied"}).
+- Iniciar-DocLenz.bat raiz: generado por install-doclenz.ps1 (template del instalador).
+- backend/.venv: uv sync --project backend --no-dev (5863 archivos; 400235955 B).
+- backend/**/__pycache__/*.pyc: cache de ejecucion Python (no versionado).
+- tools/uv/: uv.exe 33775408 B, uvw.exe 339248 B, uvx.exe 338736 B (extraidos del ZIP uv 0.13.15).
+- tools/python/: cpython-3.12.16-windows-x86_64-none (3476 archivos; 65473475 B) + enlace
+  cpython-3.12-windows-x86_64-none -> cpython-3.12.16-windows-x86_64-none + .gitignore 1 B + .lock 0 B
+  (marcadores del directorio gestionado por uv).
+- tools/uv-cache/: 4936 archivos; 376162197 B (cache uv del instalador).
+- data/doclenz.db (237568 B), data/doclenz.db-shm (32768 B), data/doclenz.db-wal (4152 B):
+  generados por migraciones/bootstrap/SQLite (no se copio ni modifico la BD).
+- data/documents/: 2 subdirectorios internos, 0 archivos (contenido no listado).
+- tools/dist/ instalado: solo apply-update.ps1 (13236 B) e Iniciar-DocLenz.bat (1727 B), ambos
+  identicos a HEAD. No estan (por diseno del payload) install-doclenz.ps1, README-INSTALACION.txt,
+  Instalar-DocLenz.bat ni Generar-Release.bat.
+- Ausentes (esperado pre-IMP23, no empaquetados hoy): tools/dist/Iniciar-DocLenz.vbs,
+  tools/dist/Detener-DocLenz.bat, data/models/ocr/PP-OCRv6_rec_small.onnx, data/models/ocr/ppocrv6_dict.txt.
+
+4) Versiones de metadatos (desincronizacion detectada; ver hallazgo A-06)
+- VERSION instalado: 1.0.2
+- VERSION en <PROJECT_ROOT> HEAD af50c23: 1.0.1
+- backend/pyproject.toml: version = "1.0.1"
+- backend/uv.lock: name = "doclenz-backend", version = "1.0.1"
+- frontend/package.json: "version": "1.0.1"
+- backend/app/core/version.py: _FALLBACK_VERSION = "1.0.0"
+- Conteo de archivos del payload: 113 (coincide con la whitelist exacta+prefijos).
+
+Conclusion de estructura: todos los archivos del payload v1.0.2 (codigo af50c23) estan presentes y
+coinciden con HEAD salvo VERSION=1.0.2; no hay archivos faltantes, sobrantes ni distintos dentro de
+backend/app, backend/alembic y frontend/dist. La instalacion corresponde funcionalmente a v1.0.2
+(af50c23 + VERSION 1.0.2), con metadatos internos aun en 1.0.1/1.0.0.

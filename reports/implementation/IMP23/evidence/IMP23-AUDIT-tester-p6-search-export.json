@@ -1,0 +1,613 @@
+{
+  "api": {
+    "cache_before": {
+      "exists": true,
+      "bytes": 0,
+      "files": 0
+    },
+    "login_status": 200,
+    "offline_upload": {
+      "status": 201,
+      "elapsed_seconds": 0.156,
+      "body_summary": {
+        "id": "1a30cf62-32ba-40b9-b165-29c79a03c356",
+        "profile_id": "boleta",
+        "review_status": "confirmed",
+        "ocr_engine": "PyMuPDF/UTF-8",
+        "receipt_number": "B004-00000091",
+        "total_amount": "59.00"
+      }
+    },
+    "cache_after_offline_upload": {
+      "exists": true,
+      "bytes": 0,
+      "files": 0
+    },
+    "confirm_offline_doc": {
+      "status": 200,
+      "body": {
+        "confirmed": 0,
+        "document_ids": [],
+        "ignored_ids": [
+          "1a30cf62-32ba-40b9-b165-29c79a03c356"
+        ]
+      }
+    },
+    "search_lexical": {
+      "request": {
+        "query": "consultoria",
+        "mode": "lexical"
+      },
+      "status": 200,
+      "elapsed_seconds": 0.031,
+      "total": 2,
+      "page": 1,
+      "page_size": 20,
+      "items": [
+        {
+          "document_id": "7906e950-7eeb-4ec0-9850-213e67623bc3",
+          "title": "Factura F001-00012345 — Inversiones Nandu S.A.C.",
+          "receipt_type": "factura",
+          "receipt_number": "F001-00012345",
+          "total_amount": "1180.00",
+          "score": 0.01639344262295082,
+          "citation": "[Factura F001-00012345 — Inversiones Nandu S.A.C., pág. 1, chunk 0, chars 0-387, FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 14/05/2026\nSerie F001-00012345\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00]",
+          "snippet_prefix": "Factura F001-00012345 · Emisor: Inversiones Nandu S.A.C. · RUC: 20123456786 · Fecha: 14/05/2026 · PEN 1,180.00 · Ítems: Servicio de consultoria"
+        },
+        {
+          "document_id": "9689f703-8d5a-4d86-8b4b-60d3539f4701",
+          "title": "factura_digital_ui",
+          "receipt_type": "factura",
+          "receipt_number": "F005-00000195",
+          "total_amount": "1180.00",
+          "score": 0.016129032258064516,
+          "citation": "[factura_digital_ui, pág. 1, chunk 0, chars 0-387, FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 21/05/2026\nSerie F005-00000195\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00]",
+          "snippet_prefix": "Factura F005-00000195 · Emisor: Inversiones Nandu S.A.C. · RUC: 20123456786 · Fecha: 21/05/2026 · PEN 1,180.00 · Ítems: Servicio de consultoria"
+        }
+      ]
+    },
+    "search_hybrid_offline": {
+      "request": {
+        "query": "consultoria",
+        "mode": "hybrid"
+      },
+      "status": 200,
+      "elapsed_seconds": 0.016,
+      "total": 2,
+      "items": [
+        {
+          "document_id": "7906e950-7eeb-4ec0-9850-213e67623bc3",
+          "title": "Factura F001-00012345 — Inversiones Nandu S.A.C.",
+          "receipt_type": "factura",
+          "receipt_number": "F001-00012345",
+          "total_amount": "1180.00",
+          "score": 0.01639344262295082,
+          "citation": "[Factura F001-00012345 — Inversiones Nandu S.A.C., pág. 1, chunk 0, chars 0-387, FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 14/05/2026\nSerie F001-00012345\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00]",
+          "snippet_prefix": "Factura F001-00012345 · Emisor: Inversiones Nandu S.A.C. · RUC: 20123456786 · Fecha: 14/05/2026 · PEN 1,180.00 · Ítems: Servicio de consultoria"
+        },
+        {
+          "document_id": "9689f703-8d5a-4d86-8b4b-60d3539f4701",
+          "title": "factura_digital_ui",
+          "receipt_type": "factura",
+          "receipt_number": "F005-00000195",
+          "total_amount": "1180.00",
+          "score": 0.016129032258064516,
+          "citation": "[factura_digital_ui, pág. 1, chunk 0, chars 0-387, FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 21/05/2026\nSerie F005-00000195\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00]",
+          "snippet_prefix": "Factura F005-00000195 · Emisor: Inversiones Nandu S.A.C. · RUC: 20123456786 · Fecha: 21/05/2026 · PEN 1,180.00 · Ítems: Servicio de consultoria"
+        }
+      ]
+    },
+    "search_hybrid_same_document_ids_as_lexical": true,
+    "search_hybrid_same_citations_as_lexical": true,
+    "cache_after_hybrid": {
+      "exists": true,
+      "bytes": 0,
+      "files": 0
+    },
+    "search_filters": {
+      "request": {
+        "query": "",
+        "profile_id": "factura",
+        "date_from": "2026-05-01",
+        "date_to": "2026-05-31",
+        "amount_min": "100",
+        "amount_max": "2000",
+        "mode": "lexical"
+      },
+      "status": 200,
+      "elapsed_seconds": 0.031,
+      "total": 2,
+      "items": [
+        {
+          "document_id": "9689f703-8d5a-4d86-8b4b-60d3539f4701",
+          "title": "factura_digital_ui",
+          "receipt_type": "factura",
+          "receipt_number": "F005-00000195",
+          "total_amount": "1180.00",
+          "score": 0.01639344262295082,
+          "citation": "[factura_digital_ui, pág. 1, chunk 0, chars 0-387, FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 21/05/2026\nSerie F005-00000195\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00]",
+          "snippet_prefix": "Factura F005-00000195 · Emisor: Inversiones Nandu S.A.C. · RUC: 20123456786 · Fecha: 21/05/2026 · PEN 1,180.00"
+        },
+        {
+          "document_id": "7906e950-7eeb-4ec0-9850-213e67623bc3",
+          "title": "Factura F001-00012345 — Inversiones Nandu S.A.C.",
+          "receipt_type": "factura",
+          "receipt_number": "F001-00012345",
+          "total_amount": "1180.00",
+          "score": 0.016129032258064516,
+          "citation": "[Factura F001-00012345 — Inversiones Nandu S.A.C., pág. 1, chunk 0, chars 0-387, FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 14/05/2026\nSerie F001-00012345\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00]",
+          "snippet_prefix": "Factura F001-00012345 · Emisor: Inversiones Nandu S.A.C. · RUC: 20123456786 · Fecha: 14/05/2026 · PEN 1,180.00"
+        }
+      ]
+    },
+    "search_text_cuaderno": {
+      "request": {
+        "query": "cuaderno",
+        "mode": "lexical"
+      },
+      "status": 200,
+      "total": 3,
+      "items": [
+        {
+          "document_id": "1a30cf62-32ba-40b9-b165-29c79a03c356",
+          "title": "boleta_offline_imp23.pdf",
+          "receipt_type": "boleta",
+          "receipt_number": "B004-00000091",
+          "total_amount": "59.00",
+          "score": 0.01639344262295082,
+          "citation": "[boleta_offline_imp23.pdf, pág. 1, chunk 0, chars 0-311, BOLETA DE VENTA ELECTRONICA\nRUC: 20123456786\nComercial La Esquina S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de emision: 18/05/2026\nSerie B004-00000091\nCliente DNI 12345678: Ana Garcia\nProducto Cant U.M P.UN Importe\nCuaderno 1 UNI 25.00 25.00\nLapiz 1 UNI 25.00 25.00\nSubtotal: 50.00\nIGV: 9.00\nTotal: 59.00]",
+          "snippet_prefix": "Boleta B004-00000091 · Emisor: Comercial La Esquina S.A.C. · RUC: 20123456786 · Fecha: 18/05/2026 · PEN 59.00 · Ítems: Cuaderno"
+        },
+        {
+          "document_id": "37810bf7-9c8f-414c-9ef0-c0500f8ae852",
+          "title": "boleta_digital_ui",
+          "receipt_type": "boleta",
+          "receipt_number": "B005-00000095",
+          "total_amount": "59.00",
+          "score": 0.016129032258064516,
+          "citation": "[boleta_digital_ui, pág. 1, chunk 0, chars 0-311, BOLETA DE VENTA ELECTRONICA\nRUC: 20123456786\nComercial La Esquina S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de emision: 20/05/2026\nSerie B005-00000095\nCliente DNI 12345678: Ana Garcia\nProducto Cant U.M P.UN Importe\nCuaderno 1 UNI 25.00 25.00\nLapiz 1 UNI 25.00 25.00\nSubtotal: 50.00\nIGV: 9.00\nTotal: 59.00]",
+          "snippet_prefix": "Boleta B005-00000095 · Emisor: Comercial La Esquina S.A.C. · RUC: 20123456786 · Fecha: 20/05/2026 · PEN 59.00 · Ítems: Cuaderno"
+        },
+        {
+          "document_id": "65ffa632-394a-4ac5-a3ea-d07c9100b005",
+          "title": "Boleta B002-00000077 — Comercial La Esquina S.A.C.",
+          "receipt_type": "boleta",
+          "receipt_number": "B002-00000077",
+          "total_amount": "59.00",
+          "score": 0.015873015873015872,
+          "citation": "[Boleta B002-00000077 — Comercial La Esquina S.A.C., pág. 1, chunk 0, chars 0-311, BOLETA DE VENTA ELECTRONICA\nRUC: 20123456786\nComercial La Esquina S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de emision: 15/05/2026\nSerie B002-00000077\nCliente DNI 12345678: Ana Garcia\nProducto Cant U.M P.UN Importe\nCuaderno 1 UNI 25.00 25.00\nLapiz 1 UNI 25.00 25.00\nSubtotal: 50.00\nIGV: 9.00\nTotal: 59.00]",
+          "snippet_prefix": "Boleta B002-00000077 · Emisor: Comercial La Esquina S.A.C. · RUC: 20123456786 · Fecha: 15/05/2026 · PEN 59.00 · Ítems: Cuaderno"
+        }
+      ]
+    },
+    "cache_after_all": {
+      "exists": true,
+      "bytes": 0,
+      "files": 0
+    },
+    "health": {
+      "status": "ok",
+      "db_backend": "sqlite",
+      "llm_enabled": false,
+      "version": "1.0.2"
+    }
+  },
+  "ui": {
+    "cache_before_ui": {
+      "exists": true,
+      "bytes": 0,
+      "files": 0
+    },
+    "lexical": {
+      "status": 200,
+      "elapsed_seconds": 0.112,
+      "body": {
+        "total": 2,
+        "page": 1,
+        "page_size": 20,
+        "items": [
+          {
+            "document_id": "7906e950-7eeb-4ec0-9850-213e67623bc3",
+            "title": "Factura F001-00012345 — Inversiones Nandu S.A.C.",
+            "receipt_number": "F001-00012345",
+            "receipt_type": "factura",
+            "score": 0.01639344262295082,
+            "citation": "[Factura F001-00012345 — Inversiones Nandu S.A.C., pág. 1, chunk 0, chars 0-387, FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 14/05/2026\nSerie F001-00012345\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00]"
+          },
+          {
+            "document_id": "9689f703-8d5a-4d86-8b4b-60d3539f4701",
+            "title": "factura_digital_ui",
+            "receipt_number": "F005-00000195",
+            "receipt_type": "factura",
+            "score": 0.016129032258064516,
+            "citation": "[factura_digital_ui, pág. 1, chunk 0, chars 0-387, FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 21/05/2026\nSerie F005-00000195\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00]"
+          }
+        ]
+      },
+      "result_cards": 2,
+      "counter_text": "1–2 de 2"
+    },
+    "hybrid_offline": {
+      "status": 200,
+      "elapsed_seconds": 0.075,
+      "body": {
+        "total": 2,
+        "page": 1,
+        "page_size": 20,
+        "items": [
+          {
+            "document_id": "7906e950-7eeb-4ec0-9850-213e67623bc3",
+            "title": "Factura F001-00012345 — Inversiones Nandu S.A.C.",
+            "receipt_number": "F001-00012345",
+            "receipt_type": "factura",
+            "score": 0.01639344262295082,
+            "citation": "[Factura F001-00012345 — Inversiones Nandu S.A.C., pág. 1, chunk 0, chars 0-387, FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 14/05/2026\nSerie F001-00012345\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00]"
+          },
+          {
+            "document_id": "9689f703-8d5a-4d86-8b4b-60d3539f4701",
+            "title": "factura_digital_ui",
+            "receipt_number": "F005-00000195",
+            "receipt_type": "factura",
+            "score": 0.016129032258064516,
+            "citation": "[factura_digital_ui, pág. 1, chunk 0, chars 0-387, FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 21/05/2026\nSerie F005-00000195\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00]"
+          }
+        ]
+      },
+      "cache_after": {
+        "exists": true,
+        "bytes": 0,
+        "files": 0
+      },
+      "same_document_ids_as_lexical": true
+    },
+    "filter_factura_ui": {
+      "status": 200,
+      "body": {
+        "total": 2,
+        "page": 1,
+        "page_size": 20,
+        "items": [
+          {
+            "document_id": "7906e950-7eeb-4ec0-9850-213e67623bc3",
+            "title": "Factura F001-00012345 — Inversiones Nandu S.A.C.",
+            "receipt_number": "F001-00012345",
+            "receipt_type": "factura",
+            "score": 0.01639344262295082,
+            "citation": "[Factura F001-00012345 — Inversiones Nandu S.A.C., pág. 1, chunk 0, chars 0-387, FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 14/05/2026\nSerie F001-00012345\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00]"
+          },
+          {
+            "document_id": "9689f703-8d5a-4d86-8b4b-60d3539f4701",
+            "title": "factura_digital_ui",
+            "receipt_number": "F005-00000195",
+            "receipt_type": "factura",
+            "score": 0.016129032258064516,
+            "citation": "[factura_digital_ui, pág. 1, chunk 0, chars 0-387, FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 21/05/2026\nSerie F005-00000195\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00]"
+          }
+        ]
+      }
+    },
+    "bulk_edit": {
+      "status": 200,
+      "body": {
+        "updated_ids": [
+          "7906e950-7eeb-4ec0-9850-213e67623bc3",
+          "9689f703-8d5a-4d86-8b4b-60d3539f4701"
+        ],
+        "forbidden_ids": [],
+        "not_found_ids": []
+      },
+      "result_text": "Resultado\n\n2 comprobantes actualizados.\n\n0 no se modificaron por permisos.\n\n0 ya no existían."
+    },
+    "export_selected": {
+      "status": 200,
+      "elapsed_seconds": 0.76,
+      "path": "api/v1/receipts/export.xlsx",
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "content_disposition": "attachment; filename=\"doclenz-comprobantes-2026-12-16.xlsx\"",
+      "suggested_filename": "doclenz-comprobantes-2026-12-16.xlsx",
+      "saved_bytes": 6981,
+      "success_text": "Excel descargado: doclenz-comprobantes-2026-12-16.xlsx"
+    },
+    "cache_after_ui": {
+      "exists": true,
+      "bytes": 0,
+      "files": 0
+    },
+    "page_errors": [],
+    "server_errors_5xx": [],
+    "api_events": [
+      {
+        "method": "GET",
+        "path": "api/v1/health",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "api/v1/auth/me",
+        "status": 401
+      },
+      {
+        "method": "POST",
+        "path": "api/v1/auth/login",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "api/v1/auth/me",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "api/v1/health",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "api/v1/auth/me",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "api/v1/search",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "api/v1/search",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "api/v1/search",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "api/v1/receipts/bulk-update",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "api/v1/search",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "api/v1/receipts/export.xlsx",
+        "status": 200
+      }
+    ],
+    "key_responses": [
+      {
+        "method": "POST",
+        "path": "api/v1/search",
+        "status": 200,
+        "body": {
+          "total": 2,
+          "page": 1,
+          "page_size": 20,
+          "items": [
+            {
+              "document_id": "7906e950-7eeb-4ec0-9850-213e67623bc3",
+              "title": "Factura F001-00012345 — Inversiones Nandu S.A.C.",
+              "receipt_number": "F001-00012345",
+              "receipt_type": "factura",
+              "score": 0.01639344262295082,
+              "citation": "[Factura F001-00012345 — Inversiones Nandu S.A.C., pág. 1, chunk 0, chars 0-387, FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 14/05/2026\nSerie F001-00012345\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00]"
+            },
+            {
+              "document_id": "9689f703-8d5a-4d86-8b4b-60d3539f4701",
+              "title": "factura_digital_ui",
+              "receipt_number": "F005-00000195",
+              "receipt_type": "factura",
+              "score": 0.016129032258064516,
+              "citation": "[factura_digital_ui, pág. 1, chunk 0, chars 0-387, FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 21/05/2026\nSerie F005-00000195\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00]"
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "path": "api/v1/search",
+        "status": 200,
+        "body": {
+          "total": 2,
+          "page": 1,
+          "page_size": 20,
+          "items": [
+            {
+              "document_id": "7906e950-7eeb-4ec0-9850-213e67623bc3",
+              "title": "Factura F001-00012345 — Inversiones Nandu S.A.C.",
+              "receipt_number": "F001-00012345",
+              "receipt_type": "factura",
+              "score": 0.01639344262295082,
+              "citation": "[Factura F001-00012345 — Inversiones Nandu S.A.C., pág. 1, chunk 0, chars 0-387, FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 14/05/2026\nSerie F001-00012345\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00]"
+            },
+            {
+              "document_id": "9689f703-8d5a-4d86-8b4b-60d3539f4701",
+              "title": "factura_digital_ui",
+              "receipt_number": "F005-00000195",
+              "receipt_type": "factura",
+              "score": 0.016129032258064516,
+              "citation": "[factura_digital_ui, pág. 1, chunk 0, chars 0-387, FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 21/05/2026\nSerie F005-00000195\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00]"
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "path": "api/v1/search",
+        "status": 200,
+        "body": {
+          "total": 2,
+          "page": 1,
+          "page_size": 20,
+          "items": [
+            {
+              "document_id": "7906e950-7eeb-4ec0-9850-213e67623bc3",
+              "title": "Factura F001-00012345 — Inversiones Nandu S.A.C.",
+              "receipt_number": "F001-00012345",
+              "receipt_type": "factura",
+              "score": 0.01639344262295082,
+              "citation": "[Factura F001-00012345 — Inversiones Nandu S.A.C., pág. 1, chunk 0, chars 0-387, FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 14/05/2026\nSerie F001-00012345\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00]"
+            },
+            {
+              "document_id": "9689f703-8d5a-4d86-8b4b-60d3539f4701",
+              "title": "factura_digital_ui",
+              "receipt_number": "F005-00000195",
+              "receipt_type": "factura",
+              "score": 0.016129032258064516,
+              "citation": "[factura_digital_ui, pág. 1, chunk 0, chars 0-387, FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 21/05/2026\nSerie F005-00000195\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00]"
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "path": "api/v1/receipts/bulk-update",
+        "status": 200,
+        "body": {
+          "updated_ids": [
+            "7906e950-7eeb-4ec0-9850-213e67623bc3",
+            "9689f703-8d5a-4d86-8b4b-60d3539f4701"
+          ],
+          "forbidden_ids": [],
+          "not_found_ids": []
+        }
+      },
+      {
+        "method": "POST",
+        "path": "api/v1/search",
+        "status": 200,
+        "body": {
+          "total": 2,
+          "page": 1,
+          "page_size": 20,
+          "items": [
+            {
+              "document_id": "7906e950-7eeb-4ec0-9850-213e67623bc3",
+              "title": "Factura F001-00012345 — Inversiones Nandu S.A.C.",
+              "receipt_number": "F001-00012345",
+              "receipt_type": "factura",
+              "score": 0.01639344262295082,
+              "citation": "[Factura F001-00012345 — Inversiones Nandu S.A.C., pág. 1, chunk 0, chars 0-387, FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 14/05/2026\nSerie F001-00012345\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00]"
+            },
+            {
+              "document_id": "9689f703-8d5a-4d86-8b4b-60d3539f4701",
+              "title": "Factura F005-00000195 — Inversiones Nandu S.A.C.",
+              "receipt_number": "F005-00000195",
+              "receipt_type": "factura",
+              "score": 0.016129032258064516,
+              "citation": "[Factura F005-00000195 — Inversiones Nandu S.A.C., pág. 1, chunk 0, chars 0-387, FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 21/05/2026\nSerie F005-00000195\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00]"
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "path": "api/v1/receipts/export.xlsx",
+        "status": 200,
+        "headers": {
+          "content-disposition": "attachment; filename=\"doclenz-comprobantes-2026-12-16.xlsx\"",
+          "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        },
+        "body": null
+      }
+    ]
+  },
+  "xlsx_structure": {
+    "exists": true,
+    "bytes": 6981,
+    "sheetnames": [
+      "Comprobantes",
+      "Ítems"
+    ],
+    "sheets": {
+      "Comprobantes": {
+        "row_count_including_header": 3,
+        "column_count": 22,
+        "headers": [
+          "Tipo",
+          "Serie",
+          "Correlativo",
+          "N.º Comprobante",
+          "Fecha de emisión",
+          "Hora",
+          "Vencimiento",
+          "RUC Emisor",
+          "Empresa Emisora",
+          "Dirección Emisor",
+          "Tipo Doc. Cliente",
+          "N.º Doc. Cliente",
+          "Cliente",
+          "Moneda",
+          "Forma de pago",
+          "Subtotal",
+          "IGV",
+          "Descuentos",
+          "Otros cargos",
+          "Total",
+          "Editado manualmente",
+          "Fecha de carga"
+        ],
+        "sample_rows": [
+          {
+            "receipt_number": "F005-00000195",
+            "issuer": "Inversiones Nandu S.A.C.",
+            "payment_method": "Transferencia",
+            "total": "1180"
+          },
+          {
+            "receipt_number": "F001-00012345",
+            "issuer": "Inversiones Nandu S.A.C.",
+            "payment_method": "Transferencia",
+            "total": "1180"
+          }
+        ]
+      },
+      "Ítems": {
+        "row_count_including_header": 5,
+        "column_count": 11,
+        "headers": [
+          "Tipo",
+          "N.º Comprobante",
+          "Fecha de emisión",
+          "RUC Emisor",
+          "Empresa Emisora",
+          "N.º Ítem",
+          "Cantidad",
+          "Unidad",
+          "Descripción",
+          "Precio unitario",
+          "Importe"
+        ],
+        "sample_rows": [
+          {
+            "receipt_number": "F005-00000195",
+            "item": 1,
+            "description": "Servicio de consultoria",
+            "line_total": "100"
+          },
+          {
+            "receipt_number": "F005-00000195",
+            "item": 2,
+            "description": "Licencia anual",
+            "line_total": "1000"
+          },
+          {
+            "receipt_number": "F001-00012345",
+            "item": 1,
+            "description": "Servicio de consultoria",
+            "line_total": "100"
+          },
+          {
+            "receipt_number": "F001-00012345",
+            "item": 2,
+            "description": "Licencia anual",
+            "line_total": "1000"
+          }
+        ]
+      }
+    }
+  }
+}

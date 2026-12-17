@@ -1,0 +1,805 @@
+{
+  "point3_doc_ids": {
+    "boleta": "65ffa632-394a-4ac5-a3ea-d07c9100b005",
+    "factura": "e08584a1-d95e-4937-93fb-008163cbbb44"
+  },
+  "boleta_pdf": {
+    "image_loaded": true,
+    "image_natural": {
+      "w": 1190,
+      "h": 1684,
+      "srcPath": "http://127.0.0.1:53363/e822def2-be7c-4391-9064-be4c88c8e5de"
+    },
+    "zoom": {
+      "initial": "100 %",
+      "after_in": "125 %",
+      "after_out": "100 %"
+    },
+    "ocr_text_panel": {
+      "visible": true,
+      "chunk_count": 2,
+      "first_chunk": "BOLETA DE VENTA ELECTRONICA\nRUC: 20123456786\nComercial La Esquina S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de emision: 15/05/2026\nSerie B002-00000077\nCliente DNI 12345678: Ana Garcia\nProducto "
+    },
+    "edit_save": {
+      "patch_observed": true,
+      "status": 200,
+      "saved_text_present": false,
+      "customer_value_now": "Ana Garcia Editada",
+      "edit_button_present": true
+    },
+    "reextract": {
+      "post_observed": true,
+      "status": 200,
+      "done_marker_present": false,
+      "done_text": null
+    }
+  },
+  "factura_pdf": {
+    "image_loaded": true,
+    "ocr_text_panel": {
+      "visible": true,
+      "chunk_count": 2,
+      "first_chunk": "FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 14/05/2026\nSerie F001-00012345\nCliente RUC 20987654326: Constructora L"
+    },
+    "edit_save": {
+      "patch_observed": true,
+      "status": 200,
+      "edit_button_present": true
+    }
+  },
+  "duplicates": {
+    "reupload_status": 201,
+    "reupload_id": "7906e950-7eeb-4ec0-9850-213e67623bc3",
+    "reupload_review_status": "draft",
+    "duplicate_panel_visible": true,
+    "duplicate_panel_text": "Posible duplicado\nYa existe un comprobante confirmado: F001-00012345 · Inversiones Nandu S.A.C. · 14-05-2026 · 1180.00\nConservar ambos\nReemplazar anterior\n\nElige Conservar ambos o Reemplazar anterior para poder guardar.",
+    "save_blocked_marker_visible": true,
+    "replace_button_disabled": false,
+    "replace_patch_observed": true,
+    "replace_patch_status": 200,
+    "replaced_marker_present": true,
+    "replaced_marker_text": "Comprobante guardado y anterior reemplazado.",
+    "url_after_replace": "documents/7906e950-7eeb-4ec0-9850-213e67623bc3"
+  },
+  "page_errors": [],
+  "server_errors_5xx": [],
+  "api_events": [
+    {
+      "method": "GET",
+      "path": "api/v1/health",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/auth/me",
+      "status": 401
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/auth/login",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/auth/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/health",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/auth/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/documents/65ffa632-394a-4ac5-a3ea-d07c9100b005",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/documents/65ffa632-394a-4ac5-a3ea-d07c9100b005/preview",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/documents/check-duplicates",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/documents/65ffa632-394a-4ac5-a3ea-d07c9100b005/preview",
+      "status": 200
+    },
+    {
+      "method": "PATCH",
+      "path": "api/v1/documents/65ffa632-394a-4ac5-a3ea-d07c9100b005/receipt",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/documents/65ffa632-394a-4ac5-a3ea-d07c9100b005",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/documents/65ffa632-394a-4ac5-a3ea-d07c9100b005/preview",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/documents/65ffa632-394a-4ac5-a3ea-d07c9100b005/reextract",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/documents/65ffa632-394a-4ac5-a3ea-d07c9100b005",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/documents/65ffa632-394a-4ac5-a3ea-d07c9100b005/preview",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/health",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/auth/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/documents/e08584a1-d95e-4937-93fb-008163cbbb44",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/documents/e08584a1-d95e-4937-93fb-008163cbbb44/preview",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/documents/check-duplicates",
+      "status": 200
+    },
+    {
+      "method": "PATCH",
+      "path": "api/v1/documents/e08584a1-d95e-4937-93fb-008163cbbb44/receipt",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/documents/e08584a1-d95e-4937-93fb-008163cbbb44",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/health",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/auth/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/receipts/summary",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/settings/quota",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/profiles",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/documents",
+      "status": 201
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/documents/7906e950-7eeb-4ec0-9850-213e67623bc3",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/documents/7906e950-7eeb-4ec0-9850-213e67623bc3/preview",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/documents/check-duplicates",
+      "status": 200
+    },
+    {
+      "method": "PATCH",
+      "path": "api/v1/documents/7906e950-7eeb-4ec0-9850-213e67623bc3/receipt",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/documents/7906e950-7eeb-4ec0-9850-213e67623bc3",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/documents/confirm-batch",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/documents/7906e950-7eeb-4ec0-9850-213e67623bc3/preview",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/documents/check-duplicates",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/documents/7906e950-7eeb-4ec0-9850-213e67623bc3",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/documents/7906e950-7eeb-4ec0-9850-213e67623bc3/preview",
+      "status": 200
+    }
+  ],
+  "key_responses": [
+    {
+      "method": "POST",
+      "path": "api/v1/documents/check-duplicates",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "document_id": "65ffa632-394a-4ac5-a3ea-d07c9100b005",
+            "receipt_type": "boleta",
+            "series": "B002",
+            "correlative": "00000077",
+            "matches": [],
+            "batch_duplicate_ids": []
+          }
+        ]
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "api/v1/documents/65ffa632-394a-4ac5-a3ea-d07c9100b005/receipt",
+      "status": 200,
+      "body": {
+        "id": "65ffa632-394a-4ac5-a3ea-d07c9100b005",
+        "profile_id": "boleta",
+        "uploaded_by": "32fa53a8-b4f4-47b6-93d3-0c4f5f061ceb",
+        "can_delete": true,
+        "title": "Boleta B002-00000077 — Comercial La Esquina S.A.C.",
+        "original_filename": "boleta_sintetica_imp23.pdf",
+        "mime_type": "application/pdf",
+        "detected_format": "pdf",
+        "size_bytes": 2996,
+        "document_date": "2026-05-15",
+        "ocr_status": "ready",
+        "ocr_engine": "PyMuPDF/UTF-8",
+        "page_count": 1,
+        "review_status": "confirmed",
+        "pages": [
+          {
+            "page_number": 1,
+            "extracted_text": "BOLETA DE VENTA ELECTRONICA\nRUC: 20123456786\nComercial La Esquina S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de emision: 15/05/2026\nSerie B002-00000077\nCliente DNI 12345678: Ana Garcia\nProducto Cant U.M P.UN Importe\nCuaderno 1 UNI 25.00 25.00\nLapiz 1 UNI 25.00 25.00\nSubtotal: 50.00\nIGV: 9.00\nTotal: 59.00"
+          }
+        ],
+        "chunks": [
+          {
+            "page_number": 1,
+            "chunk_index": 0,
+            "content": "BOLETA DE VENTA ELECTRONICA\nRUC: 20123456786\nComercial La Esquina S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de emision: 15/05/2026\nSerie B002-00000077\nCliente DNI 12345678: Ana Garcia\nProducto Cant U.M P.UN Importe\nCuaderno 1 UNI 25.00 25.00\nLapiz 1 UNI 25.00 25.00\nSubtotal: 50.00\nIGV: 9.00\nTotal: 59.00",
+            "char_start": 0,
+            "char_end": 311
+          },
+          {
+            "page_number": 1,
+            "chunk_index": 1000000,
+            "content": "RESUMEN COMPROBANTE | boleta | B002-00000077 | Comercial La Esquina S.A.C. | 20123456786 | Ana Garcia Editada | 12345678 | 2026-05-15 | 59.00 | PEN | Cuaderno | Lapiz",
+            "char_start": 0,
+            "char_end": 166
+          }
+        ],
+        "fields": [],
+        "receipt": {
+          "id": "a0d56366-b692-4294-8136-86bf62e65619",
+          "receipt_type": "boleta",
+          "series": "B002",
+          "correlative": "00000077",
+          "receipt_number": "B002-00000077",
+          "issue_date": "2026-05-15",
+          "issue_time": null,
+          "due_date": null,
+          "currency": "PEN",
+          "payment_method": null,
+          "issuer_ruc": "20123456786",
+          "issuer_name": "Comercial La Esquina S.A.C.",
+          "issuer_address": "Av. Los Alamos 123, Lima",
+          "customer_doc_type": "DNI",
+          "customer_doc_number": "12345678",
+          "customer_name": "Ana Garcia Editada",
+          "customer_address": null,
+          "subtotal": "50.00",
+          "tax_igv": "9.00",
+          "discount_amount": null,
+          "other_charges": null,
+          "total_amount": "59.00",
+          "extraction_confidence": 1.0,
+          "validation_warnings_json": [],
+          "is_manually_edited": true,
+          "updated_by": "32fa53a8-b4f4-47b6-93d3-0c4f5f061ceb",
+          "items": [
+            {
+              "line_number": 1,
+              "quantity": "1.000",
+              "unit": "UNI",
+              "description": "Cuaderno",
+              "unit_price": "25.00",
+              "line_total": "25.00"
+            },
+            {
+              "line_number": 2,
+              "quantity": "1.000",
+              "unit": "UNI",
+              "description": "Lapiz",
+              "unit_price": "25.00",
+              "line_total": "25.00"
+            }
+          ]
+        },
+        "created_at": "2026-12-17T02:48:06",
+        "updated_at": "2026-12-17T02:53:54"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/documents/65ffa632-394a-4ac5-a3ea-d07c9100b005/reextract",
+      "status": 200,
+      "body": {
+        "id": "65ffa632-394a-4ac5-a3ea-d07c9100b005",
+        "profile_id": "boleta",
+        "uploaded_by": "32fa53a8-b4f4-47b6-93d3-0c4f5f061ceb",
+        "can_delete": true,
+        "title": "Boleta B002-00000077 — Comercial La Esquina S.A.C.",
+        "original_filename": "boleta_sintetica_imp23.pdf",
+        "mime_type": "application/pdf",
+        "detected_format": "pdf",
+        "size_bytes": 2996,
+        "document_date": "2026-05-15",
+        "ocr_status": "ready",
+        "ocr_engine": "PyMuPDF/UTF-8",
+        "page_count": 1,
+        "review_status": "confirmed",
+        "pages": [
+          {
+            "page_number": 1,
+            "extracted_text": "BOLETA DE VENTA ELECTRONICA\nRUC: 20123456786\nComercial La Esquina S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de emision: 15/05/2026\nSerie B002-00000077\nCliente DNI 12345678: Ana Garcia\nProducto Cant U.M P.UN Importe\nCuaderno 1 UNI 25.00 25.00\nLapiz 1 UNI 25.00 25.00\nSubtotal: 50.00\nIGV: 9.00\nTotal: 59.00"
+          }
+        ],
+        "chunks": [
+          {
+            "page_number": 1,
+            "chunk_index": 0,
+            "content": "BOLETA DE VENTA ELECTRONICA\nRUC: 20123456786\nComercial La Esquina S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de emision: 15/05/2026\nSerie B002-00000077\nCliente DNI 12345678: Ana Garcia\nProducto Cant U.M P.UN Importe\nCuaderno 1 UNI 25.00 25.00\nLapiz 1 UNI 25.00 25.00\nSubtotal: 50.00\nIGV: 9.00\nTotal: 59.00",
+            "char_start": 0,
+            "char_end": 311
+          },
+          {
+            "page_number": 1,
+            "chunk_index": 1000000,
+            "content": "RESUMEN COMPROBANTE | boleta | B002-00000077 | Comercial La Esquina S.A.C. | 20123456786 | Ana Garcia | 12345678 | 2026-05-15 | 59.00 | PEN | Cuaderno | Lapiz",
+            "char_start": 0,
+            "char_end": 158
+          }
+        ],
+        "fields": [],
+        "receipt": {
+          "id": "a0d56366-b692-4294-8136-86bf62e65619",
+          "receipt_type": "boleta",
+          "series": "B002",
+          "correlative": "00000077",
+          "receipt_number": "B002-00000077",
+          "issue_date": "2026-05-15",
+          "issue_time": null,
+          "due_date": null,
+          "currency": "PEN",
+          "payment_method": null,
+          "issuer_ruc": "20123456786",
+          "issuer_name": "Comercial La Esquina S.A.C.",
+          "issuer_address": "Av. Los Alamos 123, Lima",
+          "customer_doc_type": "DNI",
+          "customer_doc_number": "12345678",
+          "customer_name": "Ana Garcia",
+          "customer_address": null,
+          "subtotal": "50.00",
+          "tax_igv": "9.00",
+          "discount_amount": null,
+          "other_charges": null,
+          "total_amount": "59.00",
+          "extraction_confidence": 1.0,
+          "validation_warnings_json": [],
+          "is_manually_edited": false,
+          "updated_by": "32fa53a8-b4f4-47b6-93d3-0c4f5f061ceb",
+          "items": [
+            {
+              "line_number": 1,
+              "quantity": "1.000",
+              "unit": "UNI",
+              "description": "Cuaderno",
+              "unit_price": "25.00",
+              "line_total": "25.00"
+            },
+            {
+              "line_number": 2,
+              "quantity": "1.000",
+              "unit": "UNI",
+              "description": "Lapiz",
+              "unit_price": "25.00",
+              "line_total": "25.00"
+            }
+          ]
+        },
+        "created_at": "2026-12-17T02:48:06",
+        "updated_at": "2026-12-17T02:53:56"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/documents/check-duplicates",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "document_id": "e08584a1-d95e-4937-93fb-008163cbbb44",
+            "receipt_type": "factura",
+            "series": "F001",
+            "correlative": "00012345",
+            "matches": [],
+            "batch_duplicate_ids": []
+          }
+        ]
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "api/v1/documents/e08584a1-d95e-4937-93fb-008163cbbb44/receipt",
+      "status": 200,
+      "body": {
+        "id": "e08584a1-d95e-4937-93fb-008163cbbb44",
+        "profile_id": "factura",
+        "uploaded_by": "32fa53a8-b4f4-47b6-93d3-0c4f5f061ceb",
+        "can_delete": true,
+        "title": "Factura F001-00012345 — Inversiones Nandu S.A.C.",
+        "original_filename": "factura_sintetica_imp23.pdf",
+        "mime_type": "application/pdf",
+        "detected_format": "pdf",
+        "size_bytes": 3055,
+        "document_date": "2026-05-14",
+        "ocr_status": "ready",
+        "ocr_engine": "PyMuPDF/UTF-8",
+        "page_count": 1,
+        "review_status": "confirmed",
+        "pages": [
+          {
+            "page_number": 1,
+            "extracted_text": "FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 14/05/2026\nSerie F001-00012345\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00"
+          }
+        ],
+        "chunks": [
+          {
+            "page_number": 1,
+            "chunk_index": 0,
+            "content": "FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 14/05/2026\nSerie F001-00012345\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00",
+            "char_start": 0,
+            "char_end": 387
+          },
+          {
+            "page_number": 1,
+            "chunk_index": 1000000,
+            "content": "RESUMEN COMPROBANTE | factura | F001-00012345 | Inversiones Nandu S.A.C. | 20123456786 | Constructora Lima S.A.C. Editada | 20987654326 | 2026-05-14 | 1180.00 | PEN | Servicio de consultoria | Licencia anual",
+            "char_start": 0,
+            "char_end": 207
+          }
+        ],
+        "fields": [],
+        "receipt": {
+          "id": "86867fa6-9bbe-4ffa-8c53-d0d3f82e37ee",
+          "receipt_type": "factura",
+          "series": "F001",
+          "correlative": "00012345",
+          "receipt_number": "F001-00012345",
+          "issue_date": "2026-05-14",
+          "issue_time": null,
+          "due_date": null,
+          "currency": "PEN",
+          "payment_method": null,
+          "issuer_ruc": "20123456786",
+          "issuer_name": "Inversiones Nandu S.A.C.",
+          "issuer_address": "Av. Los Alamos 123, Lima",
+          "customer_doc_type": "RUC",
+          "customer_doc_number": "20987654326",
+          "customer_name": "Constructora Lima S.A.C. Editada",
+          "customer_address": null,
+          "subtotal": "1000.00",
+          "tax_igv": "180.00",
+          "discount_amount": null,
+          "other_charges": null,
+          "total_amount": "1180.00",
+          "extraction_confidence": 1.0,
+          "validation_warnings_json": [],
+          "is_manually_edited": true,
+          "updated_by": "32fa53a8-b4f4-47b6-93d3-0c4f5f061ceb",
+          "items": [
+            {
+              "line_number": 1,
+              "quantity": "1.000",
+              "unit": "UNI",
+              "description": "Servicio de consultoria",
+              "unit_price": "100.00",
+              "line_total": "100.00"
+            },
+            {
+              "line_number": 2,
+              "quantity": "2.000",
+              "unit": "UNI",
+              "description": "Licencia anual",
+              "unit_price": "500.00",
+              "line_total": "1000.00"
+            }
+          ]
+        },
+        "created_at": "2026-12-17T02:48:09",
+        "updated_at": "2026-12-17T02:53:59"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/documents",
+      "status": 201,
+      "body": {
+        "id": "7906e950-7eeb-4ec0-9850-213e67623bc3",
+        "profile_id": "factura",
+        "uploaded_by": "32fa53a8-b4f4-47b6-93d3-0c4f5f061ceb",
+        "can_delete": true,
+        "title": "factura_sintetica_imp23.pdf",
+        "original_filename": "factura_sintetica_imp23.pdf",
+        "mime_type": "application/pdf",
+        "detected_format": "pdf",
+        "size_bytes": 3055,
+        "document_date": "2026-05-14",
+        "ocr_status": "ready",
+        "ocr_engine": "PyMuPDF/UTF-8",
+        "page_count": 1,
+        "review_status": "draft",
+        "pages": [
+          {
+            "page_number": 1,
+            "extracted_text": "FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 14/05/2026\nSerie F001-00012345\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00"
+          }
+        ],
+        "chunks": [
+          {
+            "page_number": 1,
+            "chunk_index": 0,
+            "content": "FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 14/05/2026\nSerie F001-00012345\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00",
+            "char_start": 0,
+            "char_end": 387
+          },
+          {
+            "page_number": 1,
+            "chunk_index": 1000000,
+            "content": "RESUMEN COMPROBANTE | factura | F001-00012345 | Inversiones Nandu S.A.C. | 20123456786 | Constructora Lima S.A.C. | 20987654326 | 2026-05-14 | 1180.00 | PEN | Servicio de consultoria | Licencia anual",
+            "char_start": 0,
+            "char_end": 199
+          }
+        ],
+        "fields": [],
+        "receipt": {
+          "id": "68cd89a0-b3b5-41c3-9b4b-30eb7e2c4066",
+          "receipt_type": "factura",
+          "series": "F001",
+          "correlative": "00012345",
+          "receipt_number": "F001-00012345",
+          "issue_date": "2026-05-14",
+          "issue_time": null,
+          "due_date": null,
+          "currency": "PEN",
+          "payment_method": null,
+          "issuer_ruc": "20123456786",
+          "issuer_name": "Inversiones Nandu S.A.C.",
+          "issuer_address": "Av. Los Alamos 123, Lima",
+          "customer_doc_type": "RUC",
+          "customer_doc_number": "20987654326",
+          "customer_name": "Constructora Lima S.A.C.",
+          "customer_address": null,
+          "subtotal": "1000.00",
+          "tax_igv": "180.00",
+          "discount_amount": null,
+          "other_charges": null,
+          "total_amount": "1180.00",
+          "extraction_confidence": 1.0,
+          "validation_warnings_json": [],
+          "is_manually_edited": false,
+          "updated_by": "32fa53a8-b4f4-47b6-93d3-0c4f5f061ceb",
+          "items": [
+            {
+              "line_number": 1,
+              "quantity": "1.000",
+              "unit": "UNI",
+              "description": "Servicio de consultoria",
+              "unit_price": "100.00",
+              "line_total": "100.00"
+            },
+            {
+              "line_number": 2,
+              "quantity": "2.000",
+              "unit": "UNI",
+              "description": "Licencia anual",
+              "unit_price": "500.00",
+              "line_total": "1000.00"
+            }
+          ]
+        },
+        "created_at": "2026-12-17T02:54:01",
+        "updated_at": "2026-12-17T02:54:01"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/documents/check-duplicates",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "document_id": "7906e950-7eeb-4ec0-9850-213e67623bc3",
+            "receipt_type": "factura",
+            "series": "F001",
+            "correlative": "00012345",
+            "matches": [
+              {
+                "document_id": "e08584a1-d95e-4937-93fb-008163cbbb44",
+                "receipt_number": "F001-00012345",
+                "issuer_name": "Inversiones Nandu S.A.C.",
+                "issue_date": "2026-05-14",
+                "total_amount": "1180.00",
+                "can_replace": true
+              }
+            ],
+            "batch_duplicate_ids": []
+          }
+        ]
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "api/v1/documents/7906e950-7eeb-4ec0-9850-213e67623bc3/receipt",
+      "status": 200,
+      "body": {
+        "id": "7906e950-7eeb-4ec0-9850-213e67623bc3",
+        "profile_id": "factura",
+        "uploaded_by": "32fa53a8-b4f4-47b6-93d3-0c4f5f061ceb",
+        "can_delete": true,
+        "title": "Factura F001-00012345 — Inversiones Nandu S.A.C.",
+        "original_filename": "factura_sintetica_imp23.pdf",
+        "mime_type": "application/pdf",
+        "detected_format": "pdf",
+        "size_bytes": 3055,
+        "document_date": "2026-05-14",
+        "ocr_status": "ready",
+        "ocr_engine": "PyMuPDF/UTF-8",
+        "page_count": 1,
+        "review_status": "draft",
+        "pages": [
+          {
+            "page_number": 1,
+            "extracted_text": "FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 14/05/2026\nSerie F001-00012345\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00"
+          }
+        ],
+        "chunks": [
+          {
+            "page_number": 1,
+            "chunk_index": 0,
+            "content": "FACTURA ELECTRONICA\nRUC: 20123456786\nRAZON SOCIAL: Inversiones Nandu S.A.C.\nDireccion: Av. Los Alamos 123, Lima\nFecha de Emision: 14/05/2026\nSerie F001-00012345\nCliente RUC 20987654326: Constructora Lima S.A.C.\nCantidad Unidad Descripcion Precio Unitario Importe\n1 UNI Servicio de consultoria 100.00 100.00\n2 UNI Licencia anual 500.00 1000.00\nSubtotal: 1000.00\nIGV: 180.00\nTotal: 1180.00",
+            "char_start": 0,
+            "char_end": 387
+          },
+          {
+            "page_number": 1,
+            "chunk_index": 1000000,
+            "content": "RESUMEN COMPROBANTE | factura | F001-00012345 | Inversiones Nandu S.A.C. | 20123456786 | Constructora Lima S.A.C. | 20987654326 | 2026-05-14 | 1180.00 | PEN | Servicio de consultoria | Licencia anual",
+            "char_start": 0,
+            "char_end": 199
+          }
+        ],
+        "fields": [],
+        "receipt": {
+          "id": "68cd89a0-b3b5-41c3-9b4b-30eb7e2c4066",
+          "receipt_type": "factura",
+          "series": "F001",
+          "correlative": "00012345",
+          "receipt_number": "F001-00012345",
+          "issue_date": "2026-05-14",
+          "issue_time": null,
+          "due_date": null,
+          "currency": "PEN",
+          "payment_method": null,
+          "issuer_ruc": "20123456786",
+          "issuer_name": "Inversiones Nandu S.A.C.",
+          "issuer_address": "Av. Los Alamos 123, Lima",
+          "customer_doc_type": "RUC",
+          "customer_doc_number": "20987654326",
+          "customer_name": "Constructora Lima S.A.C.",
+          "customer_address": null,
+          "subtotal": "1000.00",
+          "tax_igv": "180.00",
+          "discount_amount": null,
+          "other_charges": null,
+          "total_amount": "1180.00",
+          "extraction_confidence": 1.0,
+          "validation_warnings_json": [],
+          "is_manually_edited": true,
+          "updated_by": "32fa53a8-b4f4-47b6-93d3-0c4f5f061ceb",
+          "items": [
+            {
+              "line_number": 1,
+              "quantity": "1.000",
+              "unit": "UNI",
+              "description": "Servicio de consultoria",
+              "unit_price": "100.00",
+              "line_total": "100.00"
+            },
+            {
+              "line_number": 2,
+              "quantity": "2.000",
+              "unit": "UNI",
+              "description": "Licencia anual",
+              "unit_price": "500.00",
+              "line_total": "1000.00"
+            }
+          ]
+        },
+        "created_at": "2026-12-17T02:54:01",
+        "updated_at": "2026-12-17T02:54:02"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/documents/confirm-batch",
+      "status": 200,
+      "body": {
+        "confirmed": 1,
+        "document_ids": [
+          "7906e950-7eeb-4ec0-9850-213e67623bc3"
+        ],
+        "ignored_ids": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/documents/check-duplicates",
+      "status": 200,
+      "body": {
+        "items": []
+      }
+    }
+  ]
+}

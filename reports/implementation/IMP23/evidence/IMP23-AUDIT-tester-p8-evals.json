@@ -1,0 +1,93 @@
+{
+  "api": {
+    "ocr_model_files": [],
+    "embeddings_cache": {
+      "exists": true,
+      "bytes": 0
+    },
+    "login_status": 200,
+    "create_eval_run": {
+      "status": 500,
+      "elapsed_seconds": 0.093,
+      "content_type": "text/plain; charset=utf-8",
+      "body": {
+        "non_json_body_prefix": "Internal Server Error"
+      }
+    },
+    "list_runs_after": {
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0
+      }
+    },
+    "health_after": {
+      "status": 200,
+      "body": {
+        "status": "ok",
+        "db_backend": "sqlite",
+        "llm_enabled": false,
+        "version": "1.0.2"
+      }
+    }
+  },
+  "ui": {
+    "execute_button_text": "Ejecutar corrida",
+    "run_status": 500,
+    "elapsed_seconds": 0.16,
+    "run_body": {
+      "non_json_body_prefix": "Internal Server Error"
+    },
+    "visible_alert_count": 1,
+    "visible_alert_text": "No se pudo ejecutar la corrida.",
+    "main_text_prefix": "← Atrás\nEvals\n\nMétricas de OCR, extracción, recuperación y citas.\n\n¿Qué es Evals?\n\nEvals es una prueba automática de calidad: comprueba qué tan bien DocLenz lee, extrae y busca comprobantes, usando comprobantes de ejemplo sintéticos.\n\nNo modifica ni usa tus comprobantes reales. Los ejemplos son sintéticos y se ejecutan aparte de tu biblioteca.\n\nQué revisa Evals\nClasificación automática de boletas y facturas\nRechazo de archivos que no son comprobantes\nDatos e ítems extraídos de cada comprobante\nBúsqueda y citas verificables\nHistorial de corridas\nEjecutar corrida\n\nNo se pudo ejecutar la corrida.\n\nSin resultados\n\nTodavía no hay corridas.\n\nTodavía no hay elementos para mostrar.",
+    "page_errors": [],
+    "api_events": [
+      {
+        "method": "GET",
+        "path": "api/v1/health",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "api/v1/auth/me",
+        "status": 401
+      },
+      {
+        "method": "GET",
+        "path": "api/v1/auth/me",
+        "status": 401
+      },
+      {
+        "method": "POST",
+        "path": "api/v1/auth/login",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "api/v1/auth/me",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "api/v1/health",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "api/v1/auth/me",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "api/v1/evals/runs",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "api/v1/evals/runs",
+        "status": 500
+      }
+    ]
+  }
+}

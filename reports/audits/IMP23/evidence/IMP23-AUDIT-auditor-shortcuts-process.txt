@@ -1,0 +1,73 @@
+IMP23-AUDIT - Auditoria independiente - Accesos directos, lanzador y procesos
+Fecha: 2026-12-16 - Raiz auditada: <CLEAN_INSTALL_ROOT>
+Metodo: lectura de .lnk con WScript.Shell COM en solo lectura (sin ejecutarlos), lectura de
+scripts, observacion pasiva de procesos/puertos. Rutas normalizadas; sin rutas host.
+
+1) Accesos directos existentes (TargetPath/Arguments/WorkingDirectory/WindowStyle/IconLocation)
+- Escritorio (carpeta Desktop del usuario; ruta host no impresa): DocLenz.lnk EXISTE
+  TargetPath = <CLEAN_INSTALL_ROOT>\Iniciar-DocLenz.bat
+  Arguments = (vacio)
+  WorkingDirectory = <CLEAN_INSTALL_ROOT>
+  WindowStyle = 1 (ventana normal)
+  IconLocation = ,0 (icono por defecto)
+  Description = DocLenz
+- Menu Inicio: <USER_HOME>\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\DocLenz\DocLenz.lnk EXISTE
+  TargetPath = <CLEAN_INSTALL_ROOT>\Iniciar-DocLenz.bat
+  Arguments = (vacio)
+  WorkingDirectory = <CLEAN_INSTALL_ROOT>
+  WindowStyle = 1 (ventana normal)
+  IconLocation = ,0 (icono por defecto)
+  Description = DocLenz
+- Grupo Inicio "DocLenz": solo contiene DocLenz.lnk. NO existe "Detener DocLenz.lnk" ni
+  Detener-DocLenz.bat en <CLEAN_INSTALL_ROOT>/tools/dist/ (solo apply-update.ps1 e
+  Iniciar-DocLenz.bat). NO existe Iniciar-DocLenz.vbs. NO existe una forma limpia de detener.
+
+2) Contenido del lanzador (resumen; sin rutas host)
+- <CLEAN_INSTALL_ROOT>/Iniciar-DocLenz.bat (57 B, generado por install-doclenz.ps1:342-347):
+  @echo off / call "%~dp0tools\dist\Iniciar-DocLenz.bat" %*
+- <CLEAN_INSTALL_ROOT>/tools/dist/Iniciar-DocLenz.bat (identico a HEAD):
+  :3-7 calcula APP_ROOT, BACKEND_DIR, PYTHON_EXE y define DOCLENZ_MANAGED_RESTART=1,
+       DOCLENZ_APP_ROOT=%APP_ROOT%;
+  :15-16 DOCLENZ_PORT default 8000;
+  :21 ejecuta powershell.exe -NoProfile -ExecutionPolicy Bypass -Command Invoke-WebRequest al
+       endpoint api/v1/health en http://127.0.0.1:%DOCLENZ_PORT%;
+  :23 si ya responde y NO_BROWSER=0 abre navegador;
+  :26 powershell.exe ... Start-Process -FilePath $env:PYTHON_EXE -ArgumentList '-m','uvicorn',
+       'app.main:app','--host','127.0.0.1','--port','%DOCLENZ_PORT%' -WorkingDirectory
+       $env:BACKEND_DIR -WindowStyle Minimized;
+  :27 segundo powershell.exe con bucle de health hasta 90 s;
+  :32 abre navegador si NO_BROWSER=0.
+- Explicacion de la ventana negra observada:
+  * El acceso directo apunta al .bat con WindowStyle=1; Windows abre una consola cmd.exe visible
+    para ejecutar el lote. Durante el arranque el lote ejecuta powershell.exe en esa consola
+    (lineas :21, :26, :27) y permanece visible mientras espera el health (hasta 90 s).
+  * :26 lanza python.exe con -WindowStyle Minimized: al ser python.exe subsistema consola,
+    Start-Process le asigna una consola propia minimizada que queda en la barra de tareas
+    mientras corre uvicorn. Esa ventana muestra los logs de uvicorn (no hay redireccion a
+    archivo; data/logs no existe) y cerrarla termina el servidor.
+  * No hay lanzamiento oculto real (no existe wscript.exe + Iniciar-DocLenz.vbs ni
+    WshShell.Run ..., 0, False; -WindowStyle Minimized solo minimiza, no oculta).
+- apply-update.ps1:138-151 Start-DocLenzServer usa Start-Process -FilePath
+  <Iniciar-DocLenz.bat> [-ArgumentList '--no-browser'] -WorkingDirectory $root; se invoca en
+  exito (:311) y en rollback/catch (:293). Por tanto el relanzamiento tras actualizar tambien
+  pasa por el .bat visible; no refresca ni crea accesos directos ni "Detener DocLenz".
+- install-doclenz.ps1:349-357 solo crea "DocLenz.lnk" en Escritorio y Programas con TargetPath
+  al .bat raiz y WindowStyle=1 (New-DocLenzShortcut :93-110); no crea acceso de detencion.
+- build-release.py:28-36 / updater.py:61-71 / apply-update.ps1:70 (whitelist exacta actual):
+  VERSION, backend/alembic.ini, backend/pyproject.toml, backend/uv.lock, .env.example,
+  tools/dist/Iniciar-DocLenz.bat, tools/dist/apply-update.ps1. No incluyen aun
+  tools/dist/Iniciar-DocLenz.vbs ni tools/dist/Detener-DocLenz.bat (pendientes de IMP23-T01;
+  no existen en HEAD af50c23).
+
+3) Procesos y puerto (solo observacion; nada detenido)
+- Procesos python/pythonw/uvicorn/uv del root <CLEAN_INSTALL_ROOT>: 0.
+- Listeners en puerto 8000: NONE_8000 (ninguno).
+- Procesos del root asociados a listeners: 0.
+- Conclusion: el servidor no estaba en ejecucion durante la inspeccion; no se mato ni modifico
+  ningun proceso.
+
+4) Mecanismo de detencion actual
+- No existe Detener-DocLenz.bat, acceso "Detener DocLenz" ni instruccion de parada en
+  README-INSTALACION.txt. La unica via actual es cerrar la ventana de consola minimizada de
+  python.exe (mata uvicorn) o usar Administrador de tareas / Stop-Process manual (sin
+  confinamiento a <CLEAN_INSTALL_ROOT>/backend/.venv). FALTANTE frente a CA-01.

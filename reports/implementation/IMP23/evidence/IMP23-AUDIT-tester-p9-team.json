@@ -1,0 +1,159 @@
+{
+  "admin_initial_rows": 2,
+  "create_user": {
+    "status": 201,
+    "body": {
+      "id": "3b39bfb1-f209-496e-8cd8-9a27243814c9",
+      "username": "equipo2.imp23",
+      "display_name": "Equipo Imp23",
+      "email": null,
+      "role": "user",
+      "is_active": true
+    },
+    "row_visible_active": true
+  },
+  "admin_rows_after_create": 3,
+  "active_checkbox_checked_before": true,
+  "deactivate_user": {
+    "status": 200,
+    "body": {
+      "id": "3b39bfb1-f209-496e-8cd8-9a27243814c9",
+      "username": "equipo2.imp23",
+      "display_name": "Equipo Imp23",
+      "role": "user",
+      "is_active": false
+    },
+    "inactive_row_visible": true,
+    "active_row_still_present": false
+  },
+  "admin_rows_after_deactivate": 2,
+  "rbac_user": {
+    "user_home_path": "team",
+    "team_add_button_count": 0,
+    "team_table_count": 0,
+    "team_readonly_notice_present": true,
+    "team_main_text_prefix": "← Atrás\nEquipo\n\nCuentas activas del equipo (máximo 4).\n\nSolo el administrador puede gestionar el equipo.\n\nInicio",
+    "settings_personal_tab_present": true,
+    "settings_system_tab_present": false,
+    "api_users_status_as_user": 403,
+    "api_update_status_as_user": 403,
+    "api_settings_system_as_user": 403,
+    "page_errors": []
+  },
+  "deactivated_login_attempt": {
+    "status": 401,
+    "body": {
+      "error": {
+        "code": "INVALID_CREDENTIALS"
+      }
+    },
+    "stayed_on_login": true
+  },
+  "page_errors": [],
+  "server_errors_5xx": [],
+  "api_events": [
+    {
+      "method": "GET",
+      "path": "api/v1/health",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/auth/me",
+      "status": 401
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/auth/me",
+      "status": 401
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/auth/login",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/auth/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/health",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/auth/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/users",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/users",
+      "status": 201
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/users",
+      "status": 200
+    },
+    {
+      "method": "PATCH",
+      "path": "api/v1/users/3b39bfb1-f209-496e-8cd8-9a27243814c9",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/users",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/auth/me",
+      "status": 200
+    }
+  ],
+  "key_responses": [
+    {
+      "method": "POST",
+      "path": "api/v1/auth/login",
+      "status": 200,
+      "body": null
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/users",
+      "status": 201,
+      "body": {
+        "id": "3b39bfb1-f209-496e-8cd8-9a27243814c9",
+        "username": "equipo2.imp23",
+        "display_name": "Equipo Imp23",
+        "email": null,
+        "role": "user",
+        "is_active": true,
+        "preferred_language": "es",
+        "preferred_theme": "light"
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "api/v1/users/3b39bfb1-f209-496e-8cd8-9a27243814c9",
+      "status": 200,
+      "body": {
+        "id": "3b39bfb1-f209-496e-8cd8-9a27243814c9",
+        "username": "equipo2.imp23",
+        "display_name": "Equipo Imp23",
+        "email": null,
+        "role": "user",
+        "is_active": false,
+        "preferred_language": "es",
+        "preferred_theme": "light"
+      }
+    }
+  ]
+}
