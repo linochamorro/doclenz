@@ -12874,7 +12874,7 @@ def s108_footer_version(ctx: BatteryContext) -> dict[str, Any]:
         "status": "ok",
         "db_backend": "sqlite",
         "llm_enabled": False,
-        "version": "1.0.1",
+        "version": "1.0.3",
     }, health
     expected_version = str(health["version"])
     expected_footer = f"DocLenz v{expected_version}"
@@ -13111,3 +13111,87 @@ def s108_footer_version(ctx: BatteryContext) -> dict[str, Any]:
         "measurements": measurements,
         "captures": captures,
     }
+
+
+# ---------------------------------------------------------------------------
+# IMP23-T03 (CA-04/CA-05): version viva 1.0.3 en login, Footer y Sistema
+# ---------------------------------------------------------------------------
+
+
+@scenario(
+    "S109",
+    "IMP23 CA-04/CA-05: version v1.0.3 viva en login, Footer y Sistema (ES/EN) con health real",
+)
+def s109_imp23_version_103(ctx: BatteryContext) -> dict[str, Any]:
+    """Verifica la version 1.0.3 sincronizada sin debilitar el contrato de health."""
+
+    server_errors_before = [entry for entry in ctx.recorder.network_events if "HTTP 5" in entry]
+    health = expect(ctx.anon.request("GET", "/api/v1/health"), 200).json()
+    assert health == {
+        "status": "ok",
+        "db_backend": "sqlite",
+        "llm_enabled": False,
+        "version": "1.0.3",
+    }, health
+    context, page = _ui_context(ctx)
+    try:
+        page.goto(UI_BASE + "/login", wait_until="domcontentloaded")
+        page.wait_for_selector(
+            "footer.footer [data-testid='footer-version']", state="visible", timeout=20_000
+        )
+        page.wait_for_function(
+            """() => document.querySelector('[data-testid="footer-version"]')
+                ?.textContent?.trim() === 'DocLenz v1.0.3'""",
+            timeout=20_000,
+        )
+        login_footer = page.locator('[data-testid="footer-version"]').inner_text().strip()
+        assert login_footer == "DocLenz v1.0.3", login_footer
+
+        _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
+        page.wait_for_function(
+            """() => document.querySelector('[data-testid="footer-version"]')
+                ?.textContent?.trim() === 'DocLenz v1.0.3'""",
+            timeout=20_000,
+        )
+        home_footer = page.locator('[data-testid="footer-version"]').inner_text().strip()
+        assert home_footer == "DocLenz v1.0.3", home_footer
+
+        page.goto(UI_BASE + "/settings", wait_until="domcontentloaded")
+        page.wait_for_selector(".app-shell .topbar", timeout=20_000)
+        page.locator("#settings-tab-system").click()
+        page.locator("#settings-panel-system").wait_for(state="visible", timeout=30_000)
+        version = page.locator('[data-testid="update-current-version"]')
+        version.wait_for(state="visible", timeout=30_000)
+        page.wait_for_function(
+            """() => document.querySelector('[data-testid="update-current-version"]')
+                ?.textContent?.trim() === 'Versión actual: v1.0.3'""",
+            timeout=30_000,
+        )
+        assert version.inner_text().strip() == "Versión actual: v1.0.3"
+
+        _language(page, "English")
+        page.wait_for_function("() => document.documentElement.lang === 'en'")
+        page.wait_for_function(
+            """() => document.querySelector('[data-testid="update-current-version"]')
+                ?.textContent?.trim() === 'Current version: v1.0.3'""",
+            timeout=30_000,
+        )
+        assert version.inner_text().strip() == "Current version: v1.0.3"
+        assert page.locator('[data-testid="footer-version"]').inner_text().strip() == (
+            "DocLenz v1.0.3"
+        )
+        _language(page, "Español")
+        page.wait_for_function("() => document.documentElement.lang === 'es'")
+
+        assert [entry for entry in ctx.recorder.network_events if "HTTP 5" in entry] == (
+            server_errors_before
+        )
+        return {
+            "health_version": "1.0.3",
+            "login_footer": login_footer,
+            "home_footer": home_footer,
+            "system_version_es": "Versión actual: v1.0.3",
+            "system_version_en": "Current version: v1.0.3",
+        }
+    finally:
+        context.close()

@@ -1,0 +1,31 @@
+IMP23-T03 - Auditoria independiente de paquetes v1.0.3 (dist-releases no versionado)
+Base: HEAD 853a426. Recalculo propio con backend/.venv/Scripts/python.exe (hashlib/zipfile).
+
+== Tamanos y SHA-256 recalculados ==
+- dist-releases/doclenz-update-v1.0.3.zip: 1047504 bytes; SHA-256 96c0d69095e7e4a8465508ba9a014f23762ed064dcb0d3824c8865133f224ced
+- dist-releases/doclenz-installer-v1.0.3.zip: 1045768 bytes; SHA-256 d568dd692a1490ef49ace8b2096fb442730f0e77728f0268a4bfb539c1d63a16
+- Coincide con la evidencia del Tester/Architect (IMP23-T03-release-verification.txt).
+
+== doclenz-update-v1.0.3.zip ==
+- Entradas: 117 unicas (manifest.json + 116 archivos).
+- manifest.json: keys app, built_at, files, format_version, version; version=1.0.3; format_version=1; app=doclenz.
+- VERSION empaquetado: "1.0.3\n".
+- Manifest files=116; conjunto manifiesto == archivos reales (true).
+- SHA-256 y tamanos reales de los 116 archivos: 0 discrepancias.
+- Rutas fuera de la whitelist 9+3: 0; exactos requeridos ausentes: 0.
+- Archivos prohibidos (data/, docs/sdd/, .env, .db/.sqlite, manifest listado, install-doclenz.ps1, Generar-Release.bat): 0.
+- Presentes: backend/app/adapters/embeddings/model_assets.py, tools/dist/Iniciar-DocLenz.vbs, tools/dist/Detener-DocLenz.bat, tools/dist/Iniciar-DocLenz.bat, tools/dist/apply-update.ps1, frontend/dist/index.html, backend/app/adapters/embeddings/fastembed_adapter.py.
+- Contenido identico al arbol de HEAD 853a426 en los 116 archivos (0 diferencias; VERSION sintetizado 1.0.3).
+- frontend/dist/assets/index-b2poRblz.js: contiene "1.0.3", contiene el mensaje OCR ES; no contiene "DocLenz v1.0.2".
+- Raices de primer nivel: backend/, frontend/, tools/.
+
+== doclenz-installer-v1.0.3.zip ==
+- Entradas: 4 exactas: Instalar-DocLenz.bat, scripts/install-doclenz.ps1, README-INSTALACION.txt, doclenz-update-v1.0.3.zip.
+- Payload embebido identico byte a byte al ZIP de actualizacion (true).
+- Instalar-DocLenz.bat, scripts/install-doclenz.ps1 y README-INSTALACION.txt identicos a tools/dist de HEAD 853a426 (true, true, true).
+- README contiene data/models/ocr, data/models/embeddings, data/logs/doclenz.log, Detener DocLenz y 1.0.3.
+
+== Git / higiene de distribucion ==
+- git ls-files dist-releases: vacio.
+- git check-ignore: .gitignore:33 dist-releases/ cubre ambos ZIP.
+- Git remoto: sin remotos configurados; 0 push.

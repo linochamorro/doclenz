@@ -1,0 +1,35 @@
+IMP23-T03 - Auditoria independiente de estaticos, contratos e higiene
+Base: HEAD 853a426. Ejecutado por el Auditor sin editar producto/tests/docs.
+
+== Backend ==
+- ruff check . (cwd backend, .venv): All checks passed! - EXIT=0
+- mypy --strict (cwd backend, .venv): Success: no issues found in 95 source files - EXIT=0
+- uv lock --check: Resolved 76 packages - EXIT=0
+- uv audit: Found no known vulnerabilities and no adverse project statuses in 75 packages - EXIT=0
+
+== Frontend ==
+- pnpm --dir frontend typecheck (tsc --noEmit): EXIT=0
+- pnpm --dir frontend lint (eslint src): EXIT=0
+- vite build en salida aislada tests/.tmp/auditor-build-*: EXIT=0; dist/index.html 0.51 kB, css index-DJFIb4Kq.css, js index-b2poRblz.js (mismos hashes que frontend/dist y el paquete); outDir temporal eliminado.
+- pnpm audit (cwd frontend, pnpm-lock.yaml): No known vulnerabilities found - EXIT=0
+
+== Contratos ==
+- backend/.venv/Scripts/python.exe -B tools/scripts/export-contracts.py --check: Contratos sincronizados y hashes validos - EXIT=0 (0 drift).
+- tests/unit/test_contract_guard.py: 4 passed (guardia 4/4; 49 operationId).
+
+== PowerShell ==
+- [System.Management.Automation.Language.Parser]::ParseFile: tools/dist/install-doclenz.ps1 PARSE_OK; tools/dist/apply-update.ps1 PARSE_OK.
+- Invoke-Expression en tools/dist/*.ps1: 0 coincidencias.
+
+== Higiene / teardown ==
+- backend/.venv/Scripts/python.exe -B tools/scripts/check-hygiene.py: 0 findings (P4=0, no secrets or prohibited indexed files) - EXIT=0.
+- Test-Path temporary: False (ausente; no recreado).
+- Copias propias del Auditor en tests/.tmp: solo basetemp/build temporales, todos eliminados; 0 restos propios.
+- tests/.tmp en curso: directorios temporales y backend-canonical.log del Tester concurrente; no tocado por el Auditor; 0 restos propios.
+- git status --short: solo ?? .pi/, ?? reports/implementation/IMP23/evidence/IMP23-T03-release-verification.txt y cambios E2E del Tester concurrente (M tests/e2e/battery.py, M tests/e2e/test_imp20_production.py, ?? tests/e2e/test_imp23_clean_copy.py), ajenos al Auditor, mas el reporte/evidencias IMP23-auditor-*; sin cambios del Auditor en producto/tests/docs versionados.
+- tests/e2e: 0 cambios versionados en d8892c9..HEAD; cambios en arbol del Tester concurrente revisados sin debilitar:
+  - battery.py: S108 espera version 1.0.3; nuevo S109 verifica health/Footer/Login/Sistema v1.0.3 en ES/EN con 0 nuevos HTTP 5xx.
+  - test_imp20_production.py: versiones 1.0.3/1.0.4 y mas aserciones de README (OCR/embeddings/logs/Detener/1.0.2 a 1.0.3), whitelists, provision y VBS silencioso.
+  - test_imp23_clean_copy.py (nuevo): 2 pruebas reales de copia limpia (CA-05 provision OCR SHA-256/idempotencia + FastEmbed idempotente + carga 201/search/Evals + cache sin cambios en runtime; CA-02 sin modelos 503 en todos los endpoints, stream, Evals y UI ES/EN sin unreadable-review).
+- Primer borrador de tests/e2e/test_imp23_clean_copy.py genero 2 findings transitorios de higiene (host path/secret pattern); el Tester lo normalizo y check-hygiene reverificado dio 0 findings. No editado por el Auditor.
+- git remote -v: vacio; sin commit ni push del Auditor (HEAD permanece 853a426).

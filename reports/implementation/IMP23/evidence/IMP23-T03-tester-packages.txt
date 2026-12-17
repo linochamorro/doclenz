@@ -1,0 +1,32 @@
+IMP23-T03 - verificacion independiente de paquetes v1.0.3 (sintetica)
+Fuente: dist-releases/ (no versionado); copias en workdir aislado; originales sin modificar.
+
+doclenz-update-v1.0.3.zip
+  bytes: 1047504 (esperado 1047504)
+  sha256: 96c0d69095e7e4a8465508ba9a014f23762ed064dcb0d3824c8865133f224ced (esperado OK)
+  entradas_zip: 117 = manifest.json + 116 archivos
+  manifest.version: 1.0.3
+  manifest.files: 116; 0 discrepancias de tamano/SHA-256
+  VERSION empaquetado: 1.0.3
+  prohibidos: 0 (data/, .env, .backups/, tests/, reports/, temporary/, *.db/*.sqlite*, __pycache__, Generar-Release.bat)
+  incluye: backend/app/adapters/embeddings/model_assets.py
+           backend/app/adapters/ocr/model_assets.py
+           tools/dist/Iniciar-DocLenz.vbs
+           tools/dist/Detener-DocLenz.bat
+           tools/dist/Iniciar-DocLenz.bat
+           tools/dist/apply-update.ps1
+           frontend/dist/index.html (+ assets nuevos)
+  Invoke-Expression en apply-update.ps1/VBS: ausente
+  ParseFile PowerShell 5.1: PARSE_OK
+
+doclenz-installer-v1.0.3.zip
+  bytes: 1045768 (esperado 1045768)
+  sha256: d568dd692a1490ef49ace8b2096fb442730f0e77728f0268a4bfb539c1d63a16 (esperado OK)
+  entradas: 4 exactas = Instalar-DocLenz.bat, scripts/install-doclenz.ps1, README-INSTALACION.txt, doclenz-update-v1.0.3.zip
+  payload interno identico byte a byte al update (sha256 96c0d690...f224ced)
+  README-INSTALACION.txt: incluye PP-OCRv6, data/models/ocr, data/models/embeddings, data/logs/doclenz.log, Detener DocLenz, ruta v1.0.2 a v1.0.3
+  install-doclenz.ps1: incluye app.adapters.ocr.model_assets, app.adapters.embeddings.model_assets, FASTEMBED_CACHE_PATH, Iniciar-DocLenz.vbs, Detener-DocLenz.bat
+  Invoke-Expression en install-doclenz.ps1: ausente
+  ParseFile PowerShell 5.1: PARSE_OK
+
+Resultado: OK

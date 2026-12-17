@@ -1,0 +1,6 @@
+IMP23-T03 - release verification (synthetic evidence)
+doclenz-update-v1.0.3.zip: size=1047504 bytes sha256=96c0d69095e7e4a8465508ba9a014f23762ed064dcb0d3824c8865133f224ced
+  update OK: entries=117 files=116 manifest_version=1.0.3 VERSION=1.0.3 prohibited=0 scripts/modelos presentes
+doclenz-installer-v1.0.3.zip: size=1045768 bytes sha256=d568dd692a1490ef49ace8b2096fb442730f0e77728f0268a4bfb539c1d63a16
+  installer OK: entries=4 payload_identico=1047504B bootstrap+uv-pin+provision+README presentes
+OK

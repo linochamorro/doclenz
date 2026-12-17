@@ -1,0 +1,116 @@
+{
+  "admin_5xx": [],
+  "admin_console_errors_expected_4xx": 6,
+  "admin_page_errors": [],
+  "app_root": "app-root",
+  "backups_count_after": 1,
+  "captures": {
+    "applied": {
+      "bytes": 64274,
+      "captured": true,
+      "file": "IMP23-T03-tester-update-applied-1440-light.png"
+    },
+    "applied_360_en_dark": {
+      "bytes": 32860,
+      "captured": true,
+      "file": "IMP23-T03-tester-update-applied-360x800-dark-en.png"
+    },
+    "before": {
+      "bytes": 62205,
+      "captured": true,
+      "file": "IMP23-T03-tester-update-before-1440-light.png"
+    },
+    "inspect_card": {
+      "bytes": 62206,
+      "captured": true,
+      "file": "IMP23-T03-tester-update-inspect-card-1440-light.png"
+    },
+    "user_no_section": {
+      "bytes": 41300,
+      "captured": true,
+      "file": "IMP23-T03-tester-update-user-no-section-1440-light.png"
+    }
+  },
+  "document_id": "362600ec-6eb3-46b1-a460-0443e6723fc1",
+  "documents_preserved": true,
+  "env_marker_preserved": true,
+  "env_sha256_before": "d02d7accb36b6c8e96cb5cc32f0a7c4d480e946eee5c2e017d40888f5e2e14fa",
+  "expected_file_count": 116,
+  "expected_total_bytes": 2109888,
+  "l01_empty_files_rejected": true,
+  "l01_valid_v102_accepted": true,
+  "l01_version_mismatch_rejected": true,
+  "observations": {
+    "apply": {
+      "backup_created": true,
+      "previous_version": "1.0.2",
+      "restart_required": false,
+      "status": "applied",
+      "target_version": "1.0.3"
+    },
+    "apply_foreign_origin": "ORIGIN_NOT_ALLOWED",
+    "apply_without_confirm": "UPDATE_CONFIRMATION_REQUIRED",
+    "footer_version_after_apply_no_reload": "DocLenz v1.0.3",
+    "inspect_102": {
+      "current_version": "1.0.2",
+      "file_count": 116,
+      "is_downgrade": false,
+      "is_same_version": false,
+      "sha256_verified": true,
+      "target_version": "1.0.3",
+      "total_bytes": 2109888,
+      "valid": true
+    },
+    "inspect_manifest_empty_files": {
+      "error": {
+        "code": "UPDATE_MANIFEST_INVALID"
+      }
+    },
+    "inspect_manifest_version_mismatch": {
+      "error": {
+        "code": "UPDATE_MANIFEST_INVALID"
+      }
+    },
+    "inspect_protected_data": {
+      "error": {
+        "code": "UPDATE_PROTECTED_PATH"
+      }
+    },
+    "inspect_protected_env": {
+      "error": {
+        "code": "UPDATE_PROTECTED_PATH"
+      }
+    },
+    "inspect_same_100": {
+      "current_version": "1.0.2",
+      "file_count": 116,
+      "is_downgrade": false,
+      "is_same_version": true,
+      "sha256_verified": true,
+      "target_version": "1.0.2",
+      "total_bytes": 2109888,
+      "valid": true
+    },
+    "inspect_tampered": {
+      "error": {
+        "code": "UPDATE_HASH_MISMATCH"
+      }
+    },
+    "user_rbac": {
+      "apply_api": 403,
+      "inspect_api": 403,
+      "status_api": 403,
+      "ui_section_visible": false
+    }
+  },
+  "preventive_backup": "doclenz-backup-20261217-01.zip",
+  "sentinel_preserved": true,
+  "update_staging_clean": true,
+  "user_5xx": [],
+  "user_page_errors": [],
+  "users_preserved": true,
+  "version_after": "1.0.3",
+  "workdir": "tests/.tmp/imp20-prod-ca04-031e1c71075b",
+  "zip_v102_same": "doclenz-update-v1.0.2.zip",
+  "zip_v103": "doclenz-update-v1.0.3.zip"
+}

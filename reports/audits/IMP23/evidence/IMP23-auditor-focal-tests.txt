@@ -1,0 +1,24 @@
+IMP23-T03 - Auditoria independiente: ejecucion focal de pruebas IMP23
+Base: HEAD 853a426. Ejecutado con backend/.venv/Scripts/python.exe -B -m pytest -p no:cacheprovider y basetemp aislado bajo tests/.tmp (eliminado al terminar); frontend con pnpm exec vitest.
+
+== Backend unit ==
+Comando: pytest -c backend/pyproject.toml tests/unit/test_contract_guard.py tests/unit/test_imp23_embeddings_provisioning.py tests/unit/test_imp23_scripts_and_release.py
+Resultado: 23 passed in 3.58s - EXIT=0
+Cobertura observada:
+- test_contract_guard.py: 4 passed (guardia 4/4).
+- test_imp23_embeddings_provisioning.py: 10 passed (Settings .env FASTEMBED_CACHE_PATH, override entorno, local_files_only runtime, memorizacion, fabrica a Null, compatibilidad DEFAULT_CACHE_DIR/modelo inyectado, offline sin descarga, descarga idempotente una vez, CLI relativo y codigo de salida, import perezoso).
+- test_imp23_scripts_and_release.py: 9 passed (whitelists 9+3 sincronizadas en 4 sitios, rechazo de versiones fuente desincronizadas, override --version permitido, provision y orden en instalador, provision/relanzamiento en apply-update, VBS/BAT silenciosos y confinados, rechazo real de rutas fuera de whitelist en PowerShell, README sin rutas del host, version 1.0.3).
+
+== Backend integration ==
+- tests/integration/ingestion/test_imp23_ocr_errors.py: 8 passed in 16.63s - EXIT=0 (upload/reextract/import-folder/stream/import-batch 503 u evento OCR_MODEL_UNAVAILABLE, sin persistencia del archivo fallido, fallo inesperado sigue 422 UNREADABLE_RECEIPT, OCR real disponible clasifica boleta 201).
+- tests/integration/search/test_imp23_model_errors.py: 3 passed in 4.12s - EXIT=0 (query 200 lexico ante fallo embeddings, search hibrida 200, Evals 503 sin persistir corrida total=0).
+
+== Frontend focal ==
+Comando: pnpm --dir frontend exec vitest run tests/frontend/imp23-t02-upload-folder.test.tsx imp23-t02-reextract.test.tsx imp23-t02-evals.test.tsx imp23-t02-footer.test.tsx
+Resultado: 4 archivos, 20 passed (20) in 5.36s - EXIT=0.
+Cobertura observada: mapeos ES/EN, carga individual 503 sin navegar a unreadable-review, regresion 422 UNREADABLE_RECEIPT, stream/HTTP carpeta, lote secuencial aborta en primer 503, item fallido con reason OCR, reextraccion 503, Evals 503, Footer fallback DocLenz v1.0.3 ES/EN sin versiones obsoletas y sin gradientes.
+
+== Evidencias reales Windows revisadas (no reejecutadas para no duplicar el Gate/Tester) ==
+- reports/implementation/IMP23/evidence/IMP23-T01-launcher-windows.txt: 1 passed 23.81s; ruta aislada con espacios; health 1.0.3; MainWindowHandle=0; log creado; Detener-DocLenz detuvo solo python.exe del .venv aislado y un Python ajeno sobrevivio; segunda parada exit 0.
+- reports/implementation/IMP23/evidence/IMP23-T01-managed-windows.txt: 1 passed 62.10s; apply 200 restarting 1.0.2 -> 1.0.3; PID viejo exit 0 en 1.344s; health 1.0.3 en 18.468s; MainWindowHandle=0; log creado; .env preservado + FASTEMBED_CACHE_PATH una vez; accesos migrados a wscript+VBS y Detener DocLenz; datos intactos; staging limpio; sin update-error.log.
+- Revision de codigo del test real (test_imp22_managed_windows.py, test_imp23_launcher_windows.py): aserciones reforzadas (sin debilitar) y aislamiento en tests/.tmp; sin acceso a la instalacion real del usuario.
