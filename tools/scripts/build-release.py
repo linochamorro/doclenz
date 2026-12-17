@@ -12,6 +12,7 @@ import re
 import shutil
 import stat
 import subprocess
+import tomllib
 import zipfile
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
@@ -32,6 +33,8 @@ _UPDATE_EXACT = (
     "backend/uv.lock",
     "tools/dist/Iniciar-DocLenz.bat",
     "tools/dist/apply-update.ps1",
+    "tools/dist/Iniciar-DocLenz.vbs",
+    "tools/dist/Detener-DocLenz.bat",
     ".env.example",
 )
 _UPDATE_PREFIXES = (
@@ -70,7 +73,10 @@ def _is_prohibited(path: str) -> bool:
     if lower == ".env" or (lower.startswith(".env.") and lower != ".env.example"):
         return True
     parts = lower.split("/")
-    if any(part == ".env" or (part.startswith(".env.") and part != ".env.example") for part in parts):
+    if any(
+        part == ".env" or (part.startswith(".env.") and part != ".env.example")
+        for part in parts
+    ):
         return True
     if any(part in _PROHIBITED_SEGMENTS for part in parts):
         return True
@@ -99,6 +105,57 @@ def _is_whitelisted_update_path(relative: str) -> bool:
     if relative in _UPDATE_EXACT:
         return True
     return any(relative.startswith(prefix) for prefix in _UPDATE_PREFIXES)
+
+
+def _validate_source_versions(root: Path) -> str:
+    """Verifica que VERSION, pyproject, uv.lock y package.json coincidan."""
+
+    try:
+        root_version = (root / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError as error:
+        raise ReleaseError("No se encontró VERSION en la raíz de origen") from error
+    if not root_version:
+        raise ReleaseError("VERSION está vacío en la raíz de origen")
+
+    try:
+        pyproject = tomllib.loads(
+            (root / "backend" / "pyproject.toml").read_text(encoding="utf-8")
+        )
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        raise ReleaseError("No se pudo leer backend/pyproject.toml") from error
+    project = pyproject.get("project")
+    pyproject_version = project.get("version") if isinstance(project, dict) else None
+    if pyproject_version != root_version:
+        raise ReleaseError("Versión de backend/pyproject.toml desincronizada con VERSION")
+
+    try:
+        lock = tomllib.loads((root / "backend" / "uv.lock").read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        raise ReleaseError("No se pudo leer backend/uv.lock") from error
+    packages = lock.get("package")
+    lock_version: str | None = None
+    if isinstance(packages, list):
+        for item in packages:
+            if isinstance(item, dict) and item.get("name") == UPDATE_APP_NAME + "-backend":
+                raw_version = item.get("version")
+                if isinstance(raw_version, str):
+                    lock_version = raw_version
+                break
+    if lock_version != root_version:
+        raise ReleaseError(
+            "Versión de backend/uv.lock (doclenz-backend) desincronizada con VERSION"
+        )
+
+    try:
+        package = json.loads(
+            (root / "frontend" / "package.json").read_text(encoding="utf-8")
+        )
+    except (OSError, json.JSONDecodeError) as error:
+        raise ReleaseError("No se pudo leer frontend/package.json") from error
+    package_version = package.get("version") if isinstance(package, dict) else None
+    if package_version != root_version:
+        raise ReleaseError("Versión de frontend/package.json desincronizada con VERSION")
+    return root_version
 
 
 def _is_link_or_reparse(path: Path) -> bool:
@@ -387,11 +444,9 @@ def build_release(
         if output_dir is not None
         else root / DEFAULT_OUTPUT_DIRNAME
     )
+    source_version = _validate_source_versions(root)
     if version is None:
-        try:
-            resolved_version = (root / "VERSION").read_text(encoding="utf-8").strip()
-        except OSError as error:
-            raise ReleaseError("No se encontró VERSION en la raíz de origen") from error
+        resolved_version = source_version
     else:
         resolved_version = version.strip()
     if not _VERSION_PATTERN.fullmatch(resolved_version):

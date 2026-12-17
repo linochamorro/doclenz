@@ -134,6 +134,9 @@ export const es = {
     "El archivo no corresponde a una boleta ni a una factura. DocLenz solo recibe comprobantes de pago o compra.",
   "receipt.error.UNREADABLE_RECEIPT":
     "No se pudo leer la información del comprobante. Sube una imagen o PDF con mayor calidad.",
+  // IMP23-T02 (CA-02): modelos OCR locales ausentes (`503 OCR_MODEL_UNAVAILABLE`).
+  "receipt.error.OCR_MODEL_UNAVAILABLE":
+    "El motor OCR local no está disponible. Reinstala o actualiza DocLenz para aprovisionar los modelos.",
   "receipt.error.UNSUPPORTED_MEDIA_TYPE": "Solo se aceptan archivos PDF e imágenes.",
   // IMP5-T03 (`U05`): archivos vacíos, corruptos o fuera de límites.
   "receipt.error.INVALID_UPLOAD": "El archivo está vacío o dañado y no se pudo leer.",
@@ -152,6 +155,8 @@ export const es = {
   "library.importFolder.reason.NOT_A_RECEIPT": "El archivo no corresponde a una boleta ni a una factura.",
   "library.importFolder.reason.UNREADABLE_RECEIPT":
     "No se pudo leer; sube una imagen o PDF con mayor calidad.",
+  "library.importFolder.reason.OCR_MODEL_UNAVAILABLE":
+    "El motor OCR local no está disponible. Reinstala o actualiza DocLenz para aprovisionar los modelos.",
 
   "library.filter.title": "Filtrar por tipo",
   "library.filter.all": "Todos",
@@ -203,6 +208,8 @@ export const es = {
   "viewer.receipt.reextracting": "Re-extrayendo…",
   "viewer.receipt.reextracted": "Datos re-extraídos.",
   "viewer.receipt.reextractError": "No se pudo re-extraer los datos. Inténtalo de nuevo.",
+  "viewer.receipt.reextractError.ocrUnavailable":
+    "El motor OCR local no está disponible. Reinstala o actualiza DocLenz para aprovisionar los modelos.",
   // IMP10-T02 (CA-03): texto vivo único con el porcentaje real.
   "viewer.receipt.reextractProgress":
     "Re-extrayendo datos del comprobante… ({percent} %)",
@@ -337,6 +344,8 @@ export const es = {
   "library.importFolder.summary.skippedList": "Archivos omitidos",
   "library.importFolder.summary.failedList": "Archivos fallidos",
   "library.importFolder.error.network": "No se pudo importar la carpeta. Inténtalo de nuevo.",
+  "library.importFolder.error.ocrUnavailable":
+    "El motor OCR local no está disponible. Reinstala o actualiza DocLenz para aprovisionar los modelos.",
   "library.importFolder.limits.title": "Límites del lote",
   "library.importFolder.limits.text": "Hasta 200 archivos · 50 MB por archivo · 512 MB en total por lote · hasta 5 niveles de subcarpetas",
   "library.importFolder.progress.label": "Progreso de importación",
@@ -663,6 +672,8 @@ export const es = {
   "evals.executing": "Ejecutando…",
   "evals.run.success": "Corrida completada y registrada.",
   "evals.run.error": "No se pudo ejecutar la corrida.",
+  "evals.run.error.ocrUnavailable":
+    "El motor OCR local no está disponible. Reinstala o actualiza DocLenz para aprovisionar los modelos.",
   "evals.status.completed": "Completada",
   "evals.status.running": "En curso",
   "evals.status.pending": "Pendiente",
@@ -1061,6 +1072,8 @@ export const en: Record<TranslationKey, string> = {
     "The file is neither a sales receipt nor an invoice. DocLenz only accepts payment or purchase receipts.",
   "receipt.error.UNREADABLE_RECEIPT":
     "The receipt information could not be read. Upload a higher-quality image or PDF.",
+  "receipt.error.OCR_MODEL_UNAVAILABLE":
+    "The local OCR engine is unavailable. Reinstall or update DocLenz to provision the required models.",
   "receipt.error.UNSUPPORTED_MEDIA_TYPE": "Only PDF files and images are accepted.",
   // IMP5-T03 (`U05`): empty, corrupt or oversized files.
   "receipt.error.INVALID_UPLOAD": "The file is empty or damaged and could not be read.",
@@ -1079,6 +1092,8 @@ export const en: Record<TranslationKey, string> = {
   "library.importFolder.reason.NOT_A_RECEIPT": "The file is neither a sales receipt nor an invoice.",
   "library.importFolder.reason.UNREADABLE_RECEIPT":
     "It could not be read; upload a higher-quality image or PDF.",
+  "library.importFolder.reason.OCR_MODEL_UNAVAILABLE":
+    "The local OCR engine is unavailable. Reinstall or update DocLenz to provision the required models.",
 
   "library.filter.title": "Filter by type",
   "library.filter.all": "All",
@@ -1129,6 +1144,8 @@ export const en: Record<TranslationKey, string> = {
   "viewer.receipt.reextracting": "Re-extracting…",
   "viewer.receipt.reextracted": "Data re-extracted.",
   "viewer.receipt.reextractError": "The data could not be re-extracted. Please try again.",
+  "viewer.receipt.reextractError.ocrUnavailable":
+    "The local OCR engine is unavailable. Reinstall or update DocLenz to provision the required models.",
   // IMP10-T02 (CA-03): single live text with the real percentage.
   "viewer.receipt.reextractProgress": "Re-extracting receipt data… ({percent}%)",
 
@@ -1262,6 +1279,8 @@ export const en: Record<TranslationKey, string> = {
   "library.importFolder.summary.skippedList": "Skipped files",
   "library.importFolder.summary.failedList": "Failed files",
   "library.importFolder.error.network": "The folder could not be imported. Please try again.",
+  "library.importFolder.error.ocrUnavailable":
+    "The local OCR engine is unavailable. Reinstall or update DocLenz to provision the required models.",
   "library.importFolder.limits.title": "Batch limits",
   "library.importFolder.limits.text": "Up to 200 files · 50 MB per file · 512 MB total per batch · up to 5 subfolder levels",
   "library.importFolder.progress.label": "Import progress",
@@ -1584,6 +1603,8 @@ export const en: Record<TranslationKey, string> = {
   "evals.executing": "Running…",
   "evals.run.success": "Run completed and recorded.",
   "evals.run.error": "The run could not be executed.",
+  "evals.run.error.ocrUnavailable":
+    "The local OCR engine is unavailable. Reinstall or update DocLenz to provision the required models.",
   "evals.status.completed": "Completed",
   "evals.status.running": "Running",
   "evals.status.pending": "Pending",

@@ -73,7 +73,7 @@ def test_canonical_version_is_synced_across_artifacts() -> None:
         r'name = "doclenz-backend"\r?\nversion = "([^"]+)"', lock_text
     )
 
-    assert root_version == "1.0.1"
+    assert root_version == "1.0.3"
     assert pyproject["project"]["version"] == root_version
     assert lock_match is not None
     assert lock_match.group(1) == root_version
@@ -87,7 +87,7 @@ def test_read_version_reads_root_and_falls_back(work_dir: Path) -> None:
     assert read_version(work_dir) == "2.4.6"
     empty = work_dir / "empty"
     empty.mkdir()
-    assert read_version(empty) == "1.0.0"
+    assert read_version(empty) == "1.0.3"
 
 
 def test_settings_defaults_include_local_production_origins(monkeypatch) -> None:

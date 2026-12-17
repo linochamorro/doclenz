@@ -4,7 +4,7 @@
 </picture>
 
 ![Licencia: MIT](https://img.shields.io/badge/License-MIT-16a34a.svg)
-![Versión 1.0.1](https://img.shields.io/badge/versi%C3%B3n-1.0.1-1d4ed8.svg)
+![Versión 1.0.3](https://img.shields.io/badge/versi%C3%B3n-1.0.3-1d4ed8.svg)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white)
 ![React y TypeScript](https://img.shields.io/badge/React%20%2B%20TypeScript-20232a?logo=react&logoColor=61dafb)
 ![Sin Docker](https://img.shields.io/badge/Docker-no%20requerido-6b7280)
@@ -40,7 +40,7 @@ El backend es Python 3.12 aislado con `uv` (FastAPI, SQLAlchemy 2.0, Alembic, Py
 | `frontend/` | Interfaz React + TypeScript: acceso, inicio con resumen, biblioteca de comprobantes, importación por carpeta, visor con datos e ítems, revisión de lotes, búsqueda con citas, *Evals* y configuración, en ES/EN y Claro/Oscuro. |
 | `tests/` | Pruebas permanentes: `unit/`, `integration/`, `evals/`, `frontend/` y `e2e/`. |
 | `tools/scripts/` | Utilidades de desarrollo: empaquetado de releases (`build-release.py`), exportación y comprobación de contratos y `check-hygiene.py`. |
-| `tools/dist/` | Instalador Windows (`Instalar-DocLenz.bat`, `install-doclenz.ps1`), lanzador `Iniciar-DocLenz.bat`, actualizador `apply-update.ps1`, guía de instalación y el lanzador local `Generar-Release.bat`. |
+| `tools/dist/` | Instalador Windows (`Instalar-DocLenz.bat`, `install-doclenz.ps1`), lanzador silencioso `Iniciar-DocLenz.vbs` + `Iniciar-DocLenz.bat`, parada `Detener-DocLenz.bat`, actualizador `apply-update.ps1`, guía de instalación y el lanzador local `Generar-Release.bat`. |
 | `docs/` | Documentación canónica: `sdd/`, `architecture/`, `decisions/`, `runbooks/` e `images/`. |
 | `data/` | Base SQLite, comprobantes y modelos locales. Está ignorado por Git y se crea al arrancar. |
 
@@ -51,7 +51,7 @@ El backend es Python 3.12 aislado con `uv` (FastAPI, SQLAlchemy 2.0, Alembic, Py
 | Mínimo | 2 núcleos x64 | 4 GB | 2 GB, más la cuota de comprobantes que configures | No se necesitan |
 | Recomendado | 4 núcleos o más x64 | 8–16 GB | 10 GB o más en SSD, más la cuota de comprobantes | No se necesitan |
 
-- **Instalación en Windows:** Windows 10 u 11 de 64 bits con PowerShell 5.1 o superior. No hace falta Node.js, permisos de administrador ni un `uv` global: el instalador descarga su propio `uv` fijado y Python 3.12 aislado dentro de la carpeta destino. La primera vez necesita conexión a internet para descargar esas herramientas y las dependencias del backend.
+- **Instalación en Windows:** Windows 10 u 11 de 64 bits con PowerShell 5.1 o superior. No hace falta Node.js, permisos de administrador ni un `uv` global: el instalador descarga su propio `uv` fijado y Python 3.12 aislado dentro de la carpeta destino. La primera vez necesita conexión a internet para descargar esas herramientas, las dependencias del backend y los modelos locales de OCR (`data/models/ocr`); el modelo opcional de búsqueda semántica FastEmbed (`data/models/embeddings`) se precarga y, si falla por red, DocLenz continúa en modo léxico.
 - **Desarrollo:** `uv` (gestiona Python 3.12 dentro de `backend/`), Node.js y `pnpm` para `frontend/`. No hace falta Docker ni GPU.
 - **Navegador:** versión reciente de Chrome, Edge o Firefox con soporte de `fetch` en streaming para el progreso en vivo de la importación por carpeta.
 
@@ -110,11 +110,11 @@ Abre http://127.0.0.1:8000 en el navegador. La aplicación lee la versión canó
 
 El paquete de instalación se genera previamente (ver [Generar paquetes](#generar-paquetes-de-instalación-y-actualización)). Para instalar:
 
-1. Descomprime `doclenz-installer-v1.0.1.zip` en una carpeta temporal y ejecuta `Instalar-DocLenz.bat`.
+1. Descomprime `doclenz-installer-v1.0.3.zip` en una carpeta temporal y ejecuta `Instalar-DocLenz.bat`.
 2. Elige la carpeta destino en el diálogo (por defecto `%LOCALAPPDATA%\DocLenz`). No puede ser la raíz de una unidad, una carpeta del sistema ni una carpeta de desarrollo existente; tampoco sobrescribe una instalación ya existente (para actualizar se usa la actualización ZIP desde la aplicación).
 3. El instalador verifica el manifiesto y los SHA-256 del paquete, descarga siempre `uv` **0.13.15** desde su release oficial, comprueba su SHA-256 antes de extraerlo y recrea `tools/uv/` desde el ZIP verificado para localizar `uv.exe`. Después instala Python 3.12 aislado y las dependencias del backend con `uv sync --no-dev` (sin dependencias de desarrollo).
-4. Crea `data/documents`, genera `.env` con un secreto aleatorio de 32 bytes para la sesión y aplica las migraciones Alembic. A continuación ejecuta el bootstrap interactivo para crear el administrador inicial: pide usuario, nombre visible, email opcional y contraseña (mínimo 12 caracteres, escrita dos veces), con hasta 3 intentos si hay algún error. Después crea `Iniciar-DocLenz.bat` y los accesos directos **DocLenz** en el Escritorio y el Menú Inicio.
-5. Al terminar, ya puedes iniciar sesión con el administrador inicial que creaste. Abre DocLenz desde el acceso directo o ejecutando `Iniciar-DocLenz.bat`: comprueba el servicio en `http://127.0.0.1:8000/api/v1/health`, lo inicia si hace falta y abre `http://127.0.0.1:8000` en el navegador.
+4. Crea `data/documents`, genera `.env` con un secreto aleatorio de 32 bytes para la sesión, `FASTEMBED_CACHE_PATH` confinado en `data/models/embeddings` y aplica las migraciones Alembic. A continuación aprovisiona los modelos OCR locales de forma obligatoria (`data/models/ocr`) y precarga el modelo FastEmbed de búsqueda semántica (si falla por red, avisa sin abortar). Después ejecuta el bootstrap interactivo para crear el administrador inicial: pide usuario, nombre visible, email opcional y contraseña (mínimo 12 caracteres, escrita dos veces), con hasta 3 intentos si hay algún error. Crea `Iniciar-DocLenz.bat` y los accesos directos **DocLenz** (Escritorio y Menú Inicio, inicio silencioso vía `Iniciar-DocLenz.vbs`) y **Detener DocLenz** (Menú Inicio).
+5. Al terminar, ya puedes iniciar sesión con el administrador inicial que creaste. Abre DocLenz desde el acceso directo **DocLenz**: se inicia en segundo plano sin ventana de consola, escribe los registros en `data/logs/doclenz.log`, comprueba el servicio en `api/v1/health` y abre `http://127.0.0.1:8000` en el navegador. Para detenerlo usa **Detener DocLenz**, que solo cierra el servidor de esta instalación (`backend/.venv`).
 
 Tus datos quedan en la carpeta destino: `data/` (base y comprobantes), `.env` y `.backups/`. No los muevas ni los borres si quieres conservarlos. La guía abreviada también viaja en el paquete como `README-INSTALACION.txt`.
 
@@ -137,13 +137,13 @@ Desde una copia de desarrollo con `uv` y `pnpm` disponibles:
 - **Terminal:**
 
 ```bash
-uv run --project backend python tools/scripts/build-release.py --version 1.0.1
+uv run --project backend python tools/scripts/build-release.py --version 1.0.3
 ```
 
-El script compila el frontend (salvo `--skip-build`), exige la lista blanca de archivos del backend, migraciones, `frontend/dist`, `VERSION`, `.env.example`, `Iniciar-DocLenz.bat` y `apply-update.ps1`, y genera en `dist-releases/` (ignorada por Git):
+El script compila el frontend (salvo `--skip-build`), exige la lista blanca de archivos del backend, migraciones, `frontend/dist`, `VERSION`, `.env.example`, `Iniciar-DocLenz.bat`, `Iniciar-DocLenz.vbs`, `Detener-DocLenz.bat` y `apply-update.ps1`, valida que las versiones fuente estén sincronizadas y genera en `dist-releases/` (ignorada por Git):
 
-- `doclenz-update-v1.0.1.zip`: actualización con `manifest.json` (formato 1, versión, fecha y SHA-256/tamaño por archivo) y sin `data/`, `.env`, usuarios, comprobantes, pruebas, reportes ni `temporary/`.
-- `doclenz-installer-v1.0.1.zip`: `Instalar-DocLenz.bat`, `scripts/install-doclenz.ps1`, `README-INSTALACION.txt` y el ZIP de actualización embebido como payload.
+- `doclenz-update-v1.0.3.zip`: actualización con `manifest.json` (formato 1, versión, fecha y SHA-256/tamaño por archivo) y sin `data/`, `.env`, usuarios, comprobantes, pruebas, reportes ni `temporary/`.
+- `doclenz-installer-v1.0.3.zip`: `Instalar-DocLenz.bat`, `scripts/install-doclenz.ps1`, `README-INSTALACION.txt` y el ZIP de actualización embebido como payload.
 
 ## Comandos del proyecto
 

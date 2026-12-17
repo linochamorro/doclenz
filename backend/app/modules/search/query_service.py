@@ -437,11 +437,12 @@ def run_query(
 
     terms = question_terms(question)
     lexical = _lexical_hits(session, terms, search_filters)
-    semantic = (
-        _semantic_hits(session, adapter, " ".join(terms), search_filters)
-        if semantic_enabled_for_session(session)
-        else []
-    )
+    semantic: list[EnrichedSearchHit] = []
+    if semantic_enabled_for_session(session):
+        try:
+            semantic = _semantic_hits(session, adapter, " ".join(terms), search_filters)
+        except Exception:
+            semantic = []
     rankings = [ranking for ranking in (lexical, semantic) if ranking]
     hits = reciprocal_rank_fusion(rankings)
 

@@ -41,6 +41,10 @@ class Settings(BaseSettings):
         default="disabled",
         validation_alias="LLM_PROVIDER",
     )
+    fastembed_cache_path: str | None = Field(
+        default=None,
+        validation_alias="FASTEMBED_CACHE_PATH",
+    )
     disable_native_picker: bool = False
 
     @field_validator("cors_allowed_origins", mode="before")

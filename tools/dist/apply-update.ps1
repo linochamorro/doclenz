@@ -67,7 +67,7 @@ function Assert-SafeRelativePath {
   if ($name.EndsWith('.db') -or $name.Contains('.sqlite')) { throw 'Ruta protegida.' }
   if ($lower -eq 'docs/sdd' -or $lower.StartsWith('docs/sdd/')) { throw 'Ruta protegida.' }
   if ($Relative -eq 'manifest.json') { throw 'Manifiesto no aplicable.' }
-  $allowedExact = @('VERSION', 'backend/alembic.ini', 'backend/pyproject.toml', 'backend/uv.lock', '.env.example', 'tools/dist/Iniciar-DocLenz.bat', 'tools/dist/apply-update.ps1')
+  $allowedExact = @('VERSION', 'backend/alembic.ini', 'backend/pyproject.toml', 'backend/uv.lock', '.env.example', 'tools/dist/Iniciar-DocLenz.bat', 'tools/dist/apply-update.ps1', 'tools/dist/Iniciar-DocLenz.vbs', 'tools/dist/Detener-DocLenz.bat')
   $allowedPrefix = @('backend/app/', 'backend/alembic/', 'frontend/dist/')
   $allowed = $allowedExact -contains $Relative
   if (-not $allowed) {
@@ -135,18 +135,119 @@ function Assert-PayloadMatchesArchive {
   }
 }
 
+function Ensure-FastembedCachePath {
+  param([string]$EnvPath, [string]$Root)
+  $forwardRoot = [System.IO.Path]::GetFullPath($Root).Replace('\', '/').TrimEnd('/')
+  $defaultValue = $forwardRoot + '/data/models/embeddings'
+  if (-not (Test-Path -LiteralPath $EnvPath -PathType Leaf)) {
+    [Environment]::SetEnvironmentVariable('FASTEMBED_CACHE_PATH', $defaultValue, 'Process')
+    return $defaultValue
+  }
+  $raw = [System.IO.File]::ReadAllText($EnvPath, [System.Text.Encoding]::UTF8)
+  foreach ($line in ($raw -split "\r?\n")) {
+    $trimmed = $line.Trim()
+    if ($trimmed.Length -eq 0 -or $trimmed.StartsWith('#')) { continue }
+    $index = $trimmed.IndexOf('=')
+    if ($index -lt 1) { continue }
+    $key = $trimmed.Substring(0, $index).Trim()
+    if ($key -eq 'FASTEMBED_CACHE_PATH') {
+      $existing = $trimmed.Substring($index + 1).Trim().Trim('"').Trim("'")
+      if (-not [string]::IsNullOrWhiteSpace($existing)) {
+        [Environment]::SetEnvironmentVariable('FASTEMBED_CACHE_PATH', $existing, 'Process')
+        return $existing
+      }
+    }
+  }
+  $encoding = New-Object System.Text.UTF8Encoding -ArgumentList $false
+  $prefix = ''
+  if ($raw.Length -gt 0 -and -not $raw.EndsWith("`n")) { $prefix = [Environment]::NewLine }
+  $updated = $raw + $prefix + 'FASTEMBED_CACHE_PATH=' + $defaultValue + [Environment]::NewLine
+  [System.IO.File]::WriteAllText($EnvPath, $updated, $encoding)
+  [Environment]::SetEnvironmentVariable('FASTEMBED_CACHE_PATH', $defaultValue, 'Process')
+  return $defaultValue
+}
+
+function Test-EmbeddingsCachePresent {
+  param([string]$CacheDir)
+  if (-not (Test-Path -LiteralPath $CacheDir -PathType Container)) { return $false }
+  $onnxFiles = @(Get-ChildItem -LiteralPath $CacheDir -Recurse -File -Filter '*.onnx' -ErrorAction SilentlyContinue)
+  return ($onnxFiles.Count -gt 0)
+}
+
+function Set-DocLenzLink {
+  param([string]$LinkPath, [string]$TargetPath, [string]$WorkingDirectory, [string]$Description = 'DocLenz', [string]$Arguments = '', [int]$WindowStyle = 1)
+  try {
+    $shell = New-Object -ComObject WScript.Shell
+    $shortcut = $shell.CreateShortcut($LinkPath)
+    $shortcut.TargetPath = $TargetPath
+    if (-not [string]::IsNullOrWhiteSpace($Arguments)) {
+      $shortcut.Arguments = $Arguments
+    } else {
+      $shortcut.Arguments = ''
+    }
+    $shortcut.WorkingDirectory = $WorkingDirectory
+    $shortcut.Description = $Description
+    $shortcut.WindowStyle = $WindowStyle
+    $shortcut.Save()
+  } catch {
+    Write-Warning ('No se pudo actualizar el acceso directo: ' + $_.Exception.Message)
+  }
+}
+
+function Update-DocLenzShortcuts {
+  param([string]$Root)
+  try {
+    $wscriptExe = Join-Path (Join-Path $env:SystemRoot 'System32') 'wscript.exe'
+    $toolsDist = Join-Path (Join-Path $Root 'tools') 'dist'
+    $vbsLauncher = Join-Path $toolsDist 'Iniciar-DocLenz.vbs'
+    $stopLauncher = Join-Path $toolsDist 'Detener-DocLenz.bat'
+    if (-not (Test-Path -LiteralPath $vbsLauncher -PathType Leaf)) {
+      Write-Warning 'No se encontro Iniciar-DocLenz.vbs; no se actualizaron los accesos directos.'
+      return
+    }
+    $vbsArguments = '"' + $vbsLauncher + '"'
+    $desktopDir = $env:DOCLENZ_DESKTOP_DIR
+    if ([string]::IsNullOrWhiteSpace($desktopDir)) { $desktopDir = [Environment]::GetFolderPath('Desktop') }
+    if (-not [string]::IsNullOrWhiteSpace($desktopDir) -and (Test-Path -LiteralPath $desktopDir -PathType Container)) {
+      Set-DocLenzLink -LinkPath (Join-Path $desktopDir 'DocLenz.lnk') -TargetPath $wscriptExe -Arguments $vbsArguments -WorkingDirectory $Root -Description 'DocLenz'
+    }
+    $programsDir = $env:DOCLENZ_PROGRAMS_DIR
+    if ([string]::IsNullOrWhiteSpace($programsDir)) { $programsDir = [Environment]::GetFolderPath('Programs') }
+    if (-not [string]::IsNullOrWhiteSpace($programsDir) -and (Test-Path -LiteralPath $programsDir -PathType Container)) {
+      $group = Join-Path $programsDir 'DocLenz'
+      if (-not (Test-Path -LiteralPath $group -PathType Container)) {
+        New-Item -ItemType Directory -Path $group -Force | Out-Null
+      }
+      Set-DocLenzLink -LinkPath (Join-Path $group 'DocLenz.lnk') -TargetPath $wscriptExe -Arguments $vbsArguments -WorkingDirectory $Root -Description 'DocLenz'
+      if (Test-Path -LiteralPath $stopLauncher -PathType Leaf) {
+        Set-DocLenzLink -LinkPath (Join-Path $group 'Detener DocLenz.lnk') -TargetPath $stopLauncher -WorkingDirectory $Root -Description 'Detener DocLenz' -WindowStyle 7
+      }
+    }
+  } catch {
+    Write-Warning ('No se pudieron actualizar los accesos directos: ' + $_.Exception.Message)
+  }
+}
+
 function Start-DocLenzServer {
   param([string]$Root, [int]$Port, [bool]$NoBrowser)
+  $env:DOCLENZ_PORT = [string]$Port
+  $vbs = Join-Path (Join-Path (Join-Path $Root 'tools') 'dist') 'Iniciar-DocLenz.vbs'
+  if (Test-Path -LiteralPath $vbs -PathType Leaf) {
+    $wscriptExe = Join-Path (Join-Path $env:SystemRoot 'System32') 'wscript.exe'
+    $vbsArgument = '"' + $vbs + '"'
+    if ($NoBrowser) { $vbsArgument = $vbsArgument + ' --no-browser' }
+    Start-Process -FilePath $wscriptExe -ArgumentList $vbsArgument -WorkingDirectory $Root -WindowStyle Hidden | Out-Null
+    return
+  }
   $launcher = Join-Path $Root 'Iniciar-DocLenz.bat'
   if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) {
     $launcher = Join-Path (Join-Path (Join-Path $Root 'tools') 'dist') 'Iniciar-DocLenz.bat'
   }
   if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) { return }
-  $env:DOCLENZ_PORT = [string]$Port
   if ($NoBrowser) {
-    Start-Process -FilePath $launcher -ArgumentList '--no-browser' -WorkingDirectory $Root | Out-Null
+    Start-Process -FilePath $launcher -ArgumentList '--no-browser' -WorkingDirectory $Root -WindowStyle Hidden | Out-Null
   } else {
-    Start-Process -FilePath $launcher -WorkingDirectory $Root | Out-Null
+    Start-Process -FilePath $launcher -WorkingDirectory $Root -WindowStyle Hidden | Out-Null
   }
 }
 
@@ -264,6 +365,48 @@ try {
       Pop-Location
     }
   }
+
+  $currentStep = 'provision-ocr'
+  $ocrDir = Join-Path (Join-Path (Join-Path $root 'data') 'models') 'ocr'
+  $ocrModel = Join-Path $ocrDir 'PP-OCRv6_rec_small.onnx'
+  $ocrDictionary = Join-Path $ocrDir 'ppocrv6_dict.txt'
+  if (-not (Test-Path -LiteralPath $ocrModel -PathType Leaf) -or -not (Test-Path -LiteralPath $ocrDictionary -PathType Leaf)) {
+    if (-not (Test-Path -LiteralPath $venvPython -PathType Leaf)) {
+      throw 'No se encontro el entorno Python para aprovisionar los modelos OCR.'
+    }
+    Push-Location -LiteralPath $backendDir
+    try {
+      & $venvPython -m app.adapters.ocr.model_assets
+      if ($LASTEXITCODE -ne 0) { throw 'No se pudieron aprovisionar los modelos OCR locales durante la actualizacion.' }
+    } finally {
+      Pop-Location
+    }
+  }
+
+  $currentStep = 'provision-embeddings'
+  Ensure-FastembedCachePath -EnvPath $envFile -Root $root | Out-Null
+  Import-DotEnvToProcess -Path $envFile
+  $embeddingsCacheDir = [Environment]::GetEnvironmentVariable('FASTEMBED_CACHE_PATH', 'Process')
+  if ([string]::IsNullOrWhiteSpace($embeddingsCacheDir)) {
+    $embeddingsCacheDir = Join-Path (Join-Path (Join-Path $root 'data') 'models') 'embeddings'
+  } elseif (-not [System.IO.Path]::IsPathRooted($embeddingsCacheDir)) {
+    $embeddingsCacheDir = Join-Path $root $embeddingsCacheDir
+  }
+  if (-not (Test-EmbeddingsCachePresent -CacheDir $embeddingsCacheDir)) {
+    if (Test-Path -LiteralPath $venvPython -PathType Leaf) {
+      Push-Location -LiteralPath $backendDir
+      try {
+        & $venvPython -m app.adapters.embeddings.model_assets
+        if ($LASTEXITCODE -ne 0) {
+          Write-Warning 'No se pudo descargar el modelo local de busqueda semantica; DocLenz continuara en modo lexico.'
+        }
+      } catch {
+        Write-Warning ('No se pudo ejecutar la provision de embeddings: ' + $_.Exception.Message)
+      } finally {
+        Pop-Location
+      }
+    }
+  }
 } catch {
   $failure = $_
   foreach ($relative in $newFiles) {
@@ -308,5 +451,6 @@ try {
   }
 } catch {
 }
+Update-DocLenzShortcuts -Root $root
 Start-DocLenzServer -Root $root -Port $Port -NoBrowser $NoBrowser
 exit 0

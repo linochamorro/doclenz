@@ -1,0 +1,33 @@
+IMP23-T01 - Prueba real Windows: lanzador silencioso, log y Detener-DocLenz
+Fecha: 2026-12-17 - Base: HEAD d8892c9 - Entorno: Windows + PowerShell + wscript + pytest
+
+Comando:
+  uv run --project backend python -m pytest -c backend/pyproject.toml tests/integration/ingestion/test_imp23_launcher_windows.py -q -s
+Resultado:
+  1 passed, 1 warning in 23.81s - EXIT=0
+
+Estrategia de aislamiento:
+  - Copia aislada bajo tests/.tmp con ruta que incluye espacios (prueba de comillas).
+  - venv aislado con archivo .pth al site-packages del repo (sin instalar dependencias).
+  - Arranque real con wscript.exe + tools/dist/Iniciar-DocLenz.vbs --no-browser, puerto efimero y HF_HUB_OFFLINE=1.
+  - Python ajeno (interprete del repo, fuera del .venv aislado) ejecutandose en paralelo.
+  - Sin acceso a <CLEAN_INSTALL_ROOT>.
+
+Evidencia funcional (salida real normalizada):
+  IMP23_SILENT_LAUNCHER {
+    "foreign_python_alive_after_stop": true,
+    "health_version": "1.0.3",
+    "log_created": true,
+    "main_window_handle": 0,
+    "port": 64703,
+    "second_stop_exit": 0,
+    "server_pid": 12720,
+    "workdir": "tests/.tmp/imp23 launch 8734dce5875b4abc"
+  }
+  - GET api/v1/health respondio 200 con version 1.0.3.
+  - MainWindowHandle=0: el servidor no muestra ventana visible/minimizada.
+  - data/logs/doclenz.log creado y con salida de Uvicorn.
+  - Detener-DocLenz.bat detuvo solo el python.exe bajo backend/.venv del root aislado.
+  - El python ajeno siguio vivo tras Detener-DocLenz.bat.
+  - Segunda ejecucion de Detener-DocLenz.bat salio 0 con mensaje de que no estaba en ejecucion.
+  - Teardown: workdir aislado eliminado, puerto libre, 0 listeners y 0 procesos de prueba.

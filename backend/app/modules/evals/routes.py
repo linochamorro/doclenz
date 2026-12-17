@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.adapters.db.models import EvalRun, User
+from app.adapters.ocr.model_assets import ModelProvisionError
 from app.core.config import Settings
 from app.core.dependencies import (
     current_user,
@@ -82,12 +83,17 @@ def create_run(
     """Ejecuta una corrida real; un ``user`` recibe ``403``."""
 
     require_cookie_write_origin(request, app_settings)
-    row = execute_eval_run(
-        session=session,
-        created_by=user.id,
-        profile_id=payload.profile_id,
-        suite=payload.suite,
-    )
+    try:
+        row = execute_eval_run(
+            session=session,
+            created_by=user.id,
+            profile_id=payload.profile_id,
+            suite=payload.suite,
+        )
+    except ModelProvisionError as error:
+        raise HTTPException(
+            status_code=503, detail={"code": "OCR_MODEL_UNAVAILABLE"}
+        ) from error
     return _to_dto(row)
 
 

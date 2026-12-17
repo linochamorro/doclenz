@@ -24,6 +24,7 @@ from app.adapters.embeddings import (
     NullEmbeddingAdapter,
     make_embedding_adapter,
 )
+from app.adapters.embeddings.fastembed_adapter import resolve_configured_cache_dir
 from app.adapters.ocr.local_ocr import chunk_page_text
 from app.ports import EmbeddingPort, OcrPage
 
@@ -67,7 +68,18 @@ def adapter_for_request(request: Request, *, semantic_enabled: bool) -> Embeddin
     injected = getattr(request.app.state, "ingestion_embedding_adapter", None)
     if injected is not None:
         return cast(EmbeddingPort, injected)
-    return get_cached_embedding_adapter()
+    settings_obj = getattr(request.app.state, "settings", None)
+    configured = (
+        getattr(settings_obj, "fastembed_cache_path", None)
+        if settings_obj is not None
+        else None
+    )
+    cache_dir = (
+        configured.strip()
+        if isinstance(configured, str) and configured.strip()
+        else resolve_configured_cache_dir()
+    )
+    return get_cached_embedding_adapter(cache_dir=cache_dir)
 
 
 def _validate_vector(vector: object) -> list[float] | None:

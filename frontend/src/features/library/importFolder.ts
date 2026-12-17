@@ -12,6 +12,7 @@ const REASON_KEYS: Record<string, TranslationKey> = {
   // IMP-T03: códigos propios del clasificador SUNAT (POST-02 de P-05a).
   NOT_A_RECEIPT: "library.importFolder.reason.NOT_A_RECEIPT",
   UNREADABLE_RECEIPT: "library.importFolder.reason.UNREADABLE_RECEIPT",
+  OCR_MODEL_UNAVAILABLE: "library.importFolder.reason.OCR_MODEL_UNAVAILABLE",
   FILE_TOO_LARGE: "library.importFolder.reason.FILE_TOO_LARGE",
   UNSUPPORTED_EXTENSION: "library.importFolder.reason.UNSUPPORTED_MEDIA_TYPE",
   UNSUPPORTED_MEDIA_TYPE: "library.importFolder.reason.UNSUPPORTED_MEDIA_TYPE",
@@ -56,6 +57,8 @@ const REQUEST_ERROR_KEYS: Record<string, TranslationKey> = {
   QUOTA_EXCEEDED: "library.importFolder.error.quotaExceeded",
   DISK_RESERVE_PROTECTED: "library.importFolder.error.diskReserve",
   STORAGE_UNAVAILABLE: "library.importFolder.error.storageUnavailable",
+  // IMP23-T02 (CA-02): 503 `OCR_MODEL_UNAVAILABLE` o evento de stream con `code`.
+  OCR_MODEL_UNAVAILABLE: "library.importFolder.error.ocrUnavailable",
   // IMP7-T02 (`CA-01`/`CA-02`): límites del lote secuencial.
   TOO_MANY_FILES: "library.importFolder.error.tooManyFiles",
   BATCH_TOO_LARGE: "library.importFolder.error.batchTooLarge",

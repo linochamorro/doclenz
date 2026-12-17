@@ -199,6 +199,9 @@ export function uploadErrorKey(error: unknown): TranslationKey {
       return "receipt.error.NOT_A_RECEIPT";
     case "UNREADABLE_RECEIPT":
       return "receipt.error.UNREADABLE_RECEIPT";
+    // IMP23-T02 (CA-02): modelos OCR locales ausentes (503); nunca «ilegible».
+    case "OCR_MODEL_UNAVAILABLE":
+      return "receipt.error.OCR_MODEL_UNAVAILABLE";
     case "UNSUPPORTED_MEDIA_TYPE":
     case "HTTP_415":
       return "receipt.error.UNSUPPORTED_MEDIA_TYPE";
@@ -228,6 +231,28 @@ export function uploadErrorKey(error: unknown): TranslationKey {
     default:
       return "receipt.error.UNKNOWN";
   }
+}
+
+/**
+ * IMP23-T02 (CA-02): `true` cuando el fallo trae el código estable
+ * `OCR_MODEL_UNAVAILABLE` (modelos OCR locales ausentes, HTTP 503 o evento de
+ * stream). Nunca expone el mensaje del servidor.
+ */
+export function isOcrModelUnavailable(error: unknown): boolean {
+  const indirect = asRecord(asRecord(error)?.cause);
+  const code = asText(asRecord(error)?.code || indirect?.code).toUpperCase();
+  return code === "OCR_MODEL_UNAVAILABLE";
+}
+
+/**
+ * IMP23-T02 (CA-02): clave i18n del fallo de re-extracción. El código estable
+ * `OCR_MODEL_UNAVAILABLE` (503) muestra el mensaje accionable del motor OCR;
+ * cualquier otro fallo conserva el aviso genérico.
+ */
+export function reextractErrorKey(error: unknown): TranslationKey {
+  return isOcrModelUnavailable(error)
+    ? "viewer.receipt.reextractError.ocrUnavailable"
+    : "viewer.receipt.reextractError";
 }
 
 const WARNING_KEYS: Record<string, TranslationKey> = {

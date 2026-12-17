@@ -19,6 +19,7 @@ import type { TranslationKey } from "../../shared/i18n/dictionaries";
 import { BackButton } from "../../shared/ui/BackButton";
 import { formatUploadedAt } from "../../shared/ui/timestamp";
 import { useAuth } from "../auth/AuthProvider";
+import { isOcrModelUnavailable } from "../receipts/receiptModel";
 
 interface MetricDef {
   label: TranslationKey;
@@ -187,6 +188,8 @@ export function EvalsView() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // `M12`: la ejecución debe confirmarse o fallar de forma visible.
   const [runFeedback, setRunFeedback] = useState<"success" | "error" | null>(null);
+  // IMP23-T02 (CA-02): clave específica cuando faltan los modelos OCR locales.
+  const [runErrorKey, setRunErrorKey] = useState<TranslationKey>("evals.run.error");
 
   const runs = runsQuery.data?.items ?? [];
   const activeId = selectedId ?? runs[0]?.id ?? null;
@@ -198,7 +201,10 @@ export function EvalsView() {
     try {
       await createRun.mutateAsync({});
       setRunFeedback("success");
-    } catch {
+    } catch (error) {
+      setRunErrorKey(
+        isOcrModelUnavailable(error) ? "evals.run.error.ocrUnavailable" : "evals.run.error",
+      );
       setRunFeedback("error");
     }
   }
@@ -288,7 +294,7 @@ export function EvalsView() {
       ) : null}
       {runFeedback === "error" ? (
         <p className="form-error" role="alert">
-          {t("evals.run.error")}
+          {t(runErrorKey)}
         </p>
       ) : null}
 

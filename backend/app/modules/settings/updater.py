@@ -67,6 +67,8 @@ UPDATE_WHITELIST_EXACT = frozenset(
         ".env.example",
         "tools/dist/Iniciar-DocLenz.bat",
         "tools/dist/apply-update.ps1",
+        "tools/dist/Iniciar-DocLenz.vbs",
+        "tools/dist/Detener-DocLenz.bat",
     }
 )
 UPDATE_WHITELIST_PREFIXES = (

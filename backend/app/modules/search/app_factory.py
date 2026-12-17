@@ -6,7 +6,9 @@ from fastapi import FastAPI
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.adapters.embeddings import FastEmbedAdapter
+from app.adapters.embeddings.fastembed_adapter import DEFAULT_CACHE_DIR
 from app.core.config import Settings
+from app.core.config import settings as global_settings
 from app.modules.evals import evals_router
 from app.modules.ingestion.app_factory import create_f02_app
 from app.modules.search.query_routes import query_router
@@ -28,8 +30,17 @@ def create_f03_app(
         settings_override=settings_override,
         session_factory=session_factory,
     )
+    active_settings = settings_override or global_settings
+    configured_cache = getattr(active_settings, "fastembed_cache_path", None)
+    cache_dir = (
+        configured_cache.strip()
+        if isinstance(configured_cache, str) and configured_cache.strip()
+        else DEFAULT_CACHE_DIR
+    )
     application.state.search_embedding_adapter = (
-        embedding_adapter if embedding_adapter is not None else FastEmbedAdapter()
+        embedding_adapter
+        if embedding_adapter is not None
+        else FastEmbedAdapter(cache_dir=cache_dir)
     )
     application.state.llm_transport = llm_transport
     application.state.llm_api_key = llm_api_key

@@ -88,10 +88,22 @@ function Assert-SafePayloadRelativePath {
   $name = $parts[$parts.Length - 1].ToLowerInvariant()
   if ($name -eq '.env' -or ($name.StartsWith('.env.') -and $name -ne '.env.example')) { throw 'Ruta de payload protegida.' }
   if ($name.EndsWith('.db') -or $name.Contains('.sqlite')) { throw 'Ruta de payload protegida.' }
+  $lower = $Relative.ToLowerInvariant()
+  if ($lower -eq 'docs/sdd' -or $lower.StartsWith('docs/sdd/')) { throw 'Ruta de payload protegida.' }
+  if ($Relative -eq 'manifest.json') { throw 'Manifiesto no aplicable.' }
+  $allowedExact = @('VERSION', 'backend/alembic.ini', 'backend/pyproject.toml', 'backend/uv.lock', '.env.example', 'tools/dist/Iniciar-DocLenz.bat', 'tools/dist/apply-update.ps1', 'tools/dist/Iniciar-DocLenz.vbs', 'tools/dist/Detener-DocLenz.bat')
+  $allowedPrefix = @('backend/app/', 'backend/alembic/', 'frontend/dist/')
+  $allowed = $allowedExact -contains $Relative
+  if (-not $allowed) {
+    foreach ($prefix in $allowedPrefix) {
+      if ($Relative.StartsWith($prefix)) { $allowed = $true }
+    }
+  }
+  if (-not $allowed) { throw 'Ruta fuera de la lista blanca.' }
 }
 
 function New-DocLenzShortcut {
-  param([string]$LinkPath, [string]$TargetPath, [string]$WorkingDirectory)
+  param([string]$LinkPath, [string]$TargetPath, [string]$WorkingDirectory, [string]$Arguments = '', [int]$WindowStyle = 1)
   try {
     $linkDir = Split-Path -Parent $LinkPath
     if (-not (Test-Path -LiteralPath $linkDir -PathType Container)) {
@@ -100,9 +112,12 @@ function New-DocLenzShortcut {
     $shell = New-Object -ComObject WScript.Shell
     $shortcut = $shell.CreateShortcut($LinkPath)
     $shortcut.TargetPath = $TargetPath
+    if (-not [string]::IsNullOrWhiteSpace($Arguments)) {
+      $shortcut.Arguments = $Arguments
+    }
     $shortcut.WorkingDirectory = $WorkingDirectory
     $shortcut.Description = 'DocLenz'
-    $shortcut.WindowStyle = 1
+    $shortcut.WindowStyle = $WindowStyle
     $shortcut.Save()
   } catch {
     Write-Warning ("No se pudo crear el acceso directo: " + $_.Exception.Message)
@@ -300,6 +315,7 @@ if (-not (Test-Path -LiteralPath $envPath -PathType Leaf)) {
     'DOCLENZ_HOST=127.0.0.1',
     'DOCLENZ_PORT=8000',
     "DOCLENZ_STORAGE_PATH=$forwardRoot/data/documents",
+    "FASTEMBED_CACHE_PATH=$forwardRoot/data/models/embeddings",
     'DOCLENZ_CORS_ALLOWED_ORIGINS=http://127.0.0.1:8000,http://localhost:8000',
     'DOCLENZ_MANAGED_RESTART=1',
     'LLM_ENABLED=false',
@@ -318,6 +334,13 @@ Push-Location -LiteralPath $backendDir
 try {
   & $venvPython -m alembic upgrade head
   if ($LASTEXITCODE -ne 0) { throw 'No se pudieron aplicar las migraciones.' }
+
+  & $venvPython -m app.adapters.ocr.model_assets
+  if ($LASTEXITCODE -ne 0) { throw 'No se pudieron aprovisionar los modelos OCR locales de DocLenz.' }
+  & $venvPython -m app.adapters.embeddings.model_assets
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host 'Aviso: no se pudo descargar el modelo local de busqueda semantica. DocLenz funcionara en modo lexico y volvera a intentarlo al actualizar.'
+  }
 
   Write-Host ''
   Write-Host 'Crea el administrador inicial de DocLenz: usuario, nombre visible, email opcional y contrasena (minimo 12 caracteres, dos veces).'
@@ -346,17 +369,22 @@ call "%~dp0tools\dist\Iniciar-DocLenz.bat" %*
 $launcherPath = Join-Path $destination 'Iniciar-DocLenz.bat'
 Set-Content -LiteralPath $launcherPath -Value $launcherContent -Encoding ASCII
 
+$wscriptExe = Join-Path (Join-Path $env:SystemRoot 'System32') 'wscript.exe'
+$vbsLauncher = Join-Path (Join-Path $toolsDir 'dist') 'Iniciar-DocLenz.vbs'
+$vbsArguments = '"' + $vbsLauncher + '"'
+$stopLauncher = Join-Path (Join-Path $toolsDir 'dist') 'Detener-DocLenz.bat'
 $desktopDir = [Environment]::GetFolderPath('Desktop')
 if (-not [string]::IsNullOrWhiteSpace($desktopDir)) {
-  New-DocLenzShortcut -LinkPath (Join-Path $desktopDir 'DocLenz.lnk') -TargetPath $launcherPath -WorkingDirectory $destination
+  New-DocLenzShortcut -LinkPath (Join-Path $desktopDir 'DocLenz.lnk') -TargetPath $wscriptExe -Arguments $vbsArguments -WorkingDirectory $destination
 }
 $programsDir = [Environment]::GetFolderPath('Programs')
 if (-not [string]::IsNullOrWhiteSpace($programsDir)) {
   $startMenuGroup = Join-Path $programsDir 'DocLenz'
-  New-DocLenzShortcut -LinkPath (Join-Path $startMenuGroup 'DocLenz.lnk') -TargetPath $launcherPath -WorkingDirectory $destination
+  New-DocLenzShortcut -LinkPath (Join-Path $startMenuGroup 'DocLenz.lnk') -TargetPath $wscriptExe -Arguments $vbsArguments -WorkingDirectory $destination
+  New-DocLenzShortcut -LinkPath (Join-Path $startMenuGroup 'Detener DocLenz.lnk') -TargetPath $stopLauncher -WorkingDirectory $destination -WindowStyle 7
 }
 
 Write-Host ('DocLenz se instalo correctamente en: ' + $destination)
 Write-Host 'Ya puedes iniciar sesion en DocLenz con el administrador inicial que acabas de crear.'
-Write-Host 'Inicia DocLenz desde el acceso directo "DocLenz" o con Iniciar-DocLenz.bat.'
+Write-Host 'Inicia DocLenz desde el acceso directo "DocLenz" del Escritorio o Menu Inicio. Para detenerlo usa "Detener DocLenz".'
 exit 0

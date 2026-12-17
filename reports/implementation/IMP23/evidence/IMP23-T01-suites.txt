@@ -1,0 +1,28 @@
+IMP23-T01 - Suites backend canonicas e invertidas
+Fecha: 2026-12-17 - Base: HEAD d8892c9
+
+== Suite canonica ==
+Comando:
+  uv run --project backend python -m pytest -c backend/pyproject.toml tests/unit tests/integration tests/evals -q --basetemp tests/.tmp/pytest-imp23-canonical
+Resultado:
+  1169 passed, 5 skipped, 16 warnings in 674.49s (0:11:14)
+  EXIT=0
+
+== Suite invertida ==
+Comando:
+  uv run --project backend python -m pytest -c backend/pyproject.toml tests/evals tests/integration tests/unit -q --basetemp tests/.tmp/pytest-imp23-inverted
+Resultado:
+  1169 passed, 5 skipped, 16 warnings in 737.93s (0:12:17)
+  EXIT=0
+
+== Aritmetica ==
+Base IMP22: 1135 passed, 5 skipped.
+Nuevos en IMP23-T01: +34 pruebas.
+  - tests/unit/test_imp23_embeddings_provisioning.py: 10
+  - tests/unit/test_imp23_scripts_and_release.py: 9
+  - tests/integration/ingestion/test_imp23_ocr_errors.py: 8
+  - tests/integration/search/test_imp23_model_errors.py: 3
+  - tests/integration/ingestion/test_imp23_launcher_windows.py: 1
+  - tests/unit/test_imp22_updater_windows.py: +2 (whitelist y parser/estaticos)
+  - tests/integration/ingestion/test_imp20_update_api.py: +1 (whitelist nuevos scripts)
+Total: 1135 + 34 = 1169. Los 5 skipped son preexistentes de entorno/plataforma.

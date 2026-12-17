@@ -532,6 +532,28 @@ def test_apply_managed_mode_spawns_detached_worker_and_keeps_staging(
     assert _status(f02_api).json()["current_version"] == "1.0.0"
 
 
+def test_inspect_accepts_new_launcher_scripts_and_rejects_non_whitelisted(
+    f02_api, update_root: Path
+) -> None:
+    files = {
+        **_update_files("1.0.1"),
+        "tools/dist/Iniciar-DocLenz.vbs": b"Option Explicit\n",
+        "tools/dist/Detener-DocLenz.bat": b"@echo off\n",
+    }
+    accepted = _inspect(f02_api, _archive_bytes(files, version="1.0.1"))
+    assert accepted.status_code == 200, accepted.text
+    assert accepted.json()["file_count"] == len(files)
+
+    rejected = {
+        **_update_files("1.0.1"),
+        "tools/dist/Generar-Release.bat": b"@echo off\n",
+    }
+    denied = _inspect(f02_api, _archive_bytes(rejected, version="1.0.1"))
+    assert denied.status_code == 422, denied.text
+    assert denied.json()["error"]["code"] == "INVALID_UPDATE_ARCHIVE"
+    assert str(update_root) not in denied.text
+
+
 def test_inspect_does_not_modify_root_or_create_backups(f02_api, update_root: Path) -> None:
     payload = _archive_bytes(_update_files("1.0.1"), version="1.0.1")
 

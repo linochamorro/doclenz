@@ -74,7 +74,13 @@ def _synthetic_source(root: Path, *, version: str = "3.2.1") -> Path:
         "backend/uv.lock": 'version = 1\n[[package]]\nname = "doclenz-backend"\nversion = "' + version + '"\n',
         "frontend/dist/index.html": "<!doctype html><title>synthetic</title>\n",
         "frontend/dist/assets/app.js": "console.log('synthetic');\n",
+        "frontend/package.json": (
+            '{\n  "name": "doclenz-frontend",\n'
+            f'  "version": "{version}",\n  "private": true\n}}\n'
+        ),
         "tools/dist/Iniciar-DocLenz.bat": "@echo off\n",
+        "tools/dist/Iniciar-DocLenz.vbs": "Option Explicit\n",
+        "tools/dist/Detener-DocLenz.bat": "@echo off\n",
         "tools/dist/apply-update.ps1": "param([string]$AppRoot)\n",
         "tools/dist/Instalar-DocLenz.bat": "@echo off\n",
         "tools/dist/install-doclenz.ps1": "Set-StrictMode -Version Latest\n",
@@ -151,6 +157,8 @@ def test_validate_release_entries_rejects_every_prohibited_path() -> None:
         "frontend/dist/index.html",
         "frontend/dist/assets/app.js",
         "tools/dist/Iniciar-DocLenz.bat",
+        "tools/dist/Iniciar-DocLenz.vbs",
+        "tools/dist/Detener-DocLenz.bat",
         "tools/dist/apply-update.ps1",
     ]
     module.validate_release_entries(allowed)
@@ -183,6 +191,8 @@ def test_build_release_synthetic_tree_writes_manifest_and_installer(work_dir: Pa
         assert "backend/app/main.py" in names
         assert "frontend/dist/index.html" in names
         assert "tools/dist/Iniciar-DocLenz.bat" in names
+        assert "tools/dist/Iniciar-DocLenz.vbs" in names
+        assert "tools/dist/Detener-DocLenz.bat" in names
         assert "tools/dist/apply-update.ps1" in names
         assert "tools/dist/Generar-Release.bat" not in names
         assert ".env" not in names
@@ -408,9 +418,15 @@ def test_build_release_real_repo_with_skip_build(work_dir: Path) -> None:
     _verify_update_zip(update_zip, expected_version=version)
     with zipfile.ZipFile(update_zip) as archive:
         names = set(archive.namelist())
+        assert len(names) == 117
+        manifest = _manifest_from_archive(archive)
+        assert len(manifest["files"]) == 116
         assert "backend/app/main.py" in names
         assert "backend/app/core/version.py" in names
         assert "backend/app/modules/settings/updater.py" in names
+        assert "backend/app/adapters/embeddings/model_assets.py" in names
+        assert "tools/dist/Iniciar-DocLenz.vbs" in names
+        assert "tools/dist/Detener-DocLenz.bat" in names
         assert not any(name.startswith(("tests/", "reports/", "temporary/", ".agents/", "data/")) for name in names)
         assert not any(name.endswith(("__pycache__", ".pyc")) for name in names)
         assert ".env" not in names
@@ -428,6 +444,8 @@ def _dist_texts() -> dict[str, str]:
         "Instalar-DocLenz.bat": (DIST_DIR / "Instalar-DocLenz.bat").read_text(encoding="utf-8"),
         "install-doclenz.ps1": (DIST_DIR / "install-doclenz.ps1").read_text(encoding="utf-8"),
         "Iniciar-DocLenz.bat": (DIST_DIR / "Iniciar-DocLenz.bat").read_text(encoding="utf-8"),
+        "Iniciar-DocLenz.vbs": (DIST_DIR / "Iniciar-DocLenz.vbs").read_text(encoding="utf-8"),
+        "Detener-DocLenz.bat": (DIST_DIR / "Detener-DocLenz.bat").read_text(encoding="utf-8"),
         "apply-update.ps1": (DIST_DIR / "apply-update.ps1").read_text(encoding="utf-8"),
         "README-INSTALACION.txt": (DIST_DIR / "README-INSTALACION.txt").read_text(encoding="utf-8"),
         "Generar-Release.bat": (DIST_DIR / "Generar-Release.bat").read_text(encoding="utf-8"),
@@ -458,9 +476,18 @@ def test_tools_dist_static_security_contract() -> None:
     assert "Split-Path -Parent" in install
     assert "frontend\\src" in install
     assert "DOCLENZ_MANAGED_RESTART=1" in install
+    assert "FASTEMBED_CACHE_PATH=$forwardRoot/data/models/embeddings" in install
+    assert "app.adapters.ocr.model_assets" in install
+    assert "app.adapters.embeddings.model_assets" in install
     assert "uv-x86_64-pc-windows-msvc.zip" in install
     assert "alembic" in install
     assert "-LiteralPath" in install
+    assert "Iniciar-DocLenz.vbs" in install
+    assert "Detener DocLenz.lnk" in install
+    assert "Detener-DocLenz.bat" in install
+    assert "wscript.exe" in install
+    assert "$allowedExact" in install
+    assert "backend/app/" in install
     release_bat = texts["Generar-Release.bat"]
     assert "VERSION" in release_bat
     assert "uv run --project backend python tools/scripts/build-release.py --version" in release_bat
@@ -483,6 +510,23 @@ def test_tools_dist_static_security_contract() -> None:
     assert "http://127.0.0.1:%DOCLENZ_PORT%/api/v1/health" in start
     assert "'--port','%DOCLENZ_PORT%'" in start
     assert "127.0.0.1:8000" not in start
+    assert "-WindowStyle Hidden" in start
+    assert "WindowStyle Minimized" not in start
+    assert "data\\logs" in start
+    assert "doclenz.log" in start
+    assert "5242880" in start
+    assert "DOCLENZ_LOG_FILE" in start
+    vbs = texts["Iniciar-DocLenz.vbs"]
+    assert "WshShell.Run" in vbs
+    assert ", 0, False" in vbs
+    assert "WScript.Arguments" in vbs
+    assert "Iniciar-DocLenz.bat" in vbs
+    stop = texts["Detener-DocLenz.bat"]
+    assert ".venv" in stop
+    assert "python.exe" in stop
+    assert "OrdinalIgnoreCase" in stop
+    assert "Stop-Process" in stop
+    assert "-WindowStyle Hidden" in stop
     apply_update = texts["apply-update.ps1"]
     assert "param(" in apply_update
     assert "$AppRoot" in apply_update
@@ -509,6 +553,15 @@ def test_tools_dist_static_security_contract() -> None:
     assert "Get-Sha256Hex" in apply_update
     assert "SHA256" in apply_update
     assert "DOCLENZ_AUTH_SECRET" not in apply_update or "update-error.log" in apply_update
+    assert "Iniciar-DocLenz.vbs" in apply_update
+    assert "Detener DocLenz.lnk" in apply_update
+    assert "app.adapters.ocr.model_assets" in apply_update
+    assert "app.adapters.embeddings.model_assets" in apply_update
+    assert "FASTEMBED_CACHE_PATH" in apply_update
+    assert "Ensure-FastembedCachePath" in apply_update
+    assert "Update-DocLenzShortcuts" in apply_update
+    assert "$allowedExact" in apply_update
+    assert "wscript.exe" in apply_update
 
 
 def test_install_script_pins_uv_version_and_verifies_sha256_before_extracting() -> None:

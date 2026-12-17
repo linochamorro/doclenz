@@ -385,7 +385,7 @@ def test_read_app_version_and_status_helpers(work_dir: Path) -> None:
     updater = _updater()
     app_root = work_dir / "app"
     app_root.mkdir()
-    assert updater.read_app_version(app_root) == "1.0.1"
+    assert updater.read_app_version(app_root) == "1.0.3"
     (app_root / "VERSION").write_text("4.2.0\n", encoding="utf-8")
     assert updater.read_app_version(app_root) == "4.2.0"
     assert updater.read_update_status(app_root) is None

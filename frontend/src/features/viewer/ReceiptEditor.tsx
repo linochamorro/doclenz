@@ -17,6 +17,7 @@ import { formatDateDMY, parseDateDMYToISO } from "../../shared/ui/dates";
 import {
   formatMoney,
   normalizeReceipt,
+  reextractErrorKey,
   toPatchPayload,
   warningTranslationKey,
   type ReceiptItemView,
@@ -624,13 +625,14 @@ export function ReceiptEditor({
       // `CA-02`: la nueva lectura puede cambiar la tupla SUNAT; se re-evalúa
       // aunque los valores coincidan con los anteriores.
       setDuplicateCheckToken((current) => current + 1);
-    } catch {
+    } catch (error) {
       stopReextractTimer();
       if (!mountedRef.current) {
         return;
       }
       setReextractProgress(null);
-      setReextractError("viewer.receipt.reextractError");
+      // IMP23-T02 (CA-02): 503 `OCR_MODEL_UNAVAILABLE` → mensaje accionable.
+      setReextractError(reextractErrorKey(error));
     } finally {
       if (mountedRef.current) {
         setReextracting(false);

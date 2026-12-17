@@ -30,6 +30,7 @@ from app.adapters.db.models import (
     User,
 )
 from app.adapters.ocr.local_ocr import LocalOcrAdapter
+from app.adapters.ocr.model_assets import ModelProvisionError
 from app.adapters.storage.local_quota import (
     DiskReserveProtected,
     LocalQuotaStorageAdapter,
@@ -188,6 +189,10 @@ def _receipt_rejection(code: str) -> HTTPException:
         status_code=422,
         detail={"code": code, "message": RECEIPT_MESSAGES.get(code, {})},
     )
+
+
+def _ocr_model_unavailable() -> HTTPException:
+    return HTTPException(status_code=503, detail={"code": "OCR_MODEL_UNAVAILABLE"})
 
 
 def _detail(document: Document, user: User, session: Session) -> DocumentDetailResponse:
@@ -375,6 +380,8 @@ async def upload_document(
             ocr_pages, receipt_data = await run_in_threadpool(
                 extract_and_classify, ocr_adapter, content, detected.media_type
             )
+        except ModelProvisionError as error:
+            raise _ocr_model_unavailable() from error
         except ReceiptRejection as error:
             raise _receipt_rejection(error.code) from error
         except Exception as error:
@@ -502,6 +509,8 @@ def import_folder(
                 request, semantic_enabled=row.semantic_enabled
             ),
         )
+    except ModelProvisionError as error:
+        raise _ocr_model_unavailable() from error
     except FolderImportInputError as error:
         raise HTTPException(status_code=422, detail={"code": error.code}) from error
     except FolderPathError as error:
@@ -605,6 +614,8 @@ def import_folder_stream(
                     plan=plan, session=own_session, user=db_user
                 ):
                     yield _ndjson_line(event)
+        except ModelProvisionError:
+            yield _ndjson_line({"type": "error", "code": "OCR_MODEL_UNAVAILABLE"})
         except Exception:
             yield _ndjson_line({"type": "error", "code": "IMPORT_STREAM_FAILED"})
 
@@ -737,6 +748,8 @@ async def import_batch(
             batch_id=batch_id,
             document_ids=outcome.imported_documents,
         )
+    except ModelProvisionError as error:
+        raise _ocr_model_unavailable() from error
     except (ImportLimitExceeded, FolderImportInputError) as error:
         code = error.code.value if isinstance(error, ImportLimitExceeded) else error.code
         raise HTTPException(status_code=422, detail={"code": code}) from error
@@ -1076,6 +1089,8 @@ def reextract_document(
         ocr_pages, receipt_data = extract_and_classify(
             ocr_adapter, content, document.mime_type
         )
+    except ModelProvisionError as error:
+        raise _ocr_model_unavailable() from error
     except ReceiptRejection as error:
         raise _receipt_rejection(error.code) from error
     except Exception as error:

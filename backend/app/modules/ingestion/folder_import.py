@@ -25,6 +25,7 @@ from app.adapters.db.models import (
     User,
 )
 from app.adapters.ocr.local_ocr import LocalOcrAdapter
+from app.adapters.ocr.model_assets import ModelProvisionError
 from app.adapters.storage.local_quota import (
     DiskReserveProtected,
     LocalQuotaStorageAdapter,
@@ -287,6 +288,8 @@ class _BatchProcessor:
                     self.ocr, content, detected.media_type
                 )
                 pages = list(extracted)
+            except ModelProvisionError:
+                raise
             except ReceiptRejection as error:
                 code = (
                     FolderImportReason.NOT_A_RECEIPT

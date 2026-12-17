@@ -11,6 +11,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+import zipfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -209,6 +210,71 @@ def _related_process_pids(workdir: Path, port: int) -> set[int]:
     return pids
 
 
+def _main_window_handle(pid: int) -> int:
+    script = (
+        f"$handle = 0; "
+        f"try {{ $handle = [int64](Get-Process -Id {pid} -ErrorAction Stop).MainWindowHandle }} "
+        "catch { $handle = -1 }; Write-Output $handle"
+    )
+    result = subprocess.run(
+        ["powershell.exe", "-NoProfile", "-Command", script],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=15,
+    )
+    if result.returncode != 0:
+        return -1
+    lines = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+    return int(lines[-1]) if lines else -1
+
+
+def _create_legacy_shortcut(link_path: Path, target_path: Path, workdir: Path) -> None:
+    script = (
+        "$shell = New-Object -ComObject WScript.Shell; "
+        "$shortcut = $shell.CreateShortcut($env:IMP22_LINK); "
+        "$shortcut.TargetPath = $env:IMP22_TARGET; "
+        "$shortcut.WorkingDirectory = $env:IMP22_WORKDIR; "
+        "$shortcut.WindowStyle = 1; "
+        "$shortcut.Save()"
+    )
+    result = subprocess.run(
+        ["powershell.exe", "-NoProfile", "-Command", script],
+        env={
+            **os.environ,
+            "IMP22_LINK": str(link_path),
+            "IMP22_TARGET": str(target_path),
+            "IMP22_WORKDIR": str(workdir),
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def _read_shortcut(link_path: Path) -> dict[str, str]:
+    script = (
+        "$shell = New-Object -ComObject WScript.Shell; "
+        "$shortcut = $shell.CreateShortcut($env:IMP22_LINK); "
+        "$payload = @{ target = [string]$shortcut.TargetPath; "
+        "arguments = [string]$shortcut.Arguments; "
+        "working = [string]$shortcut.WorkingDirectory }; "
+        "$payload | ConvertTo-Json -Compress"
+    )
+    result = subprocess.run(
+        ["powershell.exe", "-NoProfile", "-Command", script],
+        env={**os.environ, "IMP22_LINK": str(link_path)},
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout.strip())
+
+
 def _kill_tree(pid: int) -> None:
     if pid <= 0:
         return
@@ -266,7 +332,7 @@ def _clean_child_env(extra: dict[str, str]) -> dict[str, str]:
     env = os.environ.copy()
     for key in list(env):
         upper = key.upper()
-        if upper.startswith("PYTEST") or upper.startswith("DOCLENZ_"):
+        if upper.startswith(("PYTEST", "DOCLENZ_")):
             env.pop(key, None)
         if upper in {"LLM_ENABLED", "LLM_PROVIDER"}:
             env.pop(key, None)
@@ -288,7 +354,7 @@ def _repo_python() -> Path:
 def _make_isolated_root(workdir: Path, port: int, repo_python: Path) -> dict[str, Any]:
     app_root = workdir / "app"
     app_root.mkdir(parents=True)
-    (app_root / "VERSION").write_text("1.0.1\n", encoding="utf-8")
+    (app_root / "VERSION").write_text("1.0.2\n", encoding="utf-8")
 
     def _ignore(_directory: str, names: list[str]) -> set[str]:
         blocked = {
@@ -325,7 +391,12 @@ def _make_isolated_root(workdir: Path, port: int, repo_python: Path) -> dict[str
 
     dist_dir = app_root / "tools" / "dist"
     dist_dir.mkdir(parents=True)
-    for name in ("Iniciar-DocLenz.bat", "apply-update.ps1"):
+    for name in (
+        "Iniciar-DocLenz.bat",
+        "Iniciar-DocLenz.vbs",
+        "Detener-DocLenz.bat",
+        "apply-update.ps1",
+    ):
         shutil.copy2(PROJECT_ROOT / "tools" / "dist" / name, dist_dir / name)
     (app_root / "Iniciar-DocLenz.bat").write_bytes(
         b'@echo off\r\ncall "%~dp0tools\\dist\\Iniciar-DocLenz.bat" %*\r\n'
@@ -340,6 +411,16 @@ def _make_isolated_root(workdir: Path, port: int, repo_python: Path) -> dict[str
     data_dir = app_root / "data"
     storage = data_dir / "documents"
     storage.mkdir(parents=True)
+    repo_ocr_dir = PROJECT_ROOT / "data" / "models" / "ocr"
+    repo_ocr_files = [
+        repo_ocr_dir / "PP-OCRv6_rec_small.onnx",
+        repo_ocr_dir / "ppocrv6_dict.txt",
+    ]
+    if all(path.is_file() for path in repo_ocr_files):
+        isolated_ocr_dir = data_dir / "models" / "ocr"
+        isolated_ocr_dir.mkdir(parents=True)
+        for source_file in repo_ocr_files:
+            shutil.copy2(source_file, isolated_ocr_dir / source_file.name)
     (app_root / ".backups").mkdir()
     sentinel = data_dir / "centinela-imp22.txt"
     sentinel.write_bytes(_SENTINEL_BYTES)
@@ -359,12 +440,18 @@ def _make_isolated_root(workdir: Path, port: int, repo_python: Path) -> dict[str
     ]
     env_file = app_root / ".env"
     env_file.write_text("\n".join(env_lines) + "\n", encoding="utf-8")
+    desktop_dir = workdir / "Desktop"
+    programs_dir = workdir / "Programs"
+    desktop_dir.mkdir()
+    programs_dir.mkdir()
     return {
         "app_root": app_root,
         "iso_python": iso_python,
         "storage": storage,
         "sentinel": sentinel,
         "env_file": env_file,
+        "desktop_dir": desktop_dir,
+        "programs_dir": programs_dir,
         "env_values": {
             "DOCLENZ_DB_URL": f"sqlite+pysqlite:///{forward_root}/data/doclenz.db",
             "DOCLENZ_STORAGE_PATH": storage_forward,
@@ -376,6 +463,9 @@ def _make_isolated_root(workdir: Path, port: int, repo_python: Path) -> dict[str
                 f"http://127.0.0.1:{port},http://localhost:{port}"
             ),
             "LLM_ENABLED": "false",
+            "HF_HUB_OFFLINE": "1",
+            "DOCLENZ_DESKTOP_DIR": str(desktop_dir),
+            "DOCLENZ_PROGRAMS_DIR": str(programs_dir),
         },
     }
 
@@ -414,7 +504,7 @@ def _build_update_zip(workdir: Path, repo_python: Path) -> Path:
             str(repo_python),
             str(PROJECT_ROOT / "tools" / "scripts" / "build-release.py"),
             "--version",
-            "1.0.2",
+            "1.0.3",
             "--skip-build",
             "--output-dir",
             str(releases),
@@ -426,7 +516,7 @@ def _build_update_zip(workdir: Path, repo_python: Path) -> Path:
         timeout=180,
     )
     assert built.returncode == 0, built.stderr
-    update_zip = releases / "doclenz-update-v1.0.2.zip"
+    update_zip = releases / "doclenz-update-v1.0.3.zip"
     assert update_zip.is_file()
     return update_zip
 
@@ -446,6 +536,12 @@ def _rmtree_retry(path: Path) -> None:
     reason="Prueba real de reinicio gestionado solo disponible en Windows con PowerShell",
 )
 def test_imp22_real_windows_managed_update_restarts_and_bumps_version() -> None:
+    repo_ocr_dir = PROJECT_ROOT / "data" / "models" / "ocr"
+    if not all(
+        (repo_ocr_dir / name).is_file()
+        for name in ("PP-OCRv6_rec_small.onnx", "ppocrv6_dict.txt")
+    ):
+        pytest.skip("Modelos OCR locales del repo no disponibles para pre-sembrar el root aislado")
     repo_python = _repo_python()
     port = _free_port()
     workdir = TESTS_TMP / f"imp22-managed-{uuid4().hex[:16]}"
@@ -459,14 +555,22 @@ def test_imp22_real_windows_managed_update_restarts_and_bumps_version() -> None:
         storage: Path = root["storage"]
         sentinel: Path = root["sentinel"]
         env_file: Path = root["env_file"]
+        desktop_dir: Path = root["desktop_dir"]
+        programs_dir: Path = root["programs_dir"]
         child_env = _clean_child_env(root["env_values"])
         _migrate_and_seed(root, child_env)
         db_path = app_root / "data" / "doclenz.db"
         assert db_path.is_file()
-        env_before = env_file.read_bytes()
+        env_text_before = env_file.read_text(encoding="utf-8")
         sentinel_before = sentinel.read_bytes()
         document_before = (storage / "doc-imp22.pdf").read_bytes()
+        legacy_shortcut = desktop_dir / "DocLenz.lnk"
+        _create_legacy_shortcut(legacy_shortcut, app_root / "Iniciar-DocLenz.bat", app_root)
         update_zip = _build_update_zip(workdir, repo_python)
+        with zipfile.ZipFile(update_zip) as archive:
+            update_names = set(archive.namelist())
+        assert "tools/dist/Iniciar-DocLenz.vbs" in update_names
+        assert "tools/dist/Detener-DocLenz.bat" in update_names
 
         base_url = f"http://127.0.0.1:{port}"
         log_path = workdir / "uvicorn-old.log"
@@ -490,12 +594,12 @@ def test_imp22_real_windows_managed_update_restarts_and_bumps_version() -> None:
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         old_pid = old_process.pid
-        health_before = _wait_health(base_url, "1.0.1", 45.0, old_process)
+        health_before = _wait_health(base_url, "1.0.2", 45.0, old_process)
         assert health_before == {
             "status": "ok",
             "db_backend": "sqlite",
             "llm_enabled": False,
-            "version": "1.0.1",
+            "version": "1.0.2",
         }
 
         now = datetime.now(UTC)
@@ -519,7 +623,7 @@ def test_imp22_real_windows_managed_update_restarts_and_bumps_version() -> None:
             headers=headers,
             files={
                 "file": (
-                    "doclenz-update-v1.0.2.zip",
+                    "doclenz-update-v1.0.3.zip",
                     update_zip.read_bytes(),
                     "application/zip",
                 )
@@ -531,8 +635,8 @@ def test_imp22_real_windows_managed_update_restarts_and_bumps_version() -> None:
         assert response.status_code == 200, response.text
         assert response.json() == {
             "status": "restarting",
-            "previous_version": "1.0.1",
-            "target_version": "1.0.2",
+            "previous_version": "1.0.2",
+            "target_version": "1.0.3",
             "backup_created": True,
             "restart_required": True,
         }
@@ -546,22 +650,46 @@ def test_imp22_real_windows_managed_update_restarts_and_bumps_version() -> None:
         assert old_exit_code is not None
 
         restart_started = time.monotonic()
-        health_after = _wait_health(base_url, "1.0.2", 90.0)
+        health_after = _wait_health(base_url, "1.0.3", 90.0)
         restart_elapsed = time.monotonic() - restart_started
         assert health_after == {
             "status": "ok",
             "db_backend": "sqlite",
             "llm_enabled": False,
-            "version": "1.0.2",
+            "version": "1.0.3",
         }
         new_pids = _listening_pids(port)
         assert new_pids and old_pid not in new_pids, (old_pid, new_pids)
-        new_pid = sorted(new_pids)[0]
+        new_pid = min(new_pids)
+        assert _main_window_handle(new_pid) == 0
 
-        assert env_file.read_bytes() == env_before
+        env_text_after = env_file.read_text(encoding="utf-8")
+        cache_forward = (app_root / "data" / "models" / "embeddings").as_posix()
+        expected_cache_line = f"FASTEMBED_CACHE_PATH={cache_forward}"
+        assert env_text_after.startswith(env_text_before)
+        assert env_text_after.count("FASTEMBED_CACHE_PATH=") == 1
+        assert expected_cache_line in env_text_after.splitlines()
         assert sentinel.read_bytes() == sentinel_before
         assert (storage / "doc-imp22.pdf").read_bytes() == document_before
-        assert (app_root / "VERSION").read_text(encoding="utf-8").strip() == "1.0.2"
+        assert (app_root / "VERSION").read_text(encoding="utf-8").strip() == "1.0.3"
+        log_path = app_root / "data" / "logs" / "doclenz.log"
+        log_deadline = time.monotonic() + 10.0
+        while time.monotonic() < log_deadline:
+            if log_path.is_file() and log_path.stat().st_size > 0:
+                break
+            time.sleep(0.25)
+        assert log_path.is_file() and log_path.stat().st_size > 0
+
+        desktop_written = _read_shortcut(desktop_dir / "DocLenz.lnk")
+        assert desktop_written["target"].lower().endswith("wscript.exe")
+        assert "Iniciar-DocLenz.vbs" in desktop_written["arguments"]
+        start_group = programs_dir / "DocLenz"
+        start_written = _read_shortcut(start_group / "DocLenz.lnk")
+        assert start_written["target"].lower().endswith("wscript.exe")
+        assert "Iniciar-DocLenz.vbs" in start_written["arguments"]
+        stop_written = _read_shortcut(start_group / "Detener DocLenz.lnk")
+        assert stop_written["target"].lower().endswith("detener-doclenz.bat")
+        assert "Detener-DocLenz.bat" in stop_written["target"]
         assert not (app_root / ".update-staging").exists() or list(
             (app_root / ".update-staging").iterdir()
         ) == []
@@ -597,7 +725,7 @@ def test_imp22_real_windows_managed_update_restarts_and_bumps_version() -> None:
         )
         assert status_response.status_code == 200
         assert status_response.json() == {
-            "current_version": "1.0.2",
+            "current_version": "1.0.3",
             "update_supported": True,
             "last_update_status": "applied",
         }
@@ -615,13 +743,16 @@ def test_imp22_real_windows_managed_update_restarts_and_bumps_version() -> None:
                     "apply_request_seconds": round(apply_elapsed, 3),
                     "old_process_exit_seconds": round(old_death_elapsed, 3),
                     "relaunch_health_seconds": round(restart_elapsed, 3),
-                    "env_preserved": True,
+                    "env_preserved_with_fastembed_key": True,
                     "sentinel_preserved": True,
                     "document_preserved": True,
                     "users_preserved": True,
                     "receipts_preserved": True,
                     "staging_clean": True,
                     "update_error_log_absent": True,
+                    "silent_relaunch_main_window_zero": True,
+                    "log_created": True,
+                    "shortcuts_migrated": True,
                     "preventive_backups": len(backups),
                 },
                 sort_keys=True,

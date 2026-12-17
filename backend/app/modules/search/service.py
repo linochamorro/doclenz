@@ -505,7 +505,11 @@ def run_search(*, session: Session, adapter: EmbeddingPort, query: SearchQuery) 
             part for part in (query.query, filters.phrase or "") if part
         ).strip()
         if embedding_text:
-            scored_pairs = _semantic_candidates(session, adapter, embedding_text)
+            scored_pairs: list[tuple[float, RetrievalCandidate]] = []
+            try:
+                scored_pairs = _semantic_candidates(session, adapter, embedding_text)
+            except Exception:
+                scored_pairs = []
             candidates_with_scores = apply_filters(
                 [candidate for _, candidate in scored_pairs], filters
             )

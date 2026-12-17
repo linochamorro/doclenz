@@ -645,7 +645,13 @@ const SEQUENTIAL_BATCH_EXTENSIONS = new Set(["pdf", "png", "jpg", "jpeg", "webp"
  * (p. ej. `NOT_A_RECEIPT`, `UNREADABLE_RECEIPT`, un 500 puntual) es un fallo
  * individual: se registra en `failed` y el lote continúa hasta el 100 %.
  */
-const GLOBAL_BATCH_FAILURE_CODES = new Set(["STORAGE_QUOTA_EXCEEDED", "STORAGE_UNAVAILABLE"]);
+const GLOBAL_BATCH_FAILURE_CODES = new Set([
+  "STORAGE_QUOTA_EXCEEDED",
+  "STORAGE_UNAVAILABLE",
+  // IMP23-T02 (CA-02): sin modelos OCR el resto de archivos fallaría igual;
+  // se aborta el lote con el mensaje accionable en el diálogo.
+  "OCR_MODEL_UNAVAILABLE",
+]);
 
 /** Extensión en minúsculas, sin punto; cadena vacía si el archivo no tiene. */
 function sequentialBatchExtension(name: string): string {

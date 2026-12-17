@@ -6,11 +6,12 @@ import inspect
 import os
 import shutil
 import signal
+import subprocess
 import sys
 from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, ClassVar
 from uuid import uuid4
 
 import pytest
@@ -36,7 +37,7 @@ def work_dir() -> Iterator[Path]:
 
 
 class _FakeTimer:
-    instances: list[_FakeTimer] = []
+    instances: ClassVar[list[_FakeTimer]] = []
 
     def __init__(self, interval: float, function: Any, *args: Any, **kwargs: Any) -> None:
         self.interval = interval
@@ -235,8 +236,79 @@ def test_launch_managed_update_passes_port_to_worker(
     assert argv[argv.index("-Port") + 1] == "8123"
     assert "-ServerPid" in argv
     assert argv[argv.index("-ServerPid") + 1] == str(os.getpid())
+    assert Path(argv[argv.index("-File") + 1]).name == "apply-update.ps1"
+    if os.name == "nt":
+        creationflags = int(kwargs.get("creationflags", 0))
+        assert creationflags & getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        assert creationflags & getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
     calls.clear()
     updater.launch_managed_update(app_root, job_dir)
     default_argv, _ = calls[0]
     assert default_argv[default_argv.index("-Port") + 1] == "8000"
+
+
+def test_update_whitelist_includes_silent_launcher_and_detener_scripts() -> None:
+    updater = _updater()
+    assert set(updater.UPDATE_WHITELIST_EXACT) == {
+        "VERSION",
+        "backend/alembic.ini",
+        "backend/pyproject.toml",
+        "backend/uv.lock",
+        ".env.example",
+        "tools/dist/Iniciar-DocLenz.bat",
+        "tools/dist/apply-update.ps1",
+        "tools/dist/Iniciar-DocLenz.vbs",
+        "tools/dist/Detener-DocLenz.bat",
+    }
+    assert tuple(updater.UPDATE_WHITELIST_PREFIXES) == (
+        "backend/app/",
+        "backend/alembic/",
+        "frontend/dist/",
+    )
+
+
+def test_windows_scripts_parse_and_stay_silent_without_invoke_expression() -> None:
+    dist_dir = PROJECT_ROOT / "tools" / "dist"
+    install_text = (dist_dir / "install-doclenz.ps1").read_text(encoding="utf-8")
+    apply_text = (dist_dir / "apply-update.ps1").read_text(encoding="utf-8")
+    for name, text in (
+        ("install-doclenz.ps1", install_text),
+        ("apply-update.ps1", apply_text),
+    ):
+        assert "Set-StrictMode" in text, name
+        assert "invoke-expression" not in text.lower(), name
+        assert "Iniciar-DocLenz.vbs" in text, name
+        assert "Detener-DocLenz.bat" in text, name
+        assert "app.adapters.ocr.model_assets" in text, name
+        assert "app.adapters.embeddings.model_assets" in text, name
+        assert "FASTEMBED_CACHE_PATH" in text, name
+    vbs = (dist_dir / "Iniciar-DocLenz.vbs").read_text(encoding="utf-8")
+    assert "WshShell.Run commandLine, 0, False" in vbs
+    bat = (dist_dir / "Iniciar-DocLenz.bat").read_text(encoding="utf-8")
+    assert "-WindowStyle Hidden" in bat
+    assert "LOG_DIR=%APP_ROOT%\\data\\logs" in bat
+    assert "DOCLENZ_LOG_FILE=%LOG_DIR%\\doclenz.log" in bat
+    stop = (dist_dir / "Detener-DocLenz.bat").read_text(encoding="utf-8")
+    assert "OrdinalIgnoreCase" in stop
+    assert ".venv" in stop
+
+    executable = shutil.which("powershell.exe") or shutil.which("pwsh")
+    if executable is None:
+        return
+    command = (
+        "$errors=$null; "
+        "[System.Management.Automation.Language.Parser]::ParseFile("
+        "$env:DL_PS_SCRIPT, [ref]$null, [ref]$errors) | Out-Null; "
+        "if ($errors.Count -gt 0) { $errors | ForEach-Object { $_.Message }; exit 1 }"
+    )
+    for name in ("install-doclenz.ps1", "apply-update.ps1"):
+        result = subprocess.run(
+            [executable, "-NoProfile", "-Command", command],
+            env={**os.environ, "DL_PS_SCRIPT": str(dist_dir / name)},
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
+        )
+        assert result.returncode == 0, (name, result.stdout, result.stderr)
