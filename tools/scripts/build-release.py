@@ -42,6 +42,32 @@ _UPDATE_PREFIXES = (
     "backend/alembic/",
     "frontend/dist/",
 )
+
+# Puente de compatibilidad para instalaciones legadas v1.0.2: su actualizador
+# valida con la whitelist histórica (7 exactos + 3 prefijos) y ejecuta el worker
+# ya instalado, por lo que un release con scripts nuevos no puede entrar directo.
+LEGACY_V1_0_2_WHITELIST_EXACT = frozenset(
+    {
+        "VERSION",
+        "backend/alembic.ini",
+        "backend/pyproject.toml",
+        "backend/uv.lock",
+        ".env.example",
+        "tools/dist/Iniciar-DocLenz.bat",
+        "tools/dist/apply-update.ps1",
+    }
+)
+LEGACY_V1_0_2_WHITELIST_PREFIXES = (
+    "backend/app/",
+    "backend/alembic/",
+    "frontend/dist/",
+)
+LEGACY_BRIDGE_VERSION = "1.0.2"
+LEGACY_BRIDGE_PAYLOAD_FILES = (
+    "backend/app/modules/settings/updater.py",
+    "tools/dist/apply-update.ps1",
+    "tools/dist/Iniciar-DocLenz.bat",
+)
 _PROHIBITED_SEGMENTS = frozenset(
     {
         "data",
@@ -381,6 +407,89 @@ def _write_update_zip(
     return update_zip
 
 
+def build_legacy_bridge(
+    *,
+    source_root: Path | str = PROJECT_ROOT,
+    output_dir: Path | str | None = None,
+) -> dict[str, str]:
+    """Genera el puente compatible con instalaciones v1.0.2 (`1.0.2 → 1.0.2`).
+
+    Solo incluye archivos de la whitelist histórica de v1.0.2: actualiza el
+    `updater.py` (whitelist 9+3), el worker `apply-update.ps1` y el lanzador
+    oculto. Tras aplicarlo y reiniciar, el paquete completo `v1.0.3` ya puede
+    inspeccionarse y aplicarse con el worker nuevo.
+    """
+
+    root = Path(source_root).resolve()
+    if not root.is_dir():
+        raise ReleaseError("La raíz de origen no existe o no es accesible")
+    destination = (
+        Path(output_dir).resolve()
+        if output_dir is not None
+        else root / DEFAULT_OUTPUT_DIRNAME
+    )
+    destination.mkdir(parents=True, exist_ok=True)
+    resolved_files: list[tuple[str, Path]] = []
+    for relative in LEGACY_BRIDGE_PAYLOAD_FILES:
+        if not (
+            relative in LEGACY_V1_0_2_WHITELIST_EXACT
+            or relative.startswith(LEGACY_V1_0_2_WHITELIST_PREFIXES)
+        ):
+            raise ReleaseError(f"Archivo de puente fuera de la whitelist v1.0.2: {relative}")
+        validate_release_entries([relative])
+        resolved_files.append(
+            (
+                relative,
+                _resolve_safe_source_file(
+                    root,
+                    relative,
+                    missing_message=f"Falta archivo requerido para el puente: {relative}",
+                ),
+            )
+        )
+    entries = [*resolved_files, ("VERSION", root / "VERSION")]
+    generated_contents = {"VERSION": f"{LEGACY_BRIDGE_VERSION}\n".encode()}
+    manifest_files: list[dict[str, Any]] = []
+    for relative, path in sorted(entries, key=lambda item: item[0]):
+        generated = generated_contents.get(relative)
+        if generated is not None:
+            sha256 = hashlib.sha256(generated).hexdigest()
+            size = len(generated)
+        else:
+            sha256, size = _hash_file(path)
+        manifest_files.append({"path": relative, "sha256": sha256, "size": size})
+    bridge_name = f"doclenz-update-v{LEGACY_BRIDGE_VERSION}-bridge.zip"
+    bridge_zip = destination / bridge_name
+    temporary = destination / (
+        f".doclenz-update-v{LEGACY_BRIDGE_VERSION}-bridge.{uuid4().hex}.tmp"
+    )
+    try:
+        with zipfile.ZipFile(
+            temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
+        ) as archive:
+            archive.writestr(
+                MANIFEST_NAME, _manifest_bytes(LEGACY_BRIDGE_VERSION, manifest_files)
+            )
+            for relative, path in sorted(entries, key=lambda item: item[0]):
+                generated = generated_contents.get(relative)
+                if generated is not None:
+                    archive.writestr(relative, generated)
+                else:
+                    archive.write(path, arcname=relative)
+        _verify_update_zip(temporary)
+        with zipfile.ZipFile(temporary) as written:
+            if written.read("VERSION") != generated_contents["VERSION"]:
+                raise ReleaseError("VERSION del puente no coincide con su versión")
+        os.replace(temporary, bridge_zip)
+    except Exception:
+        try:
+            temporary.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+    return {"version": LEGACY_BRIDGE_VERSION, "bridge_zip": bridge_name}
+
+
 def _write_installer_zip(
     source_root: Path, output_dir: Path, version: str, update_zip: Path
 ) -> Path:
@@ -476,7 +585,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=str(PROJECT_ROOT / DEFAULT_OUTPUT_DIRNAME),
         help="directorio de salida (por defecto dist-releases/)",
     )
+    parser.add_argument(
+        "--legacy-bridge",
+        action="store_true",
+        help="genera solo el puente compatible con instalaciones v1.0.2",
+    )
     args = parser.parse_args(argv)
+    if args.legacy_bridge:
+        bridge_result = build_legacy_bridge(
+            source_root=PROJECT_ROOT,
+            output_dir=args.output_dir,
+        )
+        print(f"bridge: {bridge_result['bridge_zip']}")
+        return 0
     result = build_release(
         source_root=PROJECT_ROOT,
         output_dir=args.output_dir,

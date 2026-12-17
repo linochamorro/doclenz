@@ -121,3 +121,9 @@ Los hallazgos `H-01`..`H-09` de `IMP23-AUDIT` quedan remediados. Los diferidos d
 
 - Architect: `architect` (OpenCode Harness) · `2026-12-17`
 - Datos de pruebas 100 % sintéticos · Sin Docker · Sin LLM reales · `temporary/` y `tests/.tmp/` ausentes · Sin `git push` (`G-12` cerrado) · `<CLEAN_INSTALL_ROOT>` no tocado.
+
+---
+
+## 8. Addendum (2026-12-17) — Puente de compatibilidad para instalaciones v1.0.2
+
+Tras el reporte real de Lino («El archivo no es un paquete .zip válido o está dañado.» al seleccionar `doclenz-update-v1.0.3.zip` en su instalación `v1.0.2`), la sección §5 queda **superada para instalaciones que vienen de v1.0.2**: la whitelist histórica y el worker instalado de v1.0.2 no aceptan los dos scripts nuevos de v1.0.3. Debe aplicarse primero `dist-releases/doclenz-update-v1.0.2-bridge.zip` (14 364 B; SHA-256 `c3ca5a87941b6ad6ed02ce27a7673f5d5b0cdc18f5f5c04469cce9ec9472443f`) y después `dist-releases/doclenz-update-v1.0.3.zip` (sin cambios). Causa raíz, corrección, verificación real legacy y guía corregida en `reports/verification/P05-IMP23-hotfix-architect.md`.
