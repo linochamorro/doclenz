@@ -1,0 +1,27 @@
+IMP23B-T02 - Tester independiente - estaticos, calidad, contratos y frontend
+Fecha: 2026-12-17 - Base verificada: HEAD 6b11c4e
+
+== Backend ==
+- ruff check . (en backend): All checks passed! - EXIT=0
+- mypy --strict (en backend, configuracion del proyecto): Success: no issues found in 95 source files - EXIT=0
+- mypy --strict backend/app tools/scripts (desde raiz): Success: no issues found in 100 source files - EXIT=0
+- uv lock --check (en backend): Resolved 76 packages in 3ms - EXIT=0
+- uv audit (en backend): Found no known vulnerabilities and no adverse project statuses in 75 packages - EXIT=0
+
+== Frontend ==
+- pnpm --dir frontend test (vitest run): 97 archivos / 805 pruebas PASSED (149.85s) - EXIT=0
+- pnpm --dir frontend typecheck: exit 0
+- pnpm --dir frontend lint: exit 0
+- pnpm --dir frontend build: exit 0; assets index-DJFIb4Kq.css (60.65 kB) e
+  index-b2poRblz.js (604.81 kB); aviso informativo de chunk >500 kB preexistente
+- pnpm --dir frontend audit: No known vulnerabilities found - EXIT=0
+
+== Contratos ==
+- backend/.venv/Scripts/python.exe tools/scripts/export-contracts.py --check:
+  Contratos sincronizados y hashes validos - EXIT=0 (0 drift)
+- tests/unit/test_contract_guard.py: 4 passed - EXIT=0 (guardia 4/4)
+- docs/architecture/openapi-v1.json: 49 operations / 49 operationId unicos / 0 faltantes
+- Sin cambios en docs/architecture/openapi-v1.json, contracts-manifest.json ni schema.ts
+
+== Suites backend ==
+Ver IMP23B-T02-tester-suites.txt.

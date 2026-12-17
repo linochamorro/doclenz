@@ -1,0 +1,161 @@
+IMP23b-T02 - Auditor independiente: verificacion de codigo real (CA-01/CA-02)
+Fecha: 2026-12-17 - Base: HEAD 6b11c4e - Producto IMP23B-T01 sobre 0913c59
+Alcance: solo lectura de codigo real en HEAD 6b11c4e; sin tocar <CLEAN_INSTALL_ROOT>;
+sin editar producto/tests/docs; datos 100 % sinteticos; sin Docker ni LLM reales.
+
+== CA-01: whitelist por prefijo tools/dist/ ==
+1) backend/app/modules/settings/updater.py
+- updater.py:61-79: UPDATE_WHITELIST_EXACT = 5 exactos (VERSION, backend/alembic.ini,
+  backend/pyproject.toml, backend/uv.lock, .env.example); UPDATE_WHITELIST_PREFIXES = 4
+  prefijos (backend/app/, backend/alembic/, frontend/dist/, tools/dist/);
+  _EXCLUDED_UPDATE_PATHS = {tools/dist/generar-release.bat}.
+- updater.py:169-190 _is_protected_path conserva bloqueos: .env/.env.*/.env/, segmentos
+  data/.backups/.git/.venv/node_modules/tests/reports/temporary/.agents/.pi/imp/imp2,
+  docs/sdd, sufijo .db y .sqlite*.
+- updater.py:193-202 _is_excluded_update_path normaliza separador y minusculas; se aplica en
+  _is_whitelisted_path antes de startswith(prefix). Unico punto de entrada de whitelist:
+  _validate_zip_metadata (updater.py:258-279), _manifest_files (updater.py:329-336) y
+  apply_staged_update (updater.py:653-660). No hay rama que devuelva True antes de la
+  exclusion para tools/dist/generar-release.bat (no esta en exactos).
+- updater.py:205-218 _validate_safe_path rechaza NUL, barra invertida, inicio /, unidad
+  Windows, barra final, segmentos vacios/./.., sufijos punto/espacio, caracteres invalidos
+  Windows y control; se ejecuta antes de _is_protected_path y de whitelist en ZIP y manifiesto.
+- updater.py:226-283 _validate_zip_metadata rechaza symlinks, duplicados (nombres exactos),
+  compresion no permitida, >10000 entradas, >100MB por entrada, >400MB total, ratio >100,
+  rutas protegidas en archivos y directorios, y entradas fuera de whitelist.
+- updater.py:305-348 _manifest_files exige format_version=1, app=doclenz, version valida,
+  sha256 hex64, size entero >= 0, sin duplicados, VERSION presente, rutas seguras, no
+  protegidas y whitelisted; updater.py:351-437 extrae con O_EXCL/O_NOFOLLOW, confinamiento
+  de padre resuelto en extract_root y verificacion de tamano/SHA-256 y VERSION==manifiesto.
+- updater.py:638-684 apply_staged_update revalida ruta/protegido/whitelist por archivo,
+  rechaza reparse en origen, confina target en app_root y hace rollback en fallo.
+2) tools/dist/apply-update.ps1 e tools/dist/install-doclenz.ps1
+- apply-update.ps1:51-80 e install-doclenz.ps1:76-104: rechazan ruta vacia, barra invertida,
+  inicio /, unidad, traversal, segmentos protegidos, .env/.env.*, .db/.sqlite*, docs/sdd,
+  tools/dist/generar-release.bat por lower==exacto, manifest.json y fuera de whitelist;
+  allowedExact 5 y allowedPrefix 4 con tools/dist/.
+- Parser Windows PowerShell 5.1 real: PARSE_OK ambos scripts; 0 Invoke-Expression.
+- install-doclenz.ps1:198-258 valida nombres de entradas del payload, extrae, exige
+  manifiesto valido, cuenta exacta manifiesto==extraidos (ignora manifest.json), verifica
+  SHA-256 y tamano de cada archivo y copia todos los archivos extraidos (incluye README y
+  futuros archivos bajo tools/dist/ al destino tools/dist/); conserva bootstrap, uv pin
+  0.13.15 con SHA-256, OCR/FastEmbed, VBS y Detener.
+3) tools/scripts/build-release.py
+- build-release.py:29-50 _UPDATE_EXACT 5 y _UPDATE_PREFIXES 4 (tools/dist/);
+  _UPDATE_EXCLUDED_DIST_BASENAMES = {generar-release.bat, instalar-doclenz.bat,
+  install-doclenz.ps1}.
+- build-release.py:101-120 _is_prohibited rechaza explicitamente tools/dist/generar-release.bat
+  (case-insensitive), .env*, segmentos prohibidos, docs/sdd, sufijos .db/.sqlite*.
+- build-release.py:138-150 _is_excluded_update_path omite basenames excluidos bajo tools/dist/
+  (case-insensitive) en _is_whitelisted_update_path; build-release.py:247-289
+  _walk_whitelisted_directory omite __pycache__, .pyc/.pyo y excluidos, valida cada archivo
+  contra prohibidos y whitelist, confina resolved en root y rechaza symlinks/junctions/reparse.
+- build-release.py:391-426 escribe VERSION generado en el ZIP sin tocar VERSION del repo;
+  _verify_update_zip valida entradas, manifiesto y SHA-256/tamanos.
+- build-release.py:429-509 build_legacy_bridge() sigue operativo con constantes legacy
+  propias (4 archivos permitidos por whitelist v1.0.2).
+
+== Sondas independientes del Auditor (Python, ZIP sinteticos en tests/.tmp, retirados) ==
+Constantes leidas: exact=[.env.example, VERSION, backend/alembic.ini,
+backend/pyproject.toml, backend/uv.lock]; prefixes=[backend/app/, backend/alembic/,
+frontend/dist/, tools/dist/].
+_is_whitelisted_path:
+- ALLOW tools/dist/nota-prueba.txt True
+- ALLOW tools/dist/README-INSTALACION.txt True
+- ALLOW tools/dist/sub/recurso.bin True
+- ALLOW tools/dist/Iniciar-DocLenz.vbs True
+- ALLOW tools/dist/Detener-DocLenz.bat True
+- ALLOW tools/dist/apply-update.ps1 True
+- REJECT tools/dist/Generar-Release.bat False
+- REJECT tools/dist/GENERAR-RELEASE.BAT False
+- REJECT tools/dist/generar-release.bat False
+- REJECT tools/dist/GeNeRaR-rElEaSe.BaT False
+- REJECT tools/dist-evil/x.txt False
+- REJECT TOOLS/DIST/x.txt False
+- REJECT docs/sdd/x.md False
+- NOTA: tools/dist/../data/x.txt, tools/dist//x.txt, tools/dist/./x.txt devuelven True en
+  _is_whitelisted_path aislado pero _validate_safe_path los rechaza antes (y
+  _is_protected_path rechaza data/); inspect_update_archive los rechaza (ver abajo).
+_is_protected_path: True para data/leak.txt, .env, .env.local, .backups/x.zip,
+frontend/dist/x.db, frontend/dist/x.sqlite3, backend/app/x.sqlite-wal, docs/sdd/x.md,
+tools/dist/data/x.txt, tools/dist/.env, tools/dist/x.db, tests/x.txt, reports/x.txt,
+temporary/x.txt.
+inspect_update_archive (current_version 1.0.3):
+- ACCEPT new_tools_dist_file (tools/dist/nota-prueba.txt) file_count=2 target=1.0.4
+- ACCEPT new_tools_dist_subdir (tools/dist/futuro/recurso.bin) file_count=2 target=1.0.4
+- REJECT generar_release_exact INVALID_UPDATE_ARCHIVE 422
+- REJECT generar_release_upper INVALID_UPDATE_ARCHIVE 422
+- REJECT generar_release_mixed INVALID_UPDATE_ARCHIVE 422
+- REJECT data_path UPDATE_PROTECTED_PATH 422
+- REJECT dotenv UPDATE_PROTECTED_PATH 422
+- REJECT backups UPDATE_PROTECTED_PATH 422
+- REJECT sqlite UPDATE_PROTECTED_PATH 422
+- REJECT traversal INVALID_UPDATE_ARCHIVE 422
+- REJECT backslash-en-manifiesto UPDATE_MANIFEST_INVALID 422
+- REJECT absolute_drive INVALID_UPDATE_ARCHIVE 422
+- REJECT docs_sdd UPDATE_PROTECTED_PATH 422
+apply_staged_update con tools/dist/Generar-Release.bat staged:
+- REJECT UPDATE_APPLY_FAILED 500; target_exists=False (no copiado).
+build-release validate_release_entries:
+- REJECT tools/dist/Generar-Release.bat (whitelisted=False prohibited=True)
+- REJECT tools/dist/GENERAR-RELEASE.BAT (whitelisted=False prohibited=True)
+- ACCEPT tools/dist/Instalar-DocLenz.bat (whitelisted=False prohibited=False; excluido del
+  empaquetado update por _walk_whitelisted_directory, solo instalador exterior)
+- ACCEPT tools/dist/install-doclenz.ps1 (whitelisted=False prohibited=False; excluido del
+  update, solo script exterior del instalador)
+- ACCEPT tools/dist/README-INSTALACION.txt (whitelisted=True prohibited=False)
+Sonda workdir eliminado: probe_workdir_removed=True.
+
+== CA-02: worker del payload verificado y limpieza de $job ==
+- backend/app/modules/settings/updater.py:693-711 _resolve_managed_update_script:
+  staged_script = job_dir/payload/tools/dist/apply-update.ps1; solo lo usa si
+  staged_script.is_file(), not _is_reparse_point(staged_script), OSError capturado para
+  fallback, resolved_job=job_dir.resolve(strict=True), resolved_staged=staged_script.resolve(
+  strict=True), resolved_job.is_dir(), resolved_staged.is_file() y
+  resolved_staged.is_relative_to(resolved_job). Si falla: fallback al script instalado
+  app_root/tools/dist/apply-update.ps1 con is_file/no reparse; si tampoco es seguro lanza
+  UpdateError(UPDATE_APPLY_FAILED, status_code=500).
+- updater.py:714-754 launch_managed_update: argv -NoProfile -ExecutionPolicy Bypass -File
+  <script> -AppRoot <app_root> -JobDir <job_dir> -ServerPid <pid> -Port <port>;
+  shell=False, stdin/stdout/stderr=DEVNULL, close_fds=True,
+  CREATE_NEW_PROCESS_GROUP|CREATE_NO_WINDOW en Windows (start_new_session fuera de Windows);
+  sin interpolacion de shell ni Invoke-Expression.
+- updater.py:757-817 apply_update_archive: valida y extrae el ZIP completo a job_dir/payload
+  (validate_update_archive) antes de crear respaldo/copiar .env; solo despues, si managed,
+  llama launch_managed_update. Un fallo de hash/manifiesto se propaga (422) sin Popen y
+  registra status failed; staging se limpia en la ruta de error (tests API lo comprueban).
+- Pruebas unitarias/integracion revisadas sin debilitar:
+  tests/unit/test_imp23b_forward_updater.py (20 casos: constantes, inspect acepta 3 rutas
+  nuevas, 4 variantes case-insensitive de Generar-Release.bat rechazadas 422, protegidos
+  intactos, apply_staged rechaza exclusion, worker preferido con argv/kwargs seguros,
+  fallback por ausente/directorio/reparse, fallback por escape real con junction, error
+  UPDATE_APPLY_FAILED sin Popen si instalado ausente/reparse).
+  tests/integration/ingestion/test_imp20_update_api.py: inspect/apply aceptan tools/dist/
+  nuevo y rechazan variantes/protegidos con 422 sin tocar VERSION ni crear respaldos/staging;
+  apply copia nota-prueba.txt y README preservando .env; managed prefiere worker del payload
+  solo tras verificar hash; hash manipulado => 422 UPDATE_HASH_MISMATCH sin Popen.
+- tools/dist/apply-update.ps1:82-137 Assert-PayloadMatchesArchive reverifica el payload
+  extraido contra archive.zip/manifiesto (app, format_version, rutas seguras, sin duplicados,
+  conteo, SHA-256/tamano, VERSION) antes de copiar archivos.
+- tools/dist/apply-update.ps1:442-482 exito: status applied; limpieza de $job con hasta 5
+  intentos (Remove-Item -LiteralPath $job -Recurse -Force -ErrorAction Stop, espera 250 ms)
+  dentro de try/catch exterior; si $job se elimino, retira .update-staging solo si esta vacio;
+  luego Update-DocLenzShortcuts y Start-DocLenzServer (-NoBrowser $NoBrowser) en try/catch
+  separados con Write-Warning; exit 0. El script en ejecucion se carga en memoria por
+  PowerShell, por lo que el auto-borrado no bloquea (verificado en Windows real T01).
+- tools/dist/apply-update.ps1:411-439 rollback: revierte newFiles/savedFiles, status failed,
+  escribe update-error.log en $job, conserva log (solo borra env.copy/archive.zip), relanza
+  Start-DocLenzServer y exit 1.
+- Evidencia real Windows T01 revisada (reports/implementation/IMP23b/evidence/
+  IMP23B-T01-real-windows.txt, normalizada): ZIP real 1.0.4 (118 entradas/117 archivos) y
+  derivado con tools/dist/nota-prueba.txt aplicados en un paso; worker instalado sustituido
+  por centinela NO ejecutado; apply-update.ps1 final == ZIP; README y nota copiados;
+  $job/.update-staging limpios sin update-error.log; health 1.0.4 en 14.812 s / 14.329 s;
+  MainWindowHandle=0; .env/datos/usuarios/documentos/respaldo intactos; Detener exit 0 y
+  0 listeners; regresion real 1.0.2->1.0.3 y lanzador silencioso PASSED.
+- Limite declarado: el Auditor no reejecuto la prueba real Windows de 2 casos ni el Gate
+  completo (Tester concurrente); reviso codigo, evidencia T01 y pruebas, y ejecuto las
+  pruebas focales unit/API (ver IMP23b-auditor-focal-tests.txt).
+- Cobertura de prueba no inyectada: la rama de reintentos de limpieza y el fallo de
+  Start-DocLenzServer no tienen fault-injection en vivo (solo aserciones estaticas/inspeccion
+  y prueba real del camino normal); ver hallazgos LOW/INFO del reporte.

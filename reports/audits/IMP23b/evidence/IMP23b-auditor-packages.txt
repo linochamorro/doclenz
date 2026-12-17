@@ -1,0 +1,73 @@
+IMP23b-T02 - Auditor independiente: recalculo de paquetes y hashes (CA-03)
+Fecha: 2026-12-17 - Base: HEAD 6b11c4e - Producto: IMP23B-T01 sobre 0913c59
+Metodo: hashlib/zipfile/io propios del Auditor (sin reutilizar build-release para el
+recalculo); solo lectura sobre dist-releases/ (no versionado).
+
+== dist-releases/ ==
+Archivos presentes: exactamente 2 (ignorados por Git en .gitignore:33; git ls-files
+dist-releases = 0).
+1) doclenz-update-v1.0.4.zip: 1 049 636 B
+   SHA-256 cbb978e4c7183bd7ce413e8645c9a0e68b12b4706a82b4d81bee2eb88b3857d6
+2) doclenz-installer-v1.0.3.zip: 1 047 897 B
+   SHA-256 33afb3afbc07c670c088f3ef1fd559a1dd9c562772290e37b3efa06b608097fc
+Ambos tamanos/SHA-256 coinciden con IMP23B-T02-release-verification.txt.
+
+== doclenz-update-v1.0.4.zip ==
+- Entradas: 118 (manifest.json + 117 archivos); 0 duplicados exactos; 0 colisiones al
+  normalizar a minusculas; nombres sin barras invertidas, ':', '..' ni inicio '/'.
+- Manifest: version=1.0.4, format_version=1, app=doclenz, built_at
+  2026-12-17T19:26:36.945041Z, files=117; conjunto manifiesto == entradas - manifest.json.
+- VERSION empaquetado: '1.0.4' (coincide con manifest.version).
+- Hashes/tamanos reales: 117/117 correctos (SHA-256 y len coinciden por archivo).
+- Entradas prohibidas: 0 (sin data/, .backups/, .git/, .venv/, node_modules/, tests/,
+  reports/, temporary/, .agents/, .pi/, docs/sdd/, .env*, *.db/*.sqlite*, __pycache__,
+  *.pyc/*.pyo ni tools/dist/generar-release.bat).
+- Entradas excluidas bajo tools/dist/: 0 (ausentes case-insensitive Generar-Release.bat,
+  Instalar-DocLenz.bat e install-doclenz.ps1).
+- tools/dist/ incluido (5 entradas): tools/dist/Detener-DocLenz.bat,
+  tools/dist/Iniciar-DocLenz.bat, tools/dist/Iniciar-DocLenz.vbs,
+  tools/dist/README-INSTALACION.txt, tools/dist/apply-update.ps1.
+- Paridad con repo HEAD 6b11c4e (byte a byte): backend/app/modules/settings/updater.py,
+  tools/dist/apply-update.ps1, tools/dist/README-INSTALACION.txt,
+  tools/dist/Iniciar-DocLenz.vbs, tools/dist/Detener-DocLenz.bat,
+  tools/dist/Iniciar-DocLenz.bat = identicos a los archivos versionados.
+- updater.py empaquetado contiene prefijo tools/dist/, exclusion generar-release.bat y
+  resolucion confinada del worker staged; apply-update.ps1 empaquetado contiene prefijo
+  tools/dist/, exclusion generar-release.bat y limpieza con foreach ($attempt in 1..5).
+- install-doclenz.ps1 en payload update: ausente.
+
+== doclenz-installer-v1.0.3.zip ==
+- Entradas exteriores: 4 exactas -> Instalar-DocLenz.bat (338 B),
+  README-INSTALACION.txt (3 361 B), doclenz-update-v1.0.3.zip (1 049 634 B),
+  scripts/install-doclenz.ps1 (17 243 B).
+- Paridad exterior byte a byte con repo: scripts/install-doclenz.ps1 ==
+  tools/dist/install-doclenz.ps1; README-INSTALACION.txt == tools/dist/README-INSTALACION.txt;
+  Instalar-DocLenz.bat == tools/dist/Instalar-DocLenz.bat.
+- scripts/install-doclenz.ps1 exterior: contiene whitelist exactos 5 + prefijos 4 con
+  tools/dist/, exclusion case-insensitive de generar-release.bat; bootstrap admin
+  (app.modules.auth.bootstrap), uv pin 0.13.15 con uvExpectedSha256, OCR
+  (app.adapters.ocr.model_assets), FastEmbed (app.adapters.embeddings.model_assets,
+  FASTEMBED_CACHE_PATH), VBS Iniciar-DocLenz.vbs, Detener-DocLenz.bat; sin
+  Invoke-Expression.
+- Payload embebido doclenz-update-v1.0.3.zip: 1 049 634 B, SHA-256
+  de02e11a5ba9990f2b81b1af2bb07b0ef336330e51e355e68127290dd143fa97.
+- Payload interior: 118 entradas (manifest + 117 archivos); manifest version=1.0.3,
+  format_version=1, app=doclenz, built_at 2026-12-17T19:26:35.347772Z, files=117;
+  VERSION='1.0.3'; conjunto manifiesto == entradas - manifest.json; 117/117 hashes y
+  tamanos correctos; 0 prohibidos; 0 excluidos; README-INSTALACION.txt presente;
+  Generar-Release.bat / Instalar-DocLenz.bat / install-doclenz.ps1 ausentes.
+- Paridad payload embebido v1.0.3 vs update-v1.0.4: mismo conjunto de 117 archivos;
+  unica diferencia entre archivos de payload = VERSION (1.0.3 vs 1.0.4), 0 archivos
+  distintos en el resto; delta de manifiesto = solo built_at y version (ademas de
+  hashes/tamanos de VERSION).
+- UPDATE_MEMBER_SHA256_RECALC=de02e11a5ba9990f2b81b1af2bb07b0ef336330e51e355e68127290dd143fa97
+
+== Arbol Git ==
+- VERSION = 1.0.3; backend/pyproject.toml project.version = 1.0.3;
+  backend/uv.lock doclenz-backend version = 1.0.3; frontend/package.json version = 1.0.3.
+- git grep de 1.0.4 en VERSION, backend/pyproject.toml, backend/uv.lock,
+  frontend/package.json, frontend/src, backend/app y tools/dist: 0 coincidencias.
+- dist-releases/ no versionado (git status --ignored muestra '!! dist-releases/'; 0
+  archivos rastreados); git diff 0913c59..6b11c4e sin cambios en docs/architecture,
+  frontend/, VERSION, backend/pyproject.toml, backend/uv.lock ni frontend/package.json.
+- Resultado: OK, exactamente los 2 paquetes esperados para la prueba de Lino.

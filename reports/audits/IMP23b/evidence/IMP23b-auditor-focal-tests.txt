@@ -1,0 +1,56 @@
+IMP23b-T02 - Auditor independiente: pruebas focales y revision TDD
+Fecha: 2026-12-17 - Base: HEAD 6b11c4e - Producto: IMP23B-T01 sobre 0913c59
+
+== Pruebas focales ejecutadas por el Auditor ==
+Comando:
+  backend/.venv/Scripts/python.exe -m pytest -c backend/pyproject.toml \
+    tests/unit/test_imp23b_forward_updater.py tests/unit/test_imp23_scripts_and_release.py \
+    tests/unit/test_imp20_build_release.py tests/unit/test_imp23_legacy_bridge.py \
+    tests/unit/test_imp22_updater_windows.py tests/unit/test_imp20_updater.py \
+    tests/unit/test_imp20_production_mode.py tests/integration/ingestion/test_imp20_update_api.py \
+    -q --basetemp tests/.tmp/auditor-focal
+Resultado: 140 passed, 2 skipped, 3 warnings in 39.67s - EXIT=0.
+Los 2 skipped son preexistentes de entorno/plataforma del conjunto focalizado.
+Warning residual: deprecacion httpx/starlette en testclient y Duplicate Operation ID del
+lambda de prueba en test_imp20_production_mode; sin relacion con IMP23B y no afectan al
+resultado ni a contratos versionados.
+Temporal propio tests/.tmp/auditor-focal eliminado; al cierre tests/.tmp solo contiene el
+workdir del Tester concurrente (imp23b-ca03-7b1f0c1a2b184843), no tocado por el Auditor.
+
+== Contratos ==
+tests/unit/test_contract_guard.py: 4 passed in 0.07s (guardia 4/4).
+
+== Revision de calidad de pruebas (sin debilitar) ==
+- TDD T01 (evidencia IMP23B-T01-tdd-red-green.txt revisada): RED real 19 failed,
+  65 passed, 2 skipped contra productivo 0913c59; GREEN focal 84 passed, 2 skipped;
+  GREEN ampliado 1208 passed, 5 skipped en suites canonicas e invertidas.
+- Nuevas: tests/unit/test_imp23b_forward_updater.py (20 casos) cubre constantes 5+4,
+  aceptacion de nuevos archivos bajo tools/dist/, rechazo case-insensitive de 4 variantes
+  de Generar-Release.bat con UpdateError 422, proteccion intacta de data/.env/.backups/db/
+  sqlite/docs-sdd, preferencia segura del worker staged con argv/kwargs (shell=False,
+  DEVNULL, close_fds, CREATE_NEW_PROCESS_GROUP|CREATE_NO_WINDOW), fallback por ausente/
+  directorio/reparse/escape real con junction, error UPDATE_APPLY_FAILED sin Popen y
+  rechazo de exclusion en apply_staged_update.
+  tests/integration/ingestion/test_imp23b_managed_windows.py (2 pruebas reales Windows,
+  skip explicito fuera de Windows): ciclo 1.0.3->1.0.4 con worker instalado sustituido
+  por centinela, verifica ausencia de centinela, paridad del worker final, README/nota
+  copiados, VERSION/health 1.0.4, MainWindowHandle=0, log, staging limpio, datos/.env/
+  respaldo/usuarios/documentos/receipts intactos, Detener exit 0 y 0 listeners; workdir y
+  tests/.tmp retirados en finally.
+- Actualizadas sin debilitar: test_imp23_scripts_and_release.py (+3 casos: whitelist
+  sincronizada 5+4, fuente temporal con tools/dist/nota-prueba.txt con hash/tamano y 3
+  excluidos ausentes, CLI --version 1.0.4 mantiene VERSION del repo en 1.0.3, prueba real
+  PowerShell de Assert-Safe* en ambos scripts); test_imp20_update_api.py (+10 casos netos:
+  inspeccion/aplicacion aceptan tools/dist/ nuevo, rechazan 4 variantes de Generar-Release
+  y protegidos/traversal/absolutas via API, apply copia nota y README preservando .env,
+  managed prefiere worker tras hash e impide Popen con hash manipulado); test_imp20_build_
+  release.py (118/117, README presente, 3 excluidos ausentes, Generar prohibido directo);
+  test_imp22_updater_windows.py (exactos 5 + prefijos 4 y rechazo case-insensitive);
+  test_imp23_legacy_bridge.py (updater del puente con prefijo/exclusion; build_legacy_bridge
+  4/4 en verde). No se detecto debilitamiento de aserciones existentes.
+- Evidencia real Windows T01 revisada (no reejecutada por Auditor para no duplicar Gate/
+  Tester concurrente): IMP23B-T01-real-windows.txt normalizada con JSON de dos ciclos,
+  centinela ausente, staging limpio, health 1.0.4, MainWindowHandle=0, datos intactos.
+- Limitacion de cobertura: reintentos de limpieza de $job y fallo de relanzamiento no
+  tienen fault-injection en vivo (solo aserciones estaticas/inspeccion + camino normal
+  real Windows). Se registra como INFO en el reporte.

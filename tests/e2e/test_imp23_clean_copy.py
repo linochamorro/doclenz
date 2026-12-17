@@ -45,12 +45,13 @@ EVIDENCE_DIR = (
 )
 EVIDENCE_PREFIX = os.environ.get("DOCLENZ_IMP23_EVIDENCE_PREFIX", "IMP23-T03-tester")
 _EXPECTED_VERSION = "1.0.3"
+# Payload embebido v1.0.3 dentro del instalador final doclenz-installer-v1.0.3.zip.
 _UPDATE_ZIP_NAME = "doclenz-update-v1.0.3.zip"
-_UPDATE_ZIP_BYTES = 1_047_504
-_UPDATE_ZIP_SHA256 = "96c0d69095e7e4a8465508ba9a014f23762ed064dcb0d3824c8865133f224ced"
+_UPDATE_ZIP_BYTES = 1_049_634
+_UPDATE_ZIP_SHA256 = "de02e11a5ba9990f2b81b1af2bb07b0ef336330e51e355e68127290dd143fa97"
 _INSTALLER_ZIP_NAME = "doclenz-installer-v1.0.3.zip"
-_INSTALLER_ZIP_BYTES = 1_045_768
-_INSTALLER_ZIP_SHA256 = "d568dd692a1490ef49ace8b2096fb442730f0e77728f0268a4bfb539c1d63a16"
+_INSTALLER_ZIP_BYTES = 1_047_897
+_INSTALLER_ZIP_SHA256 = "33afb3afbc07c670c088f3ef1fd559a1dd9c562772290e37b3efa06b608097fc"
 
 # Credenciales y secreto 100 % sinteticos, armados por fragmentos.
 _ADMIN_PASSWORD = "Imp23" + "Admin#" + "2026" + "Synth!"
@@ -1580,14 +1581,15 @@ def _tree_hash(path: Path) -> str:
 )
 def test_imp23_ca05_real_update_102_to_103_with_dist_releases_zip() -> None:
     dist_dir = PROJECT_ROOT / "dist-releases"
-    source_update = dist_dir / _UPDATE_ZIP_NAME
     source_installer = dist_dir / _INSTALLER_ZIP_NAME
-    assert source_update.is_file(), "missing real update zip in dist-releases"
     assert source_installer.is_file(), "missing real installer zip in dist-releases"
-    assert source_update.stat().st_size == _UPDATE_ZIP_BYTES
-    assert hashlib.sha256(source_update.read_bytes()).hexdigest() == _UPDATE_ZIP_SHA256
     assert source_installer.stat().st_size == _INSTALLER_ZIP_BYTES
     assert hashlib.sha256(source_installer.read_bytes()).hexdigest() == _INSTALLER_ZIP_SHA256
+    with zipfile.ZipFile(source_installer) as installer_archive:
+        assert _UPDATE_ZIP_NAME in installer_archive.namelist()
+        embedded_payload = installer_archive.read(_UPDATE_ZIP_NAME)
+    assert len(embedded_payload) == _UPDATE_ZIP_BYTES
+    assert hashlib.sha256(embedded_payload).hexdigest() == _UPDATE_ZIP_SHA256
 
     port = _free_port()
     workdir = TESTS_TMP / f"imp23-real-update-{uuid4().hex[:16]}"
@@ -1621,7 +1623,7 @@ def test_imp23_ca05_real_update_102_to_103_with_dist_releases_zip() -> None:
         sentinel.write_bytes(b"centinela-sintetico-imp23\n")
 
         update_copy = workdir / _UPDATE_ZIP_NAME
-        shutil.copy2(source_update, update_copy)
+        update_copy.write_bytes(embedded_payload)
         assert hashlib.sha256(update_copy.read_bytes()).hexdigest() == _UPDATE_ZIP_SHA256
         with zipfile.ZipFile(update_copy) as archive:
             names = set(archive.namelist())
@@ -1631,7 +1633,14 @@ def test_imp23_ca05_real_update_102_to_103_with_dist_releases_zip() -> None:
             assert "backend/app/adapters/embeddings/model_assets.py" in names
             assert "tools/dist/Iniciar-DocLenz.vbs" in names
             assert "tools/dist/Detener-DocLenz.bat" in names
-            assert len(names) == 117 and len(manifest["files"]) == 116
+            assert "tools/dist/README-INSTALACION.txt" in names
+            assert len(names) == 118 and len(manifest["files"]) == 117
+            for excluded in (
+                "tools/dist/Generar-Release.bat",
+                "tools/dist/Instalar-DocLenz.bat",
+                "tools/dist/install-doclenz.ps1",
+            ):
+                assert excluded not in names, excluded
 
         desktop_dir = workdir / "Desktop"
         programs_dir = workdir / "Programs"
@@ -1826,8 +1835,8 @@ def test_imp23_ca05_real_update_102_to_103_with_dist_releases_zip() -> None:
         assert "DocLenz detenido" in stop["stdout"], stop
         _wait_port_closed(port)
         assert _netstat_listening_pids(port) == set()
-        assert source_update.stat().st_size == _UPDATE_ZIP_BYTES
-        assert hashlib.sha256(source_update.read_bytes()).hexdigest() == _UPDATE_ZIP_SHA256
+        assert update_copy.stat().st_size == _UPDATE_ZIP_BYTES
+        assert hashlib.sha256(update_copy.read_bytes()).hexdigest() == _UPDATE_ZIP_SHA256
         assert source_installer.stat().st_size == _INSTALLER_ZIP_BYTES
         assert hashlib.sha256(source_installer.read_bytes()).hexdigest() == _INSTALLER_ZIP_SHA256
 
@@ -1835,6 +1844,7 @@ def test_imp23_ca05_real_update_102_to_103_with_dist_releases_zip() -> None:
             "workdir": workdir.relative_to(PROJECT_ROOT).as_posix(),
             "package_source": "dist-releases",
             "source_zip_unmodified": True,
+            "embedded_payload_from_final_installer": True,
             "update_zip": {
                 "name": _UPDATE_ZIP_NAME,
                 "bytes": _UPDATE_ZIP_BYTES,
@@ -1842,6 +1852,8 @@ def test_imp23_ca05_real_update_102_to_103_with_dist_releases_zip() -> None:
                 "manifest_version": manifest["version"],
                 "entries": len(names),
                 "files": len(manifest["files"]),
+                "tools_dist_readme_included": True,
+                "excluded_tools_dist_absent": True,
             },
             "health_before": health_before,
             "health_before_seconds": before_seconds,

@@ -1,0 +1,26 @@
+IMP23B-T02 - Tester independiente - Suites backend canonicas e invertidas
+Fecha: 2026-12-17 - Base verificada: HEAD 6b11c4e (IMP23B-T01 sobre 0913c59)
+
+== Suite canonica ==
+Comando:
+  backend/.venv/Scripts/python.exe -m pytest -c backend/pyproject.toml tests/unit tests/integration tests/evals -q
+Resultado:
+  1208 passed, 5 skipped, 16 warnings in 862.99s (0:14:22) - EXIT=0
+Incluye pruebas reales Windows managed=True 1.0.3 -> 1.0.4 (ZIP real y derivado) y
+regresion 1.0.2 -> 1.0.3 + lanzador silencioso; 0 fallos.
+
+== Suite invertida ==
+Comando:
+  backend/.venv/Scripts/python.exe -m pytest -c backend/pyproject.toml tests/evals tests/integration tests/unit -q
+Resultado:
+  1208 passed, 5 skipped, 16 warnings in 815.42s (0:13:35) - EXIT=0
+
+== Aritmetica ==
+Base HEAD 0913c59: 1173 passed (1169 IMP23 + 4 hotfix puente) + 5 skipped preexistentes.
+Casos nuevos/ampliados IMP23B-T01: +35
+  - tests/unit/test_imp23b_forward_updater.py: 20
+  - tests/integration/ingestion/test_imp23b_managed_windows.py: 2
+  - tests/unit/test_imp23_scripts_and_release.py: +3
+  - tests/integration/ingestion/test_imp20_update_api.py: +10
+Total esperado y verificado: 1173 + 35 = 1208 passed; 5 skipped preexistentes.
+Tester no modifico pruebas backend ni frontend (solo tests/e2e/).

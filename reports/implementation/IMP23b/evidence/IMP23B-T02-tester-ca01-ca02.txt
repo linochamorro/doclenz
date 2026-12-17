@@ -1,0 +1,62 @@
+IMP23B-T02 - Tester independiente - CA-01 / CA-02 (reejecucion real)
+Fecha: 2026-12-17 - Base verificada: HEAD 6b11c4e (IMP23B-T01 sobre 0913c59)
+Entorno: Windows real, PowerShell 5.1, backend/.venv Python 3.12; copias aisladas bajo tests/.tmp
+eliminadas al cerrar cada prueba. Instalacion real del disco C: no leida/escrita/ejecutada.
+
+== CA-01: whitelist por prefijo tools/dist/ ==
+Pruebas focales ejecutadas (unit + API update):
+  tests/unit/test_imp23b_forward_updater.py (20 casos)
+  tests/unit/test_imp23_scripts_and_release.py
+  tests/unit/test_imp20_build_release.py
+  tests/unit/test_imp22_updater_windows.py
+  tests/unit/test_imp23_legacy_bridge.py
+  tests/integration/ingestion/test_imp20_update_api.py
+Resultado: 84 passed, 2 skipped in 29.22s - EXIT=0.
+
+Cobertura verificada en verde (sin debilitar):
+- Constantes sincronizadas: UPDATE_WHITELIST_EXACT = 5 (VERSION, backend/alembic.ini,
+  backend/pyproject.toml, backend/uv.lock, .env.example); UPDATE_WHITELIST_PREFIXES = 4
+  (backend/app/, backend/alembic/, frontend/dist/, tools/dist/) en updater.py, apply-update.ps1,
+  install-doclenz.ps1 y build-release.py.
+- ZIP con archivo nuevo tools/dist/nota-prueba.txt (y README-INSTALACION.txt / subruta futura):
+  inspect_update_archive y apply_update_api lo aceptan sin 422; apply_staged_update y API real
+  (TestClient) copian tools/dist/nota-prueba.txt con bytes exactos y preservan .env.
+- tools/dist/Generar-Release.bat rechazado case-insensitive en inspect/apply/apply_staged/API y
+  validate_release_entries (4 variantes: Generar-Release.bat, GENERAR-RELEASE.BAT,
+  generar-release.bat, GeNeRaR-rElEaSe.BaT) -> 422 INVALID_UPDATE_ARCHIVE / ReleaseError.
+- Rutas protegidas siguen rechazadas: data/, .env, .env.local, .backups/, *.db, *.sqlite*,
+  docs/sdd/, traversal, absolutas/UNC, symlinks/reparse.
+- PowerShell real de install-doclenz.ps1 y apply-update.ps1: aceptan README-INSTALACION.txt,
+  nota-prueba.txt y rutas futuras bajo tools/dist/; rechazan las 4 variantes de Generar-Release.
+- build-release.py empaqueta tools/dist/ permitidos y omite Generar-Release.bat,
+  Instalar-DocLenz.bat e install-doclenz.ps1; --version 1.0.4 deja VERSION del repo en 1.0.3.
+- Paquetes finales verificados de forma independiente: ver IMP23B-T02-tester-packages.txt.
+
+== CA-02: launch_managed_update() prioriza worker del payload verificado ==
+Cobertura unitaria en verde (tests/unit/test_imp23b_forward_updater.py, 20/20):
+- Prefiere job_dir/payload/tools/dist/apply-update.ps1 cuando existe, es archivo regular, no es
+  reparse y resuelve dentro de job_dir; argv usa -File <staged_script> con shell=False, DEVNULL,
+  close_fds=True y flags CREATE_NEW_PROCESS_GROUP|CREATE_NO_WINDOW.
+- Fallback al apply-update.ps1 instalado si el staged falta, es directorio, es reparse point o
+  escapa del job_dir via junction real.
+- UPDATE_APPLY_FAILED (500) sin Popen si no hay script instalado seguro.
+- API real (TestClient) apply managed prefiere worker del payload tras verificar SHA-256;
+  hash manipulado del worker -> 422 UPDATE_HASH_MISMATCH sin lanzar Popen.
+- Prueba real Windows managed=True 1.0.3 -> 1.0.4 con instalado sustituido por centinela:
+  centinela ausente; apply-update.ps1 final == ZIP; $job/.update-staging limpio.
+
+== Pruebas reales Windows reejecutadas ==
+1) tests/integration/ingestion/test_imp23b_managed_windows.py
+   Resultado: 2 passed, 1 warning in 120.05s - EXIT=0.
+   IMP23B_MANAGED_WINDOWS {"apply_request_seconds": 5.281, "derived_nota_prueba_copied": false, "detener_script_exit_code": 0, "document_preserved": true, "documents_preserved": true, "env_preserved_exact": true, "excluded_dist_scripts_absent": true, "installed_worker_replaced_by_payload": true, "installed_worker_sentinel_absent": true, "job_staging_clean": true, "listeners_after_detener": 0, "log_created": true, "new_pid": 6548, "new_pid_main_window_handle": 0, "old_exit_code": 0, "old_pid": 18084, "old_process_exit_seconds": 1.203, "payload_README_instalacion_copied": true, "payload_worker_used": true, "port": 57208, "preexisting_backup_preserved": true, "preventive_backups_total": 2, "receipts_preserved": true, "relaunch_health_seconds": 15.297, "sentinel_preserved": true, "shortcuts_updated_with_vbs_and_detener": true, "silent_relaunch_main_window_zero": true, "status_applied": true, "update_error_log_absent": true, "users_preserved": true, "version_after": "1.0.4", "version_before": "1.0.3", "workdir_relative": "tests/.tmp/imp23b-managed-a7fd279886ff44a1", "zip_label": "doclenz-update-v1.0.4.zip"}
+   IMP23B_MANAGED_WINDOWS_DERIVED {"apply_request_seconds": 5.985, "derived_nota_prueba_copied": true, "detener_script_exit_code": 0, "document_preserved": true, "documents_preserved": true, "env_preserved_exact": true, "excluded_dist_scripts_absent": true, "installed_worker_replaced_by_payload": true, "installed_worker_sentinel_absent": true, "job_staging_clean": true, "listeners_after_detener": 0, "log_created": true, "new_pid": 16824, "new_pid_main_window_handle": 0, "old_exit_code": 0, "old_pid": 18392, "old_process_exit_seconds": 1.234, "payload_README_instalacion_copied": true, "payload_worker_used": true, "port": 54927, "preexisting_backup_preserved": true, "preventive_backups_total": 2, "receipts_preserved": true, "relaunch_health_seconds": 16.094, "sentinel_preserved": true, "shortcuts_updated_with_vbs_and_detener": true, "silent_relaunch_main_window_zero": true, "status_applied": true, "update_error_log_absent": true, "users_preserved": true, "version_after": "1.0.4", "version_before": "1.0.3", "workdir_relative": "tests/.tmp/imp23b-derived-c2cf8dfc95514f4e", "zip_label": "doclenz-update-v1.0.4-nota.zip"}
+   - Prueba derivada: ZIP v1.0.4 + tools/dist/nota-prueba.txt aplicado en 1 paso en otra copia
+     aislada; bytes exactos copiados (derived_nota_prueba_copied=true); paquetes originales de
+     dist-releases no modificados.
+   - Worker ejecutado desde $job/payload/tools/dist/apply-update.ps1 y $job/.update-staging
+     eliminado (job_staging_clean=true, update_error_log_absent=true).
+2) tests/integration/ingestion/test_imp22_managed_windows.py (regresion 1.0.2 -> 1.0.3)
+   Resultado: 1 passed, 1 warning in 58.47s - EXIT=0.
+   IMP22_MANAGED_WINDOWS {"apply_request_seconds": 5.703, "document_preserved": true, "env_preserved_with_fastembed_key": true, "log_created": true, "new_pid": 19408, "old_exit_code": 0, "old_pid": 17284, "old_process_exit_seconds": 1.312, "port": 50451, "preventive_backups": 1, "receipts_preserved": true, "relaunch_health_seconds": 18.391, "sentinel_preserved": true, "shortcuts_migrated": true, "silent_relaunch_main_window_zero": true, "staging_clean": true, "update_error_log_absent": true, "users_preserved": true, "version_after": "1.0.3", "version_before": "1.0.2", "workdir": "tests/.tmp/imp22-managed-5dc2d328565f49cc"}
+
+Resultado CA-01/CA-02: OK
