@@ -1,0 +1,53 @@
+== IMP24b-AUDITOR - Recalculo independiente de paquetes v1.0.6 ==
+Cobertura: solo lectura de dist-releases/ (arbol no versionado); proyecto sin tocar.
+
+dist_releases_entries = ['doclenz-installer-v1.0.6.zip', 'doclenz-update-v1.0.6.zip']
+dist_releases_exact_2 = True
+[doclenz-update-v1.0.6.zip]
+  size_bytes = 1052751 matches_expected = True
+  sha256 = 65695fc7ae86c89cbececde590c036147f23df4624b3eff3e36c057abaa8e042 matches_expected = True
+[doclenz-installer-v1.0.6.zip]
+  size_bytes = 1051215 matches_expected = True
+  sha256 = 27d7429dde1f44f74ba3b0adb6cd927a805dd09c2e8cab3ad764e478bf4ca7fe matches_expected = True
+
+== UPDATE ZIP ==
+entries_total = 118 entries_unique = 118
+manifest_version = 1.0.6 manifest_app = doclenz manifest_format_version = 1
+manifest_file_count = 117 manifest_unique_paths = 117
+version_file_bytes = b'1.0.6\n'
+hashes_verified_ok = 117/117 hash_mismatches = [] size_mismatches = []
+zip_files_missing_in_manifest = []
+manifest_files_missing_in_zip = []
+prohibited_entries = []
+excluded_present = []
+whitelist_outside = []
+absolute_or_backslash_names = []
+readme_install_present = True
+tools_dist_entries = ['tools/dist/Detener-DocLenz.bat', 'tools/dist/Iniciar-DocLenz.bat', 'tools/dist/Iniciar-DocLenz.vbs', 'tools/dist/README-INSTALACION.txt', 'tools/dist/apply-update.ps1']
+frontend_dist_entries = ['frontend/dist/assets/index-CWxqxa61.css', 'frontend/dist/assets/index-CtolBhUi.js', 'frontend/dist/favicon.svg', 'frontend/dist/index.html', 'frontend/dist/login-hero.png']
+key_entries = {'VERSION': True, 'backend/pyproject.toml': True, 'backend/uv.lock': True, 'backend/app/modules/search/service.py': True, 'backend/app/modules/search/routes.py': True, 'frontend/dist/index.html': True, 'tools/dist/README-INSTALACION.txt': True}
+tree_consistency_checked = 117 (incl. frontend/dist rebuilt by Auditor), mismatches = []
+frontend_dist_zip_matches_rebuilt_tree = True
+files_mentioning_1.0.5 = ['tools/dist/README-INSTALACION.txt'] (README historical mention only)
+frontend_index_referenced_assets = ['assets/index-CWxqxa61.css', 'assets/index-CtolBhUi.js', 'favicon.svg'] all_present = True
+manifest_has_negative_size = False
+
+== INSTALLER ZIP ==
+entries = ['Instalar-DocLenz.bat', 'README-INSTALACION.txt', 'doclenz-update-v1.0.6.zip', 'scripts/install-doclenz.ps1'] total = 4
+matches_expected_4 = True
+embedded_payload_size = 1052751 embedded_payload_sha256 = 65695fc7ae86c89cbececde590c036147f23df4624b3eff3e36c057abaa8e042
+embedded_payload_identical_to_update = True
+installer_bat_identical_to_tree = True
+installer_ps1_identical_to_tree = True
+installer_readme_identical_to_tree = True
+
+== VERSIONES EN ARBOL ==
+VERSION = 1.0.6
+backend_pyproject_version = 1.0.6
+frontend_package_json_version = 1.0.6
+uv_lock_doclenz_backend_version = 1.0.6
+fallback_version = 1.0.6
+
+== RESIDUOS DE VERSION EN ARBOL VERSIONADO ==
+source_hits_1.0.5 = []
+footer_reads_package_json = True

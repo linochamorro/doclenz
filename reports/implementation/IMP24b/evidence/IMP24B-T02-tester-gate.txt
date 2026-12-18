@@ -1,0 +1,11 @@
+IMP24B-T02-tester - Gate E2E Human-Like (tests/e2e/test_e2e_battery.py)
+Comando: backend/.venv/Scripts/python.exe -B -m pytest tests/e2e/test_e2e_battery.py -q
+Puertos aislados: API 18000 / UI 15173 (DOCLENZ_E2E_API_PORT / DOCLENZ_E2E_UI_PORT)
+Resultado pytest: 111 passed in 810.24s (0:13:30), EXIT=0
+Escenarios: 110 total / 110 PASSED / 0 FAILED (111 nodos = 110 escenarios + test_e2e_screenshots)
+Capturas docs/images: 16 (2 renovadas 1440x900 Claro/Oscuro imp-05; 14 preexistentes)
+Network events registrados: 193; HTTP 5xx: 0
+Console events: 194; page_errors: 0
+Mocks/route API: 0 (sin page.route/context.route de API)
+Teardown: port 18000: 0 listeners | port 15173: 0 listeners | workdir removed: yes | capturas reescritas: solo imp-05-viewer-receipt-items-{light,dark}.png
+docs/images restaurado a HEAD (16 PNG imp-*); evidencias laterales renombradas con prefijo IMP24B-T02-tester-battery-*

@@ -1,13 +1,13 @@
-"""IMP24-T03 (CA-01/CA-03): ciclo real aislado v1.0.4 equivalente -> boleta/Evals -> update 1.0.5.
+"""IMP24-T03 (CA-01/CA-03): ciclo real aislado v1.0.5 equivalente -> boleta/Evals -> update 1.0.6.
 
-Extrae el payload embebido v1.0.5 de ``doclenz-installer-v1.0.5.zip`` (sin
+Extrae el payload embebido v1.0.6 de ``doclenz-installer-v1.0.6.zip`` (sin
 tocar la instalacion real), reproduce el layout/whitelist del instalador en
-``tests/.tmp`` con ``VERSION=1.0.4`` (instalacion aislada equivalente a
-v1.0.4) y aplica ``doclenz-update-v1.0.5.zip`` real en un solo paso desde la UI
+``tests/.tmp`` con ``VERSION=1.0.5`` (instalacion aislada equivalente a
+v1.0.5) y aplica ``doclenz-update-v1.0.6.zip`` real en un solo paso desde la UI
 real de Configuracion -> Sistema -> Actualizacion del sistema, con el worker
 instalado sustituido por un centinela. Observa la barra de progreso
 determinada (15 -> 40 -> 45-90 -> 100), el boton deshabilitado tras exito y
-verifica health/Footer/Sistema v1.0.5, busqueda exacta con/sin tilde,
+verifica health/Footer/Sistema v1.0.6, busqueda exacta con/sin tilde,
 datos/usuarios/``.env``/respaldos intactos y reinicio silencioso. Playwright
 real sin mocks; 100 % datos sinteticos.
 """
@@ -50,20 +50,20 @@ EVIDENCE_DIR = (
 )
 EVIDENCE_PREFIX = os.environ.get("DOCLENZ_IMP23B_EVIDENCE_PREFIX", "IMP23B-T02-tester")
 
-_FINAL_INSTALLER_NAME = "doclenz-installer-v1.0.5.zip"
-_FINAL_INSTALLER_BYTES = 1_049_825
-_FINAL_INSTALLER_SHA256 = "269582a6f143dc28e9d1fbedaa2d9536fdac3e3f4c55ef6c66c6365643e49c06"
-_EMBEDDED_PAYLOAD_NAME = "doclenz-update-v1.0.5.zip"
-_EMBEDDED_PAYLOAD_BYTES = 1_051_422
+_FINAL_INSTALLER_NAME = "doclenz-installer-v1.0.6.zip"
+_FINAL_INSTALLER_BYTES = 1_051_215
+_FINAL_INSTALLER_SHA256 = "27d7429dde1f44f74ba3b0adb6cd927a805dd09c2e8cab3ad764e478bf4ca7fe"
+_EMBEDDED_PAYLOAD_NAME = "doclenz-update-v1.0.6.zip"
+_EMBEDDED_PAYLOAD_BYTES = 1_052_751
 _EMBEDDED_PAYLOAD_SHA256 = (
-    "b331957b0c51fe3f4cbcd994417e252696e694858bc098d169d48986e2bac7eb"
+    "65695fc7ae86c89cbececde590c036147f23df4624b3eff3e36c057abaa8e042"
 )
-_FINAL_UPDATE_NAME = "doclenz-update-v1.0.5.zip"
-_FINAL_UPDATE_BYTES = 1_051_422
-_FINAL_UPDATE_SHA256 = "b331957b0c51fe3f4cbcd994417e252696e694858bc098d169d48986e2bac7eb"
+_FINAL_UPDATE_NAME = "doclenz-update-v1.0.6.zip"
+_FINAL_UPDATE_BYTES = 1_052_751
+_FINAL_UPDATE_SHA256 = "65695fc7ae86c89cbececde590c036147f23df4624b3eff3e36c057abaa8e042"
 
-_EXPECTED_VERSION_BEFORE = "1.0.4"
-_EXPECTED_VERSION_AFTER = "1.0.5"
+_EXPECTED_VERSION_BEFORE = "1.0.5"
+_EXPECTED_VERSION_AFTER = "1.0.6"
 _EXCLUDED_DIST_BASENAMES = (
     "Generar-Release.bat",
     "Instalar-DocLenz.bat",
@@ -502,11 +502,11 @@ def _child_env(env_values: dict[str, str], *, extra: dict[str, str] | None = Non
 
 
 def _prepare_final_install(workdir: Path, port: int, repo_python: Path) -> dict[str, Any]:
-    """Reproduce en aislamiento el layout del instalador final v1.0.5.
+    """Reproduce en aislamiento el layout del instalador final v1.0.6.
 
-    El payload v1.0.5 se extrae del instalador final y se escribe con
-    ``VERSION=1.0.4`` para representar una instalacion aislada equivalente a
-    v1.0.4 lista para actualizar directo a v1.0.5 en un solo paso.
+    El payload v1.0.6 se extrae del instalador final y se escribe con
+    ``VERSION=1.0.5`` para representar una instalacion aislada equivalente a
+    v1.0.5 lista para actualizar directo a v1.0.6 en un solo paso.
     """
 
     workdir.mkdir(parents=True, exist_ok=True)
@@ -544,7 +544,7 @@ def _prepare_final_install(workdir: Path, port: int, repo_python: Path) -> dict[
         manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
         assert len(names) == 118 and len(manifest["files"]) == 117
         assert manifest["version"] == _EXPECTED_VERSION_AFTER
-        assert archive.read("VERSION") == b"1.0.5\n"
+        assert archive.read("VERSION") == b"1.0.6\n"
         assert "tools/dist/README-INSTALACION.txt" in names
         for excluded in _EXCLUDED_DIST_BASENAMES:
             assert f"tools/dist/{excluded}" not in names, excluded
@@ -561,7 +561,7 @@ def _prepare_final_install(workdir: Path, port: int, repo_python: Path) -> dict[
             target = app_root / Path(*parts)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
-    # Instalacion aislada equivalente a v1.0.4 (antes de la actualizacion).
+    # Instalacion aislada equivalente a v1.0.5 (antes de la actualizacion).
     (app_root / "VERSION").write_text(f"{_EXPECTED_VERSION_BEFORE}\n", encoding="utf-8")
 
     update_copy = workdir / _FINAL_UPDATE_NAME
@@ -1025,7 +1025,7 @@ _PROGRESS_OBSERVER_JS = """() => {
     not _WINDOWS_READY,
     reason="Ciclo real aislado CA-03 solo disponible en Windows con PowerShell y wscript",
 )
-def test_imp24_ca03_clean_install_v104_boleta_evals_update_v105() -> None:
+def test_imp24_ca03_clean_install_v105_boleta_evals_update_v106() -> None:
     port = _free_port()
     workdir = TESTS_TMP / f"imp24-ca03-{uuid4().hex[:16]}"
     workdir.mkdir(parents=True)
@@ -1114,8 +1114,8 @@ def test_imp24_ca03_clean_install_v104_boleta_evals_update_v105() -> None:
                 page.wait_for_selector("footer.footer", timeout=30_000)
                 login_footer = page.locator('[data-testid="footer-version"]').inner_text().strip()
                 assert login_footer == f"DocLenz v{_EXPECTED_VERSION_BEFORE}", login_footer
-                captures["login_v104"] = _screenshot(
-                    page, f"{EVIDENCE_PREFIX}-ca03-login-v104.png"
+                captures["login_v105"] = _screenshot(
+                    page, f"{EVIDENCE_PREFIX}-ca03-login-v105.png"
                 )
                 _login_ui(page, origin)
                 page.wait_for_function(
@@ -1240,7 +1240,7 @@ def test_imp24_ca03_clean_install_v104_boleta_evals_update_v105() -> None:
                 worker_marker = app_root / "data" / "installed-worker-used.txt"
                 assert not worker_marker.exists()
 
-                # --- Actualizacion real v1.0.4 -> v1.0.5 desde la UI ---
+                # --- Actualizacion real v1.0.5 -> v1.0.6 desde la UI ---
                 page.goto(origin + "/settings", wait_until="domcontentloaded")
                 page.wait_for_selector(".app-shell .topbar", timeout=30_000)
                 page.locator("#settings-tab-system").click()
@@ -1266,7 +1266,7 @@ def test_imp24_ca03_clean_install_v104_boleta_evals_update_v105() -> None:
                     timeout=30_000,
                 )
                 captures["system_before"] = _screenshot(
-                    page, f"{EVIDENCE_PREFIX}-ca03-system-v104.png"
+                    page, f"{EVIDENCE_PREFIX}-ca03-system-v105.png"
                 )
 
                 page.evaluate(_PROGRESS_OBSERVER_JS)
@@ -1550,7 +1550,7 @@ def test_imp24_ca03_clean_install_v104_boleta_evals_update_v105() -> None:
                     assert target.read_bytes() == content, relative
                 for excluded_name in _EXCLUDED_DIST_BASENAMES:
                     assert not (app_root / "tools" / "dist" / excluded_name).exists()
-                assert (app_root / "VERSION").read_text(encoding="utf-8") == "1.0.5\n"
+                assert (app_root / "VERSION").read_text(encoding="utf-8") == "1.0.6\n"
                 staging = app_root / ".update-staging"
                 assert not staging.exists() or list(staging.iterdir()) == []
                 assert list(app_root.rglob("update-error.log")) == []
@@ -1646,6 +1646,43 @@ def test_imp24_ca03_clean_install_v104_boleta_evals_update_v105() -> None:
                     accent_pair["plain"]["document_id"],
                 } <= non_exact_ids, non_exact
 
+                # IMP24B: busqueda por campo/exacta y titulo coherente tras 1.0.6.
+                field_exact = expect(
+                    admin.request(
+                        "POST",
+                        "/api/v1/search?exact=true&field=issuer_name",
+                        json_body={"query": "BOTICA PR\u00d3CERES FARMA", "mode": "hybrid"},
+                    ),
+                    200,
+                ).json()
+                assert field_exact["total"] == 1, field_exact
+                assert [
+                    item["document_id"] for item in field_exact["items"]
+                ] == [accent_pair["accented"]["document_id"]], field_exact
+                assert "BOTICA PR\u00d3CERES FARMA" in field_exact["items"][0]["title"]
+                field_normalized = expect(
+                    admin.request(
+                        "POST",
+                        "/api/v1/search?field=issuer_name",
+                        json_body={"query": "BOTICA PROCERES FARMA", "mode": "hybrid"},
+                    ),
+                    200,
+                ).json()
+                assert field_normalized["total"] == 2, field_normalized
+                assert {item["document_id"] for item in field_normalized["items"]} == {
+                    accent_pair["accented"]["document_id"],
+                    accent_pair["plain"]["document_id"],
+                }
+                field_items_isolated = expect(
+                    admin.request(
+                        "POST",
+                        "/api/v1/search?exact=true&field=items",
+                        json_body={"query": "BOTICA PR\u00d3CERES FARMA", "mode": "hybrid"},
+                    ),
+                    200,
+                ).json()
+                assert field_items_isolated["total"] == 0, field_items_isolated
+
                 connection = sqlite3.connect(
                     f"file:{root['db_file'].as_posix()}?mode=ro", uri=True
                 )
@@ -1709,9 +1746,69 @@ def test_imp24_ca03_clean_install_v104_boleta_evals_update_v105() -> None:
                     arg=f"Current version: v{_EXPECTED_VERSION_AFTER}",
                     timeout=30_000,
                 )
-                captures["footer_v105"] = _screenshot(
-                    page, f"{EVIDENCE_PREFIX}-ca03-footer-v105.png"
+                captures["footer_v106"] = _screenshot(
+                    page, f"{EVIDENCE_PREFIX}-ca03-footer-v106.png"
                 )
+
+                # IMP24B: busqueda por campo/exacta y resaltado de frase completa
+                # sobre la UI real del servicio reiniciado v1.0.6.
+                page.set_viewport_size({"width": 1440, "height": 900})
+                page.goto(origin + "/search", wait_until="domcontentloaded")
+                page.wait_for_selector(".search-form", timeout=30_000)
+                assert page.locator("#search-field").is_visible()
+                assert page.locator("#search-exact").is_visible()
+                option_pairs = page.locator("#search-field option").evaluate_all(
+                    "(options) => options.map((option) => [option.value, option.textContent.trim()])"
+                )
+                assert [pair[0] for pair in option_pairs] == [
+                    "all",
+                    "issuer_name",
+                    "issuer_ruc",
+                    "customer_name",
+                    "customer_doc_number",
+                    "receipt_number",
+                    "items",
+                ], option_pairs
+                assert len(option_pairs) == 7
+                page.select_option("#search-field", "issuer_name")
+                page.fill("#search-query", "BOTICA PR\u00d3CERES FARMA")
+                page.check("#search-exact")
+                with page.expect_response(
+                    lambda response: "/api/v1/search" in response.url
+                    and response.request.method == "POST"
+                    and "exact=true" in response.url
+                    and "field=issuer_name" in response.url,
+                    timeout=90_000,
+                ) as field_ui_info:
+                    page.locator(".search-form button[type=submit]").click()
+                field_ui_response = field_ui_info.value
+                assert field_ui_response.status == 200, field_ui_response.text()[:400]
+                field_ui_body = field_ui_response.json()
+                assert field_ui_body["total"] == 1, field_ui_body
+                assert [
+                    item["document_id"] for item in field_ui_body["items"]
+                ] == [accent_pair["accented"]["document_id"]], field_ui_body
+                page.wait_for_function(
+                    "(count) => document.querySelectorAll('.result-list .result-card').length === count",
+                    arg=1,
+                    timeout=60_000,
+                )
+                field_marks = [
+                    text.casefold()
+                    for text in page.locator(
+                        '[data-testid="search-result-list"] mark'
+                    ).all_inner_texts()
+                ]
+                assert field_marks, "no marks rendered after update"
+                assert all(
+                    mark == "botica pr\u00f3ceres farma" for mark in field_marks
+                ), field_marks
+                assert not any(mark in {"botica", "farma"} for mark in field_marks)
+                field_card_text = page.locator(
+                    '[data-testid="search-result-list"]'
+                ).inner_text()
+                assert "BOTICA PR\u00d3CERES FARMA" in field_card_text
+                assert "BOTICA PROCERES FARMA" not in field_card_text
                 assert events["page_errors"] == [], events["page_errors"]
                 assert events["server_errors"] == [], events["server_errors"]
             finally:
@@ -1734,7 +1831,7 @@ def test_imp24_ca03_clean_install_v104_boleta_evals_update_v105() -> None:
 
         details = {
             "workdir": workdir.relative_to(PROJECT_ROOT).as_posix(),
-            "instalacion": "aislada-equivalente-v1.0.4-desde-payload-embebido-instalador-final",
+            "instalacion": "aislada-equivalente-v1.0.5-desde-payload-embebido-instalador-final",
             "installer_zip": {
                 "name": _FINAL_INSTALLER_NAME,
                 "bytes": _FINAL_INSTALLER_BYTES,
@@ -1743,7 +1840,7 @@ def test_imp24_ca03_clean_install_v104_boleta_evals_update_v105() -> None:
                     "name": _EMBEDDED_PAYLOAD_NAME,
                     "bytes": _EMBEDDED_PAYLOAD_BYTES,
                     "sha256": _EMBEDDED_PAYLOAD_SHA256,
-                    "manifest_version": "1.0.5",
+                    "manifest_version": "1.0.6",
                     "entries": 118,
                     "files": 117,
                     "identical_to_update": True,
@@ -1753,7 +1850,7 @@ def test_imp24_ca03_clean_install_v104_boleta_evals_update_v105() -> None:
                 "name": _FINAL_UPDATE_NAME,
                 "bytes": _FINAL_UPDATE_BYTES,
                 "sha256": _FINAL_UPDATE_SHA256,
-                "manifest_version": "1.0.5",
+                "manifest_version": "1.0.6",
                 "entries": 118,
                 "files": 117,
             },
@@ -1826,6 +1923,12 @@ def test_imp24_ca03_clean_install_v104_boleta_evals_update_v105() -> None:
                 "plain_total": exact_plain["total"],
                 "plain_document_id": accent_pair["plain"]["document_id"],
                 "non_exact_ids_contains_pair": True,
+                "field_issuer_name_exact_total": field_exact["total"],
+                "field_issuer_name_normalized_total": field_normalized["total"],
+                "field_items_isolated_total": field_items_isolated["total"],
+                "ui_field_exact_after_update_total": field_ui_body["total"],
+                "ui_field_select_options": len(option_pairs),
+                "ui_full_phrase_marks_only": True,
             },
             "payload_worker": {
                 "installed_worker_replaced_by_payload": True,

@@ -1,0 +1,25 @@
+$ vitest run ../tests/frontend/imp24b-t01-search-field-ui.test.tsx ../tests/frontend/imp24b-t01-search-field-api.test.tsx ../tests/frontend/imp24-t02-exact-search-api.test.tsx ../tests/frontend/imp24-t02-exact-search-ui.test.tsx ../tests/frontend/imp24-t02-update-progress.test.tsx ../tests/frontend/imp23-t02-footer.test.tsx ../tests/frontend/imp22-t02-footer.test.tsx
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:15056) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16316) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17072) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16304) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:5680) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:6532) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14196) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  7 passed (7)
+      Tests  57 passed (57)
+   Start at  23:58:18
+   Duration  15.58s (transform 12.35s, setup 8.36s, import 18.69s, tests 16.29s, environment 27.42s)
+
+EXIT=0

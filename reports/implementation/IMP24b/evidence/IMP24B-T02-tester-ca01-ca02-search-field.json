@@ -1,0 +1,278 @@
+{
+  "api": {
+    "all_exact_false_hybrid_ids": [
+      "0faaac5b-ec3e-4e8f-bfec-049213e3972a",
+      "1cae973a-9fb8-4b39-8f3d-8baac10bf2ec",
+      "77d6dcef-019e-468b-85fb-6b2e42fb89b6",
+      "a91fc0d5-6f88-4458-bee5-7eb0974e33dd"
+    ],
+    "all_exact_false_hybrid_total": 4,
+    "exact_all_excludes_stale_title_and_ocr_noise": true,
+    "exact_all_title_coherent": "Factura F100-00000101 — BOTICA PRÓCERES FARMA",
+    "exact_all_total": 1,
+    "exact_issuer_name_total": 1,
+    "exact_plain_excludes_accented": true,
+    "field_exact_false_normalized_total": 2,
+    "field_items_exact_false_normalized_total": 1,
+    "isolation": {
+      "customer_doc_number": {
+        "cross_query": "20555555551",
+        "cross_total": 0,
+        "positive_document_id": "0faaac5b-ec3e-4e8f-bfec-049213e3972a",
+        "positive_total": 1
+      },
+      "customer_name": {
+        "cross_query": "F100-00000101",
+        "cross_total": 0,
+        "positive_document_id": "0faaac5b-ec3e-4e8f-bfec-049213e3972a",
+        "positive_total": 1
+      },
+      "issuer_name": {
+        "cross_query": "JARABE PEDIÁTRICO ZETA",
+        "cross_total": 0,
+        "positive_document_id": "0faaac5b-ec3e-4e8f-bfec-049213e3972a",
+        "positive_total": 1
+      },
+      "issuer_ruc": {
+        "cross_query": "CLIENTE ALFA ÚNICO",
+        "cross_total": 0,
+        "positive_document_id": "0faaac5b-ec3e-4e8f-bfec-049213e3972a",
+        "positive_total": 1
+      },
+      "items": {
+        "cross_query": "BOTICA PRÓCERES FARMA",
+        "cross_total": 0,
+        "positive_document_id": "0faaac5b-ec3e-4e8f-bfec-049213e3972a",
+        "positive_total": 1
+      },
+      "receipt_number": {
+        "cross_query": "70888999",
+        "cross_total": 0,
+        "positive_document_id": "0faaac5b-ec3e-4e8f-bfec-049213e3972a",
+        "positive_total": 1
+      }
+    },
+    "stale_title_card_coherent": "Boleta B001-00025891 — BOTICA PROCERES FARMA"
+  },
+  "browser": {
+    "console_errors_expected_4xx": 1,
+    "mocks": 0,
+    "page_errors": [],
+    "search_requests": 16,
+    "server_errors": []
+  },
+  "captures": {
+    "desktop_light_es": {
+      "bytes": 53799,
+      "captured": true,
+      "file": "IMP24B-T02-tester-ca02-search-field-1440-light-es.png"
+    },
+    "mobile_dark_en": {
+      "bytes": 26381,
+      "captured": true,
+      "file": "IMP24B-T02-tester-ca02-search-field-360x800-dark-en.png"
+    },
+    "mobile_light_es": {
+      "bytes": 23222,
+      "captured": true,
+      "file": "IMP24B-T02-tester-ca02-search-field-360x800-light-es.png"
+    }
+  },
+  "server": {
+    "health": {
+      "db_backend": "sqlite",
+      "llm_enabled": false,
+      "status": "ok",
+      "version": "1.0.6"
+    },
+    "health_seconds": 4.859,
+    "port": 64861
+  },
+  "synthetic_documents": {
+    "gamma": {
+      "document_id": "a91fc0d5-6f88-4458-bee5-7eb0974e33dd",
+      "issuer_name": "FARMACIA GAMMA ÚNICA"
+    },
+    "noise_ocr": {
+      "document_id": "1cae973a-9fb8-4b39-8f3d-8baac10bf2ec",
+      "issuer_name": "EMISOR DISTINTO S.A.C."
+    },
+    "real": {
+      "customer_doc_number": "70888999",
+      "customer_name": "CLIENTE ALFA ÚNICO",
+      "document_id": "0faaac5b-ec3e-4e8f-bfec-049213e3972a",
+      "issuer_name": "BOTICA PRÓCERES FARMA",
+      "issuer_ruc": "20555555551",
+      "items": [
+        "JARABE PEDIÁTRICO ZETA"
+      ],
+      "receipt_number": "F100-00000101"
+    },
+    "stale_title": {
+      "document_id": "77d6dcef-019e-468b-85fb-6b2e42fb89b6",
+      "document_title": "Boleta B001-00025891 — BOTICA PRÓCERES FARMA",
+      "issuer_name": "BOTICA PROCERES FARMA",
+      "receipt_number": "B001-00025891"
+    },
+    "total": 4
+  },
+  "ui": {
+    "all_exact_false_hybrid": {
+      "includes_ocr_noise": true,
+      "total": 4
+    },
+    "bulk_edit_and_title_coherent": {
+      "exact_all_still_excludes_stale_title": true,
+      "exact_search_new_issuer_total": 1,
+      "new_issuer": "BOTICA PRÓCERES FARMA SEDE SUR",
+      "selected_document_id": "0faaac5b-ec3e-4e8f-bfec-049213e3972a",
+      "stale_title_preserved_other": true,
+      "title_after_edit": "Factura F100-00000101 — BOTICA PRÓCERES FARMA SEDE SUR",
+      "updated_ids": [
+        "0faaac5b-ec3e-4e8f-bfec-049213e3972a"
+      ]
+    },
+    "controls_under_bar": {
+      "exactCount": 1,
+      "exactInFieldset": false,
+      "exactLabel": "Búsqueda exacta (distingue tildes)",
+      "exactVisible": true,
+      "fieldCount": 1,
+      "fieldInFieldset": false,
+      "fieldLabel": "Buscar en:",
+      "fieldVisible": true,
+      "fieldsetTop": 436,
+      "options": [
+        [
+          "all",
+          "Todos los campos"
+        ],
+        [
+          "issuer_name",
+          "Razón social del emisor"
+        ],
+        [
+          "issuer_ruc",
+          "RUC del emisor"
+        ],
+        [
+          "customer_name",
+          "Nombre del cliente"
+        ],
+        [
+          "customer_doc_number",
+          "Documento del cliente"
+        ],
+        [
+          "receipt_number",
+          "N.º de comprobante"
+        ],
+        [
+          "items",
+          "Productos / ítems"
+        ]
+      ],
+      "queryBottom": 344,
+      "scopeTop": 358
+    },
+    "exact_all_excludes_stale_title": {
+      "marks": [
+        "botica próceres farma"
+      ],
+      "stale_absent": true,
+      "total": 1
+    },
+    "exact_issuer_name_excludes_stale_title": {
+      "marks": [
+        "botica próceres farma"
+      ],
+      "total": 1
+    },
+    "exact_issuer_name_plain_only_stale": {
+      "total": 1
+    },
+    "field_exact_false_normalizes_accents": {
+      "ids": [
+        "0faaac5b-ec3e-4e8f-bfec-049213e3972a",
+        "77d6dcef-019e-468b-85fb-6b2e42fb89b6"
+      ],
+      "titles_coherent": true,
+      "total": 2
+    },
+    "field_isolation_ui": {
+      "customer_doc_number": {
+        "document_id": "0faaac5b-ec3e-4e8f-bfec-049213e3972a",
+        "total": 1
+      },
+      "customer_name": {
+        "document_id": "0faaac5b-ec3e-4e8f-bfec-049213e3972a",
+        "total": 1
+      },
+      "issuer_name": {
+        "document_id": "0faaac5b-ec3e-4e8f-bfec-049213e3972a",
+        "total": 1
+      },
+      "issuer_ruc": {
+        "document_id": "0faaac5b-ec3e-4e8f-bfec-049213e3972a",
+        "total": 1
+      },
+      "items": {
+        "document_id": "0faaac5b-ec3e-4e8f-bfec-049213e3972a",
+        "total": 1
+      },
+      "receipt_number": {
+        "document_id": "0faaac5b-ec3e-4e8f-bfec-049213e3972a",
+        "total": 1
+      }
+    },
+    "field_items_exact_false_normalizes": {
+      "total": 1
+    },
+    "persistence_back_field_exact": {
+      "exact": true,
+      "field": "issuer_ruc",
+      "query": "20555555551",
+      "results": 1
+    },
+    "responsive_360": [
+      {
+        "exact_label": "Búsqueda exacta (distingue tildes)",
+        "field_label": "Buscar en:",
+        "lang": "es",
+        "options": 7,
+        "overflow": 0,
+        "theme": "light",
+        "viewport": "360x800"
+      },
+      {
+        "exact_label": "Búsqueda exacta (distingue tildes)",
+        "field_label": "Buscar en:",
+        "lang": "es",
+        "options": 7,
+        "overflow": 0,
+        "theme": "dark",
+        "viewport": "360x800"
+      },
+      {
+        "exact_label": "Exact match (accent-sensitive)",
+        "field_label": "Search in:",
+        "lang": "en",
+        "options": 7,
+        "overflow": 0,
+        "theme": "light",
+        "viewport": "360x800"
+      },
+      {
+        "exact_label": "Exact match (accent-sensitive)",
+        "field_label": "Search in:",
+        "lang": "en",
+        "options": 7,
+        "overflow": 0,
+        "theme": "dark",
+        "viewport": "360x800"
+      }
+    ]
+  },
+  "version": "1.0.6",
+  "workdir": "tests/.tmp/imp24b-search-235b62873d9c43ae"
+}

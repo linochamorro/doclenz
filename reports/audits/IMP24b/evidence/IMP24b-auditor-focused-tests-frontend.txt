@@ -1,0 +1,30 @@
+== IMP24b-AUDITOR - Pruebas focalizadas frontend (sin Gate E2E ni servidores) ==
+Fecha: 2026-12-17 - Cobertura: HEAD 6cff68c
+
+[2] frontend focalizado: IMP24b + IMP24 + safe-highlight + footer version/regresion:
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:10524) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2232) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13620) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:12376) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18472) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18600) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15624) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10808) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  8 passed (8)
+      Tests  60 passed (60)
+   Start at  00:02:50
+   Duration  9.71s (transform 7.96s, setup 6.34s, import 13.53s, tests 10.98s, environment 19.37s)
+
+EXIT=0

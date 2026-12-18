@@ -4,9 +4,9 @@
   aislado (SQLite/almacen bajo `tests/.tmp`, sin mocks de API): par con y sin
   tilde, exclusion de resultados solo-OCR/semanticos, resaltado exacto, filtros,
   paginacion, persistencia con «Atras», edicion en lote y ES/EN/360 px.
-- CA-01/CA-03: actualizacion real en 1 solo paso v1.0.4 -> v1.0.5 en copia
+- CA-01/CA-03: actualizacion real en 1 solo paso v1.0.5 -> v1.0.6 en copia
   aislada equivalente desde el payload embebido del instalador final
-  `dist-releases/doclenz-installer-v1.0.5.zip`, con la barra de progreso real
+  `dist-releases/doclenz-installer-v1.0.6.zip`, con la barra de progreso real
   (<progress> 15 -> 40 -> 45-90 -> 100, ARIA, boton deshabilitado tras exito,
   ES/EN, Claro/Oscuro y 360 px), worker instalado sustituido por centinela,
   reinicio silencioso, datos intactos y busqueda exacta tras el reinicio.
@@ -62,15 +62,15 @@ EVIDENCE_DIR = (
 )
 EVIDENCE_PREFIX = os.environ.get("DOCLENZ_IMP24_EVIDENCE_PREFIX", "IMP24-T03-tester")
 
-_EXPECTED_VERSION = "1.0.5"
-_EXPECTED_VERSION_BEFORE = "1.0.4"
-_EXPECTED_VERSION_AFTER = "1.0.5"
-_FINAL_INSTALLER_NAME = "doclenz-installer-v1.0.5.zip"
-_FINAL_INSTALLER_BYTES = 1_049_825
-_FINAL_INSTALLER_SHA256 = "269582a6f143dc28e9d1fbedaa2d9536fdac3e3f4c55ef6c66c6365643e49c06"
-_FINAL_UPDATE_NAME = "doclenz-update-v1.0.5.zip"
-_FINAL_UPDATE_BYTES = 1_051_422
-_FINAL_UPDATE_SHA256 = "b331957b0c51fe3f4cbcd994417e252696e694858bc098d169d48986e2bac7eb"
+_EXPECTED_VERSION = "1.0.6"
+_EXPECTED_VERSION_BEFORE = "1.0.5"
+_EXPECTED_VERSION_AFTER = "1.0.6"
+_FINAL_INSTALLER_NAME = "doclenz-installer-v1.0.6.zip"
+_FINAL_INSTALLER_BYTES = 1_051_215
+_FINAL_INSTALLER_SHA256 = "27d7429dde1f44f74ba3b0adb6cd927a805dd09c2e8cab3ad764e478bf4ca7fe"
+_FINAL_UPDATE_NAME = "doclenz-update-v1.0.6.zip"
+_FINAL_UPDATE_BYTES = 1_052_751
+_FINAL_UPDATE_SHA256 = "65695fc7ae86c89cbececde590c036147f23df4624b3eff3e36c057abaa8e042"
 _ACCENTED_ISSUER = "BOTICA PRÓCERES FARMA"
 _PLAIN_ISSUER = "BOTICA PROCERES FARMA"
 _NOISE_ISSUER = "EMISOR DISTINTO S.A.C."
@@ -443,7 +443,7 @@ def _seed_isolated_production(workdir: Path, *, port: int) -> dict[str, Any]:
         except (httpx.HTTPError, ValueError):
             pass
         time.sleep(0.25)
-    assert health is not None, "health did not return version 1.0.5"
+    assert health is not None, "health did not return version 1.0.6"
     return {
         "app_root": app_root,
         "data_dir": data_dir,
@@ -752,8 +752,12 @@ def test_imp24_ca02_exact_search_live_playwright() -> None:
                     text.casefold()
                     for text in page.locator('[data-testid="search-result-list"] mark').all_inner_texts()
                 ]
-                assert any(mark == "próceres" for mark in marks), marks
-                assert not any(mark == "proceres" for mark in marks), marks
+                assert marks and all(
+                    mark == _ACCENTED_ISSUER.casefold() for mark in marks
+                ), marks
+                assert not any(
+                    mark in {"botica", "farma", "próceres", "proceres"} for mark in marks
+                ), marks
                 captures["exact_results"] = _screenshot(
                     page,
                     f"{EVIDENCE_PREFIX}-ca02-search-exact-results.png",
@@ -1083,7 +1087,7 @@ def test_imp24_ca02_exact_search_live_playwright() -> None:
     not _WINDOWS_READY,
     reason="Actualizacion real aislada CA-01/CA-03 solo disponible en Windows",
 )
-def test_imp24_ca01_ca03_real_update_v104_to_v105_progress_360_dark_en() -> None:
+def test_imp24_ca01_ca03_real_update_v105_to_v106_progress_360_dark_en() -> None:
     port = _free_port()
     workdir = TESTS_TMP / f"imp24-ca03-{uuid4().hex[:10]}"
     origin = f"http://127.0.0.1:{port}"
@@ -1225,7 +1229,7 @@ def test_imp24_ca01_ca03_real_update_v104_to_v105_progress_360_dark_en() -> None
                 assert _measure_overflow(page) <= 0
                 captures["system_before_360_dark_en"] = _screenshot(
                     page,
-                    f"{EVIDENCE_PREFIX}-ca01-system-v104-360x800-dark-en.png",
+                    f"{EVIDENCE_PREFIX}-ca01-system-v105-360x800-dark-en.png",
                     replacements,
                 )
 
@@ -1530,7 +1534,7 @@ def test_imp24_ca01_ca03_real_update_v104_to_v105_progress_360_dark_en() -> None
                     assert target.read_bytes() == content, relative
                 for excluded_name in imp23b._EXCLUDED_DIST_BASENAMES:
                     assert not (app_root / "tools" / "dist" / excluded_name).exists()
-                assert (app_root / "VERSION").read_text(encoding="utf-8") == "1.0.5\n"
+                assert (app_root / "VERSION").read_text(encoding="utf-8") == "1.0.6\n"
                 staging = app_root / ".update-staging"
                 assert not staging.exists() or list(staging.iterdir()) == []
                 assert list(app_root.rglob("update-error.log")) == []
@@ -1618,6 +1622,45 @@ def test_imp24_ca01_ca03_real_update_v104_to_v105_progress_360_dark_en() -> None
                     accent_pair["plain"]["document_id"],
                 } <= non_exact_ids, non_exact
 
+                # IMP24B: busqueda por campo y exacta sobre el servicio actualizado.
+                field_exact = expect(
+                    admin.request(
+                        "POST",
+                        "/api/v1/search?exact=true&field=issuer_name",
+                        json_body={"query": _ACCENTED_ISSUER, "mode": "hybrid"},
+                    ),
+                    200,
+                ).json()
+                assert field_exact["total"] == 1, field_exact
+                assert [
+                    item["document_id"] for item in field_exact["items"]
+                ] == [accent_pair["accented"]["document_id"]], field_exact
+                assert _ACCENTED_ISSUER in field_exact["items"][0]["title"]
+                assert "PROCERES" not in field_exact["items"][0]["title"]
+                assert _ACCENTED_ISSUER in field_exact["items"][0]["citation"]
+                field_normalized = expect(
+                    admin.request(
+                        "POST",
+                        "/api/v1/search?field=issuer_name",
+                        json_body={"query": _PLAIN_ISSUER, "mode": "hybrid"},
+                    ),
+                    200,
+                ).json()
+                assert field_normalized["total"] == 2, field_normalized
+                assert {item["document_id"] for item in field_normalized["items"]} == {
+                    accent_pair["accented"]["document_id"],
+                    accent_pair["plain"]["document_id"],
+                }
+                field_items_isolated = expect(
+                    admin.request(
+                        "POST",
+                        "/api/v1/search?exact=true&field=items",
+                        json_body={"query": _ACCENTED_ISSUER, "mode": "hybrid"},
+                    ),
+                    200,
+                ).json()
+                assert field_items_isolated["total"] == 0, field_items_isolated
+
                 connection = sqlite3.connect(
                     f"file:{root['db_file'].as_posix()}?mode=ro", uri=True
                 )
@@ -1679,6 +1722,48 @@ def test_imp24_ca01_ca03_real_update_v104_to_v105_progress_360_dark_en() -> None
                     arg=f"Versión actual: v{_EXPECTED_VERSION_AFTER}",
                     timeout=30_000,
                 )
+
+                # IMP24B: busqueda por campo/exacta y resaltado de frase completa
+                # sobre la UI real servida por el servicio reiniciado v1.0.6.
+                page.goto(origin + "/search", wait_until="domcontentloaded")
+                page.wait_for_selector(".search-form", timeout=30_000)
+                assert page.locator("#search-field").is_visible()
+                assert page.locator("#search-exact").is_visible()
+                page.select_option("#search-field", "issuer_name")
+                page.fill("#search-query", _ACCENTED_ISSUER)
+                page.check("#search-exact")
+                with page.expect_response(
+                    lambda response: "/api/v1/search" in response.url
+                    and response.request.method == "POST"
+                    and "exact=true" in response.url
+                    and "field=issuer_name" in response.url,
+                    timeout=90_000,
+                ) as field_ui_info:
+                    _submit_search(page)
+                field_ui_response = field_ui_info.value
+                assert field_ui_response.status == 200, field_ui_response.text()[:400]
+                field_ui_body = field_ui_response.json()
+                assert field_ui_body["total"] == 1, field_ui_body
+                assert [
+                    item["document_id"] for item in field_ui_body["items"]
+                ] == [accent_pair["accented"]["document_id"]], field_ui_body
+                _wait_card_count(page, 1)
+                field_marks = [
+                    text.casefold()
+                    for text in page.locator(
+                        '[data-testid="search-result-list"] mark'
+                    ).all_inner_texts()
+                ]
+                assert field_marks, "no marks rendered after update"
+                assert all(mark == _ACCENTED_ISSUER.casefold() for mark in field_marks), (
+                    field_marks
+                )
+                assert not any(mark in {"botica", "farma"} for mark in field_marks)
+                field_card_text = page.locator(
+                    '[data-testid="search-result-list"]'
+                ).inner_text()
+                assert _ACCENTED_ISSUER in field_card_text
+                assert _PLAIN_ISSUER not in field_card_text
                 assert events["page_errors"] == [], events["page_errors"]
                 assert events["server_errors"] == [], events["server_errors"]
             finally:
@@ -1701,7 +1786,7 @@ def test_imp24_ca01_ca03_real_update_v104_to_v105_progress_360_dark_en() -> None
 
         details = {
             "workdir": workdir.relative_to(PROJECT_ROOT).as_posix(),
-            "instalacion": "aislada-equivalente-v1.0.4-desde-payload-embebido-instalador-final",
+            "instalacion": "aislada-equivalente-v1.0.5-desde-payload-embebido-instalador-final",
             "installer_zip": {
                 "name": _FINAL_INSTALLER_NAME,
                 "bytes": _FINAL_INSTALLER_BYTES,
@@ -1777,6 +1862,12 @@ def test_imp24_ca01_ca03_real_update_v104_to_v105_progress_360_dark_en() -> None
                 "plain_total": exact_plain["total"],
                 "plain_document_id": accent_pair["plain"]["document_id"],
                 "non_exact_ids_contains_pair": True,
+                "field_issuer_name_exact_total": field_exact["total"],
+                "field_issuer_name_exact_title_coherent": True,
+                "field_issuer_name_normalized_total": field_normalized["total"],
+                "field_items_isolated_total": field_items_isolated["total"],
+                "ui_field_exact_after_update_total": field_ui_body["total"],
+                "ui_full_phrase_marks_only": True,
             },
             "payload_worker": {
                 "installed_worker_replaced_by_payload": True,

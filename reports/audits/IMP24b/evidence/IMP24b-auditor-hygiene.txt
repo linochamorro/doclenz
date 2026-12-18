@@ -1,0 +1,41 @@
+== IMP24b-AUDITOR - Higiene, teardown y estado Git ==
+Fecha: 2026-12-17 - Cobertura: HEAD 6cff68c (diff abbd9c2..6cff68c)
+
+[1] check-hygiene.py (ejecutado tras crear reporte y evidencias)
+check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+EXIT=0
+
+[2] Teardown
+Test-Path temporary = False
+Test-Path tests/.tmp = True (presente por el Tester concurrente: _t02_logs, imp20-prod-ca04-*, imp23-ca05-*, imp24-ca03-* y temporales de prueba; el Auditor no lo creo ni lo borro)
+tests/.tmp/imp24b-auditor-* = ausente (sonda propia eliminada en su subdirectorio)
+temporary/ = ausente
+Procesos/listeners propios del Auditor = 0 (no se iniciaron servidores; no se usaron puertos 8000/5173)
+Puerto 8000 = preexistente del usuario (PID 19252), no iniciado/detenido/tocado por el Auditor
+
+[3] Git
+HEAD = 6cff68c
+commit_message = feat(IMP24b-T01): field search selector, exclude stale title and phrase highlight (v1.0.6)
+remotes_count = 0
+dist_releases_tracked = 0
+git_status_short (snapshot; incluye cambios concurrentes del Tester en tests/e2e/ y evidencias del Tester):
+   M tests/e2e/battery.py
+   M tests/e2e/test_imp20_production.py
+   M tests/e2e/test_imp23_clean_copy.py
+   M tests/e2e/test_imp23b_clean_install_update.py
+   M tests/e2e/test_imp24_progress_exact_search.py
+  ?? .pi/
+  ?? reports/audits/IMP24b/
+  ?? reports/implementation/IMP24b/IMP24B-T02-task.md
+  ?? reports/implementation/IMP24b/evidence/IMP24B-T02-tester-*
+  ?? tests/e2e/test_imp24b_search_field.py
+Sin commit ni push del Auditor; sin tocar producto/tests/docs/tests-e2e.
+
+[4] Paquetes finales en dist-releases/ (no versionado)
+  doclenz-installer-v1.0.6.zip 1051215 B SHA-256 27d7429dde1f44f74ba3b0adb6cd927a805dd09c2e8cab3ad764e478bf4ca7fe
+  doclenz-update-v1.0.6.zip    1052751 B SHA-256 65695fc7ae86c89cbececde590c036147f23df4624b3eff3e36c057abaa8e042
+
+[5] Confinamiento
+- Instalacion real de Lino en disco C: no leida, no escrita, no ejecutada.
+- Sin scratch en %TEMP% propio; evidencias solo en reports/audits/IMP24b/.
+- 7 evidencias normalizadas IMP24b-auditor-* (packages, contracts, static, focused-tests, focused-tests-frontend, probes, hygiene) y reporte reports/audits/IMP24b/IMP24b-auditor.md.

@@ -1,0 +1,141 @@
+F.                                                                       [100%]
+================================== FAILURES ===================================
+________________ test_imp24_ca02_exact_search_live_playwright _________________
+
+    @pytest.mark.skipif(
+        not _WINDOWS_READY,
+        reason="Servidor aislado real y Playwright solo disponible en Windows",
+    )
+    def test_imp24_ca02_exact_search_live_playwright() -> None:
+        port = _free_port()
+        workdir = TESTS_TMP / f"imp24-ca02-{uuid4().hex[:16]}"
+        workdir.mkdir(parents=True)
+        replacements: dict[str, str] = {}
+        server: dict[str, Any] | None = None
+        try:
+            server = _seed_isolated_production(workdir, port=port)
+            origin = server["origin"]
+            app_root: Path = server["app_root"]
+            replacements = {
+                str(PROJECT_ROOT): "<PROJECT_ROOT>",
+                PROJECT_ROOT.as_posix(): "<PROJECT_ROOT>",
+                str(app_root): "<ISO_ROOT>",
+                app_root.as_posix(): "<ISO_ROOT>",
+                str(workdir): "<WORKDIR>",
+                workdir.as_posix(): "<WORKDIR>",
+                origin: "<ISO_ORIGIN>",
+            }
+            admin = ApiClient.login(origin, ADMIN_USERNAME, ADMIN_PASSWORD)
+            user = ApiClient.login(origin, USER_USERNAME, USER_PASSWORD)
+            assert user.request("GET", "/api/v1/auth/me").status == 200
+    
+            accented_docs: list[dict[str, Any]] = []
+            for index in range(1, 23):
+                receipt_type = "boleta" if index == 1 else "factura"
+                accented_docs.append(
+                    _upload_synthetic_receipt(
+                        admin,
+                        key=f"accented-{index:02d}",
+                        receipt_type=receipt_type,
+                        issuer_name=f"{_ACCENTED_ISSUER} S.A.C. {index:02d}",
+                        issue_date=date(2026, 6, index).isoformat(),
+                        total_amount=f"{100 + index:.2f}",
+                    )
+                )
+            plain_doc = _upload_synthetic_receipt(
+                admin,
+                key="plain",
+                receipt_type="factura",
+                issuer_name=f"{_PLAIN_ISSUER} S.A.C.",
+                issue_date="2026-06-25",
+                total_amount="110.00",
+            )
+            noise_doc = _upload_synthetic_receipt(
+                admin,
+                key="noise",
+                receipt_type="factura",
+                issuer_name=_NOISE_ISSUER,
+                issue_date="2026-06-26",
+                total_amount="120.00",
+                extra_text=f"Observacion: {_ACCENTED_ISSUER}",
+                safe_items=True,
+            )
+            accented_ids = {entry["document_id"] for entry in accented_docs}
+            all_ids = accented_ids | {plain_doc["document_id"], noise_doc["document_id"]}
+            documents_listing = expect(admin.request("GET", "/api/v1/documents"), 200).json()
+            assert documents_listing["total"] == 24, documents_listing["total"]
+            assert len(accented_ids) == 22
+    
+            # Comprobacion API del contrato exacto antes de la UI.
+            api_exact = expect(
+                admin.request(
+                    "POST",
+                    "/api/v1/search?exact=true",
+                    json_body={"query": _ACCENTED_ISSUER, "mode": "hybrid", "page_size": 1000},
+                ),
+                200,
+            ).json()
+            assert api_exact["total"] == 22, api_exact
+            assert {item["document_id"] for item in api_exact["items"]} == accented_ids
+            assert plain_doc["document_id"] not in {item["document_id"] for item in api_exact["items"]}
+            assert noise_doc["document_id"] not in {item["document_id"] for item in api_exact["items"]}
+    
+            events: dict[str, list[Any]] = {}
+            captures: dict[str, Any] = {}
+            with sync_playwright() as playwright:
+                browser = playwright.chromium.launch(channel=BROWSER_CHANNEL, headless=True)
+                context, page, events = _new_tracked_page(browser)
+                try:
+                    _login_ui(page, origin, ADMIN_USERNAME, ADMIN_PASSWORD)
+                    page.goto(origin + "/search", wait_until="domcontentloaded")
+                    page.wait_for_selector(".search-form", timeout=30_000)
+    
+                    checkbox = page.locator("#search-exact")
+                    checkbox.wait_for(state="visible", timeout=20_000)
+                    assert page.get_by_role(
+                        "checkbox", name="B·squeda exacta (distingue tildes)", exact=True
+                    ).count() == 1
+                    assert checkbox.is_checked() is False
+                    assert (
+                        page.locator("#search-exact-hint").inner_text().strip()
+                        == "Distingue tildes y diacrÝticos; ignora may·sculas y min·sculas."
+                    ), page.locator("#search-exact-hint").inner_text()
+                    # Operable con teclado (Espacio).
+                    checkbox.focus()
+                    page.keyboard.press("Space")
+                    assert checkbox.is_checked() is True
+                    page.keyboard.press("Space")
+                    assert checkbox.is_checked() is False
+    
+                    page.fill("#search-query", _ACCENTED_ISSUER)
+                    checkbox.check()
+                    response, body = _wait_search_response(
+                        page, exact=True, action=lambda: _submit_search(page)
+                    )
+                    assert "exact=true" in response.url, response.url
+                    assert body["total"] == 22, body["total"]
+                    assert body["page"] == 1 and body["page_size"] == 20, body
+                    assert {item["document_id"] for item in body["items"]} <= accented_ids
+                    last_search = events["search_requests"][-1]
+                    assert "exact=true" in last_search["url"]
+                    assert "exact" not in (last_search["body"] or {}), last_search["body"]
+                    _wait_card_count(page, 20)
+                    assert page.locator(".search-counter").inner_text().strip() == "1û20 de 22"
+                    result_list_text = page.locator('[data-testid="search-result-list"]').inner_text()
+                    assert _ACCENTED_ISSUER in result_list_text
+                    assert _PLAIN_ISSUER not in result_list_text
+                    assert _NOISE_ISSUER not in result_list_text
+                    marks = [
+                        text.casefold()
+                        for text in page.locator('[data-testid="search-result-list"] mark').all_inner_texts()
+                    ]
+>                   assert any(mark == "pr¾ceres" for mark in marks), marks
+E                   AssertionError: ['botica pr¾ceres farma', 'botica pr¾ceres farma', 'botica pr¾ceres farma', 'botica pr¾ceres farma', 'botica pr¾ceres farma', 'botica pr¾ceres farma', ...]
+E                   assert False
+E                    +  where False = any(<generator object test_imp24_ca02_exact_search_live_playwright.<locals>.<genexpr> at 0x000001D6E14BB100>)
+
+tests\e2e\test_imp24_progress_exact_search.py:755: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/e2e/test_imp24_progress_exact_search.py::test_imp24_ca02_exact_search_live_playwright
+1 failed, 1 passed in 273.16s (0:04:33)
+EXIT=1

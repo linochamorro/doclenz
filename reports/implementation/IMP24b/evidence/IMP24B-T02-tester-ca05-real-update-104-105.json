@@ -1,0 +1,68 @@
+{
+  "apply_body": {
+    "backup_created": true,
+    "previous_version": "1.0.5",
+    "restart_required": true,
+    "status": "restarting",
+    "target_version": "1.0.6"
+  },
+  "apply_seconds": 5.547,
+  "apply_status": 200,
+  "document_preserved": true,
+  "embedded_payload_from_final_installer": true,
+  "embeddings_provision_skipped_offline": true,
+  "env_preserved_with_fastembed_key": true,
+  "health_after": {
+    "db_backend": "sqlite",
+    "llm_enabled": false,
+    "status": "ok",
+    "version": "1.0.6"
+  },
+  "health_before": {
+    "db_backend": "sqlite",
+    "llm_enabled": false,
+    "status": "ok",
+    "version": "1.0.5"
+  },
+  "health_before_seconds": 5.157,
+  "log_created": true,
+  "main_window_handle": 0,
+  "old_death_seconds": 1.188,
+  "old_exit_code": 0,
+  "package_source": "dist-releases",
+  "port_closed_after_stop": true,
+  "receipts_preserved": true,
+  "relaunch_seconds": 16.625,
+  "sentinel_preserved": true,
+  "shortcuts_migrated": {
+    "desktop_doclenz": "wscript.exe + Iniciar-DocLenz.vbs",
+    "start_detener": "Detener-DocLenz.bat",
+    "start_doclenz": "wscript.exe + Iniciar-DocLenz.vbs"
+  },
+  "source_zip_unmodified": true,
+  "staging_clean": true,
+  "status_after": {
+    "current_version": "1.0.6",
+    "last_update_status": "applied",
+    "update_supported": true
+  },
+  "stop": {
+    "elapsed_seconds": 1.094,
+    "returncode": 0,
+    "stderr": "",
+    "stdout": "DocLenz detenido (1 proceso(s))."
+  },
+  "update_error_log_absent": true,
+  "update_zip": {
+    "bytes": 1052751,
+    "entries": 118,
+    "excluded_tools_dist_absent": true,
+    "files": 117,
+    "manifest_version": "1.0.6",
+    "name": "doclenz-update-v1.0.6.zip",
+    "sha256": "65695fc7ae86c89cbececde590c036147f23df4624b3eff3e36c057abaa8e042",
+    "tools_dist_readme_included": true
+  },
+  "users_preserved": true,
+  "workdir": "tests/.tmp/imp23-real-update-237aabf209154a6d"
+}

@@ -1,0 +1,55 @@
+{
+  "dist_releases": [
+    {
+      "bytes": 1051215,
+      "name": "doclenz-installer-v1.0.6.zip",
+      "sha256": "27d7429dde1f44f74ba3b0adb6cd927a805dd09c2e8cab3ad764e478bf4ca7fe"
+    },
+    {
+      "bytes": 1052751,
+      "name": "doclenz-update-v1.0.6.zip",
+      "sha256": "65695fc7ae86c89cbececde590c036147f23df4624b3eff3e36c057abaa8e042"
+    }
+  ],
+  "dist_releases_count": 2,
+  "installer": {
+    "embedded_payload_bytes": 1052751,
+    "embedded_payload_sha256": "65695fc7ae86c89cbececde590c036147f23df4624b3eff3e36c057abaa8e042",
+    "entries": [
+      "Instalar-DocLenz.bat",
+      "README-INSTALACION.txt",
+      "doclenz-update-v1.0.6.zip",
+      "scripts/install-doclenz.ps1"
+    ],
+    "payload_identical_to_update": true
+  },
+  "markers": {
+    "backend_receipt_display_title": true,
+    "backend_receipt_field_values": true,
+    "backend_routes_field_exact": true,
+    "backend_run_exact_search": true,
+    "backend_run_structured_search": true,
+    "frontend_bundle_search_exact": true,
+    "frontend_bundle_search_field": true,
+    "frontend_bundle_update_progress": true,
+    "readme_field_selector": true,
+    "readme_v106": true
+  },
+  "update": {
+    "bad_hashes": [],
+    "entries": 118,
+    "excluded_absent": true,
+    "files": 117,
+    "hashes_ok": 117,
+    "hashes_total": 117,
+    "manifest_version": "1.0.6",
+    "tools_dist_entries": [
+      "tools/dist/Detener-DocLenz.bat",
+      "tools/dist/Iniciar-DocLenz.bat",
+      "tools/dist/Iniciar-DocLenz.vbs",
+      "tools/dist/README-INSTALACION.txt",
+      "tools/dist/apply-update.ps1"
+    ],
+    "version_file": "1.0.6"
+  }
+}

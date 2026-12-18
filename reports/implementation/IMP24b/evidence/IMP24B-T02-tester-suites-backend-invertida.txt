@@ -1,0 +1,43 @@
+........................................................................ [  5%]
+........................................................................ [ 11%]
+........................................................................ [ 16%]
+........................................................................ [ 22%]
+........................................................................ [ 27%]
+........................................................................ [ 33%]
+........................................................................ [ 39%]
+.............................................................s.......... [ 44%]
+........................................................................ [ 50%]
+........................................................................ [ 55%]
+.......................................................................s [ 61%]
+s....................................................................... [ 67%]
+........................................................................ [ 72%]
+........................................................................ [ 78%]
+........................................................................ [ 83%]
+.......................................................ss............... [ 89%]
+........................................................................ [ 95%]
+...............................................................          [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  <PROJECT_ROOT>\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/integration/ingestion/test_folder_import_api.py: 2 warnings
+tests/integration/ingestion/test_imp12_bulk_update.py: 3 warnings
+tests/integration/ingestion/test_imp12_folder_preview_api.py: 2 warnings
+tests/integration/ingestion/test_imp12_pick_folder_api.py: 3 warnings
+tests/integration/ingestion/test_imp13_backup_restore.py: 1 warning
+tests/integration/ingestion/test_import_batch_api.py: 2 warnings
+  <PROJECT_ROOT>\backend\.venv\Lib\site-packages\starlette\testclient.py:518: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return super().request(
+
+tests/unit/test_imp20_production_mode.py::test_production_dist_serves_spa_assets_and_does_not_shadow_api
+  <PROJECT_ROOT>\backend\.venv\Lib\site-packages\fastapi\openapi\utils.py:295: UserWarning: Duplicate Operation ID _lambda__api_v1_late_probe_get for function <lambda> at <PROJECT_ROOT>\tests\unit\test_imp20_production_mode.py
+    warnings.warn(message, stacklevel=1)
+
+tests/unit/test_imp20_updater.py::test_inspect_rejects_duplicate_entries
+  <ABS_PATH> UserWarning: Duplicate name: 'VERSION'
+    return self._open_to_write(zinfo, force_zip64=force_zip64)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1282 passed, 5 skipped, 16 warnings in 726.33s (0:12:06)
+EXIT=0
