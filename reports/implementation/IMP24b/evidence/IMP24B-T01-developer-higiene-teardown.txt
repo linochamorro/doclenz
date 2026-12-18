@@ -1,0 +1,36 @@
+IMP24B-T01 - Higiene y teardown final
+Fecha: 2026-12-17 - Base: HEAD abbd9c2
+
+- Test-Path temporary : False
+- Test-Path tests/.tmp : False (eliminado fisicamente tras las suites)
+- check-hygiene.py : check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files) - EXIT=0
+- Listeners en puertos 8000/8001/5173 al cierre (solo informativo; el 8000 preexistente del usuario no fue iniciado, detenido ni tocado): puerto 8000 pid 19252
+- 0 procesos de prueba propios al cierre: las suites y pruebas gestionadas limpian sus workdirs y procesos; se verifico ausencia de tests/.tmp y de listeners nuevos.
+- Sin git commit, sin git push, sin remoto configurado (G-12 cerrado).
+- Sin scratch en %TEMP%; sin dependencias nuevas; instalacion real de Lino no accedida.
+
+== git status --short ==
+ M VERSION
+ M backend/app/core/version.py
+ M backend/app/domain/search.py
+ M backend/app/modules/search/routes.py
+ M backend/app/modules/search/service.py
+ M backend/app/modules/search/structured.py
+ M backend/pyproject.toml
+ M backend/uv.lock
+ M docs/architecture/contracts-manifest.json
+ M docs/architecture/openapi-v1.json
+ M frontend/package.json
+ M tests/integration/ingestion/test_imp23b_managed_windows.py
+ M tests/integration/search/test_imp24_exact_search.py
+ M tests/unit/search/test_imp24_exact_search_unit.py
+ M tests/unit/test_imp20_production_mode.py
+ M tests/unit/test_imp20_updater.py
+ M tests/unit/test_imp23_scripts_and_release.py
+ M tools/dist/README-INSTALACION.txt
+?? .pi/
+?? docs/sdd/packages/P-05-IMP24b-exact-search-title-and-highlight-fix.md
+?? reports/implementation/IMP24b/
+?? tests/integration/search/test_imp24b_field_search.py
+?? tests/unit/search/test_imp24b_field_search_unit.py
+

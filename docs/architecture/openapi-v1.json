@@ -6466,7 +6466,7 @@
     },
     "/api/v1/search": {
       "post": {
-        "description": "Busca fragmentos con filtros combinables, paginación y modo exacto opcional.",
+        "description": "Busca fragmentos con filtros combinables, paginación y campo opcional.",
         "operationId": "search_api_v1_search_post",
         "parameters": [
           {
@@ -6477,6 +6477,25 @@
               "default": false,
               "title": "Exact",
               "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "field",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "issuer_name",
+                "issuer_ruc",
+                "customer_name",
+                "customer_doc_number",
+                "receipt_number",
+                "items"
+              ],
+              "title": "Field",
+              "type": "string"
             }
           }
         ],

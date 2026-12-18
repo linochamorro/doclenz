@@ -620,12 +620,22 @@ export function SearchView() {
       phrase: optional(submitted?.filters.phrase ?? "") ?? optional(parsed.phrase),
       mode: submitted?.filters.mode ?? "hybrid",
       exact: submitted?.filters.exact === true,
+      field: submitted?.filters.field ?? "all",
       page: 1,
       page_size: DEFAULT_PAGE_SIZE,
     };
   }, [submitted]);
 
-  const terms = useMemo(() => termsFromQuery(submitted?.query ?? ""), [submitted]);
+  const terms = useMemo(() => {
+    const raw = submitted?.query ?? "";
+    // `IMP24B-T01` (`CA-02`): en modo exacto se resalta la frase completa sin
+    // partir por espacios (`[query.trim()]`); nunca palabras sueltas.
+    if (submitted?.filters.exact === true) {
+      const phrase = raw.trim();
+      return phrase === "" ? [] : [phrase];
+    }
+    return termsFromQuery(raw);
+  }, [submitted]);
 
   function handleSubmit() {
     // `A01`: sin texto, frase ni filtros no se consulta ni se pinta nada.

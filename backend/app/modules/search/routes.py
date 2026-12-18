@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -11,13 +12,14 @@ from sqlalchemy.orm import Session, selectinload
 from app.adapters.db.models import Document, Receipt, User
 from app.adapters.embeddings import NullEmbeddingAdapter
 from app.core.dependencies import current_user, database_session
-from app.domain.search import SearchQuery, format_citation
+from app.domain.search import SearchField, SearchQuery, format_citation
 from app.modules.search.schemas import SearchRequest, SearchResponse, SearchResult
 from app.modules.search.service import SearchValidationError, build_filters, run_search
 from app.modules.search.structured import (
     build_search_receipt,
     clean_snippet,
     query_terms,
+    receipt_display_title,
 )
 
 search_router = APIRouter(prefix="/search", tags=["search"])
@@ -30,8 +32,9 @@ def search(
     user: Annotated[User, Depends(current_user)],
     session: Annotated[Session, Depends(database_session)],
     exact: Annotated[bool, Query()] = False,
+    field: Annotated[SearchField, Query()] = "all",
 ) -> SearchResponse:
-    """Busca fragmentos con filtros combinables, paginación y modo exacto opcional."""
+    """Busca fragmentos con filtros combinables, paginación y campo opcional."""
 
     try:
         filters = build_filters(
@@ -53,6 +56,7 @@ def search(
         filters=filters,
         page=payload.page,
         page_size=payload.page_size,
+        field=field,
     )
     adapter = getattr(request.app.state, "search_embedding_adapter", None)
     if adapter is None:
@@ -95,15 +99,20 @@ def search(
             if block is not None
             else hit.snippet
         )
+        title = (
+            receipt_display_title(receipt)
+            if receipt is not None
+            else hit.document_title
+        )
         items.append(
             SearchResult(
                 document_id=hit.document_id,
-                title=hit.document_title,
+                title=title,
                 page=hit.page_number,
                 chunk_index=hit.chunk_index,
                 snippet=snippet,
                 score=hit.score,
-                citation=format_citation(hit),
+                citation=format_citation(replace(hit, document_title=title)),
                 receipt=block,
                 can_delete=user.role == "admin"
                 or (document is not None and document.uploaded_by == user.id),

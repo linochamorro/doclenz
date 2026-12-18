@@ -4,7 +4,7 @@
  * Contrato: docs/sdd/packages/P-04-frontend-ui.md §2 (F01 + F02 + F03).
  */
 
-import type { ExportReceiptsParams } from "./v1-planned-types";
+import type { ExportReceiptsParams, SearchField } from "./v1-planned-types";
 
 export interface DocumentListParams {
   profile_id?: string | null;
@@ -159,10 +159,22 @@ export const endpoints = {
   restore: () => route("settings", "restore"),
 
   /**
-   * `IMP24-T02` (`CA-02`): añade `?exact=true` solo cuando el modo exacto está
-   * activo; `false`/ausente conserva la ruta sin query.
+   * `IMP24-T02` (`CA-02`) e `IMP24B-T01` (`CA-02`): añade `?exact=true` solo
+   * cuando el modo exacto está activo y `field=<valor>` solo cuando el campo
+   * no es `all`. Orden estable: primero `exact`, después `field`.
    */
-  search: (exact = false) => (exact ? `${route("search")}?exact=true` : route("search")),
+  search: (exact = false, field: SearchField = "all") => {
+    const search = new URLSearchParams();
+    if (exact) {
+      search.set("exact", "true");
+    }
+    if (field !== "all") {
+      search.set("field", field);
+    }
+    const query = search.toString();
+    const path = route("search");
+    return query ? `${path}?${query}` : path;
+  },
   query: () => route("query"),
 
   evalsRuns: () => route("evals", "runs"),

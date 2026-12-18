@@ -118,6 +118,17 @@ def _kind(receipt: SearchReceipt) -> str:
     return "Factura" if receipt.receipt_type == "factura" else "Boleta"
 
 
+def receipt_display_title(receipt: Receipt) -> str:
+    """Título derivado de los datos actuales del comprobante, no del obsoleto."""
+
+    kind = "Factura" if receipt.receipt_type == "factura" else "Boleta"
+    number = receipt.receipt_number or ""
+    if not number and receipt.series and receipt.correlative:
+        number = f"{receipt.series}-{receipt.correlative}"
+    issuer = receipt.issuer_name or "Emisor no identificado"
+    return f"{kind} {number} — {issuer}"[:300]
+
+
 def structured_snippet(receipt: SearchReceipt) -> str:
     """Línea legible construida solo con campos estructurados del comprobante."""
 
@@ -182,5 +193,6 @@ __all__ = [
     "clean_snippet",
     "matched_items",
     "query_terms",
+    "receipt_display_title",
     "structured_snippet",
 ]

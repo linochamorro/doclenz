@@ -10,10 +10,11 @@
  */
 
 import {
+  SEARCH_FIELDS,
   emptyFilters,
   type FilterValues,
 } from "./components/SearchFilters";
-import type { SearchMode } from "../../shared/api/v1-planned-types";
+import type { SearchField, SearchMode } from "../../shared/api/v1-planned-types";
 
 export const SEARCH_STATE_KEY = "doclenz.searchState.v1";
 
@@ -66,6 +67,14 @@ function sanitizeFilters(value: unknown): FilterValues {
   // `IMP24-T02` (`CA-02`): solo un booleano `true` activa la búsqueda exacta.
   if (record.exact === true) {
     filters.exact = true;
+  }
+  // `IMP24B-T01` (`CA-02`): `field` solo admite los 7 valores del contrato;
+  // cualquier otro valor (incluido `document_title` obsoleto) cae a `all`.
+  if (
+    typeof record.field === "string" &&
+    SEARCH_FIELDS.some((field) => field.value === (record.field as SearchField))
+  ) {
+    filters.field = record.field as SearchField;
   }
   return filters;
 }

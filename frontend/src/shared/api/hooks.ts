@@ -105,6 +105,10 @@ export const keys = {
   quota: ["settings", "quota"] as const,
   /** Prefijo estable para invalidar todas las búsquedas tras una mutación. */
   searchAll: ["search"] as const,
+  /**
+   * `IMP24-T02` / `IMP24B-T01` (`CA-02`): serializa el request completo, de
+   * modo que `exact` y `field` distinguen sus propias entradas de caché.
+   */
   search: (req: SearchRequest) => ["search", JSON.stringify(req)] as const,
   evalsRuns: ["evals", "runs"] as const,
   evalsRun: (id: string) => ["evals", "runs", id] as const,
@@ -116,16 +120,28 @@ export const keys = {
  * `factura`), así que el filtro se traduce a ese campo y el literal
  * `receipt_type` nunca sale del cliente (sin romper el contrato).
  */
-function toSearchWire(req: SearchRequest): Omit<SearchRequest, "receipt_type" | "exact"> {
-  const { receipt_type, profile_id, ...rest } = req;
-  const typed = receipt_type === "boleta" || receipt_type === "factura" ? receipt_type : null;
-  const wire: Omit<SearchRequest, "receipt_type"> = {
-    ...rest,
-    profile_id: typed ?? profile_id ?? null,
+function toSearchWire(
+  req: SearchRequest,
+): Omit<SearchRequest, "receipt_type" | "exact" | "field"> {
+  const typed =
+    req.receipt_type === "boleta" || req.receipt_type === "factura"
+      ? req.receipt_type
+      : null;
+  // `IMP24-T02` / `IMP24B-T01` (`CA-02`): `exact` y `field` viajan solo como
+  // query params, nunca en el cuerpo JSON; `receipt_type` se traduce a perfil.
+  return {
+    query: req.query,
+    profile_id: typed ?? req.profile_id ?? null,
+    date_eq: req.date_eq,
+    date_from: req.date_from,
+    date_to: req.date_to,
+    phrase: req.phrase,
+    mode: req.mode,
+    page: req.page,
+    page_size: req.page_size,
+    amount_min: req.amount_min,
+    amount_max: req.amount_max,
   };
-  // `IMP24-T02` (`CA-02`): `exact` viaja solo como query param, nunca en JSON.
-  delete wire.exact;
-  return wire;
 }
 
 /**
@@ -1212,12 +1228,12 @@ export function useApplyUpdate(): UseMutationResult<UpdateApplyResponse, ApiErro
 
 export function useSearch(req: SearchRequest): UseQueryResult<SearchResponse, Error> {
   return useQuery<SearchResponse, Error>({
-    // La clave incluye `receipt_type` y `exact`: cada filtro/modo tiene su caché.
+    // La clave incluye `receipt_type`, `exact` y `field`: cada combinación tiene su caché.
     queryKey: keys.search(req),
     queryFn: ({ signal }) =>
       request<SearchResponse>(
         "POST",
-        endpoints.search(req.exact === true),
+        endpoints.search(req.exact === true, req.field ?? "all"),
         toSearchWire(req),
         signal,
       ),

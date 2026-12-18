@@ -18,11 +18,13 @@ from app.domain.chunks import SUMMARY_CHUNK_INDEX
 from app.domain.search import (
     EnrichedSearchHit,
     RetrievalCandidate,
+    SearchField,
     SearchFilters,
     SearchPage,
     SearchQuery,
     apply_filters,
     build_search_page,
+    normalize_text,
     reciprocal_rank_fusion,
     to_search_hit,
 )
@@ -382,22 +384,74 @@ def exact_match_needle(text: str) -> str:
     return text.strip().casefold()
 
 
-def receipt_matches_needle(receipt: Receipt, document_title: str, needle: str) -> bool:
-    """Coincidencia literal de subcadena (casefold Unicode, sensible a tildes)."""
+def _receipt_number_values(receipt: Receipt) -> tuple[str, ...]:
+    values: list[str] = []
+    for value in (receipt.receipt_number, receipt.series, receipt.correlative):
+        if value:
+            values.append(value)
+    if receipt.series and receipt.correlative:
+        values.append(f"{receipt.series}-{receipt.correlative}")
+    return tuple(values)
 
-    values: tuple[str | None, ...] = (
-        receipt.issuer_name,
-        receipt.issuer_ruc,
-        receipt.issuer_address,
-        receipt.customer_name,
-        receipt.customer_doc_number,
-        receipt.customer_address,
-        receipt.series,
-        receipt.correlative,
-        document_title,
-        *(item.description for item in receipt.items),
-    )
-    return any(value is not None and needle in value.casefold() for value in values)
+
+def receipt_field_values(receipt: Receipt, field: SearchField) -> tuple[str, ...]:
+    """Valores estructurados que participan según el campo elegido."""
+
+    if field == "issuer_name":
+        candidates: tuple[str | None, ...] = (receipt.issuer_name,)
+    elif field == "issuer_ruc":
+        candidates = (receipt.issuer_ruc,)
+    elif field == "customer_name":
+        candidates = (receipt.customer_name,)
+    elif field == "customer_doc_number":
+        candidates = (receipt.customer_doc_number,)
+    elif field == "receipt_number":
+        return _receipt_number_values(receipt)
+    elif field == "items":
+        return tuple(
+            item.description for item in receipt.items if item.description
+        )
+    else:
+        return (
+            *(
+                value
+                for value in (
+                    receipt.issuer_name,
+                    receipt.issuer_ruc,
+                    receipt.customer_name,
+                    receipt.customer_doc_number,
+                )
+                if value
+            ),
+            *_receipt_number_values(receipt),
+            *(
+                item.description
+                for item in receipt.items
+                if item.description
+            ),
+        )
+    return tuple(value for value in candidates if value)
+
+
+def receipt_matches_needle(
+    receipt: Receipt,
+    needle: str,
+    *,
+    field: SearchField = "all",
+    normalize: bool = False,
+) -> bool:
+    """Coincidencia de subcadena sobre los campos del `field` elegido.
+
+    Con ``normalize=False`` conserva tildes (casefold Unicode); con
+    ``normalize=True`` aplica NFKD sin marcas combinatorias + casefold.
+    """
+
+    values = receipt_field_values(receipt, field)
+    if normalize:
+        target = normalize_text(needle)
+        return any(target in normalize_text(value) for value in values)
+    target = exact_match_needle(needle)
+    return any(target in value.casefold() for value in values)
 
 
 def _filter_only_search_page(session: Session, query: SearchQuery) -> SearchPage:
@@ -410,18 +464,32 @@ def _filter_only_search_page(session: Session, query: SearchQuery) -> SearchPage
     return build_search_page(fused, query)
 
 
-def run_exact_search(*, session: Session, query: SearchQuery) -> SearchPage:
-    """Busca la frase literal en campos estructurados sin FTS5 ni semántica."""
+def run_structured_search(
+    *,
+    session: Session,
+    query: SearchQuery,
+    field: SearchField,
+    normalize: bool,
+) -> SearchPage:
+    """Busca en un campo estructurado sin FTS5 ni semántica."""
 
-    needle = exact_match_needle(query.query)
+    needle = (
+        normalize_text(query.query.strip())
+        if normalize
+        else exact_match_needle(query.query)
+    )
     if not needle:
         return _filter_only_search_page(session, query)
     filters = query.filters
     if filters.review_status is not None and filters.review_status != "confirmed":
         return build_search_page([], query)
-    phrase_needle = (
-        exact_match_needle(filters.phrase) if filters.phrase and filters.phrase.strip() else None
-    )
+    phrase_needle: str | None = None
+    if filters.phrase and filters.phrase.strip():
+        phrase_needle = (
+            normalize_text(filters.phrase.strip())
+            if normalize
+            else exact_match_needle(filters.phrase)
+        )
     effective_date = func.coalesce(Receipt.issue_date, Document.document_date)
     statement = (
         select(Receipt, Document)
@@ -452,10 +520,14 @@ def run_exact_search(*, session: Session, query: SearchQuery) -> SearchPage:
     matched = [
         (receipt, document)
         for receipt, document in rows
-        if receipt_matches_needle(receipt, document.title, needle)
+        if receipt_matches_needle(
+            receipt, needle, field=field, normalize=normalize
+        )
         and (
             phrase_needle is None
-            or receipt_matches_needle(receipt, document.title, phrase_needle)
+            or receipt_matches_needle(
+                receipt, phrase_needle, field=field, normalize=normalize
+            )
         )
     ]
     if not matched:
@@ -483,6 +555,22 @@ def run_exact_search(*, session: Session, query: SearchQuery) -> SearchPage:
         )
         hits.append(to_search_hit(candidate, score=1.0, match_type="lexical"))
     return build_search_page(hits, query)
+
+
+def run_exact_search(
+    *,
+    session: Session,
+    query: SearchQuery,
+    field: SearchField | None = None,
+) -> SearchPage:
+    """Busca la frase literal en campos estructurados sin FTS5 ni semántica."""
+
+    return run_structured_search(
+        session=session,
+        query=query,
+        field=field if field is not None else query.field,
+        normalize=False,
+    )
 
 
 def _lexical_candidates(session: Session, match: str) -> list[RetrievalCandidate]:
@@ -614,11 +702,19 @@ def run_search(
     adapter: EmbeddingPort,
     query: SearchQuery,
     exact: bool = False,
+    field: SearchField | None = None,
 ) -> SearchPage:
     """Ejecuta búsqueda léxica/semántica/híbrida y devuelve todas las coincidencias."""
 
+    effective_field = field if field is not None else query.field
     if exact:
-        return run_exact_search(session=session, query=query)
+        return run_structured_search(
+            session=session, query=query, field=effective_field, normalize=False
+        )
+    if effective_field != "all":
+        return run_structured_search(
+            session=session, query=query, field=effective_field, normalize=True
+        )
     filters = query.filters
     semantic_ok = (
         query.mode in {"hybrid", "semantic"}

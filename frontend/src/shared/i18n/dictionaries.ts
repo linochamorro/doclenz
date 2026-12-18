@@ -577,6 +577,15 @@ export const es = {
   "search.filter.exact": "Búsqueda exacta (distingue tildes)",
   "search.filter.exactHint":
     "Distingue tildes y diacríticos; ignora mayúsculas y minúsculas.",
+  /* IMP24B-T01 (CA-02): alcance «Buscar en:» por campo estructurado. */
+  "search.filter.field": "Buscar en:",
+  "search.field.all": "Todos los campos",
+  "search.field.issuer_name": "Razón social del emisor",
+  "search.field.issuer_ruc": "RUC del emisor",
+  "search.field.customer_name": "Nombre del cliente",
+  "search.field.customer_doc_number": "Documento del cliente",
+  "search.field.receipt_number": "N.º de comprobante",
+  "search.field.items": "Productos / ítems",
   "search.filter.mode": "Modo",
   "search.mode.hybrid": "Híbrido",
   "search.mode.lexical": "Léxico",
@@ -1520,6 +1529,15 @@ export const en: Record<TranslationKey, string> = {
   "search.filter.exact": "Exact match (accent-sensitive)",
   "search.filter.exactHint":
     "Accents and diacritics matter; uppercase and lowercase are ignored.",
+  /* IMP24B-T01 (CA-02): «Search in:» scope by structured field. */
+  "search.filter.field": "Search in:",
+  "search.field.all": "All fields",
+  "search.field.issuer_name": "Issuer legal name",
+  "search.field.issuer_ruc": "Issuer RUC",
+  "search.field.customer_name": "Customer name",
+  "search.field.customer_doc_number": "Customer document",
+  "search.field.receipt_number": "Receipt number",
+  "search.field.items": "Products / items",
   "search.filter.mode": "Mode",
   "search.mode.hybrid": "Hybrid",
   "search.mode.lexical": "Lexical",

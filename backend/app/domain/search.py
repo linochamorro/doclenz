@@ -18,6 +18,15 @@ from app.ports import SearchHit
 
 SearchMode = Literal["hybrid", "lexical", "semantic"]
 MatchType = Literal["lexical", "semantic", "hybrid"]
+SearchField = Literal[
+    "all",
+    "issuer_name",
+    "issuer_ruc",
+    "customer_name",
+    "customer_doc_number",
+    "receipt_number",
+    "items",
+]
 
 RRF_K = 60
 DEFAULT_PAGE_SIZE = 20
@@ -47,6 +56,7 @@ class SearchQuery:
     filters: SearchFilters = field(default_factory=SearchFilters)
     page: int = 1
     page_size: int = DEFAULT_PAGE_SIZE
+    field: SearchField = "all"
 
 
 @dataclass(frozen=True)
@@ -257,6 +267,7 @@ __all__ = [
     "EnrichedSearchHit",
     "MatchType",
     "RetrievalCandidate",
+    "SearchField",
     "SearchFilters",
     "SearchMode",
     "SearchPage",

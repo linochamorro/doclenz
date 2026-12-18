@@ -278,6 +278,19 @@ export interface UpdateApplyResponse {
 
 export type SearchMode = "hybrid" | "lexical" | "semantic";
 
+/**
+ * `IMP24B-T01` (`CA-02`): campo estructurado sobre el que busca la consulta.
+ * Viaja como query param `field` de `POST api/v1/search`; nunca en el JSON.
+ */
+export type SearchField =
+  | "all"
+  | "issuer_name"
+  | "issuer_ruc"
+  | "customer_name"
+  | "customer_doc_number"
+  | "receipt_number"
+  | "items";
+
 export interface SearchRequest {
   query: string;
   profile_id?: string | null;
@@ -298,6 +311,11 @@ export interface SearchRequest {
    * query param `exact=true` de `POST api/v1/search`; nunca en el cuerpo JSON.
    */
   exact?: boolean;
+  /**
+   * `IMP24B-T01` (`CA-02`): campo «Buscar en» (`all` por defecto). Viaja como
+   * query param `field` de `POST api/v1/search`; nunca en el cuerpo JSON.
+   */
+  field?: SearchField;
 }
 
 /**

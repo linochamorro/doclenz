@@ -1,0 +1,33 @@
+IMP24B-T01 - Designer - Verificaciones estaticas y contratos
+Fecha: 2026-12-17 - Base: HEAD abbd9c2
+
+=== pnpm typecheck ===
+$ tsc --noEmit
+EXIT=0
+
+=== pnpm lint ===
+$ eslint src
+EXIT=0
+
+=== pnpm build ===
+$ tsc --noEmit && vite build
+vite v7.3.8 building client environment for production...
+transforming...
+Ô£ô 2258 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.51 kB Ôöé gzip:   0.31 kB
+dist/assets/index-CWxqxa61.css   62.34 kB Ôöé gzip:  10.03 kB
+dist/assets/index-CtolBhUi.js   609.98 kB Ôöé gzip: 171.77 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+Ô£ô built in 21.62s
+EXIT=0
+
+== Contratos ==
+- export-contracts.py --check: Contratos sincronizados y hashes validos - EXIT=0
+- frontend/src/shared/api/schema.ts y docs/architecture/openapi-v1.json no tocados por Designer (solo lectura).
+- docs/architecture/04-api-and-component-contract.md actualizado con la seccion 26 (IMP24b): controles visibles, persistencia/sanitizacion, query params/body, resaltado de frase completa, version 1.0.6 y pruebas.

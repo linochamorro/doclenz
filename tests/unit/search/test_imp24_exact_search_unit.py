@@ -235,36 +235,35 @@ def test_exact_match_needle_preserves_accents_and_casefolds() -> None:
     assert exact_match_needle("PRÓCERES") != exact_match_needle("PROCERES")
 
 
-def test_receipt_matches_needle_checks_every_structured_field_with_accents() -> None:
+def test_receipt_matches_needle_checks_real_fields_and_excludes_title_addresses() -> None:
     accented = "BOTICA PRÓCERES FARMA"
     allowed_needle = "botica próceres farma"
     rejected_needle = "botica proceres farma"
     fields = (
         "issuer_name",
         "issuer_ruc",
-        "issuer_address",
         "customer_name",
         "customer_doc_number",
-        "customer_address",
         "series",
         "correlative",
     )
     for field_name in fields:
         receipt = Receipt(id=f"r-{field_name}", document_id="d", receipt_type="factura")
         setattr(receipt, field_name, accented)
-        assert receipt_matches_needle(receipt, "Titulo neutro", allowed_needle), field_name
-        assert not receipt_matches_needle(receipt, "Titulo neutro", rejected_needle), field_name
+        assert receipt_matches_needle(receipt, allowed_needle), field_name
+        assert not receipt_matches_needle(receipt, rejected_needle), field_name
 
-    title_receipt = Receipt(id="r-title", document_id="d", receipt_type="factura")
-    assert receipt_matches_needle(title_receipt, accented, allowed_needle)
-    assert not receipt_matches_needle(title_receipt, accented, rejected_needle)
+    excluded_receipt = Receipt(id="r-excluded", document_id="d", receipt_type="factura")
+    excluded_receipt.issuer_address = accented
+    excluded_receipt.customer_address = accented
+    assert not receipt_matches_needle(excluded_receipt, allowed_needle)
 
     item_receipt = Receipt(id="r-item", document_id="d", receipt_type="factura")
     item_receipt.items = [
         ReceiptItem(id="i1", receipt_id="r-item", line_number=1, description=accented)
     ]
-    assert receipt_matches_needle(item_receipt, "Titulo neutro", allowed_needle)
-    assert not receipt_matches_needle(item_receipt, "Titulo neutro", rejected_needle)
+    assert receipt_matches_needle(item_receipt, allowed_needle)
+    assert not receipt_matches_needle(item_receipt, rejected_needle)
 
 
 def test_receipt_matches_needle_excludes_unaccented_variants_and_ignores_none() -> None:
@@ -272,27 +271,27 @@ def test_receipt_matches_needle_excludes_unaccented_variants_and_ignores_none() 
     unaccented.issuer_name = "BOTICA PROCERES FARMA"
     unaccented.customer_name = None
     assert not receipt_matches_needle(
-        unaccented, "Comprobante", exact_match_needle("BOTICA PRÓCERES FARMA")
+        unaccented, exact_match_needle("BOTICA PRÓCERES FARMA")
     )
 
     accented_lower = Receipt(id="r2", document_id="d", receipt_type="factura")
     accented_lower.issuer_name = "Botica Próceres Farma"
     assert receipt_matches_needle(
-        accented_lower, "Comprobante", exact_match_needle("BOTICA PRÓCERES FARMA")
+        accented_lower, exact_match_needle("BOTICA PRÓCERES FARMA")
     )
 
     upcoming = Receipt(id="r3", document_id="d", receipt_type="factura")
     upcoming.customer_name = "BOTICA PRÓXIMOS EVENTOS"
     assert receipt_matches_needle(
-        upcoming, "Comprobante", exact_match_needle("botica próximos")
+        upcoming, exact_match_needle("botica próximos")
     )
     assert not receipt_matches_needle(
-        upcoming, "Comprobante", exact_match_needle("BOTICA PROXIMOS")
+        upcoming, exact_match_needle("BOTICA PROXIMOS")
     )
 
     empty = Receipt(id="r4", document_id="d", receipt_type="factura")
     assert not receipt_matches_needle(
-        empty, "Comprobante", exact_match_needle("PRÓCERES")
+        empty, exact_match_needle("PRÓCERES")
     )
 
 
@@ -331,7 +330,9 @@ def test_exact_search_returns_only_accented_receipt_and_skips_embeddings(
     assert hit.score == 1.0
 
 
-def test_exact_search_matches_receipt_item_description_and_title(session: Session) -> None:
+def test_exact_search_matches_receipt_item_description_and_excludes_title(
+    session: Session,
+) -> None:
     _seed_receipt(
         session,
         "doc-item",
@@ -369,7 +370,7 @@ def test_exact_search_matches_receipt_item_description_and_title(session: Sessio
     )
 
     assert [hit.document_id for hit in by_item.items] == ["doc-item"]
-    assert [hit.document_id for hit in by_title.items] == ["doc-title"]
+    assert by_title.total == 0
     assert adapter.calls == 0
 
 
@@ -606,8 +607,8 @@ def test_exact_search_with_blank_query_keeps_filter_only_behavior(session: Sessi
         query=_query(
             "   ",
             date_eq=date(2026, 4, 5),
-            amount_min=Decimal("40"),
-            amount_max=Decimal("45"),
+            amount_min=Decimal(40),
+            amount_max=Decimal(45),
         ),
         exact=True,
     )

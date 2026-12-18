@@ -1420,10 +1420,45 @@ mark {
   margin-top: 8px;
 }
 
-/* IMP24-T02 (`CA-02`): opción «Búsqueda exacta» en el formulario de filtros. */
-.filter-row-exact {
+/* IMP24B-T01 (`CA-02`): fila sobria «Buscar en:» + «Búsqueda exacta» justo
+   debajo de la barra; se apila sin overflow horizontal a 360 px. */
+.search-scope-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 12px 0 4px;
+}
+
+.search-scope-row .field {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 100%;
+  margin-bottom: 0;
+}
+
+.search-scope-row select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.search-scope-exact {
+  display: flex;
+  flex-direction: column;
   gap: 4px;
-  margin: 4px 0 8px;
+  flex: 1 1 260px;
+  min-width: 0;
+  max-width: 100%;
+  padding-bottom: 2px;
+}
+
+.search-scope-exact .field-hint {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .search-exact-toggle {
@@ -1442,6 +1477,13 @@ mark {
   width: auto;
   margin: 2px 0 0;
   accent-color: var(--color-accent);
+}
+
+@media (max-width: 640px) {
+  .search-scope-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
 .search-results h2 {

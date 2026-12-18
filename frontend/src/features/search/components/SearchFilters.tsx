@@ -8,7 +8,7 @@
 
 import type { FormEvent } from "react";
 
-import type { SearchMode } from "../../../shared/api/v1-planned-types";
+import type { SearchField, SearchMode } from "../../../shared/api/v1-planned-types";
 import { useI18n } from "../../../shared/i18n/I18nProvider";
 import type { TranslationKey } from "../../../shared/i18n/dictionaries";
 
@@ -24,6 +24,8 @@ export interface FilterValues {
   mode: SearchMode;
   /** `IMP24-T02` (`CA-02`): coincidencia literal sensible a tildes. */
   exact: boolean;
+  /** `IMP24B-T01` (`CA-02`): campo «Buscar en» (`all` por defecto). */
+  field: SearchField;
 }
 
 export function emptyFilters(): FilterValues {
@@ -36,6 +38,7 @@ export function emptyFilters(): FilterValues {
     phrase: "",
     mode: "hybrid",
     exact: false,
+    field: "all",
   };
 }
 
@@ -114,6 +117,17 @@ const MODES: readonly { value: SearchMode; key: TranslationKey }[] = [
   { value: "semantic", key: "search.mode.semantic" },
 ];
 
+/** `IMP24B-T01` (`CA-02`): exactamente los 7 valores del contrato `SearchField`. */
+export const SEARCH_FIELDS: readonly { value: SearchField; key: TranslationKey }[] = [
+  { value: "all", key: "search.field.all" },
+  { value: "issuer_name", key: "search.field.issuer_name" },
+  { value: "issuer_ruc", key: "search.field.issuer_ruc" },
+  { value: "customer_name", key: "search.field.customer_name" },
+  { value: "customer_doc_number", key: "search.field.customer_doc_number" },
+  { value: "receipt_number", key: "search.field.receipt_number" },
+  { value: "items", key: "search.field.items" },
+];
+
 export function SearchFilters({
   query,
   filters,
@@ -144,6 +158,44 @@ export function SearchFilters({
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
         />
+      </div>
+
+      {/* `IMP24B-T01` (`CA-02`): alcance y búsqueda exacta visibles bajo la barra,
+          fuera del fieldset de filtros secundarios. Una sola instancia del checkbox. */}
+      <div className="search-scope-row">
+        <div className="field search-scope-field">
+          <label htmlFor="search-field">{t("search.filter.field")}</label>
+          <select
+            id="search-field"
+            data-testid="search-field"
+            value={filters.field}
+            onChange={(event) =>
+              onFiltersChange({ field: event.target.value as SearchField })
+            }
+          >
+            {SEARCH_FIELDS.map((field) => (
+              <option key={field.value} value={field.value}>
+                {t(field.key)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="search-scope-exact">
+          <label className="search-exact-toggle" htmlFor="search-exact">
+            <input
+              id="search-exact"
+              data-testid="search-exact"
+              type="checkbox"
+              checked={filters.exact === true}
+              aria-describedby="search-exact-hint"
+              onChange={(event) => onFiltersChange({ exact: event.target.checked })}
+            />
+            <span>{t("search.filter.exact")}</span>
+          </label>
+          <span id="search-exact-hint" className="field-hint">
+            {t("search.filter.exactHint")}
+          </span>
+        </div>
       </div>
 
       <fieldset className="filter-fieldset">
@@ -257,23 +309,6 @@ export function SearchFilters({
               onChange={(event) => onFiltersChange({ amount_max: event.target.value })}
             />
           </div>
-        </div>
-
-        <div className="filter-row filter-row-exact">
-          <label className="search-exact-toggle" htmlFor="search-exact">
-            <input
-              id="search-exact"
-              data-testid="search-exact"
-              type="checkbox"
-              checked={filters.exact === true}
-              aria-describedby="search-exact-hint"
-              onChange={(event) => onFiltersChange({ exact: event.target.checked })}
-            />
-            <span>{t("search.filter.exact")}</span>
-          </label>
-          <span id="search-exact-hint" className="field-hint">
-            {t("search.filter.exactHint")}
-          </span>
         </div>
 
         {errors.length > 0 ? (

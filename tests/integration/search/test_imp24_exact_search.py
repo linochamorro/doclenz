@@ -427,7 +427,7 @@ def test_exact_search_blank_query_keeps_filter_only_behavior(
     assert whitespace.json()["total"] == 0
 
 
-def test_exact_search_matches_item_description_and_title_via_api(
+def test_exact_search_matches_item_description_and_excludes_title_via_api(
     f03_api: F03ApiContext,
 ) -> None:
     _seed_receipt(
@@ -454,6 +454,4 @@ def test_exact_search_matches_item_description_and_title_via_api(
         "SERVICIO PRÓXIMOS MANTENIMIENTO"
     ]
     assert by_title.status_code == 200, by_title.text
-    assert [item["document_id"] for item in by_title.json()["items"]] == [
-        "doc-exact-title"
-    ]
+    assert by_title.json()["total"] == 0
