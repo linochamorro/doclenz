@@ -11,8 +11,8 @@
 
 | CA | Requisito de Lino | Resultado verificable |
 |---|---|---|
-| `CA-01` | Barra de progreso aproximado al actualizar el sistema | En `Configuración → Sistema → Actualización del sistema`, al confirmar «Aplicar actualización» aparece una barra `<progress>` determinada con porcentaje aproximado (`10 % → 35 % → 65 % → 90 % → 100 %`) y etiqueta viva por etapa (respaldo y validación → aplicando archivos → reiniciando DocLenz → confirmando versión nueva → `100 %` completada), en ES/EN, Claro/Oscuro y 360 px. Tras completar con éxito, el botón «Aplicar actualización» queda oculto/deshabilitado hasta seleccionar un nuevo `.zip`. |
-| `CA-02` | Opción «Búsqueda exacta» en `/search` | `GET /api/v1/search` acepta parámetro opcional `exact: bool = False` (retrocompatible). Con `exact=True`, busca la subcadena/frase literal **distinguiendo tildes/diacríticos** (p. ej. `"BOTICA PRÓCERES FARMA"` devuelve solo los comprobantes con `"PRÓCERES"` con tilde y **excluye** `"BOTICA PROCERES FARMA"` sin tilde; ignora mayúsculas/minúsculas usando `casefold()` Unicode), sin mezclar resultados semánticos ni stemming FTS5, respetando todos los filtros activos, `total`, paginación y `page_size <= 1000`. En `/search` se añade un checkbox accesible «Búsqueda exacta (distingue tildes)» persistido en `searchState.ts` (se conserva al volver con «← Atrás»). |
+| `CA-01` | Barra de progreso aproximado al actualizar el sistema | En `Configuración → Sistema → Actualización del sistema`, al confirmar «Aplicar actualización» aparece una barra `<progress>` determinada con porcentaje aproximado (`15 % → 40 % → 45 %–90 % → 100 %`) y etiqueta viva por etapa (validando paquete y creando respaldo preventivo → aplicando actualización y reiniciando DocLenz → esperando reconexión del servidor → `100 %` completada), en ES/EN, Claro/Oscuro y 360 px. Tras completar con éxito, el botón «Aplicar actualización» queda oculto/deshabilitado hasta seleccionar un nuevo `.zip`. |
+| `CA-02` | Opción «Búsqueda exacta» en `/search` | `POST /api/v1/search` acepta parámetro opcional de query `exact: bool = False` (retrocompatible). Con `exact=True`, busca la subcadena/frase literal **distinguiendo tildes/diacríticos** (p. ej. `"BOTICA PRÓCERES FARMA"` devuelve solo los comprobantes con `"PRÓCERES"` con tilde y **excluye** `"BOTICA PROCERES FARMA"` sin tilde; ignora mayúsculas/minúsculas usando `casefold()` Unicode), sin mezclar resultados semánticos ni stemming FTS5, respetando todos los filtros activos, `total`, paginación y `page_size <= 1000`. En `/search` se añade un checkbox accesible «Búsqueda exacta (distingue tildes)» persistido en `searchState.ts` (se conserva al volver con «← Atrás»). |
 | `CA-03` | Bump `1.0.5` y actualización directa `v1.0.4 → v1.0.5` (sin reinstalar) | Versión sincronizada a `1.0.5` en `VERSION`, `backend/pyproject.toml`, `backend/uv.lock`, `frontend/package.json` y fallback del `Footer`. Se genera `dist-releases/doclenz-update-v1.0.5.zip` (y `doclenz-installer-v1.0.5.zip`, no versionados) y se verifica en copia aislada la actualización en 1 solo paso `v1.0.4 → v1.0.5` (sin reinstalación limpia). |
 
 ---
@@ -32,14 +32,14 @@
 
 ### `CA-02` — Búsqueda exacta (`exact=true`, sensible a tildes)
 - **Backend (`backend/app/modules/search/`):**
-  - Añadir parámetro de query `exact: Annotated[bool, Query()] = False` en `GET /api/v1/search` (y propagar en el servicio de búsqueda).
+  - Añadir parámetro de query `exact: Annotated[bool, Query()] = False` en `POST /api/v1/search` (y propagar en el servicio de búsqueda).
   - Cuando `exact=True` y `q.strip() != ""`:
     - No usar FTS5 ni canal semántico (que normalizan tildes/raíces o devuelven vecinos aproximados).
-    - Consultar únicamente comprobantes `confirmed` con `JOIN Receipt` aplicando **todos** los filtros estructurados activos (`receipt_type`, `date_from`, `date_to`, `amount_min`, `amount_max`, `currency`, `issuer_ruc`, `profile_id`, etc.).
+    - Consultar únicamente comprobantes `confirmed` con `JOIN Receipt` aplicando **todos** los filtros activos del DTO `SearchRequest` (`profile_id`, `date_eq`, `date_from`, `date_to`, `amount_min`, `amount_max` y `phrase`).
     - Comprobar coincidencia literal exacta sobre la frase normalizada con `needle = q.strip().casefold()` (en Python `str.casefold()` **preserva tildes y diacríticos**: `"PRÓCERES".casefold() == "próceres"` ≠ `"proceres"`, y es insensible a mayúsculas/minúsculas) contra los campos estructurados del comprobante (`issuer_name`, `issuer_ruc`, `issuer_address`, `customer_name`, `customer_doc_number`, `customer_address`, `series`, `correlative`, `title`, y descripciones de `receipt_items`).
     - Calcular `total` exacto, ordenar de forma determinista (por fecha de emisión descendente / `created_at` descendente / `id` descendente) y paginar (`offset`/`limit`, soportando `page_size <= 1000`).
     - Devolver el mismo DTO `SearchResponse` con snippet/citas coherentes para los resultados que coinciden literalmente.
-  - Regenerar `contracts/openapi.json` y tipos TS (`0` drift, guardia `4/4`).
+  - Regenerar `docs/architecture/openapi-v1.json` y `frontend/src/shared/api/schema.ts` (`0` drift, guardia `4/4`).
 - **Frontend (`frontend/src/features/search/`):**
   - Añadir checkbox accesible **«Búsqueda exacta (distingue tildes)»** / **«Exact match (accent-sensitive)»** en `SearchView.tsx` / `SearchFilters.tsx`.
   - Persistir `exact: boolean` en `searchState.ts` (`sessionStorage`) para que al entrar a un comprobante y volver con «← Atrás» se conserve el modo exacto y los resultados filtrados.
@@ -55,7 +55,7 @@
 ## 3. Plan de tareas (`IMP24-T01`..`IMP24-T03`)
 
 1. **`IMP24-T01` (Developer — Backend `exact=true` + Contratos + Bump `1.0.5`):**
-   - Implementar `exact: bool = False` en `GET /api/v1/search` y servicio de búsqueda con TDD (RED → GREEN): `"BOTICA PRÓCERES FARMA"` con `exact=True` devuelve solo la boleta con tilde y excluye `"BOTICA PROCERES FARMA"`; con `exact=False` mantiene el comportamiento actual; filtros de fechas/montos/tipo y paginación funcionan con `exact=True`.
+   - Implementar `exact: bool = False` en `POST /api/v1/search` y servicio de búsqueda con TDD (RED → GREEN): `"BOTICA PRÓCERES FARMA"` con `exact=True` devuelve solo la boleta con tilde y excluye `"BOTICA PROCERES FARMA"`; con `exact=False` mantiene el comportamiento actual; filtros de fechas/montos/tipo y paginación funcionan con `exact=True`.
    - Sincronizar versión `1.0.5` y regenerar OpenAPI/TS (`0` drift, guardia `4/4`).
 2. **`IMP24-T02` (Designer + Developer — Frontend):**
    - Barra de progreso por etapas en `SystemTab.tsx` durante la actualización + deshabilitar/ocultar botón tras éxito.

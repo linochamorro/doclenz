@@ -1,0 +1,513 @@
+{
+  "browser": {
+    "console_errors_expected_4xx": 22,
+    "page_errors": [],
+    "server_errors": []
+  },
+  "captures": {
+    "inspect_card_360_dark_en": {
+      "bytes": 31389,
+      "captured": true,
+      "file": "IMP24-T03-tester-ca01-update-inspect-360x800-dark-en.png"
+    },
+    "progress_completed_1440_light_es": {
+      "bytes": 59325,
+      "captured": true,
+      "file": "IMP24-T03-tester-ca01-progress-completed-1440x900-light-es.png"
+    },
+    "progress_completed_360_dark_en": {
+      "bytes": 37774,
+      "captured": true,
+      "file": "IMP24-T03-tester-ca01-progress-completed-360x800-dark-en.png"
+    },
+    "progress_waiting_360_dark_en": {
+      "bytes": 37655,
+      "captured": true,
+      "file": "IMP24-T03-tester-ca01-progress-waiting-360x800-dark-en.png"
+    },
+    "system_before_360_dark_en": {
+      "bytes": 31375,
+      "captured": true,
+      "file": "IMP24-T03-tester-ca01-system-v104-360x800-dark-en.png"
+    }
+  },
+  "data_integrity": {
+    "documents_count": 3,
+    "documents_preserved": true,
+    "env_preserved_exact": true,
+    "preexisting_backup_preserved": true,
+    "preventive_backups_total": 2,
+    "receipts_count": 3,
+    "receipts_preserved": true,
+    "seed_document_preserved": true,
+    "sentinel_preserved": true,
+    "shortcuts_wscript_vbs_and_detener": true,
+    "users_preserved": true,
+    "users_rows": [
+      [
+        "admin",
+        "admin",
+        1
+      ],
+      [
+        "user",
+        "user",
+        1
+      ]
+    ]
+  },
+  "exact_search_after_update": {
+    "accented_document_id": "2aa3217e-5bbf-4e0e-9378-a9b639d9f138",
+    "accented_total": 1,
+    "non_exact_ids_contains_pair": true,
+    "plain_document_id": "8257d376-9846-4a47-87d2-efca45ff0fd3",
+    "plain_total": 1
+  },
+  "instalacion": "aislada-equivalente-v1.0.4-desde-payload-embebido-instalador-final",
+  "installer_zip": {
+    "bytes": 1049825,
+    "embedded_payload": {
+      "bytes": 1051422,
+      "entries": 118,
+      "files": 117,
+      "identical_to_update": true,
+      "manifest_version": "1.0.5",
+      "name": "doclenz-update-v1.0.5.zip",
+      "sha256": "b331957b0c51fe3f4cbcd994417e252696e694858bc098d169d48986e2bac7eb"
+    },
+    "name": "doclenz-installer-v1.0.5.zip",
+    "sha256": "269582a6f143dc28e9d1fbedaa2d9536fdac3e3f4c55ef6c66c6365643e49c06"
+  },
+  "launcher_before": {
+    "health": {
+      "db_backend": "sqlite",
+      "llm_enabled": false,
+      "status": "ok",
+      "version": "1.0.4"
+    },
+    "health_seconds": 19.625,
+    "launch_submit_seconds": 0.672,
+    "log_created": true,
+    "main_window_handle": 0,
+    "port": 51419,
+    "server_pid": 7656
+  },
+  "models": {
+    "embeddings_cache_copied_to_iso_root": true,
+    "hf_hub_offline": true,
+    "ocr_preseeded_hashes": {
+      "PP-OCRv6_rec_small.onnx": "6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884",
+      "ppocrv6_dict.txt": "b5f2bfe2bdd9448429e3e82b51c789775d9b42f2403d082b00662eb77e401c5d"
+    }
+  },
+  "payload_worker": {
+    "excluded_tools_dist_absent": true,
+    "installed_worker_replaced_by_payload": true,
+    "installed_worker_sentinel_absent": true,
+    "job_staging_clean": true,
+    "tools_dist_files_copied_equal_zip": 5,
+    "tools_dist_readme_copied": true,
+    "update_error_log_absent": true
+  },
+  "port_closed_after_stop": true,
+  "progress_bar": {
+    "aria_role_status_live_polite": true,
+    "button_disabled_after_success": true,
+    "completed_metrics_1440_light_es": {
+      "ariaLabel": "Progreso de la actualización",
+      "ariaNow": "100",
+      "banner": "Actualización aplicada. Nueva versión: v1.0.5.",
+      "overflow": 0,
+      "value": 100
+    },
+    "completed_metrics_360_dark_en": {
+      "applyDisabled": true,
+      "ariaLabel": "Update progress",
+      "ariaMax": "100",
+      "ariaMin": "0",
+      "ariaNow": "100",
+      "banner": "Update applied. New version: v1.0.5.",
+      "label": "Update completed (100 %).",
+      "live": "polite",
+      "max": 100,
+      "overflow": 0,
+      "role": "status",
+      "stage": "completed",
+      "value": 100
+    },
+    "observed_log": [
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Update progress",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "15",
+        "label": "Validating package and creating preventive backup…",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "validating",
+        "value": 15,
+        "valueAttr": "15"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Update progress",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "40",
+        "label": "Applying update and restarting DocLenz…",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "applying",
+        "value": 40,
+        "valueAttr": "40"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Update progress",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "45",
+        "label": "Waiting for server reconnection… (45 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 45,
+        "valueAttr": "45"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Update progress",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "46",
+        "label": "Waiting for server reconnection… (46 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 46,
+        "valueAttr": "46"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Update progress",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "47",
+        "label": "Waiting for server reconnection… (47 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 47,
+        "valueAttr": "47"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Update progress",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "48",
+        "label": "Waiting for server reconnection… (48 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 48,
+        "valueAttr": "48"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Update progress",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "49",
+        "label": "Waiting for server reconnection… (49 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 49,
+        "valueAttr": "49"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Update progress",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "50",
+        "label": "Waiting for server reconnection… (50 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 50,
+        "valueAttr": "50"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Update progress",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "51",
+        "label": "Waiting for server reconnection… (51 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 51,
+        "valueAttr": "51"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Update progress",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "52",
+        "label": "Waiting for server reconnection… (52 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 52,
+        "valueAttr": "52"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Update progress",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "53",
+        "label": "Waiting for server reconnection… (53 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 53,
+        "valueAttr": "53"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Update progress",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "54",
+        "label": "Waiting for server reconnection… (54 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 54,
+        "valueAttr": "54"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Update progress",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "55",
+        "label": "Waiting for server reconnection… (55 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 55,
+        "valueAttr": "55"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Update progress",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "56",
+        "label": "Waiting for server reconnection… (56 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 56,
+        "valueAttr": "56"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Update progress",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "57",
+        "label": "Waiting for server reconnection… (57 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 57,
+        "valueAttr": "57"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Update progress",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "58",
+        "label": "Waiting for server reconnection… (58 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 58,
+        "valueAttr": "58"
+      },
+      {
+        "applied": true,
+        "appliedText": "Update applied. New version: v1.0.5.",
+        "applyDisabled": true,
+        "ariaLabel": "Update progress",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "100",
+        "label": "Update completed (100 %).",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "completed",
+        "value": 100,
+        "valueAttr": "100"
+      }
+    ],
+    "overflow_360_dark_en": 0,
+    "progress_value_max_aria_consistent": true,
+    "stages": [
+      "validating:15",
+      "applying:40",
+      "waiting:45-90",
+      "completed:100"
+    ],
+    "waiting_metrics_360_dark_en": {
+      "applyDisabled": true,
+      "ariaLabel": "Update progress",
+      "ariaMax": "100",
+      "ariaMin": "0",
+      "ariaNow": "45",
+      "label": "Waiting for server reconnection… (45 %)",
+      "live": "polite",
+      "max": 100,
+      "overflow": 0,
+      "role": "status",
+      "stage": "waiting",
+      "value": 45
+    }
+  },
+  "stop": {
+    "elapsed_seconds": 1.047,
+    "returncode": 0,
+    "stderr": "",
+    "stdout": "DocLenz detenido (1 proceso(s))."
+  },
+  "system_and_footer": {
+    "footer_after_no_reload": "DocLenz v1.0.5",
+    "footer_after_reload": "DocLenz v1.0.5",
+    "login_footer_before": "DocLenz v1.0.4",
+    "system_after_no_reload": "Current version: v1.0.5",
+    "system_before": "Current version: v1.0.4"
+  },
+  "update_apply": {
+    "body": {
+      "backup_created": true,
+      "previous_version": "1.0.4",
+      "restart_required": true,
+      "status": "restarting",
+      "target_version": "1.0.5"
+    },
+    "health_after": {
+      "db_backend": "sqlite",
+      "llm_enabled": false,
+      "status": "ok",
+      "version": "1.0.5"
+    },
+    "inspect_body": {
+      "current_version": "1.0.4",
+      "file_count": 117,
+      "is_downgrade": false,
+      "is_same_version": false,
+      "sha256_verified": true,
+      "target_version": "1.0.5",
+      "total_bytes": 2124980,
+      "valid": true
+    },
+    "log_created": true,
+    "new_pid": 3652,
+    "new_pid_main_window_handle": 0,
+    "old_pid": 7656,
+    "old_process_exit_seconds": 0.578,
+    "old_process_gone": true,
+    "relaunch_health_seconds": 25.344,
+    "request_seconds": 4.547,
+    "status": 200,
+    "status_after": {
+      "current_version": "1.0.5",
+      "last_update_status": "applied",
+      "update_supported": true
+    }
+  },
+  "update_zip": {
+    "bytes": 1051422,
+    "entries": 118,
+    "files": 117,
+    "manifest_version": "1.0.5",
+    "name": "doclenz-update-v1.0.5.zip",
+    "sha256": "b331957b0c51fe3f4cbcd994417e252696e694858bc098d169d48986e2bac7eb"
+  },
+  "workdir": "tests/.tmp/imp24-ca03-42ada663b4"
+}

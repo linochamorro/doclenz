@@ -1,0 +1,114 @@
+{
+  "admin_5xx": [],
+  "admin_page_errors": [],
+  "backups_count_after": 1,
+  "captures": {
+    "applied": {
+      "bytes": 67653,
+      "captured": true,
+      "file": "IMP24-T03-tester-imp23-update-applied-1440-light.png"
+    },
+    "applied_360_en_dark": {
+      "bytes": 32830,
+      "captured": true,
+      "file": "IMP24-T03-tester-imp23-update-applied-360x800-dark-en.png"
+    },
+    "before": {
+      "bytes": 62918,
+      "captured": true,
+      "file": "IMP24-T03-tester-imp23-update-before-1440-light.png"
+    },
+    "inspect_card": {
+      "bytes": 62918,
+      "captured": true,
+      "file": "IMP24-T03-tester-imp23-update-inspect-card-1440-light.png"
+    },
+    "reloaded": {
+      "bytes": 62918,
+      "captured": true,
+      "file": "IMP24-T03-tester-imp23-update-reloaded-1440-light.png"
+    }
+  },
+  "document_id": "9b5f0355-eaef-42d5-9e12-5e4d87c221a3",
+  "documents_preserved": true,
+  "env_preserved": true,
+  "env_sha256_before": "f5d35de9ca7daa901497e4d58ae7c339ce6ecd3a794a46afc5d375a73fee3223",
+  "expected_file_count": 117,
+  "expected_total_bytes": 2124980,
+  "installer_zip": {
+    "embedded_payload_bytes": 1051422,
+    "embedded_payload_sha256": "b331957b0c51fe3f4cbcd994417e252696e694858bc098d169d48986e2bac7eb",
+    "embedded_payload_v105_entries": 118,
+    "entries": 4,
+    "expected_bytes": 1049825,
+    "expected_sha256": "269582a6f143dc28e9d1fbedaa2d9536fdac3e3f4c55ef6c66c6365643e49c06",
+    "installer_bytes": 1049825,
+    "payload_sha256": "b331957b0c51fe3f4cbcd994417e252696e694858bc098d169d48986e2bac7eb",
+    "version": "1.0.5"
+  },
+  "observations": {
+    "apply": {
+      "backup_created": true,
+      "previous_version": "1.0.4",
+      "restart_required": false,
+      "status": "applied",
+      "target_version": "1.0.5"
+    },
+    "footer_version_after_apply_no_reload": "DocLenz v1.0.5",
+    "health_version_after_apply_public": "1.0.5",
+    "inspect": {
+      "current_version": "1.0.4",
+      "file_count": 117,
+      "is_downgrade": false,
+      "is_same_version": false,
+      "sha256_verified": true,
+      "target_version": "1.0.5",
+      "total_bytes": 2124980,
+      "valid": true
+    },
+    "user_rbac": {
+      "apply_api": 403,
+      "footer_version": "DocLenz v1.0.5",
+      "inspect_api": 403,
+      "status_api": 403,
+      "ui_section_visible": false
+    }
+  },
+  "package_source": "dist-releases",
+  "powershell_parser": [
+    "PARSE_OK install-doclenz.ps1",
+    "PARSE_OK apply-update.ps1"
+  ],
+  "preventive_backup": "doclenz-backup-20261217-01.zip",
+  "repo_dist_releases_untouched": true,
+  "sentinel_preserved": true,
+  "source_zip_unmodified": true,
+  "update_staging_clean": true,
+  "update_zip": {
+    "entries": 118,
+    "expected_bytes": 1051422,
+    "expected_sha256": "b331957b0c51fe3f4cbcd994417e252696e694858bc098d169d48986e2bac7eb",
+    "file_count": 117,
+    "generar_release_absent": true,
+    "manifest_keys": [
+      "app",
+      "built_at",
+      "files",
+      "format_version",
+      "version"
+    ],
+    "manifest_version": "1.0.5",
+    "prohibited_entries": 0,
+    "tools_dist_readme_copied": true,
+    "total_bytes": 2124980,
+    "version": "1.0.5",
+    "version_content": "1.0.5\\n",
+    "zip_bytes": 1051422,
+    "zip_sha256": "b331957b0c51fe3f4cbcd994417e252696e694858bc098d169d48986e2bac7eb"
+  },
+  "user_5xx": [],
+  "user_page_errors": [],
+  "users_preserved": true,
+  "version_after": "1.0.5",
+  "workdir": "tests/.tmp/imp20-prod-imp23b-dist-95f8959e9e79"
+}

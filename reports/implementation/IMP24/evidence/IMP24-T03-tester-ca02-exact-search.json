@@ -1,0 +1,101 @@
+{
+  "api_exact": {
+    "excludes_noise": true,
+    "excludes_plain": true,
+    "only_accented": true,
+    "total": 22
+  },
+  "browser": {
+    "console_errors_expected_4xx": 1,
+    "page_errors": [],
+    "search_requests": 11,
+    "server_errors": []
+  },
+  "captures": {
+    "en_360_dark": {
+      "bytes": 41506,
+      "captured": true,
+      "file": "IMP24-T03-tester-ca02-search-exact-360x800-dark-en.png"
+    },
+    "exact_results": {
+      "bytes": 53798,
+      "captured": true,
+      "file": "IMP24-T03-tester-ca02-search-exact-results.png"
+    }
+  },
+  "server": {
+    "health": {
+      "db_backend": "sqlite",
+      "llm_enabled": false,
+      "status": "ok",
+      "version": "1.0.5"
+    },
+    "health_seconds": 4.859,
+    "port": 51196
+  },
+  "synthetic_documents": {
+    "accented": 22,
+    "accented_ids": [
+      "08fd8bf2-2ecb-49e0-846f-4d30b8de6707",
+      "128cf42c-cb40-4862-b5cc-f74ce3ff5ffc",
+      "171e221d-0990-4ec9-a752-da827524c684",
+      "1bf1f349-b0f0-477e-85d5-a506c2609630",
+      "28ac6669-f40c-403c-a930-e2baa931cb49",
+      "29891eb5-51ae-4d1a-ba1a-9ed1fd619b05",
+      "2f1baeb7-5537-439a-a230-ead65fc18b50",
+      "351b8664-52c6-42de-b934-9401201c4f10",
+      "399da36c-ca2f-4a78-b4d2-e530f7b46dfb",
+      "42309e56-53fa-4e1a-bbff-6ab829c3f2bb",
+      "471b27e5-26ac-4d80-9249-ea310d9725b7",
+      "4deb6deb-1a98-4877-9342-dd524422174a",
+      "5a8c6635-978c-4187-b5b1-ed65a0669ea7",
+      "6cc3b479-bac3-49a7-8f9a-4b3857854010",
+      "7c73a518-9fa7-4fd2-8a4b-c576d352ba72",
+      "ac4c8dc4-8093-43ad-b27d-55d91f684361",
+      "b20d922e-a498-4ffe-996d-2cdc8cad4967",
+      "c4b2d0b8-cc2c-41c5-a38a-e22fdd9bc45e",
+      "c94c45fb-b942-4ed7-b3b7-f1cb4c1bfd3a",
+      "ebc10512-b11a-4902-b914-dac2c12e6ff6",
+      "ecff3692-4337-4958-b0a2-38b1dc63fd77",
+      "f29bc06c-2a05-4eef-8ed9-a1702cfaf638"
+    ],
+    "accented_issuer": "BOTICA PRÓCERES FARMA",
+    "noise_document_id": "9164f370-796b-4fcd-a755-5068136be0c2",
+    "noise_issuer": "EMISOR DISTINTO S.A.C.",
+    "plain_document_id": "6a8cddd2-2eba-492d-96b3-420f67b8b3d4",
+    "plain_issuer": "BOTICA PROCERES FARMA",
+    "total": 24
+  },
+  "ui": {
+    "bulk_edit": {
+      "exact_search_after_bulk_total": 22,
+      "exact_search_new_issuer_total": 1,
+      "new_issuer": "BOTICA PRÓCERES FARMA SEDE CENTRO S.A.C.",
+      "one_updated_only": true,
+      "other_unchanged": true,
+      "selected_document_id": "28ac6669-f40c-403c-a930-e2baa931cb49",
+      "updated_ids": [
+        "28ac6669-f40c-403c-a930-e2baa931cb49"
+      ]
+    },
+    "checkbox_en": "Exact match (accent-sensitive)",
+    "checkbox_es": "Búsqueda exacta (distingue tildes)",
+    "en_360_dark_overflow": 0,
+    "exact_excludes_plain_and_noise": true,
+    "exact_query": "BOTICA PRÓCERES FARMA",
+    "exact_total": 22,
+    "filter_amount_range_total": 4,
+    "filter_date_range_total": 6,
+    "filter_type_boleta_total": 1,
+    "keyboard_toggle": true,
+    "non_exact_includes_plain_and_noise": true,
+    "non_exact_query_total": 24,
+    "pagination_page1": 20,
+    "pagination_page2": 2,
+    "persistence_back_exact_checked": true,
+    "persistence_back_results": "20 de 22 en pagina 1",
+    "resaltado_solo_con_tilde": true
+  },
+  "version": "1.0.5",
+  "workdir": "tests/.tmp/imp24-ca02-51833528a17145f1"
+}

@@ -1,0 +1,8 @@
+IMP24-T03 - Tester independiente - paquetes finales dist-releases/
+Fecha: 2026-12-17 - Base verificada: HEAD 67d96e0
+dist-releases archivos: ['doclenz-installer-v1.0.5.zip', 'doclenz-update-v1.0.5.zip']
+- doclenz-update-v1.0.5.zip: 1051422 B sha256=b331957b0c51fe3f4cbcd994417e252696e694858bc098d169d48986e2bac7eb OK
+- doclenz-installer-v1.0.5.zip: 1049825 B sha256=269582a6f143dc28e9d1fbedaa2d9536fdac3e3f4c55ef6c66c6365643e49c06 OK
+update: 118 entradas / 117 archivos / 117 hashes OK; manifest=1.0.5; prohibidos=0; excluidos ausentes; README-INSTALACION.txt presente
+installer: 4 entradas exactas; payload embebido byte-identico al update (1051422 B, sha256=b331957b0c51fe3f4cbcd994417e252696e694858bc098d169d48986e2bac7eb)
+Resultado: 2/2 paquetes intactos y verificados; originales sin modificar

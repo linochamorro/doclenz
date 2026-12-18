@@ -1,0 +1,39 @@
+IMP24-T03 - Tester independiente - Gate E2E Human-Like (Playwright real)
+Fecha: 2026-12-17 - Base verificada: HEAD 67d96e0
+
+Comando (pytest, con puertos aislados por proceso ajeno preexistente en 8000):
+  DOCLENZ_E2E_API_PORT=18000 DOCLENZ_E2E_UI_PORT=15173
+  DOCLENZ_E2E_EVIDENCE_DIR=reports/implementation/IMP24/evidence
+  DOCLENZ_E2E_EVIDENCE_STEM=IMP24-T03-tester-e2e
+  backend/.venv/Scripts/python.exe -m pytest -c backend/pyproject.toml tests/e2e/test_e2e_battery.py -q
+Resultado:
+  111 passed in 879.83s (0:14:39) - EXIT=0
+  (110 escenarios de bateria + test_e2e_screenshots; 0 FAILED)
+
+Bateria (IMP24-T03-tester-e2e-results.json / .txt / console.json / green.txt):
+- Escenarios: 110 / 110 PASSED (0 FAILED), incluidos S108 y S109 (version viva 1.0.5
+  en login/Footer/Sistema) y S30 (16/16 capturas, 2 renovadas del Visor 1440x900).
+- page_errors: 0.
+- HTTP 5xx: 0 (194 eventos de red registrados, ninguno 5xx).
+- Muletas de API: 0 (sin interceptar/sustituir APIs; backend Uvicorn y Vite reales,
+  cuentas sinteticas del seed; unico page.route preexistente en battery.py aborta el
+  asset login-hero.png para probar el fallback del login).
+- Teardown: port 18000: 0 listeners; port 15173: 0 listeners; workdir removed: yes.
+  Puerto 5173 libre; puerto 8000 ocupado por un proceso preexistente de la instalacion
+  real del usuario, no iniciado, leido ni tocado por el Tester.
+- docs/images restaurado a HEAD: 16 PNG imp-*, git status docs/images vacio.
+- Evidencias laterales de la bateria renombradas con prefijo IMP24-T03-tester-battery-*.
+
+Adaptacion del arnes (tests/e2e/, sin debilitar aserciones):
+- support/constants.py y support/runtime.py aceptan DOCLENZ_E2E_API_PORT / UI_PORT
+  (default 8000/5173 sin cambios) y generan config temporal de Vite con proxy al API
+  aislado solo si se usan puertos alternos; CORS incluye los origenes del proceso.
+- battery.py: S108 y S109 actualizados a la version viva 1.0.5 sin cambiar cobertura.
+- test_imp20_production.py: versiones 1.0.5/1.0.6, rama dist-releases con paquetes
+  finales v1.0.5 y payload embebido identico, rama forzada sin dist-releases generando
+  1.0.5; puerto de produccion configurable DOCLENZ_E2E_PROD_PORT (default 8000).
+- test_imp23_clean_copy.py: constantes de paquetes finales v1.0.5 y ciclo real
+  1.0.4 -> 1.0.5 con payload embebido.
+- test_imp23b_clean_install_update.py: ciclo real 1.0.4 -> 1.0.5 desde la UI real con
+  barra de progreso, boton deshabilitado tras exito, busqueda exacta y datos intactos.
+- test_imp24_progress_exact_search.py (nuevo): CA-01/CA-02/CA-03 en vivo.

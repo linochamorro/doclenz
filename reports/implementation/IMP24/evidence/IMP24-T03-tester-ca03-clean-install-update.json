@@ -1,0 +1,488 @@
+{
+  "baseline": {
+    "documents_seed": 1,
+    "env_preserved_exact": true,
+    "env_sha256": "ee4a3711b26156892629f83f06f1daa75877ca9f7e395db4337b43b221c5d0af",
+    "seed_receipt_number": "B020-00000077",
+    "users": 2
+  },
+  "browser": {
+    "console_errors_expected_4xx": 13,
+    "page_errors": [],
+    "server_errors": []
+  },
+  "browser_before_update": {
+    "accent_pair": {
+      "accented": {
+        "document_id": "2ad9a15e-4b57-4706-9ade-1ad5ddef426e",
+        "issuer_name": "BOTICA PRÓCERES FARMA"
+      },
+      "plain": {
+        "document_id": "b72a6086-5da3-4e71-91a3-2cea9ecd1368",
+        "issuer_name": "BOTICA PROCERES FARMA"
+      }
+    },
+    "authenticated_footer": "DocLenz v1.0.4",
+    "confirm_batch": {
+      "confirmed": 2,
+      "document_ids": [
+        "4cc02611-b432-4a4d-a2a7-b2b4f4b994b4",
+        "01948ed8-c2aa-415c-bfc8-91fd8e4803be"
+      ],
+      "ignored_ids": []
+    },
+    "login_footer": "DocLenz v1.0.4",
+    "uploads": {
+      "boleta_jpg": {
+        "document_id": "01948ed8-c2aa-415c-bfc8-91fd8e4803be",
+        "elapsed_seconds": 2.672,
+        "issuer_name": "Comercial La Esquina S.A.C.",
+        "issuer_ruc": "20123456786",
+        "ocr_engine": "RapidOCR ONNX CPU",
+        "profile_id": "boleta",
+        "receipt_number": "B020-00000102",
+        "receipt_type": "boleta",
+        "status": 201,
+        "total_amount": "141.60"
+      },
+      "boleta_png": {
+        "document_id": "4cc02611-b432-4a4d-a2a7-b2b4f4b994b4",
+        "elapsed_seconds": 13.609,
+        "issuer_name": "Comercial La Esquina S.A.C.",
+        "issuer_ruc": "20123456786",
+        "ocr_engine": "RapidOCR ONNX CPU",
+        "profile_id": "boleta",
+        "receipt_number": "B020-00000101",
+        "receipt_type": "boleta",
+        "status": 201,
+        "total_amount": "141.60"
+      }
+    }
+  },
+  "captures": {
+    "footer_v105": {
+      "bytes": 31375,
+      "captured": true,
+      "file": "IMP24-T03-tester-ca03-footer-v105.png"
+    },
+    "inspect_card": {
+      "bytes": 62207,
+      "captured": true,
+      "file": "IMP24-T03-tester-ca03-update-inspect-card.png"
+    },
+    "login_v104": {
+      "bytes": 57128,
+      "captured": true,
+      "file": "IMP24-T03-tester-ca03-login-v104.png"
+    },
+    "progress_waiting": {
+      "bytes": 65777,
+      "captured": true,
+      "file": "IMP24-T03-tester-ca03-progress-waiting.png"
+    },
+    "system_before": {
+      "bytes": 62207,
+      "captured": true,
+      "file": "IMP24-T03-tester-ca03-system-v104.png"
+    },
+    "update_completed": {
+      "bytes": 66749,
+      "captured": true,
+      "file": "IMP24-T03-tester-ca03-update-completed.png"
+    },
+    "update_completed_360_en_dark": {
+      "bytes": 37148,
+      "captured": true,
+      "file": "IMP24-T03-tester-ca03-update-completed-360x800-dark-en.png"
+    },
+    "viewer_boleta_png": {
+      "bytes": 92533,
+      "captured": true,
+      "file": "IMP24-T03-tester-ca03-viewer-boleta.png"
+    }
+  },
+  "data_integrity": {
+    "documents_count": 5,
+    "documents_preserved": true,
+    "env_preserved_exact": true,
+    "preexisting_backup_preserved": true,
+    "preventive_backups_total": 2,
+    "receipts_count": 5,
+    "receipts_preserved": true,
+    "seed_document_preserved": true,
+    "sentinel_preserved": true,
+    "shortcuts_wscript_vbs_and_detener": true,
+    "users_preserved": true,
+    "users_rows": [
+      [
+        "admin",
+        "admin",
+        1
+      ],
+      [
+        "user",
+        "user",
+        1
+      ]
+    ]
+  },
+  "evals": {
+    "elapsed_seconds": 7.485,
+    "listing_total": 1,
+    "run_id": "20261218-01",
+    "run_status": "completed",
+    "status": 201
+  },
+  "exact_search_after_update": {
+    "accented_document_id": "2ad9a15e-4b57-4706-9ade-1ad5ddef426e",
+    "accented_total": 1,
+    "non_exact_ids_contains_pair": true,
+    "plain_document_id": "b72a6086-5da3-4e71-91a3-2cea9ecd1368",
+    "plain_total": 1
+  },
+  "footer_after_update": "DocLenz v1.0.5",
+  "instalacion": "aislada-equivalente-v1.0.4-desde-payload-embebido-instalador-final",
+  "installer_zip": {
+    "bytes": 1049825,
+    "embedded_payload": {
+      "bytes": 1051422,
+      "entries": 118,
+      "files": 117,
+      "identical_to_update": true,
+      "manifest_version": "1.0.5",
+      "name": "doclenz-update-v1.0.5.zip",
+      "sha256": "b331957b0c51fe3f4cbcd994417e252696e694858bc098d169d48986e2bac7eb"
+    },
+    "name": "doclenz-installer-v1.0.5.zip",
+    "sha256": "269582a6f143dc28e9d1fbedaa2d9536fdac3e3f4c55ef6c66c6365643e49c06"
+  },
+  "launcher_before": {
+    "health": {
+      "db_backend": "sqlite",
+      "llm_enabled": false,
+      "status": "ok",
+      "version": "1.0.4"
+    },
+    "health_seconds": 9.407,
+    "launch_submit_seconds": 0.343,
+    "log_created": true,
+    "main_window_handle": 0,
+    "port": 62244,
+    "server_pid": 17412
+  },
+  "models": {
+    "embeddings_cache_copied_to_iso_root": true,
+    "hf_hub_offline": true,
+    "ocr_preseeded_hashes": {
+      "PP-OCRv6_rec_small.onnx": "6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884",
+      "ppocrv6_dict.txt": "b5f2bfe2bdd9448429e3e82b51c789775d9b42f2403d082b00662eb77e401c5d"
+    }
+  },
+  "payload_worker": {
+    "excluded_tools_dist_absent": true,
+    "installed_worker_replaced_by_payload": true,
+    "installed_worker_sentinel_absent": true,
+    "job_staging_clean": true,
+    "tools_dist_files_copied_equal_zip": 5,
+    "tools_dist_readme_copied": true,
+    "update_error_log_absent": true
+  },
+  "port_closed_after_stop": true,
+  "progress_bar": {
+    "button_disabled_after_success": true,
+    "completed_360_en_dark": {
+      "applyDisabled": true,
+      "ariaLabel": "Update progress",
+      "ariaNow": "100",
+      "banner": "Update applied. New version: v1.0.5.",
+      "overflow": 0,
+      "value": 100
+    },
+    "completed_metrics": {
+      "applyDisabled": true,
+      "ariaMax": "100",
+      "ariaMin": "0",
+      "ariaNow": "100",
+      "banner": "Actualización aplicada. Nueva versión: v1.0.5.",
+      "label": "Actualización completada (100 %).",
+      "live": "polite",
+      "max": 100,
+      "role": "status",
+      "stage": "completed",
+      "value": 100
+    },
+    "observed_log": [
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Progreso de la actualización",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "15",
+        "label": "Validando paquete y creando respaldo preventivo…",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "validating",
+        "value": 15,
+        "valueAttr": "15"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Progreso de la actualización",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "40",
+        "label": "Aplicando actualización y reiniciando DocLenz…",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "applying",
+        "value": 40,
+        "valueAttr": "40"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Progreso de la actualización",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "45",
+        "label": "Esperando reconexión del servidor… (45 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 45,
+        "valueAttr": "45"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Progreso de la actualización",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "46",
+        "label": "Esperando reconexión del servidor… (46 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 46,
+        "valueAttr": "46"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Progreso de la actualización",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "47",
+        "label": "Esperando reconexión del servidor… (47 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 47,
+        "valueAttr": "47"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Progreso de la actualización",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "48",
+        "label": "Esperando reconexión del servidor… (48 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 48,
+        "valueAttr": "48"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Progreso de la actualización",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "49",
+        "label": "Esperando reconexión del servidor… (49 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 49,
+        "valueAttr": "49"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Progreso de la actualización",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "50",
+        "label": "Esperando reconexión del servidor… (50 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 50,
+        "valueAttr": "50"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Progreso de la actualización",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "51",
+        "label": "Esperando reconexión del servidor… (51 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 51,
+        "valueAttr": "51"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Progreso de la actualización",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "52",
+        "label": "Esperando reconexión del servidor… (52 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 52,
+        "valueAttr": "52"
+      },
+      {
+        "applied": false,
+        "appliedText": "",
+        "applyDisabled": true,
+        "ariaLabel": "Progreso de la actualización",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "53",
+        "label": "Esperando reconexión del servidor… (53 %)",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "waiting",
+        "value": 53,
+        "valueAttr": "53"
+      },
+      {
+        "applied": true,
+        "appliedText": "Actualización aplicada. Nueva versión: v1.0.5.",
+        "applyDisabled": true,
+        "ariaLabel": "Progreso de la actualización",
+        "ariaMax": "100",
+        "ariaMin": "0",
+        "ariaNow": "100",
+        "label": "Actualización completada (100 %).",
+        "live": "polite",
+        "max": 100,
+        "maxAttr": "100",
+        "role": "status",
+        "stage": "completed",
+        "value": 100,
+        "valueAttr": "100"
+      }
+    ],
+    "stages": [
+      "validating:15",
+      "applying:40",
+      "waiting:45-90",
+      "completed:100"
+    ],
+    "waiting_metrics": {
+      "ariaMax": "100",
+      "ariaMin": "0",
+      "ariaNow": "45",
+      "label": "Esperando reconexión del servidor… (45 %)",
+      "live": "polite",
+      "max": 100,
+      "role": "status",
+      "stage": "waiting",
+      "value": 45
+    }
+  },
+  "stop": {
+    "elapsed_seconds": 1.047,
+    "returncode": 0,
+    "stderr": "",
+    "stdout": "DocLenz detenido (1 proceso(s))."
+  },
+  "system_and_footer": {
+    "footer_after_no_reload": "DocLenz v1.0.5",
+    "footer_after_reload": "DocLenz v1.0.5",
+    "system_after_no_reload": "Versión actual: v1.0.5",
+    "system_before": "Versión actual: v1.0.4"
+  },
+  "update_apply": {
+    "body": {
+      "backup_created": true,
+      "previous_version": "1.0.4",
+      "restart_required": true,
+      "status": "restarting",
+      "target_version": "1.0.5"
+    },
+    "health_after": {
+      "db_backend": "sqlite",
+      "llm_enabled": false,
+      "status": "ok",
+      "version": "1.0.5"
+    },
+    "log_created": true,
+    "new_pid": 11952,
+    "new_pid_main_window_handle": 0,
+    "old_pid": 17412,
+    "old_process_exit_seconds": 0.625,
+    "old_process_gone": true,
+    "relaunch_health_seconds": 13.828,
+    "request_seconds": 4.828,
+    "status": 200,
+    "status_after": {
+      "current_version": "1.0.5",
+      "last_update_status": "applied",
+      "update_supported": true
+    }
+  },
+  "update_zip": {
+    "bytes": 1051422,
+    "entries": 118,
+    "files": 117,
+    "manifest_version": "1.0.5",
+    "name": "doclenz-update-v1.0.5.zip",
+    "sha256": "b331957b0c51fe3f4cbcd994417e252696e694858bc098d169d48986e2bac7eb"
+  },
+  "workdir": "tests/.tmp/imp24-ca03-c21c4eaa37864c51"
+}

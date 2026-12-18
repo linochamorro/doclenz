@@ -1,0 +1,51 @@
+== IMP24-AUDITOR - Verificaciones estaticas, dependencias y build ==
+Fecha: 2026-12-17 - Cobertura: HEAD 67d96e0
+
+[1] backend: ruff check .
+All checks passed!
+EXIT=0
+
+[2] backend: mypy --strict (config files=[app])
+Success: no issues found in 95 source files
+EXIT=0
+
+[3] backend: uv lock --check
+Resolved 76 packages in 5ms
+EXIT=0
+
+[4] backend: uv audit
+warning: `uv audit` is experimental and may change without warning. Pass `--preview-features audit-command` to disable this warning.
+Resolved 76 packages in 4ms
+Found no known vulnerabilities and no adverse project statuses in 75 packages
+EXIT=0
+
+[5] frontend: pnpm typecheck
+$ tsc --noEmit
+EXIT=0
+
+[6] frontend: pnpm lint
+$ eslint src
+EXIT=0
+
+[7] frontend: pnpm build
+$ tsc --noEmit && vite build
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 2258 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.51 kB │ gzip:   0.31 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+dist/assets/index-DJVed8Bl.css   61.82 kB │ gzip:   9.95 kB
+dist/assets/index-DTZrWIxA.js   608.02 kB │ gzip: 171.39 kB
+✓ built in 7.01s
+EXIT=0
+
+[8] frontend: pnpm audit
+No known vulnerabilities found
+EXIT=0
+

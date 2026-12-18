@@ -1,11 +1,15 @@
-"""IMP23B-T02 (CA-03): ciclo real aislado v1.0.3 final -> boleta/Evals -> update 1.0.4.
+"""IMP24-T03 (CA-01/CA-03): ciclo real aislado v1.0.4 equivalente -> boleta/Evals -> update 1.0.5.
 
-Extrae el payload embebido v1.0.3 de ``doclenz-installer-v1.0.3.zip`` (sin
-tocar la instalacion real) y reproduce el layout/whitelist del instalador en
-``tests/.tmp``. Despues aplica ``doclenz-update-v1.0.4.zip`` real en un solo
-paso via API real, con el worker instalado sustituido por un centinela, y
-verifica health/Footer v1.0.4, datos/usuarios/``.env``/respaldos intactos y
-reinicio silencioso. Playwright real sin mocks; 100 % datos sinteticos.
+Extrae el payload embebido v1.0.5 de ``doclenz-installer-v1.0.5.zip`` (sin
+tocar la instalacion real), reproduce el layout/whitelist del instalador en
+``tests/.tmp`` con ``VERSION=1.0.4`` (instalacion aislada equivalente a
+v1.0.4) y aplica ``doclenz-update-v1.0.5.zip`` real en un solo paso desde la UI
+real de Configuracion -> Sistema -> Actualizacion del sistema, con el worker
+instalado sustituido por un centinela. Observa la barra de progreso
+determinada (15 -> 40 -> 45-90 -> 100), el boton deshabilitado tras exito y
+verifica health/Footer/Sistema v1.0.5, busqueda exacta con/sin tilde,
+datos/usuarios/``.env``/respaldos intactos y reinicio silencioso. Playwright
+real sin mocks; 100 % datos sinteticos.
 """
 
 from __future__ import annotations
@@ -46,20 +50,20 @@ EVIDENCE_DIR = (
 )
 EVIDENCE_PREFIX = os.environ.get("DOCLENZ_IMP23B_EVIDENCE_PREFIX", "IMP23B-T02-tester")
 
-_FINAL_INSTALLER_NAME = "doclenz-installer-v1.0.3.zip"
-_FINAL_INSTALLER_BYTES = 1_047_897
-_FINAL_INSTALLER_SHA256 = "33afb3afbc07c670c088f3ef1fd559a1dd9c562772290e37b3efa06b608097fc"
-_EMBEDDED_PAYLOAD_NAME = "doclenz-update-v1.0.3.zip"
-_EMBEDDED_PAYLOAD_BYTES = 1_049_634
+_FINAL_INSTALLER_NAME = "doclenz-installer-v1.0.5.zip"
+_FINAL_INSTALLER_BYTES = 1_049_825
+_FINAL_INSTALLER_SHA256 = "269582a6f143dc28e9d1fbedaa2d9536fdac3e3f4c55ef6c66c6365643e49c06"
+_EMBEDDED_PAYLOAD_NAME = "doclenz-update-v1.0.5.zip"
+_EMBEDDED_PAYLOAD_BYTES = 1_051_422
 _EMBEDDED_PAYLOAD_SHA256 = (
-    "de02e11a5ba9990f2b81b1af2bb07b0ef336330e51e355e68127290dd143fa97"
+    "b331957b0c51fe3f4cbcd994417e252696e694858bc098d169d48986e2bac7eb"
 )
-_FINAL_UPDATE_NAME = "doclenz-update-v1.0.4.zip"
-_FINAL_UPDATE_BYTES = 1_049_636
-_FINAL_UPDATE_SHA256 = "cbb978e4c7183bd7ce413e8645c9a0e68b12b4706a82b4d81bee2eb88b3857d6"
+_FINAL_UPDATE_NAME = "doclenz-update-v1.0.5.zip"
+_FINAL_UPDATE_BYTES = 1_051_422
+_FINAL_UPDATE_SHA256 = "b331957b0c51fe3f4cbcd994417e252696e694858bc098d169d48986e2bac7eb"
 
-_EXPECTED_VERSION_BEFORE = "1.0.3"
-_EXPECTED_VERSION_AFTER = "1.0.4"
+_EXPECTED_VERSION_BEFORE = "1.0.4"
+_EXPECTED_VERSION_AFTER = "1.0.5"
 _EXCLUDED_DIST_BASENAMES = (
     "Generar-Release.bat",
     "Instalar-DocLenz.bat",
@@ -498,7 +502,12 @@ def _child_env(env_values: dict[str, str], *, extra: dict[str, str] | None = Non
 
 
 def _prepare_final_install(workdir: Path, port: int, repo_python: Path) -> dict[str, Any]:
-    """Reproduce en aislamiento el layout del instalador final v1.0.3."""
+    """Reproduce en aislamiento el layout del instalador final v1.0.5.
+
+    El payload v1.0.5 se extrae del instalador final y se escribe con
+    ``VERSION=1.0.4`` para representar una instalacion aislada equivalente a
+    v1.0.4 lista para actualizar directo a v1.0.5 en un solo paso.
+    """
 
     workdir.mkdir(parents=True, exist_ok=True)
     dist_dir = PROJECT_ROOT / "dist-releases"
@@ -521,6 +530,9 @@ def _prepare_final_install(workdir: Path, port: int, repo_python: Path) -> dict[
         embedded_payload = installer_zip.read(_EMBEDDED_PAYLOAD_NAME)
     assert len(embedded_payload) == _EMBEDDED_PAYLOAD_BYTES
     assert _sha256_bytes(embedded_payload) == _EMBEDDED_PAYLOAD_SHA256
+    assert embedded_payload == update_source.read_bytes(), (
+        "embedded payload must be byte-identical to final update zip"
+    )
     payload_copy = workdir / "installer-embedded" / _EMBEDDED_PAYLOAD_NAME
     payload_copy.parent.mkdir(parents=True)
     payload_copy.write_bytes(embedded_payload)
@@ -531,8 +543,8 @@ def _prepare_final_install(workdir: Path, port: int, repo_python: Path) -> dict[
         names = archive.namelist()
         manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
         assert len(names) == 118 and len(manifest["files"]) == 117
-        assert manifest["version"] == "1.0.3"
-        assert archive.read("VERSION") == b"1.0.3\n"
+        assert manifest["version"] == _EXPECTED_VERSION_AFTER
+        assert archive.read("VERSION") == b"1.0.5\n"
         assert "tools/dist/README-INSTALACION.txt" in names
         for excluded in _EXCLUDED_DIST_BASENAMES:
             assert f"tools/dist/{excluded}" not in names, excluded
@@ -549,11 +561,14 @@ def _prepare_final_install(workdir: Path, port: int, repo_python: Path) -> dict[
             target = app_root / Path(*parts)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
+    # Instalacion aislada equivalente a v1.0.4 (antes de la actualizacion).
+    (app_root / "VERSION").write_text(f"{_EXPECTED_VERSION_BEFORE}\n", encoding="utf-8")
 
     update_copy = workdir / _FINAL_UPDATE_NAME
     shutil.copy2(update_source, update_copy)
     assert update_copy.stat().st_size == _FINAL_UPDATE_BYTES
     assert _sha256_bytes(update_copy.read_bytes()) == _FINAL_UPDATE_SHA256
+    assert update_copy.read_bytes() == embedded_payload
 
     # Envoltorio raiz que crea el instalador (Iniciar-DocLenz.bat).
     (app_root / "Iniciar-DocLenz.bat").write_bytes(
@@ -863,13 +878,156 @@ def _upload_ui(
     return {"status": response.status, "elapsed_seconds": elapsed, "body": body}
 
 
+def _digital_pdf(text_content: str) -> bytes:
+    import pymupdf
+
+    document = pymupdf.open()
+    page = document.new_page(width=595, height=842)
+    y = 40
+    for line in text_content.splitlines():
+        page.insert_text((40, y), line, fontname="helv", fontsize=11)
+        y += 22
+    payload = document.tobytes()
+    document.close()
+    return payload
+
+
+def _patch_issuer_name(client: ApiClient, document_id: str, issuer_name: str) -> dict[str, Any]:
+    detail = expect(client.request("GET", f"/api/v1/documents/{document_id}"), 200).json()
+    receipt = detail["receipt"]
+    payload = {
+        "receipt_type": receipt["receipt_type"],
+        "series": receipt.get("series"),
+        "correlative": receipt.get("correlative"),
+        "issue_date": receipt.get("issue_date"),
+        "issue_time": receipt.get("issue_time"),
+        "due_date": receipt.get("due_date"),
+        "currency": receipt.get("currency") or "PEN",
+        "payment_method": receipt.get("payment_method"),
+        "issuer_ruc": receipt.get("issuer_ruc"),
+        "issuer_name": issuer_name,
+        "issuer_address": receipt.get("issuer_address"),
+        "customer_doc_type": receipt.get("customer_doc_type"),
+        "customer_doc_number": receipt.get("customer_doc_number"),
+        "customer_name": receipt.get("customer_name"),
+        "customer_address": receipt.get("customer_address"),
+        "subtotal": receipt.get("subtotal"),
+        "tax_igv": receipt.get("tax_igv"),
+        "discount_amount": receipt.get("discount_amount"),
+        "other_charges": receipt.get("other_charges"),
+        "total_amount": receipt.get("total_amount"),
+        "items": [
+            {
+                "line_number": item["line_number"],
+                "quantity": item.get("quantity"),
+                "unit": item.get("unit"),
+                "description": item["description"],
+                "unit_price": item.get("unit_price"),
+                "line_total": item.get("line_total"),
+            }
+            for item in receipt.get("items", [])
+        ],
+        "keep_draft": False,
+    }
+    patched = expect(
+        client.request(
+            "PATCH", f"/api/v1/documents/{document_id}/receipt", json_body=payload
+        ),
+        200,
+    ).json()
+    assert patched["receipt"]["issuer_name"] == issuer_name, patched["receipt"]
+    assert patched["review_status"] == "confirmed", patched
+    return patched
+
+
+def _create_accent_pair(client: ApiClient) -> dict[str, dict[str, str]]:
+    template = (
+        "FACTURA ELECTRONICA\n"
+        "RUC: 20123456786\n"
+        "RAZON SOCIAL: {issuer}\n"
+        "DIRECCION: Av. Sintetica 100, Lima\n"
+        "FECHA DE EMISION: 2026-06-15\n"
+        "MONEDA: PEN\n"
+        "SERIE: F024  CORRELATIVO: {correlative}\n"
+        "CLIENTE: DNI 70123456 Marta Quispe\n"
+        "SUBTOTAL: 100.00\n"
+        "IGV: 18.00\n"
+        "TOTAL: 118.00\n"
+        "1 UNI Servicio sintetico 100.00 100.00\n"
+    )
+    docs: dict[str, dict[str, str]] = {}
+    for key, issuer, correlative in (
+        ("accented", "BOTICA PRÓCERES FARMA", "00000501"),
+        ("plain", "BOTICA PROCERES FARMA", "00000502"),
+    ):
+        pdf = _digital_pdf(template.format(issuer=issuer, correlative=correlative))
+        created = expect(
+            client.request(
+                "POST",
+                "/api/v1/documents",
+                form={"profile_id": "factura", "title": f"imp24-{key}.pdf"},
+                files=[("file", f"imp24-{key}.pdf", pdf, "application/pdf")],
+            ),
+            201,
+        ).json()
+        document_id = str(created["id"])
+        _patch_issuer_name(client, document_id, issuer)
+        docs[key] = {"document_id": document_id, "issuer_name": issuer}
+    return docs
+
+
+_PROGRESS_OBSERVER_JS = """() => {
+    const snapshot = () => {
+        const box = document.querySelector('[data-testid="update-restarting"]');
+        if (!box) return null;
+        const bar = box.querySelector('[data-testid="update-progress-bar"]');
+        if (!bar) return null;
+        const label = box.querySelector('[data-testid="update-progress-label"]');
+        const applied = document.querySelector('[data-testid="update-applied"]');
+        const applyBtn = document.querySelector('[data-testid="update-apply"]');
+        return {
+            stage: box.getAttribute('data-stage'),
+            value: Number(bar.value),
+            max: Number(bar.max),
+            valueAttr: bar.getAttribute('value'),
+            maxAttr: bar.getAttribute('max'),
+            ariaNow: bar.getAttribute('aria-valuenow'),
+            ariaMin: bar.getAttribute('aria-valuemin'),
+            ariaMax: bar.getAttribute('aria-valuemax'),
+            ariaLabel: bar.getAttribute('aria-label'),
+            role: box.getAttribute('role'),
+            live: box.getAttribute('aria-live'),
+            label: label ? label.textContent.trim() : '',
+            applied: !!applied,
+            appliedText: applied ? applied.textContent.trim() : '',
+            applyDisabled: applyBtn ? applyBtn.disabled : null,
+        };
+    };
+    const record = () => {
+        const entry = snapshot();
+        if (!entry) return;
+        const log = window.__imp24Progress || (window.__imp24Progress = []);
+        const last = log[log.length - 1];
+        if (!last || JSON.stringify(last) !== JSON.stringify(entry)) log.push(entry);
+    };
+    window.__imp24Progress = [];
+    new MutationObserver(record).observe(document.body, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        characterData: true,
+    });
+    record();
+}"""
+
+
 @pytest.mark.skipif(
     not _WINDOWS_READY,
     reason="Ciclo real aislado CA-03 solo disponible en Windows con PowerShell y wscript",
 )
-def test_imp23b_ca03_clean_install_v103_boleta_evals_update_v104() -> None:
+def test_imp24_ca03_clean_install_v104_boleta_evals_update_v105() -> None:
     port = _free_port()
-    workdir = TESTS_TMP / f"imp23b-ca03-{uuid4().hex[:16]}"
+    workdir = TESTS_TMP / f"imp24-ca03-{uuid4().hex[:16]}"
     workdir.mkdir(parents=True)
     origin = f"http://127.0.0.1:{port}"
     replacements: dict[str, str] = {}
@@ -898,11 +1056,18 @@ def test_imp23b_ca03_clean_install_v103_boleta_evals_update_v104() -> None:
         seed_before = root["seed_doc"].read_bytes()
         preexisting_backup_before = (backups / "doclenz-backup-20260101-01.zip").read_bytes()
 
+        with zipfile.ZipFile(root["update_copy"]) as update_archive:
+            update_manifest = json.loads(update_archive.read("manifest.json").decode("utf-8"))
+        expected_file_count = len(update_manifest["files"])
+        expected_total_bytes = sum(int(item["size"]) for item in update_manifest["files"])
+
         child_env = _child_env(root["env_values"])
         _migrate_and_seed(root, child_env)
 
         launch = _launch_vbs(root, workdir, child_env)
-        health_before, launch_health_seconds = _wait_health(origin, _EXPECTED_VERSION_BEFORE, 90.0)
+        health_before, launch_health_seconds = _wait_health(
+            origin, _EXPECTED_VERSION_BEFORE, 90.0
+        )
         assert health_before == {
             "status": "ok",
             "db_backend": "sqlite",
@@ -948,19 +1113,19 @@ def test_imp23b_ca03_clean_install_v103_boleta_evals_update_v104() -> None:
                 page.goto(origin + "/login", wait_until="domcontentloaded")
                 page.wait_for_selector("footer.footer", timeout=30_000)
                 login_footer = page.locator('[data-testid="footer-version"]').inner_text().strip()
-                assert login_footer == "DocLenz v1.0.3", login_footer
-                captures["login_v103"] = _screenshot(
-                    page, f"{EVIDENCE_PREFIX}-ca03-login-v103.png"
+                assert login_footer == f"DocLenz v{_EXPECTED_VERSION_BEFORE}", login_footer
+                captures["login_v104"] = _screenshot(
+                    page, f"{EVIDENCE_PREFIX}-ca03-login-v104.png"
                 )
                 _login_ui(page, origin)
                 page.wait_for_function(
                     """(wanted) => document.querySelector('[data-testid="footer-version"]')
                         ?.textContent?.trim() === wanted""",
-                    arg="DocLenz v1.0.3",
+                    arg=f"DocLenz v{_EXPECTED_VERSION_BEFORE}",
                     timeout=30_000,
                 )
                 footer_before = page.locator('[data-testid="footer-version"]').inner_text().strip()
-                assert footer_before == "DocLenz v1.0.3", footer_before
+                assert footer_before == f"DocLenz v{_EXPECTED_VERSION_BEFORE}", footer_before
 
                 for key in ("boleta_png", "boleta_jpg"):
                     uploaded = _upload_ui(
@@ -1045,6 +1210,21 @@ def test_imp23b_ca03_clean_install_v103_boleta_evals_update_v104() -> None:
                     for detail in uploaded_details_before.values()
                 )
 
+                accent_pair = _create_accent_pair(admin)
+                documents_after_accents = expect(
+                    admin.request("GET", "/api/v1/documents"), 200
+                ).json()
+                assert documents_after_accents["total"] == 5
+                accent_details_before = {
+                    key: expect(
+                        admin.request(
+                            "GET", f"/api/v1/documents/{entry['document_id']}"
+                        ),
+                        200,
+                    ).json()
+                    for key, entry in accent_pair.items()
+                }
+
                 installed_worker = app_root / "tools" / "dist" / "apply-update.ps1"
                 assert installed_worker.is_file()
                 with zipfile.ZipFile(root["update_copy"]) as update_archive:
@@ -1060,30 +1240,131 @@ def test_imp23b_ca03_clean_install_v103_boleta_evals_update_v104() -> None:
                 worker_marker = app_root / "data" / "installed-worker-used.txt"
                 assert not worker_marker.exists()
 
-                apply_started = time.monotonic()
-                response = admin.request(
-                    "POST",
-                    "/api/v1/settings/update/apply",
-                    form={"confirm": "true"},
-                    files=[
-                        (
-                            "file",
-                            _FINAL_UPDATE_NAME,
-                            root["update_copy"].read_bytes(),
-                            "application/zip",
-                        )
-                    ],
+                # --- Actualizacion real v1.0.4 -> v1.0.5 desde la UI ---
+                page.goto(origin + "/settings", wait_until="domcontentloaded")
+                page.wait_for_selector(".app-shell .topbar", timeout=30_000)
+                page.locator("#settings-tab-system").click()
+                page.locator("#settings-panel-system").wait_for(state="visible", timeout=30_000)
+                update_section = page.locator('[data-testid="settings-update-section"]')
+                update_section.wait_for(state="visible", timeout=30_000)
+                current_version = page.locator('[data-testid="update-current-version"]')
+                current_version.wait_for(state="visible", timeout=30_000)
+                page.wait_for_function(
+                    """(wanted) => document.querySelector('[data-testid="update-current-version"]')
+                        ?.textContent?.trim() === wanted""",
+                    arg=f"Versi\u00f3n actual: v{_EXPECTED_VERSION_BEFORE}",
+                    timeout=30_000,
                 )
+                assert (
+                    current_version.inner_text().strip()
+                    == f"Versi\u00f3n actual: v{_EXPECTED_VERSION_BEFORE}"
+                )
+                page.wait_for_function(
+                    """(wanted) => document.querySelector('[data-testid="footer-version"]')
+                        ?.textContent?.trim() === wanted""",
+                    arg=f"DocLenz v{_EXPECTED_VERSION_BEFORE}",
+                    timeout=30_000,
+                )
+                captures["system_before"] = _screenshot(
+                    page, f"{EVIDENCE_PREFIX}-ca03-system-v104.png"
+                )
+
+                page.evaluate(_PROGRESS_OBSERVER_JS)
+                file_input = page.locator('[data-testid="settings-update-file"]')
+                apply_button = page.locator('[data-testid="update-apply"]')
+                with page.expect_response(
+                    lambda response: "/api/v1/settings/update/inspect" in response.url
+                    and response.request.method == "POST",
+                    timeout=120_000,
+                ) as inspect_response:
+                    file_input.set_input_files(str(root["update_copy"]))
+                inspected = inspect_response.value
+                assert inspected.status == 200, inspected.text()
+                inspect_body = inspected.json()
+                assert inspect_body == {
+                    "valid": True,
+                    "current_version": _EXPECTED_VERSION_BEFORE,
+                    "target_version": _EXPECTED_VERSION_AFTER,
+                    "file_count": expected_file_count,
+                    "total_bytes": expected_total_bytes,
+                    "sha256_verified": True,
+                    "is_same_version": False,
+                    "is_downgrade": False,
+                }, inspect_body
+                card = page.locator('[data-testid="update-inspect-card"]')
+                card.wait_for(state="visible", timeout=30_000)
+                card_text = card.inner_text()
+                assert _FINAL_UPDATE_NAME in card_text, card_text
+                assert (
+                    f"v{_EXPECTED_VERSION_BEFORE} \u2192 v{_EXPECTED_VERSION_AFTER}" in card_text
+                ), card_text
+                assert f"{expected_file_count} archivos" in card_text, card_text
+                assert "Integridad SHA-256 verificada" in card_text, card_text
+                assert apply_button.is_enabled()
+                captures["inspect_card"] = _screenshot(
+                    page, f"{EVIDENCE_PREFIX}-ca03-update-inspect-card.png"
+                )
+
+                apply_button.click()
+                dialog = page.locator('[data-testid="settings-update-confirm-dialog"]')
+                dialog.wait_for(state="visible", timeout=30_000)
+                assert dialog.get_attribute("role") == "dialog"
+                assert dialog.get_attribute("aria-modal") == "true"
+                dialog_text = dialog.inner_text()
+                assert "respaldo preventivo" in dialog_text.lower(), dialog_text
+                apply_started = time.monotonic()
+                with page.expect_response(
+                    lambda response: "/api/v1/settings/update/apply" in response.url
+                    and response.request.method == "POST",
+                    timeout=180_000,
+                ) as apply_response:
+                    dialog.locator('[data-testid="update-confirm-apply"]').click()
+                applied_response = apply_response.value
                 apply_seconds = round(time.monotonic() - apply_started, 3)
-                assert response.status == 200, (response.status, response.text()[:400])
-                apply_body = response.json()
+                assert applied_response.status == 200, applied_response.text()
+                apply_body = applied_response.json()
                 assert apply_body == {
                     "status": "restarting",
-                    "previous_version": "1.0.3",
-                    "target_version": "1.0.4",
+                    "previous_version": _EXPECTED_VERSION_BEFORE,
+                    "target_version": _EXPECTED_VERSION_AFTER,
                     "backup_created": True,
                     "restart_required": True,
                 }, apply_body
+
+                # Etapa de polling visible con la barra de progreso real.
+                page.wait_for_selector(
+                    '[data-testid="update-restarting"][data-stage="waiting"]',
+                    state="visible",
+                    timeout=60_000,
+                )
+                waiting_metrics = page.evaluate(
+                    """() => {
+                        const box = document.querySelector('[data-testid="update-restarting"]');
+                        const bar = box.querySelector('[data-testid="update-progress-bar"]');
+                        return {
+                            stage: box.getAttribute('data-stage'),
+                            value: Number(bar.value),
+                            max: Number(bar.max),
+                            ariaNow: bar.getAttribute('aria-valuenow'),
+                            ariaMin: bar.getAttribute('aria-valuemin'),
+                            ariaMax: bar.getAttribute('aria-valuemax'),
+                            role: box.getAttribute('role'),
+                            live: box.getAttribute('aria-live'),
+                            label: box.querySelector('[data-testid="update-progress-label"]').textContent.trim(),
+                        };
+                    }"""
+                )
+                assert waiting_metrics["stage"] == "waiting", waiting_metrics
+                assert 45 <= waiting_metrics["value"] <= 90, waiting_metrics
+                assert waiting_metrics["max"] == 100 and waiting_metrics["ariaMax"] == "100"
+                assert waiting_metrics["ariaMin"] == "0"
+                assert waiting_metrics["ariaNow"] == str(waiting_metrics["value"])
+                assert waiting_metrics["role"] == "status"
+                assert waiting_metrics["live"] == "polite"
+                assert "Esperando reconexi\u00f3n del servidor" in waiting_metrics["label"]
+                captures["progress_waiting"] = _screenshot(
+                    page, f"{EVIDENCE_PREFIX}-ca03-progress-waiting.png"
+                )
 
                 death_started = time.monotonic()
                 death_deadline = death_started + 15.0
@@ -1110,6 +1391,157 @@ def test_imp23b_ca03_clean_install_v103_boleta_evals_update_v104() -> None:
                 main_window_handle = _main_window_handle(new_pid)
                 assert main_window_handle == 0
 
+                # La UI real confirma la version nueva, pinta 100 % y el banner.
+                page.wait_for_selector(
+                    '[data-testid="update-applied"]', state="visible", timeout=120_000
+                )
+                page.wait_for_function(
+                    """() => {
+                        const bar = document.querySelector('[data-testid="update-progress-bar"]');
+                        return !!bar && Number(bar.value) === 100
+                            && bar.getAttribute('aria-valuenow') === '100';
+                    }""",
+                    timeout=30_000,
+                )
+                completed_metrics = page.evaluate(
+                    """() => {
+                        const box = document.querySelector('[data-testid="update-restarting"]');
+                        const bar = box.querySelector('[data-testid="update-progress-bar"]');
+                        const applied = document.querySelector('[data-testid="update-applied"]');
+                        const applyBtn = document.querySelector('[data-testid="update-apply"]');
+                        return {
+                            stage: box.getAttribute('data-stage'),
+                            value: Number(bar.value),
+                            max: Number(bar.max),
+                            ariaNow: bar.getAttribute('aria-valuenow'),
+                            ariaMin: bar.getAttribute('aria-valuemin'),
+                            ariaMax: bar.getAttribute('aria-valuemax'),
+                            role: box.getAttribute('role'),
+                            live: box.getAttribute('aria-live'),
+                            label: box.querySelector('[data-testid="update-progress-label"]').textContent.trim(),
+                            banner: applied ? applied.textContent.trim() : '',
+                            applyDisabled: applyBtn ? applyBtn.disabled : false,
+                        };
+                    }"""
+                )
+                assert completed_metrics["stage"] == "completed", completed_metrics
+                assert completed_metrics["value"] == 100
+                assert completed_metrics["max"] == 100
+                assert completed_metrics["ariaNow"] == "100"
+                assert completed_metrics["ariaMin"] == "0"
+                assert completed_metrics["ariaMax"] == "100"
+                assert completed_metrics["role"] == "status"
+                assert completed_metrics["live"] == "polite"
+                assert completed_metrics["label"] == "Actualizaci\u00f3n completada (100 %)."
+                assert completed_metrics["banner"] == (
+                    f"Actualizaci\u00f3n aplicada. Nueva versi\u00f3n: v{_EXPECTED_VERSION_AFTER}."
+                ), completed_metrics
+                assert completed_metrics["applyDisabled"] is True
+                assert apply_button.is_disabled()
+
+                progress_log = page.evaluate("() => window.__imp24Progress || []")
+                assert progress_log, "progress observer captured no mutations"
+                for entry in progress_log:
+                    assert entry["role"] == "status" and entry["live"] == "polite", entry
+                    assert entry["max"] == 100 and entry["maxAttr"] == "100", entry
+                    assert entry["ariaMin"] == "0" and entry["ariaMax"] == "100", entry
+                    assert str(entry["ariaNow"]) == str(entry["value"]), entry
+                validating = [entry for entry in progress_log if entry["stage"] == "validating"]
+                applying = [entry for entry in progress_log if entry["stage"] == "applying"]
+                waiting = [entry for entry in progress_log if entry["stage"] == "waiting"]
+                completed = [entry for entry in progress_log if entry["stage"] == "completed"]
+                assert validating and validating[0]["value"] == 15, validating
+                assert "Validando paquete y creando respaldo preventivo" in validating[0]["label"]
+                assert applying and applying[0]["value"] == 40, applying
+                assert "reiniciando DocLenz" in applying[0]["label"]
+                waiting_values = [entry["value"] for entry in waiting]
+                assert waiting, progress_log
+                assert min(waiting_values) >= 45 and max(waiting_values) <= 90, waiting_values
+                assert waiting_values == sorted(waiting_values), waiting_values
+                assert any(
+                    "Esperando reconexi\u00f3n del servidor" in entry["label"]
+                    and f"({entry['value']} %)" in entry["label"]
+                    for entry in waiting
+                ), waiting
+                assert completed and completed[-1]["value"] == 100, completed
+                assert completed[-1]["label"] == "Actualizaci\u00f3n completada (100 %)."
+                assert completed[-1]["applied"] is True
+                assert completed[-1]["applyDisabled"] is True
+                idx15 = progress_log.index(validating[0])
+                idx40 = progress_log.index(applying[0])
+                idx_wait = progress_log.index(waiting[0])
+                idx100 = progress_log.index(completed[-1])
+                assert idx15 < idx40 < idx_wait < idx100, (idx15, idx40, idx_wait, idx100)
+
+                page.wait_for_function(
+                    """(wanted) => document.querySelector('[data-testid="footer-version"]')
+                        ?.textContent?.trim() === wanted""",
+                    arg=f"DocLenz v{_EXPECTED_VERSION_AFTER}",
+                    timeout=30_000,
+                )
+                footer_after_no_reload = (
+                    page.locator('[data-testid="footer-version"]').inner_text().strip()
+                )
+                assert footer_after_no_reload == f"DocLenz v{_EXPECTED_VERSION_AFTER}"
+                page.wait_for_function(
+                    """(wanted) => document.querySelector('[data-testid="update-current-version"]')
+                        ?.textContent?.trim() === wanted""",
+                    arg=f"Versi\u00f3n actual: v{_EXPECTED_VERSION_AFTER}",
+                    timeout=30_000,
+                )
+                system_version_after = current_version.inner_text().strip()
+                assert system_version_after == f"Versi\u00f3n actual: v{_EXPECTED_VERSION_AFTER}"
+                captures["update_completed"] = _screenshot(
+                    page, f"{EVIDENCE_PREFIX}-ca03-update-completed.png"
+                )
+
+                # Comprobacion 360 px / Oscuro / EN del bloque completado.
+                page.set_viewport_size({"width": 360, "height": 800})
+                theme_switch = page.locator("button.theme-switch")
+                if theme_switch.get_attribute("aria-checked") != "true":
+                    theme_switch.click()
+                page.wait_for_function(
+                    "() => document.documentElement.getAttribute('data-theme') === 'dark'"
+                )
+                page.get_by_role("button", name="English", exact=True).click()
+                page.wait_for_function("() => document.documentElement.lang === 'en'")
+                page.wait_for_function(
+                    """() => document.querySelector('[data-testid="update-progress-label"]')
+                        ?.textContent?.trim() === 'Update completed (100 %).'"""
+                )
+                completed_360 = page.evaluate(
+                    """() => {
+                        const box = document.querySelector('[data-testid="update-restarting"]');
+                        const bar = box.querySelector('[data-testid="update-progress-bar"]');
+                        const applied = document.querySelector('[data-testid="update-applied"]');
+                        const applyBtn = document.querySelector('[data-testid="update-apply"]');
+                        return {
+                            value: Number(bar.value),
+                            ariaNow: bar.getAttribute('aria-valuenow'),
+                            ariaLabel: bar.getAttribute('aria-label'),
+                            banner: applied ? applied.textContent.trim() : '',
+                            applyDisabled: applyBtn ? applyBtn.disabled : false,
+                            overflow: Math.max(
+                                document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                                document.body.scrollWidth - document.body.clientWidth,
+                            ),
+                        };
+                    }"""
+                )
+                assert completed_360["value"] == 100 and completed_360["ariaNow"] == "100"
+                assert completed_360["ariaLabel"] == "Update progress"
+                assert completed_360["banner"] == (
+                    f"Update applied. New version: v{_EXPECTED_VERSION_AFTER}."
+                )
+                assert completed_360["applyDisabled"] is True
+                assert completed_360["overflow"] <= 0, completed_360
+                assert events["page_errors"] == [], events["page_errors"]
+                assert events["server_errors"] == [], events["server_errors"]
+                captures["update_completed_360_en_dark"] = _screenshot(
+                    page, f"{EVIDENCE_PREFIX}-ca03-update-completed-360x800-dark-en.png"
+                )
+
+                # --- Verificaciones de disco / datos / reinicio ---
                 assert not worker_marker.exists(), "installed worker centinela was executed"
                 assert installed_worker.read_bytes() == expected_worker
                 for relative, content in expected_tools_dist.items():
@@ -1118,7 +1550,7 @@ def test_imp23b_ca03_clean_install_v103_boleta_evals_update_v104() -> None:
                     assert target.read_bytes() == content, relative
                 for excluded_name in _EXCLUDED_DIST_BASENAMES:
                     assert not (app_root / "tools" / "dist" / excluded_name).exists()
-                assert (app_root / "VERSION").read_text(encoding="utf-8") == "1.0.4\n"
+                assert (app_root / "VERSION").read_text(encoding="utf-8") == "1.0.5\n"
                 staging = app_root / ".update-staging"
                 assert not staging.exists() or list(staging.iterdir()) == []
                 assert list(app_root.rglob("update-error.log")) == []
@@ -1142,14 +1574,14 @@ def test_imp23b_ca03_clean_install_v103_boleta_evals_update_v104() -> None:
                     admin.request("GET", "/api/v1/settings/update/status"), 200
                 ).json()
                 assert status_after == {
-                    "current_version": "1.0.4",
+                    "current_version": _EXPECTED_VERSION_AFTER,
                     "update_supported": True,
                     "last_update_status": "applied",
                 }, status_after
                 assert expect(admin.request("GET", "/api/v1/users"), 200).json() == users_before
                 assert (
                     expect(admin.request("GET", "/api/v1/documents"), 200).json()
-                    == documents_after_uploads
+                    == documents_after_accents
                 )
                 assert (
                     expect(
@@ -1164,6 +1596,55 @@ def test_imp23b_ca03_clean_install_v103_boleta_evals_update_v104() -> None:
                         ).json()
                         == detail
                     )
+                for key, entry in accent_pair.items():
+                    assert (
+                        expect(
+                            admin.request(
+                                "GET", f"/api/v1/documents/{entry['document_id']}"
+                            ),
+                            200,
+                        ).json()
+                        == accent_details_before[key]
+                    )
+
+                # Busqueda exacta con/sin tilde sobre el servicio reiniciado.
+                exact_accented = expect(
+                    admin.request(
+                        "POST",
+                        "/api/v1/search?exact=true",
+                        json_body={"query": "BOTICA PR\u00d3CERES FARMA", "mode": "hybrid"},
+                    ),
+                    200,
+                ).json()
+                assert exact_accented["total"] == 1, exact_accented
+                assert [
+                    item["document_id"] for item in exact_accented["items"]
+                ] == [accent_pair["accented"]["document_id"]], exact_accented
+                exact_plain = expect(
+                    admin.request(
+                        "POST",
+                        "/api/v1/search?exact=true",
+                        json_body={"query": "BOTICA PROCERES FARMA", "mode": "hybrid"},
+                    ),
+                    200,
+                ).json()
+                assert exact_plain["total"] == 1, exact_plain
+                assert [
+                    item["document_id"] for item in exact_plain["items"]
+                ] == [accent_pair["plain"]["document_id"]], exact_plain
+                non_exact = expect(
+                    admin.request(
+                        "POST",
+                        "/api/v1/search",
+                        json_body={"query": "BOTICA", "mode": "lexical"},
+                    ),
+                    200,
+                ).json()
+                non_exact_ids = {item["document_id"] for item in non_exact["items"]}
+                assert {
+                    accent_pair["accented"]["document_id"],
+                    accent_pair["plain"]["document_id"],
+                } <= non_exact_ids, non_exact
 
                 connection = sqlite3.connect(
                     f"file:{root['db_file'].as_posix()}?mode=ro", uri=True
@@ -1181,9 +1662,9 @@ def test_imp23b_ca03_clean_install_v103_boleta_evals_update_v104() -> None:
                 finally:
                     connection.close()
                 assert users_rows == [("admin", "admin", 1), ("user", "user", 1)], users_rows
-                assert len(documents_rows) == 3, documents_rows
+                assert len(documents_rows) == 5, documents_rows
                 assert ("doc-imp23b-seed",) in documents_rows
-                assert len(receipts_rows) == 3, receipts_rows
+                assert len(receipts_rows) == 5, receipts_rows
                 assert ("receipt-imp23b-seed",) in receipts_rows
 
                 log_deadline = time.monotonic() + 10.0
@@ -1213,14 +1694,23 @@ def test_imp23b_ca03_clean_install_v103_boleta_evals_update_v104() -> None:
                 page.wait_for_function(
                     """(wanted) => document.querySelector('[data-testid="footer-version"]')
                         ?.textContent?.trim() === wanted""",
-                    arg="DocLenz v1.0.4",
+                    arg=f"DocLenz v{_EXPECTED_VERSION_AFTER}",
                     timeout=30_000,
                 )
                 footer_after = page.locator('[data-testid="footer-version"]').inner_text().strip()
-                assert footer_after == "DocLenz v1.0.4", footer_after
+                assert footer_after == f"DocLenz v{_EXPECTED_VERSION_AFTER}", footer_after
                 page.wait_for_selector(".app-shell .topbar", timeout=30_000)
-                captures["footer_v104"] = _screenshot(
-                    page, f"{EVIDENCE_PREFIX}-ca03-footer-v104.png"
+                page.locator("#settings-tab-system").click()
+                page.locator("#settings-panel-system").wait_for(state="visible", timeout=30_000)
+                current_version.wait_for(state="visible", timeout=30_000)
+                page.wait_for_function(
+                    """(wanted) => document.querySelector('[data-testid="update-current-version"]')
+                        ?.textContent?.trim() === wanted""",
+                    arg=f"Current version: v{_EXPECTED_VERSION_AFTER}",
+                    timeout=30_000,
+                )
+                captures["footer_v105"] = _screenshot(
+                    page, f"{EVIDENCE_PREFIX}-ca03-footer-v105.png"
                 )
                 assert events["page_errors"] == [], events["page_errors"]
                 assert events["server_errors"] == [], events["server_errors"]
@@ -1244,7 +1734,7 @@ def test_imp23b_ca03_clean_install_v103_boleta_evals_update_v104() -> None:
 
         details = {
             "workdir": workdir.relative_to(PROJECT_ROOT).as_posix(),
-            "instalacion": "aislada-equivalente-desde-payload-embebido-instalador-final",
+            "instalacion": "aislada-equivalente-v1.0.4-desde-payload-embebido-instalador-final",
             "installer_zip": {
                 "name": _FINAL_INSTALLER_NAME,
                 "bytes": _FINAL_INSTALLER_BYTES,
@@ -1253,16 +1743,17 @@ def test_imp23b_ca03_clean_install_v103_boleta_evals_update_v104() -> None:
                     "name": _EMBEDDED_PAYLOAD_NAME,
                     "bytes": _EMBEDDED_PAYLOAD_BYTES,
                     "sha256": _EMBEDDED_PAYLOAD_SHA256,
-                    "manifest_version": "1.0.3",
+                    "manifest_version": "1.0.5",
                     "entries": 118,
                     "files": 117,
+                    "identical_to_update": True,
                 },
             },
             "update_zip": {
                 "name": _FINAL_UPDATE_NAME,
                 "bytes": _FINAL_UPDATE_BYTES,
                 "sha256": _FINAL_UPDATE_SHA256,
-                "manifest_version": "1.0.4",
+                "manifest_version": "1.0.5",
                 "entries": 118,
                 "files": 117,
             },
@@ -1292,6 +1783,7 @@ def test_imp23b_ca03_clean_install_v103_boleta_evals_update_v104() -> None:
                 "authenticated_footer": footer_before,
                 "uploads": uploads,
                 "confirm_batch": confirm_body,
+                "accent_pair": accent_pair,
             },
             "evals": {
                 "status": evals_response.status,
@@ -1301,7 +1793,7 @@ def test_imp23b_ca03_clean_install_v103_boleta_evals_update_v104() -> None:
                 "listing_total": evals_listing["total"],
             },
             "update_apply": {
-                "status": response.status,
+                "status": applied_response.status,
                 "body": apply_body,
                 "request_seconds": apply_seconds,
                 "old_pid": old_pid,
@@ -1313,6 +1805,27 @@ def test_imp23b_ca03_clean_install_v103_boleta_evals_update_v104() -> None:
                 "health_after": health_after,
                 "status_after": status_after,
                 "log_created": True,
+            },
+            "progress_bar": {
+                "waiting_metrics": waiting_metrics,
+                "completed_metrics": completed_metrics,
+                "completed_360_en_dark": completed_360,
+                "observed_log": progress_log,
+                "stages": ["validating:15", "applying:40", "waiting:45-90", "completed:100"],
+                "button_disabled_after_success": True,
+            },
+            "system_and_footer": {
+                "system_before": f"Versi\u00f3n actual: v{_EXPECTED_VERSION_BEFORE}",
+                "footer_after_no_reload": footer_after_no_reload,
+                "system_after_no_reload": system_version_after,
+                "footer_after_reload": footer_after,
+            },
+            "exact_search_after_update": {
+                "accented_total": exact_accented["total"],
+                "accented_document_id": accent_pair["accented"]["document_id"],
+                "plain_total": exact_plain["total"],
+                "plain_document_id": accent_pair["plain"]["document_id"],
+                "non_exact_ids_contains_pair": True,
             },
             "payload_worker": {
                 "installed_worker_replaced_by_payload": True,

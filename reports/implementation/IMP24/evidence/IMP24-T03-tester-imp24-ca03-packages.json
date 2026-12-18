@@ -1,0 +1,83 @@
+{
+  "embedded_payload_differs_from_update_in": [],
+  "embedded_payload_identical_to_update": true,
+  "embedded_payload_manifest_differs_in": [],
+  "embedded_payload_v105_entries": 118,
+  "embedded_payload_v105_files": 117,
+  "embedded_payload_whitelist_and_worker_synced": true,
+  "installer_105": {
+    "entries": 4,
+    "installer_bytes": 1049825,
+    "payload_sha256": "b331957b0c51fe3f4cbcd994417e252696e694858bc098d169d48986e2bac7eb",
+    "version": "1.0.5"
+  },
+  "installer_105_embedded_payload": {
+    "entries": 118,
+    "file_count": 117,
+    "manifest_keys": [
+      "app",
+      "built_at",
+      "files",
+      "format_version",
+      "version"
+    ],
+    "total_bytes": 2124980,
+    "version": "1.0.5",
+    "version_content": "1.0.5\\n",
+    "zip_bytes": 1051422,
+    "zip_sha256": "b331957b0c51fe3f4cbcd994417e252696e694858bc098d169d48986e2bac7eb"
+  },
+  "installer_105_entries": [
+    "Instalar-DocLenz.bat",
+    "README-INSTALACION.txt",
+    "doclenz-update-v1.0.5.zip",
+    "scripts/install-doclenz.ps1"
+  ],
+  "package_source": "dist-releases",
+  "powershell_parser": [
+    "PARSE_OK install-doclenz.ps1",
+    "PARSE_OK apply-update.ps1"
+  ],
+  "sources_unmodified": true,
+  "update_105": {
+    "entries": 118,
+    "file_count": 117,
+    "manifest_keys": [
+      "app",
+      "built_at",
+      "files",
+      "format_version",
+      "version"
+    ],
+    "total_bytes": 2124980,
+    "version": "1.0.5",
+    "version_content": "1.0.5\\n",
+    "zip_bytes": 1051422,
+    "zip_sha256": "b331957b0c51fe3f4cbcd994417e252696e694858bc098d169d48986e2bac7eb"
+  },
+  "update_105_entries": 118,
+  "update_105_excluded_tools_dist_absent": true,
+  "update_105_files": 117,
+  "update_105_generar_release": false,
+  "update_105_manifest_version": "1.0.5",
+  "update_105_new_markers": {
+    "apply_update_provision_and_silent": true,
+    "detener_confined_venv": true,
+    "exact_search_backend": true,
+    "exact_search_ui_bundle": true,
+    "footer_version_in_bundle": true,
+    "frontend_dist_assets": 2,
+    "frontend_dist_files": 5,
+    "health_version": true,
+    "launcher_silent_vbs": true,
+    "model_assets_included": true,
+    "payload_worker_resolution": true,
+    "tools_dist_prefix_whitelist": true,
+    "update_progress_ui_bundle": true,
+    "updater_force_exit": true
+  },
+  "update_105_prohibited": 0,
+  "update_105_tools_dist_readme": true,
+  "update_105_version_file": "1.0.5",
+  "workdir": "tests/.tmp/imp20-imp24-packages-14532ef61e2e"
+}

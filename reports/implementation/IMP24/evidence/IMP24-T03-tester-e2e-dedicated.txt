@@ -1,0 +1,105 @@
+IMP24-T03 - Tester independiente - Pruebas E2E dedicadas
+Fecha: 2026-12-17 - Base verificada: HEAD 67d96e0
+
+Playwright real (Edge/Chromium headless) sin page.route/context.route de API;
+backend/API reales; 100 % datos sinteticos; workdirs bajo tests/.tmp eliminados
+y puertos cerrados en cada prueba.
+
+== tests/e2e/test_imp20_production.py ==
+Comando:
+  DOCLENZ_E2E_PROD_PORT=18001 DOCLENZ_IMP20_EVIDENCE_DIR=reports/implementation/IMP24/evidence
+  DOCLENZ_IMP20_EVIDENCE_PREFIX=IMP24-T03-tester
+  backend/.venv/Scripts/python.exe -m pytest -c backend/pyproject.toml tests/e2e/test_imp20_production.py -q
+Resultado: 6 passed in 181.76s - EXIT=0.
+- test_imp20_ca03_release_builder_and_installer: build-release 1.0.5 y 1.0.6 -> 118
+  entradas/117 archivos, README-INSTALACION.txt incluido, 3 excluidos ausentes,
+  0 prohibidos; parser PS 5.1 OK; instalador 4 entradas y payload identico en pares.
+- test_imp20_ca02_production_mode_8000: produccion local real; health version 1.0.5;
+  Footer "DocLenz v1.0.5"; SPA/CSRF/backup/traversal; 0 pageerror/5xx.
+- test_imp20_ca04_update_isolated_root_8000: actualizacion en proceso 1.0.4 -> 1.0.5
+  (ZIP generado v1.0.5 118/117), rollback/errores estables, RBAC admin/user, datos intactos.
+- test_imp24_ca03_real_release_update_104_to_105_8000: payload v1.0.5 (o rama generada
+  sin dist-releases); 1.0.4 -> 1.0.5 real; inspect/apply/card 117 archivos; footer/health
+  1.0.5; datos/respaldo intactos; 0 pageerror/5xx.
+- test_imp24_ca03_release_packages_dist_releases: recalcula paquetes finales:
+  update-v1.0.5 1051422 B / b331957b...ac7eb (118/117, manifest 1.0.5, VERSION 1.0.5);
+  installer-v1.0.5 1049825 B / 269582a6...e49c06 (4 entradas; payload embebido identico
+  byte a byte al update 1051422 B / b331957b...ac7eb, 118/117, manifest 1.0.5);
+  README-INSTALACION.txt presente; excluidos ausentes; 0 prohibidos; parser PS OK;
+  originales de dist-releases sin modificar; 0 rutas del host/secretos en texto.
+- test_imp24_ca03_real_update_104_to_105_dist_releases_8000: actualizacion real no
+  gestionada 1.0.4 -> 1.0.5 con doclenz-update-v1.0.5.zip real: inspect 200 (117 archivos,
+  SHA-256 verificado, card v1.0.4 -> v1.0.5); apply 200 applied; banner/version v1.0.5;
+  Footer ES/EN/ARIA "DocLenz v1.0.5"; health publico 1.0.5; VERSION=1.0.5;
+  README-INSTALACION.txt y apply-update.ps1 copiados = ZIP; excluidos ausentes; respaldo
+  preventivo; usuarios/documentos/recibo/.env intactos; RBAC 403; 0 pageerror/5xx.
+
+== Rama autosuficiente sin dist-releases/ ==
+Comando:
+  DOCLENZ_E2E_PROD_PORT=18001 DOCLENZ_IMP23_FORCE_NO_DIST_RELEASES=1
+  DOCLENZ_IMP20_EVIDENCE_PREFIX=IMP24-T03-tester-forced
+  backend/.venv/Scripts/python.exe -m pytest -c backend/pyproject.toml \
+    tests/e2e/test_imp20_production.py::test_imp24_ca03_real_release_update_104_to_105_8000 -q
+Resultado: 1 passed in 48.70s - EXIT=0.
+- Paquete 1.0.5 generado en workdir aislado (update/installer 118/117, 4 entradas,
+  payload identico); dist-releases real no tocado; flujo 1.0.4 -> 1.0.5 real completo;
+  evidencia IMP24-T03-tester-forced-imp24-ca03-real-update.json.
+
+== tests/e2e/test_imp23_clean_copy.py ==
+Resultado: 3 passed in 189.30s - EXIT=0.
+- Copia limpia aislada sin modelos: provision OCR/FastEmbed + idempotencia; lanzador
+  VBS silencioso; login/Footer v1.0.5; boletas PNG/JPG y factura JPG 201 con
+  RapidOCR ONNX CPU; busqueda lexica/hibrida con citas; Evals 201; Detener 0.
+- Copia sin modelos: 503 OCR_MODEL_UNAVAILABLE exacto en API/stream/Evals; mensajes
+  ES/EN en UI; 0 pageerror.
+- Actualizacion real con dist-releases: verifica instalador final v1.0.5 (1049825 B /
+  269582a6...e49c06) y payload embebido doclenz-update-v1.0.5.zip (1051422 B /
+  b331957b...ac7eb, identico al update final); aplica 1.0.4 -> 1.0.5 managed=True:
+  apply 200 restarting 10.297s; PID antiguo muere 1.235s; health 1.0.5 17.14s;
+  MainWindowHandle=0; .env migra FASTEMBED_CACHE_PATH; accesos VBS/Detener; datos
+  intactos; staging limpio; 0 listeners.
+
+== tests/e2e/test_imp23b_clean_install_update.py ==
+Resultado: 1 passed in 96.31s - EXIT=0.
+- Copia aislada equivalente v1.0.4 desde payload embebido v1.0.5 del instalador final;
+  VBS silencioso: envio 0.343s, health 1.0.4 en 9.407s, PID 17412 MainWindowHandle=0;
+  login/Footer v1.0.4; boletas PNG/JPG 201 (RapidOCR ONNX CPU); Evals 201 completed.
+- Actualizacion real 1.0.4 -> 1.0.5 en 1 paso desde la UI (Configuracion -> Sistema):
+  inspect 117 archivos; apply 200 restarting 4.828s; PID antiguo muere 0.625s; health
+  1.0.5 13.828s; nuevo PID 11952 MainWindowHandle=0; barra <progress> observada
+  15 % -> 40 % -> espera 45..90 % (45..53) -> 100 %, role=status/aria-live=polite,
+  boton deshabilitado tras exito, ES 1440 Claro y EN 360 Oscuro overflow 0; Footer y
+  Sistema v1.0.5 sin recargar y tras recargar; centinela ausente; apply-update.ps1 = ZIP;
+  5 archivos tools/dist copiados; VERSION=1.0.5; $job/.update-staging limpios; sin
+  update-error.log; .env/centinela/seed/respaldo preexistente intactos + respaldo
+  preventivo; 5 documentos/5 recibos/2 usuarios; busqueda exacta tras reinicio 1/1 y
+  no exacta contiene ambos; Detener exit 0; 0 listeners; pageerrors 0/5xx 0.
+
+== tests/e2e/test_imp24_progress_exact_search.py (nuevo) ==
+Resultado: 2 passed in 162.56s - EXIT=0.
+- CA-01/CA-03 en vivo (360x800 Oscuro/EN actualizacion, 1440 Claro/ES completado):
+  copia aislada equivalente v1.0.4 desde payload embebido del instalador final v1.0.5;
+  VBS silencioso: envio 0.672s, health 1.0.4 en 19.625s, PID 7656 MainWindowHandle=0;
+  UI inspect 117 archivos / 2 124 980 B; apply 200 restarting prev 1.0.4 -> target
+  1.0.5 en 4.547s; PID antiguo muere 0.578s; health 1.0.5 en 25.344s; PID nuevo 3652
+  MainWindowHandle=0; log observado de progreso: 15, 40, espera 45..58 monotona, 100;
+  ARIA value/max/aria-valuenow/min/max, role=status, aria-live=polite en todos los
+  estados; boton deshabilitado tras exito; overflow 0 a 360 px Oscuro/EN y 1440 Claro/ES;
+  Footer/Sistema v1.0.5 sin recargar y tras recargar; centinela ausente; 5 archivos
+  tools/dist copiados (incl. README-INSTALACION.txt); excluidos ausentes; VERSION=1.0.5;
+  $job/.update-staging limpios; sin update-error.log; .env/centinela/seed/respaldo
+  preexistente intactos + respaldo preventivo; 2 usuarios/3 documentos/3 recibos; exact
+  search tras reinicio 1/1 por tilde y no exacta contiene ambos; Detener exit 0;
+  0 listeners; source Zips intactos; pageerrors 0/5xx 0.
+- CA-02 en vivo (/search sobre backend real aislado v1.0.5, 24 documentos sinteticos:
+  22 con "BOTICA PRÓCERES FARMA" acentuado, 1 sin tilde y 1 solo-OCR con emisor distinto):
+  checkbox accesible ES "Búsqueda exacta (distingue tildes)" / EN "Exact match
+  (accent-sensitive)", operable con teclado (Espacio); exact=true envia ?exact=true y
+  no incluye exact en el cuerpo JSON; total 22, excluye sin tilde y solo-OCR/semantico;
+  resaltado <mark> solo "PRÓCERES" con tilde (sin marcar PROCERES sin tilde); «Atrás»
+  restaura checkbox marcado, consulta y resultados 20/22; filtros exactos: boleta=1,
+  fechas 10..15=6, montos 115..118=4; paginacion 20 -> 2 (pagina 2, total 22);
+  exact desmarcado query "BOTICA" total 24 incluye sin tilde y solo-OCR; edicion en lote
+  de 1 seleccionado: solo ese documento actualizado a "BOTICA PRÓCERES FARMA SEDE
+  CENTRO S.A.C.", otro no seleccionado y sin tilde intactos, exact sigue total 22 y
+  nuevo emisor exact total 1; EN 360 Oscuro overflow 0; pageerrors 0/5xx 0.

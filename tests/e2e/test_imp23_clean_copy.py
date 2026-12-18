@@ -44,14 +44,15 @@ EVIDENCE_DIR = (
     else None
 )
 EVIDENCE_PREFIX = os.environ.get("DOCLENZ_IMP23_EVIDENCE_PREFIX", "IMP23-T03-tester")
-_EXPECTED_VERSION = "1.0.3"
-# Payload embebido v1.0.3 dentro del instalador final doclenz-installer-v1.0.3.zip.
-_UPDATE_ZIP_NAME = "doclenz-update-v1.0.3.zip"
-_UPDATE_ZIP_BYTES = 1_049_634
-_UPDATE_ZIP_SHA256 = "de02e11a5ba9990f2b81b1af2bb07b0ef336330e51e355e68127290dd143fa97"
-_INSTALLER_ZIP_NAME = "doclenz-installer-v1.0.3.zip"
-_INSTALLER_ZIP_BYTES = 1_047_897
-_INSTALLER_ZIP_SHA256 = "33afb3afbc07c670c088f3ef1fd559a1dd9c562772290e37b3efa06b608097fc"
+_EXPECTED_VERSION = "1.0.5"
+# Payload embebido v1.0.5 dentro del instalador final doclenz-installer-v1.0.5.zip
+# (identico byte a byte a doclenz-update-v1.0.5.zip).
+_UPDATE_ZIP_NAME = "doclenz-update-v1.0.5.zip"
+_UPDATE_ZIP_BYTES = 1_051_422
+_UPDATE_ZIP_SHA256 = "b331957b0c51fe3f4cbcd994417e252696e694858bc098d169d48986e2bac7eb"
+_INSTALLER_ZIP_NAME = "doclenz-installer-v1.0.5.zip"
+_INSTALLER_ZIP_BYTES = 1_049_825
+_INSTALLER_ZIP_SHA256 = "269582a6f143dc28e9d1fbedaa2d9536fdac3e3f4c55ef6c66c6365643e49c06"
 
 # Credenciales y secreto 100 % sinteticos, armados por fragmentos.
 _ADMIN_PASSWORD = "Imp23" + "Admin#" + "2026" + "Synth!"
@@ -1579,17 +1580,22 @@ def _tree_hash(path: Path) -> str:
     not _WINDOWS_READY,
     reason="Actualizacion gestionada real solo disponible en Windows con PowerShell",
 )
-def test_imp23_ca05_real_update_102_to_103_with_dist_releases_zip() -> None:
+def test_imp24_ca05_real_update_104_to_105_with_dist_releases_zip() -> None:
     dist_dir = PROJECT_ROOT / "dist-releases"
     source_installer = dist_dir / _INSTALLER_ZIP_NAME
+    source_update = dist_dir / _UPDATE_ZIP_NAME
     assert source_installer.is_file(), "missing real installer zip in dist-releases"
+    assert source_update.is_file(), "missing real update zip in dist-releases"
     assert source_installer.stat().st_size == _INSTALLER_ZIP_BYTES
     assert hashlib.sha256(source_installer.read_bytes()).hexdigest() == _INSTALLER_ZIP_SHA256
+    assert source_update.stat().st_size == _UPDATE_ZIP_BYTES
+    assert hashlib.sha256(source_update.read_bytes()).hexdigest() == _UPDATE_ZIP_SHA256
     with zipfile.ZipFile(source_installer) as installer_archive:
         assert _UPDATE_ZIP_NAME in installer_archive.namelist()
         embedded_payload = installer_archive.read(_UPDATE_ZIP_NAME)
     assert len(embedded_payload) == _UPDATE_ZIP_BYTES
     assert hashlib.sha256(embedded_payload).hexdigest() == _UPDATE_ZIP_SHA256
+    assert embedded_payload == source_update.read_bytes(), "embedded payload differs from update"
 
     port = _free_port()
     workdir = TESTS_TMP / f"imp23-real-update-{uuid4().hex[:16]}"
@@ -1609,7 +1615,7 @@ def test_imp23_ca05_real_update_102_to_103_with_dist_releases_zip() -> None:
             str(workdir): "<WORKDIR>",
             origin: "<ISO_ORIGIN>",
         }
-        (app_root / "VERSION").write_text("1.0.2\n", encoding="utf-8")
+        (app_root / "VERSION").write_text("1.0.4\n", encoding="utf-8")
         (app_root / ".backups").mkdir()
         repo_ocr_dir = PROJECT_ROOT / "data" / "models" / "ocr"
         isolated_ocr = app_root / "data" / "models" / "ocr"
@@ -1629,7 +1635,7 @@ def test_imp23_ca05_real_update_102_to_103_with_dist_releases_zip() -> None:
             names = set(archive.namelist())
             manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
             assert manifest["version"] == _EXPECTED_VERSION
-            assert archive.read("VERSION") == b"1.0.3\n"
+            assert archive.read("VERSION") == b"1.0.5\n"
             assert "backend/app/adapters/embeddings/model_assets.py" in names
             assert "tools/dist/Iniciar-DocLenz.vbs" in names
             assert "tools/dist/Detener-DocLenz.bat" in names
@@ -1723,12 +1729,12 @@ def test_imp23_ca05_real_update_102_to_103_with_dist_releases_zip() -> None:
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         old_pid = old_process.pid
-        health_before, before_seconds = _wait_health(origin, "1.0.2", 60.0)
+        health_before, before_seconds = _wait_health(origin, "1.0.4", 60.0)
         assert health_before == {
             "status": "ok",
             "db_backend": "sqlite",
             "llm_enabled": False,
-            "version": "1.0.2",
+            "version": "1.0.4",
         }
 
         admin = ApiClient.login(origin, ADMIN_USERNAME, _ADMIN_PASSWORD)
@@ -1743,7 +1749,7 @@ def test_imp23_ca05_real_update_102_to_103_with_dist_releases_zip() -> None:
         assert response.status == 200, (response.status, response.text()[:400])
         assert response.json() == {
             "status": "restarting",
-            "previous_version": "1.0.2",
+            "previous_version": "1.0.4",
             "target_version": _EXPECTED_VERSION,
             "backup_created": True,
             "restart_required": True,
@@ -1884,7 +1890,7 @@ def test_imp23_ca05_real_update_102_to_103_with_dist_releases_zip() -> None:
             "port_closed_after_stop": True,
         }
         _write_evidence(
-            f"{EVIDENCE_PREFIX}-ca05-real-update-102-103.json", details, replacements
+            f"{EVIDENCE_PREFIX}-ca05-real-update-104-105.json", details, replacements
         )
     finally:
         if old_process is not None and old_process.poll() is None:

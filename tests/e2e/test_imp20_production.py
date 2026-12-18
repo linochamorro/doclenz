@@ -45,7 +45,9 @@ from runtime import (
     _wait_until,
 )
 
-PROD_ORIGIN = "http://127.0.0.1:8000"
+PROD_PORT = int(os.environ.get("DOCLENZ_E2E_PROD_PORT", "8000"))
+PROD_ORIGIN = f"http://127.0.0.1:{PROD_PORT}"
+PROD_LOCALHOST = f"http://localhost:{PROD_PORT}"
 API_BASE = PROD_ORIGIN + "/api/v1"
 FOREIGN_ORIGIN = "http://origen-ajeno.invalid"
 EVIDENCE_DIR = (
@@ -138,7 +140,7 @@ def _raw_http(
     headers: dict[str, str] | None = None,
     body: bytes | None = None,
 ) -> tuple[int, dict[str, str], bytes]:
-    connection = http.client.HTTPConnection("127.0.0.1", 8000, timeout=30)
+    connection = http.client.HTTPConnection("127.0.0.1", PROD_PORT, timeout=30)
     try:
         connection.putrequest(method, path, skip_accept_encoding=True)
         for key, value in (headers or {}).items():
@@ -168,8 +170,8 @@ def _start_production_server(
     storage: Path,
     frontend_dist: Path,
 ) -> tuple[subprocess.Popen[Any], Path]:
-    if not _port_is_free(8000):
-        raise RuntimeError("port 8000 is already in use; refusing to start")
+    if not _port_is_free(PROD_PORT):
+        raise RuntimeError(f"port {PROD_PORT} is already in use; refusing to start")
     env = os.environ.copy()
     env.update(
         {
@@ -181,7 +183,7 @@ def _start_production_server(
             "DOCLENZ_STORAGE_QUOTA_MB": "2048",
             "DOCLENZ_FRONTEND_DIST": str(frontend_dist),
             "DOCLENZ_APP_ROOT": str(app_root),
-            "DOCLENZ_CORS_ALLOWED_ORIGINS": PROD_ORIGIN + ",http://localhost:8000",
+            "DOCLENZ_CORS_ALLOWED_ORIGINS": PROD_ORIGIN + "," + PROD_LOCALHOST,
             "DOCLENZ_MANAGED_RESTART": "0",
             "LLM_ENABLED": "false",
             "LLM_PROVIDER": "disabled",
@@ -198,7 +200,7 @@ def _start_production_server(
                 "--host",
                 "127.0.0.1",
                 "--port",
-                "8000",
+                str(PROD_PORT),
             ],
             cwd=PROJECT_ROOT / "backend",
             env=env,
@@ -220,10 +222,10 @@ def _stop_production_server(process: subprocess.Popen[Any] | None) -> str:
     if process is not None:
         _terminate(process)
     deadline = time.monotonic() + 15
-    while time.monotonic() < deadline and not _port_is_free(8000):
+    while time.monotonic() < deadline and not _port_is_free(PROD_PORT):
         time.sleep(0.2)
-    assert _port_is_free(8000), "port 8000 still listening after teardown"
-    return "port 8000: 0 listeners"
+    assert _port_is_free(PROD_PORT), f"port {PROD_PORT} still listening after teardown"
+    return f"port {PROD_PORT}: 0 listeners"
 
 
 def _provision(
@@ -536,6 +538,7 @@ def _validate_installer_zip(installer: Path, update_zip: Path, version: str) -> 
             "data/logs/doclenz.log",
             "Detener DocLenz",
             "v1.0.2 a v1.0.3",
+            "v1.0.4 y v1.0.5",
         ):
             assert marker in readme, marker
         text_entries = {
@@ -683,7 +686,7 @@ def _seed_app_root_db(backend_dir: Path, db_url: str, storage: Path) -> None:
 
 
 def _prepare_isolated_app_root(
-    workdir: Path, *, initial_version: str = "1.0.3"
+    workdir: Path, *, initial_version: str = "1.0.5"
 ) -> dict[str, Any]:
     app_root = workdir / "app-root"
     app_root.mkdir(parents=True)
@@ -773,28 +776,28 @@ def test_imp20_ca03_release_builder_and_installer() -> None:
     try:
         out = workdir / "out"
         built_current = _build_release(out)
-        built_next = _build_release(out, version="1.0.4")
-        assert built_current["version"] == "1.0.3", built_current
-        assert built_next["version"] == "1.0.4", built_next
+        built_next = _build_release(out, version="1.0.6")
+        assert built_current["version"] == "1.0.5", built_current
+        assert built_next["version"] == "1.0.6", built_next
         update_current = built_current["update_zip"]
         update_next = built_next["update_zip"]
-        info_current = _validate_update_zip(update_current, "1.0.3")
-        info_next = _validate_update_zip(update_next, "1.0.4")
+        info_current = _validate_update_zip(update_current, "1.0.5")
+        info_next = _validate_update_zip(update_next, "1.0.6")
         assert info_current["entries"] == 118, info_current
         assert info_current["file_count"] == 117, info_current
         assert info_next["entries"] == 118, info_next
         assert info_next["file_count"] == 117, info_next
-        for built_update, built_version in ((update_current, "1.0.3"), (update_next, "1.0.4")):
+        for built_update, built_version in ((update_current, "1.0.5"), (update_next, "1.0.6")):
             with zipfile.ZipFile(built_update) as archive:
                 names = set(archive.namelist())
                 assert "tools/dist/README-INSTALACION.txt" in names, built_version
                 for excluded in _EXCLUDED_UPDATE_DIST:
                     assert not any(n.lower() == excluded for n in names), (built_version, excluded)
         installer_current = _validate_installer_zip(
-            built_current["installer_zip"], update_current, "1.0.3"
+            built_current["installer_zip"], update_current, "1.0.5"
         )
         installer_next = _validate_installer_zip(
-            built_next["installer_zip"], update_next, "1.0.4"
+            built_next["installer_zip"], update_next, "1.0.6"
         )
         install_content = (PROJECT_ROOT / "tools" / "dist" / "install-doclenz.ps1").read_text(
             encoding="utf-8"
@@ -858,17 +861,17 @@ def test_imp20_ca03_release_builder_and_installer() -> None:
         )
         details = {
             "workdir": workdir.relative_to(PROJECT_ROOT).as_posix(),
-            "version": "1.0.3",
-            "version_next": "1.0.4",
+            "version": "1.0.5",
+            "version_next": "1.0.6",
             "update_entries": 118,
             "update_files": 117,
             "tools_dist_readme_included": True,
             "excluded_tools_dist_absent": True,
             "generar_release_prohibited": True,
-            "update_103": info_current,
-            "installer_103": installer_current,
-            "update_104": info_next,
-            "installer_104": installer_next,
+            "update_105": info_current,
+            "installer_105": installer_current,
+            "update_106": info_next,
+            "installer_106": installer_next,
             "powershell_parser": parse_lines,
             "invoke_expression": 0,
             "prohibited_entries": 0,
@@ -889,7 +892,7 @@ def test_imp20_ca02_production_mode_8000() -> None:
     try:
         app_root = workdir / "app-root"
         app_root.mkdir()
-        (app_root / "VERSION").write_bytes(b"1.0.3\n")
+        (app_root / "VERSION").write_bytes(b"1.0.5\n")
         data_dir = app_root / "data"
         storage = data_dir / "documents"
         storage.mkdir(parents=True)
@@ -940,7 +943,7 @@ def test_imp20_ca02_production_mode_8000() -> None:
             "status": "ok",
             "db_backend": "sqlite",
             "llm_enabled": False,
-            "version": "1.0.3",
+            "version": "1.0.5",
         }, health
 
         status, headers, body = _raw_http("GET", "/api/v1/inexistente")
@@ -994,7 +997,7 @@ def test_imp20_ca02_production_mode_8000() -> None:
         assert status == 200 and body == b""
         assert int(headers.get("content-length", "0")) == len(index_bytes)
 
-        for origin in (PROD_ORIGIN, "http://localhost:8000"):
+        for origin in (PROD_ORIGIN, PROD_LOCALHOST):
             status, headers, body = _raw_http(
                 "GET", "/api/v1/health", headers={"Origin": origin}
             )
@@ -1012,12 +1015,12 @@ def test_imp20_ca02_production_mode_8000() -> None:
             try:
                 page.goto(PROD_ORIGIN + "/login", wait_until="domcontentloaded")
                 page.wait_for_selector("footer.footer", timeout=30_000)
-                assert _measure_footer_text(page) == "DocLenz v1.0.3"
+                assert _measure_footer_text(page) == "DocLenz v1.0.5"
                 assert page.locator("footer.footer .language-switch").is_visible()
                 _login_ui(page, ADMIN_USERNAME, ADMIN_PASSWORD)
                 assert page.url == PROD_ORIGIN + "/"
                 page.wait_for_selector(".app-shell .topbar")
-                _wait_footer_text(page, "DocLenz v1.0.3")
+                _wait_footer_text(page, "DocLenz v1.0.5")
                 assert page.locator("footer.footer .language-switch").is_visible()
                 page.goto(PROD_ORIGIN + "/library", wait_until="domcontentloaded")
                 page.wait_for_selector(".app-shell .topbar", timeout=30_000)
@@ -1027,7 +1030,7 @@ def test_imp20_ca02_production_mode_8000() -> None:
                 update_section.wait_for(state="visible", timeout=30_000)
                 version = page.locator('[data-testid="update-current-version"]')
                 version.wait_for(state="visible", timeout=30_000)
-                assert version.inner_text().strip() == "Versión actual: v1.0.3"
+                assert version.inner_text().strip() == "Versión actual: v1.0.5"
                 page.locator("#settings-backup-heading").wait_for(state="visible", timeout=30_000)
                 captures["system"] = _screenshot(
                     page, f"{EVIDENCE_PREFIX}-prod-system-1440-light.png"
@@ -1042,7 +1045,7 @@ def test_imp20_ca02_production_mode_8000() -> None:
                 assert patch_ok.headers.get("access-control-allow-origin") == PROD_ORIGIN
                 patch_localhost = context.request.patch(
                     PROD_ORIGIN + "/api/v1/auth/me/preferences",
-                    headers={"Origin": "http://localhost:8000"},
+                    headers={"Origin": PROD_LOCALHOST},
                     data={"preferred_language": "es"},
                 )
                 assert patch_localhost.status == 200, patch_localhost.text()
@@ -1106,7 +1109,7 @@ def test_imp20_ca02_production_mode_8000() -> None:
         _write_evidence_json(f"{EVIDENCE_PREFIX}-ca02-production.json", details)
     finally:
         teardown_note = _stop_production_server(process)
-        assert teardown_note == "port 8000: 0 listeners"
+        assert teardown_note == f"port {PROD_PORT}: 0 listeners"
         _cleanup_workdir(workdir)
 
 
@@ -1115,36 +1118,36 @@ def test_imp20_ca04_update_isolated_root_8000() -> None:
     process: subprocess.Popen[Any] | None = None
     try:
         releases_dir = workdir / "releases"
-        zip_v102 = _build_release(releases_dir, version="1.0.2")["update_zip"]
-        zip_v103 = _build_release(releases_dir, version="1.0.3")["update_zip"]
-        with zipfile.ZipFile(zip_v103) as archive:
-            manifest_103 = json.loads(archive.read("manifest.json").decode("utf-8"))
-            assert manifest_103["version"] == "1.0.3", manifest_103["version"]
-            expected_file_count = len(manifest_103["files"])
-            expected_total_bytes = sum(int(item["size"]) for item in manifest_103["files"])
+        zip_v104 = _build_release(releases_dir, version="1.0.4")["update_zip"]
+        zip_v105 = _build_release(releases_dir, version="1.0.5")["update_zip"]
+        with zipfile.ZipFile(zip_v105) as archive:
+            manifest_105 = json.loads(archive.read("manifest.json").decode("utf-8"))
+            assert manifest_105["version"] == "1.0.5", manifest_105["version"]
+            expected_file_count = len(manifest_105["files"])
+            expected_total_bytes = sum(int(item["size"]) for item in manifest_105["files"])
             original_main = archive.read("backend/app/main.py")
         tampered = _rewrite_zip(
-            zip_v103,
-            workdir / "doclenz-update-v1.0.3-manipulado.zip",
+            zip_v105,
+            workdir / "doclenz-update-v1.0.5-manipulado.zip",
             replace={"backend/app/main.py": original_main + b"\n# tampered synthetic\n"},
         )
         with_data = _rewrite_zip(
-            zip_v103,
-            workdir / "doclenz-update-v1.0.3-con-data.zip",
+            zip_v105,
+            workdir / "doclenz-update-v1.0.5-con-data.zip",
             add={"data/archivo-prohibido.txt": b"synthetic forbidden data\n"},
         )
         with_env = _rewrite_zip(
-            zip_v103,
-            workdir / "doclenz-update-v1.0.3-con-env.zip",
+            zip_v105,
+            workdir / "doclenz-update-v1.0.5-con-env.zip",
             add={".env": b"DOCLENZ_SYNTHETIC_EVIL=1\n"},
         )
-        with zipfile.ZipFile(zip_v103) as archive:
-            manifest_103_original = json.loads(archive.read("manifest.json").decode("utf-8"))
-        mismatch_payload = dict(manifest_103_original)
-        mismatch_payload["version"] = "1.0.4"
+        with zipfile.ZipFile(zip_v105) as archive:
+            manifest_105_original = json.loads(archive.read("manifest.json").decode("utf-8"))
+        mismatch_payload = dict(manifest_105_original)
+        mismatch_payload["version"] = "1.0.6"
         manifest_version_mismatch = _rewrite_zip(
-            zip_v103,
-            workdir / "doclenz-update-v1.0.4-manifiesto-incoherente.zip",
+            zip_v105,
+            workdir / "doclenz-update-v1.0.6-manifiesto-incoherente.zip",
             replace={
                 "manifest.json": (
                     json.dumps(mismatch_payload, ensure_ascii=False, indent=2, sort_keys=True)
@@ -1152,12 +1155,12 @@ def test_imp20_ca04_update_isolated_root_8000() -> None:
                 ).encode("utf-8")
             },
         )
-        manifest_empty_files = workdir / "doclenz-update-v1.0.3-files-vacio.zip"
+        manifest_empty_files = workdir / "doclenz-update-v1.0.5-files-vacio.zip"
         empty_manifest = {
             "format_version": 1,
             "app": "doclenz",
-            "version": "1.0.3",
-            "built_at": manifest_103_original["built_at"],
+            "version": "1.0.5",
+            "built_at": manifest_105_original["built_at"],
             "files": [],
         }
         with zipfile.ZipFile(
@@ -1168,7 +1171,7 @@ def test_imp20_ca04_update_isolated_root_8000() -> None:
                 json.dumps(empty_manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
             )
 
-        root = _prepare_isolated_app_root(workdir, initial_version="1.0.2")
+        root = _prepare_isolated_app_root(workdir, initial_version="1.0.4")
         app_root: Path = root["app_root"]
         storage: Path = root["storage"]
         backups_dir: Path = root["backups_dir"]
@@ -1213,7 +1216,7 @@ def test_imp20_ca04_update_isolated_root_8000() -> None:
                 section.wait_for(state="visible", timeout=30_000)
                 version = page.locator('[data-testid="update-current-version"]')
                 version.wait_for(state="visible", timeout=30_000)
-                assert version.inner_text().strip() == "Versión actual: v1.0.2"
+                assert version.inner_text().strip() == "Versión actual: v1.0.4"
                 captures["before"] = _screenshot(
                     page, f"{EVIDENCE_PREFIX}-update-before-1440-light.png"
                 )
@@ -1225,14 +1228,14 @@ def test_imp20_ca04_update_isolated_root_8000() -> None:
                     and response.request.method == "POST",
                     timeout=120_000,
                 ) as inspect_102:
-                    file_input.set_input_files(str(zip_v103))
+                    file_input.set_input_files(str(zip_v105))
                 response_102 = inspect_102.value
                 assert response_102.status == 200, response_102.text()
                 body_102 = response_102.json()
                 assert body_102 == {
                     "valid": True,
-                    "current_version": "1.0.2",
-                    "target_version": "1.0.3",
+                    "current_version": "1.0.4",
+                    "target_version": "1.0.5",
                     "file_count": expected_file_count,
                     "total_bytes": expected_total_bytes,
                     "sha256_verified": True,
@@ -1242,8 +1245,8 @@ def test_imp20_ca04_update_isolated_root_8000() -> None:
                 card = page.locator('[data-testid="update-inspect-card"]')
                 card.wait_for(state="visible", timeout=30_000)
                 card_text = card.inner_text()
-                assert "doclenz-update-v1.0.3.zip" in card_text, card_text
-                assert "v1.0.2 → v1.0.3" in card_text, card_text
+                assert "doclenz-update-v1.0.5.zip" in card_text, card_text
+                assert "v1.0.4 → v1.0.5" in card_text, card_text
                 assert f"{expected_file_count} archivos" in card_text, card_text
                 assert "Integridad SHA-256 verificada" in card_text, card_text
                 assert page.locator('[data-testid="update-same-version-warning"]').count() == 0
@@ -1259,12 +1262,12 @@ def test_imp20_ca04_update_isolated_root_8000() -> None:
                     and response.request.method == "POST",
                     timeout=120_000,
                 ) as inspect_same:
-                    file_input.set_input_files(str(zip_v102))
+                    file_input.set_input_files(str(zip_v104))
                 response_same = inspect_same.value
                 assert response_same.status == 200, response_same.text()
                 body_same = response_same.json()
                 assert body_same["is_same_version"] is True
-                assert body_same["target_version"] == "1.0.2"
+                assert body_same["target_version"] == "1.0.4"
                 same_warning = page.locator('[data-testid="update-same-version-warning"]')
                 same_warning.wait_for(state="visible", timeout=30_000)
                 assert "misma versión" in same_warning.inner_text().lower()
@@ -1304,7 +1307,7 @@ def test_imp20_ca04_update_isolated_root_8000() -> None:
                     assert "rutas protegidas" in error_box.inner_text().lower()
                     assert page.locator('[data-testid="update-inspect-card"]').count() == 0
                     assert apply_button.is_disabled()
-                    assert (app_root / "VERSION").read_bytes() == b"1.0.2\n"
+                    assert (app_root / "VERSION").read_bytes() == b"1.0.4\n"
                     assert env_file.read_bytes() == env_before
                     assert sentinel.read_bytes() == sentinel_before
                     assert not staging_dir.exists() or list(staging_dir.iterdir()) == []
@@ -1327,7 +1330,7 @@ def test_imp20_ca04_update_isolated_root_8000() -> None:
                     assert "manifiesto" in error_box.inner_text().lower()
                     assert page.locator('[data-testid="update-inspect-card"]').count() == 0
                     assert apply_button.is_disabled()
-                    assert (app_root / "VERSION").read_bytes() == b"1.0.2\n"
+                    assert (app_root / "VERSION").read_bytes() == b"1.0.4\n"
                     assert env_file.read_bytes() == env_before
                     assert sentinel.read_bytes() == sentinel_before
                     assert not staging_dir.exists() or list(staging_dir.iterdir()) == []
@@ -1338,9 +1341,9 @@ def test_imp20_ca04_update_isolated_root_8000() -> None:
                     headers={"Origin": PROD_ORIGIN},
                     multipart={
                         "file": {
-                            "name": zip_v103.name,
+                            "name": zip_v105.name,
                             "mimeType": "application/zip",
-                            "buffer": zip_v103.read_bytes(),
+                            "buffer": zip_v105.read_bytes(),
                         },
                         "confirm": "false",
                     },
@@ -1351,15 +1354,15 @@ def test_imp20_ca04_update_isolated_root_8000() -> None:
                     headers={"Origin": FOREIGN_ORIGIN},
                     multipart={
                         "file": {
-                            "name": zip_v103.name,
+                            "name": zip_v105.name,
                             "mimeType": "application/zip",
-                            "buffer": zip_v103.read_bytes(),
+                            "buffer": zip_v105.read_bytes(),
                         },
                         "confirm": "true",
                     },
                 )
                 _assert_expect_error(foreign_apply, 403, "ORIGIN_NOT_ALLOWED")
-                assert (app_root / "VERSION").read_bytes() == b"1.0.2\n"
+                assert (app_root / "VERSION").read_bytes() == b"1.0.4\n"
                 assert env_file.read_bytes() == env_before
                 assert sentinel.read_bytes() == sentinel_before
                 assert sorted(path.name for path in backups_dir.iterdir()) == backups_before
@@ -1372,7 +1375,7 @@ def test_imp20_ca04_update_isolated_root_8000() -> None:
                     and response.request.method == "POST",
                     timeout=120_000,
                 ):
-                    file_input.set_input_files(str(zip_v103))
+                    file_input.set_input_files(str(zip_v105))
                 card.wait_for(state="visible", timeout=30_000)
                 assert apply_button.is_enabled()
                 apply_button.click()
@@ -1394,7 +1397,7 @@ def test_imp20_ca04_update_isolated_root_8000() -> None:
                 assert dialog.evaluate("(el) => el.contains(document.activeElement)") is True
                 dialog.get_by_role("button", name="Cancelar", exact=True).click()
                 dialog.wait_for(state="detached", timeout=10_000)
-                assert (app_root / "VERSION").read_bytes() == b"1.0.2\n"
+                assert (app_root / "VERSION").read_bytes() == b"1.0.4\n"
                 assert sorted(path.name for path in backups_dir.iterdir()) == backups_before
 
                 apply_button.click()
@@ -1410,32 +1413,32 @@ def test_imp20_ca04_update_isolated_root_8000() -> None:
                 applied_body = applied_response.json()
                 assert applied_body == {
                     "status": "applied",
-                    "previous_version": "1.0.2",
-                    "target_version": "1.0.3",
+                    "previous_version": "1.0.4",
+                    "target_version": "1.0.5",
                     "backup_created": True,
                     "restart_required": False,
                 }, applied_body
                 applied_banner = page.locator('[data-testid="update-applied"]')
                 applied_banner.wait_for(state="visible", timeout=30_000)
                 assert applied_banner.inner_text().strip() == (
-                    "Actualización aplicada. Nueva versión: v1.0.3."
+                    "Actualización aplicada. Nueva versión: v1.0.5."
                 )
                 page.wait_for_function(
                     """() => document.querySelector('[data-testid="update-current-version"]')
-                        ?.textContent.trim() === 'Versión actual: v1.0.3'""",
+                        ?.textContent.trim() === 'Versión actual: v1.0.5'""",
                     timeout=30_000,
                 )
-                assert version.inner_text().strip() == "Versión actual: v1.0.3"
+                assert version.inner_text().strip() == "Versión actual: v1.0.5"
                 captures["applied"] = _screenshot(
                     page, f"{EVIDENCE_PREFIX}-update-applied-1440-light.png"
                 )
                 observations["apply"] = applied_body
-                _wait_footer_text(page, "DocLenz v1.0.3")
-                assert _measure_footer_text(page) == "DocLenz v1.0.3"
-                observations["footer_version_after_apply_no_reload"] = "DocLenz v1.0.3"
-                assert _raw_health_version() == "1.0.3"
+                _wait_footer_text(page, "DocLenz v1.0.5")
+                assert _measure_footer_text(page) == "DocLenz v1.0.5"
+                observations["footer_version_after_apply_no_reload"] = "DocLenz v1.0.5"
+                assert _raw_health_version() == "1.0.5"
 
-                assert (app_root / "VERSION").read_bytes() == b"1.0.3\n"
+                assert (app_root / "VERSION").read_bytes() == b"1.0.5\n"
                 assert env_file.read_bytes() == env_before
                 assert sentinel.read_bytes() == sentinel_before
                 backups_after = sorted(path.name for path in backups_dir.iterdir())
@@ -1455,7 +1458,7 @@ def test_imp20_ca04_update_isolated_root_8000() -> None:
                     admin.request("GET", "/api/v1/settings/update/status"), 200
                 ).json()
                 assert status_after == {
-                    "current_version": "1.0.3",
+                    "current_version": "1.0.5",
                     "update_supported": True,
                     "last_update_status": "applied",
                 }, status_after
@@ -1471,19 +1474,19 @@ def test_imp20_ca04_update_isolated_root_8000() -> None:
 
                 page.reload(wait_until="domcontentloaded")
                 page.wait_for_selector(".app-shell .topbar", timeout=30_000)
-                _wait_footer_text(page, "DocLenz v1.0.3")
+                _wait_footer_text(page, "DocLenz v1.0.5")
                 _open_settings_system(page)
                 version.wait_for(state="visible", timeout=30_000)
                 page.wait_for_function(
                     """() => document.querySelector('[data-testid="update-current-version"]')
-                        ?.textContent.trim() === 'Versión actual: v1.0.3'""",
+                        ?.textContent.trim() === 'Versión actual: v1.0.5'""",
                     timeout=30_000,
                 )
                 page.set_viewport_size({"width": 360, "height": 800})
                 _set_theme(page, "dark")
                 _set_language(page, "English", "en")
-                assert version.inner_text().strip() == "Current version: v1.0.3"
-                assert _measure_footer_text(page) == "DocLenz v1.0.3"
+                assert version.inner_text().strip() == "Current version: v1.0.5"
+                assert _measure_footer_text(page) == "DocLenz v1.0.5"
                 overflow_360 = _measure_overflow(page)
                 assert overflow_360 == 0, overflow_360
                 captures["applied_360_en_dark"] = _screenshot(
@@ -1517,7 +1520,7 @@ def test_imp20_ca04_update_isolated_root_8000() -> None:
                     "POST",
                     "/api/v1/settings/update/inspect",
                     files=[
-                        ("file", zip_v103.name, zip_v103.read_bytes(), "application/zip")
+                        ("file", zip_v105.name, zip_v105.read_bytes(), "application/zip")
                     ],
                 )
                 expect(inspect_user, 403)
@@ -1526,7 +1529,7 @@ def test_imp20_ca04_update_isolated_root_8000() -> None:
                     "/api/v1/settings/update/apply",
                     form={"confirm": "true"},
                     files=[
-                        ("file", zip_v103.name, zip_v103.read_bytes(), "application/zip")
+                        ("file", zip_v105.name, zip_v105.read_bytes(), "application/zip")
                     ],
                 )
                 expect(apply_user, 403)
@@ -1545,8 +1548,8 @@ def test_imp20_ca04_update_isolated_root_8000() -> None:
         details = {
             "workdir": workdir.relative_to(PROJECT_ROOT).as_posix(),
             "app_root": "app-root",
-            "zip_v102_same": zip_v102.name,
-            "zip_v103": zip_v103.name,
+            "zip_v104_same": zip_v104.name,
+            "zip_v105": zip_v105.name,
             "expected_file_count": expected_file_count,
             "expected_total_bytes": expected_total_bytes,
             "observations": observations,
@@ -1573,28 +1576,29 @@ def test_imp20_ca04_update_isolated_root_8000() -> None:
         _write_evidence_json(f"{EVIDENCE_PREFIX}-ca04-update.json", details)
     finally:
         teardown_note = _stop_production_server(process)
-        assert teardown_note == "port 8000: 0 listeners"
+        assert teardown_note == f"port {PROD_PORT}: 0 listeners"
         _cleanup_workdir(workdir)
 
 # ---------------------------------------------------------------------------
-# IMP23B-T02: paquetes finales en dist-releases/ para Lino:
-#   - doclenz-installer-v1.0.3.zip (instalacion limpia; payload v1.0.3 embebido)
-#   - doclenz-update-v1.0.4.zip   (actualizacion 1 paso v1.0.3 -> v1.0.4)
+# IMP24-T03: paquetes finales en dist-releases/ para Lino:
+#   - doclenz-installer-v1.0.5.zip (instalacion limpia; payload v1.0.5 embebido)
+#   - doclenz-update-v1.0.5.zip   (actualizacion 1 paso v1.0.4 -> v1.0.5)
+# El payload embebido del instalador es identico byte a byte al update.
 # Los ZIP reales solo se copian/extraen en workdir aislado; los originales no
 # se modifican.
 # ---------------------------------------------------------------------------
 
-_IMP23_UPDATE_NAME = "doclenz-update-v1.0.4.zip"
-_IMP23_UPDATE_SHA256 = "cbb978e4c7183bd7ce413e8645c9a0e68b12b4706a82b4d81bee2eb88b3857d6"
-_IMP23_UPDATE_BYTES = 1_049_636
-_IMP23_INSTALLER_NAME = "doclenz-installer-v1.0.3.zip"
-_IMP23_INSTALLER_SHA256 = "33afb3afbc07c670c088f3ef1fd559a1dd9c562772290e37b3efa06b608097fc"
-_IMP23_INSTALLER_BYTES = 1_047_897
-_IMP23_EMBEDDED_PAYLOAD_NAME = "doclenz-update-v1.0.3.zip"
+_IMP23_UPDATE_NAME = "doclenz-update-v1.0.5.zip"
+_IMP23_UPDATE_SHA256 = "b331957b0c51fe3f4cbcd994417e252696e694858bc098d169d48986e2bac7eb"
+_IMP23_UPDATE_BYTES = 1_051_422
+_IMP23_INSTALLER_NAME = "doclenz-installer-v1.0.5.zip"
+_IMP23_INSTALLER_SHA256 = "269582a6f143dc28e9d1fbedaa2d9536fdac3e3f4c55ef6c66c6365643e49c06"
+_IMP23_INSTALLER_BYTES = 1_049_825
+_IMP23_EMBEDDED_PAYLOAD_NAME = "doclenz-update-v1.0.5.zip"
 _IMP23_EMBEDDED_PAYLOAD_SHA256 = (
-    "de02e11a5ba9990f2b81b1af2bb07b0ef336330e51e355e68127290dd143fa97"
+    "b331957b0c51fe3f4cbcd994417e252696e694858bc098d169d48986e2bac7eb"
 )
-_IMP23_EMBEDDED_PAYLOAD_BYTES = 1_049_634
+_IMP23_EMBEDDED_PAYLOAD_BYTES = 1_051_422
 _IMP21_FORCE_NO_DIST_ENV = "DOCLENZ_IMP21_FORCE_NO_DIST_RELEASES"
 _IMP23_FORCE_NO_DIST_ENV = "DOCLENZ_IMP23_FORCE_NO_DIST_RELEASES"
 
@@ -1637,11 +1641,12 @@ def _raw_health_version() -> str:
 
 
 def _resolve_imp23_release_packages(workdir: Path) -> dict[str, Any]:
-    """Usa los paquetes finales reales si existen; si no, empaqueta 1.0.3.
+    """Usa los paquetes finales reales si existen; si no, empaqueta 1.0.5.
 
-    En modo ``dist-releases`` el update v1.0.3 se extrae del payload embebido
-    del instalador final ``doclenz-installer-v1.0.3.zip`` hacia el workdir
-    aislado (bytes identicos al miembro del ZIP, original sin modificar).
+    En modo ``dist-releases`` el update v1.0.5 se extrae del payload embebido
+    del instalador final ``doclenz-installer-v1.0.5.zip`` hacia el workdir
+    aislado (bytes identicos al miembro del ZIP y al update final, original sin
+    modificar).
     ``DOCLENZ_IMP21_FORCE_NO_DIST_RELEASES=1`` o
     ``DOCLENZ_IMP23_FORCE_NO_DIST_RELEASES=1`` simula un clon limpio/CI sin
     tocar ni mover los ZIP reales de ``dist-releases/``.
@@ -1679,10 +1684,11 @@ def _resolve_imp23_release_packages(workdir: Path) -> dict[str, Any]:
         update_copy = _extract_embedded_installer_payload(
             installer_copy,
             releases_dir / _IMP23_EMBEDDED_PAYLOAD_NAME,
-            "1.0.3",
+            "1.0.5",
         )
         assert update_copy.stat().st_size == _IMP23_EMBEDDED_PAYLOAD_BYTES
         assert _sha256_bytes(update_copy.read_bytes()) == _IMP23_EMBEDDED_PAYLOAD_SHA256
+        assert update_copy.read_bytes() == source_update.read_bytes()
         return {
             "source": "dist-releases",
             "forced_absence": False,
@@ -1700,7 +1706,7 @@ def _resolve_imp23_release_packages(workdir: Path) -> dict[str, Any]:
         }
 
     generated_dir = workdir / "generated-releases"
-    built = _build_release(generated_dir, version="1.0.3")
+    built = _build_release(generated_dir, version="1.0.5")
     update_copy = built["update_zip"]
     installer_copy = built["installer_zip"]
     assert update_copy.resolve().is_relative_to(workdir.resolve()), update_copy
@@ -1728,7 +1734,7 @@ def _resolve_imp23_release_packages(workdir: Path) -> dict[str, Any]:
     }
 
 
-def test_imp23_ca03_real_release_update_102_to_103_8000() -> None:
+def test_imp24_ca03_real_release_update_104_to_105_8000() -> None:
     workdir = _make_workdir("prod-imp23-real")
     process: subprocess.Popen[Any] | None = None
     try:
@@ -1736,15 +1742,15 @@ def test_imp23_ca03_real_release_update_102_to_103_8000() -> None:
         update_copy = package["update_copy"]
         installer_copy = package["installer_copy"]
 
-        update_info = _validate_update_zip(update_copy, "1.0.3")
+        update_info = _validate_update_zip(update_copy, "1.0.5")
         if package["expected_update_sha256"] is not None:
             assert update_info["zip_sha256"] == package["expected_update_sha256"]
             assert update_info["zip_bytes"] == package["expected_update_bytes"]
         with zipfile.ZipFile(update_copy) as archive:
             update_names = archive.namelist()
             manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
-            assert manifest["version"] == "1.0.3", manifest["version"]
-            assert archive.read("VERSION") == b"1.0.3\n"
+            assert manifest["version"] == "1.0.5", manifest["version"]
+            assert archive.read("VERSION") == b"1.0.5\n"
             prohibited = [name for name in update_names if _is_prohibited_entry(name)]
             assert prohibited == [], prohibited
             assert "Generar-Release.bat" not in update_names
@@ -1760,7 +1766,7 @@ def test_imp23_ca03_real_release_update_102_to_103_8000() -> None:
             expected_file_count = len(manifest["files"])
             expected_total_bytes = sum(int(item["size"]) for item in manifest["files"])
 
-        installer_info = _validate_installer_zip(installer_copy, update_copy, "1.0.3")
+        installer_info = _validate_installer_zip(installer_copy, update_copy, "1.0.5")
         assert installer_info["entries"] == 4, installer_info
         assert installer_info["payload_sha256"] == update_info["zip_sha256"]
         if package["expected_installer_bytes"] is not None:
@@ -1771,7 +1777,7 @@ def test_imp23_ca03_real_release_update_102_to_103_8000() -> None:
                 "Instalar-DocLenz.bat",
                 "scripts/install-doclenz.ps1",
                 "README-INSTALACION.txt",
-                "doclenz-update-v1.0.3.zip",
+                "doclenz-update-v1.0.5.zip",
             }, installer_names
             installer_script_text = archive.read("scripts/install-doclenz.ps1").decode("utf-8")
             assert "0.13.15" in installer_script_text
@@ -1803,7 +1809,7 @@ def test_imp23_ca03_real_release_update_102_to_103_8000() -> None:
             [audit_dir / "install-doclenz.ps1", audit_dir / "apply-update.ps1"]
         )
 
-        root = _prepare_isolated_app_root(workdir, initial_version="1.0.2")
+        root = _prepare_isolated_app_root(workdir, initial_version="1.0.4")
         app_root: Path = root["app_root"]
         storage: Path = root["storage"]
         backups_dir: Path = root["backups_dir"]
@@ -1847,9 +1853,9 @@ def test_imp23_ca03_real_release_update_102_to_103_8000() -> None:
                 section.wait_for(state="visible", timeout=30_000)
                 version = page.locator('[data-testid="update-current-version"]')
                 version.wait_for(state="visible", timeout=30_000)
-                assert version.inner_text().strip() == "Versión actual: v1.0.2"
-                _wait_footer_text(page, "DocLenz v1.0.2")
-                assert _raw_health_version() == "1.0.2"
+                assert version.inner_text().strip() == "Versión actual: v1.0.4"
+                _wait_footer_text(page, "DocLenz v1.0.4")
+                assert _raw_health_version() == "1.0.4"
                 captures["before"] = _screenshot(
                     page, f"{EVIDENCE_PREFIX}-imp23-update-before-1440-light.png"
                 )
@@ -1867,8 +1873,8 @@ def test_imp23_ca03_real_release_update_102_to_103_8000() -> None:
                 body_inspect = inspected.json()
                 assert body_inspect == {
                     "valid": True,
-                    "current_version": "1.0.2",
-                    "target_version": "1.0.3",
+                    "current_version": "1.0.4",
+                    "target_version": "1.0.5",
                     "file_count": expected_file_count,
                     "total_bytes": expected_total_bytes,
                     "sha256_verified": True,
@@ -1878,8 +1884,8 @@ def test_imp23_ca03_real_release_update_102_to_103_8000() -> None:
                 card = page.locator('[data-testid="update-inspect-card"]')
                 card.wait_for(state="visible", timeout=30_000)
                 card_text = card.inner_text()
-                assert "doclenz-update-v1.0.3.zip" in card_text, card_text
-                assert "v1.0.2 → v1.0.3" in card_text, card_text
+                assert "doclenz-update-v1.0.5.zip" in card_text, card_text
+                assert "v1.0.4 → v1.0.5" in card_text, card_text
                 assert f"{expected_file_count} archivos" in card_text, card_text
                 assert "Integridad SHA-256 verificada" in card_text, card_text
                 assert page.locator('[data-testid="update-same-version-warning"]').count() == 0
@@ -1909,31 +1915,31 @@ def test_imp23_ca03_real_release_update_102_to_103_8000() -> None:
                 applied_body = applied_response.json()
                 assert applied_body == {
                     "status": "applied",
-                    "previous_version": "1.0.2",
-                    "target_version": "1.0.3",
+                    "previous_version": "1.0.4",
+                    "target_version": "1.0.5",
                     "backup_created": True,
                     "restart_required": False,
                 }, applied_body
                 applied_banner = page.locator('[data-testid="update-applied"]')
                 applied_banner.wait_for(state="visible", timeout=30_000)
                 assert applied_banner.inner_text().strip() == (
-                    "Actualización aplicada. Nueva versión: v1.0.3."
+                    "Actualización aplicada. Nueva versión: v1.0.5."
                 )
                 page.wait_for_function(
                     """() => document.querySelector('[data-testid="update-current-version"]')
-                        ?.textContent.trim() === 'Versión actual: v1.0.3'""",
+                        ?.textContent.trim() === 'Versión actual: v1.0.5'""",
                     timeout=30_000,
                 )
-                assert version.inner_text().strip() == "Versión actual: v1.0.3"
+                assert version.inner_text().strip() == "Versión actual: v1.0.5"
                 captures["applied"] = _screenshot(
                     page, f"{EVIDENCE_PREFIX}-imp23-update-applied-1440-light.png"
                 )
                 observations["apply"] = applied_body
-                _wait_footer_text(page, "DocLenz v1.0.3")
-                observations["footer_version_after_apply_no_reload"] = "DocLenz v1.0.3"
-                assert _raw_health_version() == "1.0.3"
+                _wait_footer_text(page, "DocLenz v1.0.5")
+                observations["footer_version_after_apply_no_reload"] = "DocLenz v1.0.5"
+                assert _raw_health_version() == "1.0.5"
 
-                assert (app_root / "VERSION").read_bytes() == b"1.0.3\n"
+                assert (app_root / "VERSION").read_bytes() == b"1.0.5\n"
                 assert env_file.read_bytes() == env_before
                 assert sentinel.read_bytes() == sentinel_before
                 backups_after = sorted(path.name for path in backups_dir.iterdir())
@@ -1953,7 +1959,7 @@ def test_imp23_ca03_real_release_update_102_to_103_8000() -> None:
                     admin.request("GET", "/api/v1/settings/update/status"), 200
                 ).json()
                 assert status_after == {
-                    "current_version": "1.0.3",
+                    "current_version": "1.0.5",
                     "update_supported": True,
                     "last_update_status": "applied",
                 }, status_after
@@ -1969,12 +1975,12 @@ def test_imp23_ca03_real_release_update_102_to_103_8000() -> None:
 
                 page.reload(wait_until="domcontentloaded")
                 page.wait_for_selector(".app-shell .topbar", timeout=30_000)
-                _wait_footer_text(page, "DocLenz v1.0.3")
+                _wait_footer_text(page, "DocLenz v1.0.5")
                 _open_settings_system(page)
                 version.wait_for(state="visible", timeout=30_000)
                 page.wait_for_function(
                     """() => document.querySelector('[data-testid="update-current-version"]')
-                        ?.textContent.trim() === 'Versión actual: v1.0.3'""",
+                        ?.textContent.trim() === 'Versión actual: v1.0.5'""",
                     timeout=30_000,
                 )
                 captures["reloaded"] = _screenshot(
@@ -1983,7 +1989,7 @@ def test_imp23_ca03_real_release_update_102_to_103_8000() -> None:
                 page.set_viewport_size({"width": 360, "height": 800})
                 _set_theme(page, "dark")
                 _set_language(page, "English", "en")
-                assert version.inner_text().strip() == "Current version: v1.0.3"
+                assert version.inner_text().strip() == "Current version: v1.0.5"
                 overflow_360 = _measure_overflow(page)
                 assert overflow_360 == 0, overflow_360
                 captures["applied_360_en_dark"] = _screenshot(
@@ -2049,15 +2055,15 @@ def test_imp23_ca03_real_release_update_102_to_103_8000() -> None:
             "admin_5xx": browser_events.get("server_errors", []),
             "captures": captures,
         }
-        _write_evidence_json(f"{EVIDENCE_PREFIX}-imp23-ca03-real-update.json", details)
+        _write_evidence_json(f"{EVIDENCE_PREFIX}-imp24-ca03-real-update.json", details)
     finally:
         teardown_note = _stop_production_server(process)
-        assert teardown_note == "port 8000: 0 listeners"
+        assert teardown_note == f"port {PROD_PORT}: 0 listeners"
         _cleanup_workdir(workdir)
 
 # ---------------------------------------------------------------------------
-# IMP23B-T02: paquetes finales reales de dist-releases/ (instalador limpio
-# v1.0.3 con payload embebido + update v1.0.4) y actualizacion real 1 paso.
+# IMP24-T03: paquetes finales reales de dist-releases/ (instalador limpio
+# v1.0.5 con payload embebido + update v1.0.5) y actualizacion real 1 paso.
 # Los ZIP solo se copian a workdir aislado; los originales no se modifican.
 # ---------------------------------------------------------------------------
 
@@ -2103,39 +2109,43 @@ def _assert_imp23_sources_unmodified(packages: dict[str, Any]) -> None:
         assert _sha256_bytes(path.read_bytes()) == sha_before, name
 
 
-def test_imp23_ca03_release_packages_dist_releases() -> None:
-    workdir = _make_workdir("imp23-packages")
+def test_imp24_ca03_release_packages_dist_releases() -> None:
+    workdir = _make_workdir("imp24-packages")
     try:
         packages = _copy_real_imp23_packages(workdir)
         copies = packages["copies"]
-        update_104 = copies[_IMP23_UPDATE_NAME]
-        installer_103 = copies[_IMP23_INSTALLER_NAME]
+        update_105 = copies[_IMP23_UPDATE_NAME]
+        installer_105 = copies[_IMP23_INSTALLER_NAME]
 
-        info_update = _validate_update_zip(update_104, "1.0.4")
+        info_update = _validate_update_zip(update_105, "1.0.5")
         assert info_update["entries"] == 118, info_update
         assert info_update["file_count"] == 117, info_update
         assert info_update["zip_bytes"] == _IMP23_UPDATE_BYTES
         assert info_update["zip_sha256"] == _IMP23_UPDATE_SHA256
         embedded_payload = _extract_embedded_installer_payload(
-            installer_103,
+            installer_105,
             workdir / "embedded" / _IMP23_EMBEDDED_PAYLOAD_NAME,
-            "1.0.3",
+            "1.0.5",
         )
         assert embedded_payload.stat().st_size == _IMP23_EMBEDDED_PAYLOAD_BYTES
         assert _sha256_bytes(embedded_payload.read_bytes()) == _IMP23_EMBEDDED_PAYLOAD_SHA256
-        info_embedded = _validate_update_zip(embedded_payload, "1.0.3")
+        assert embedded_payload.read_bytes() == update_105.read_bytes(), (
+            "embedded payload must be byte-identical to the update"
+        )
+        info_embedded = _validate_update_zip(embedded_payload, "1.0.5")
         assert info_embedded["entries"] == 118, info_embedded
         assert info_embedded["file_count"] == 117, info_embedded
-        info_installer = _validate_installer_zip(installer_103, embedded_payload, "1.0.3")
+        info_installer = _validate_installer_zip(installer_105, embedded_payload, "1.0.5")
         assert info_installer["entries"] == 4, info_installer
         assert info_installer["payload_sha256"] == _IMP23_EMBEDDED_PAYLOAD_SHA256
         assert info_installer["installer_bytes"] == _IMP23_INSTALLER_BYTES
 
-        with zipfile.ZipFile(update_104) as archive:
+        with zipfile.ZipFile(update_105) as archive:
             names = archive.namelist()
             manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
             updater = archive.read("backend/app/modules/settings/updater.py").decode("utf-8")
             main_py = archive.read("backend/app/main.py").decode("utf-8")
+            search_service = archive.read("backend/app/modules/search/service.py").decode("utf-8")
             apply_ps1 = archive.read("tools/dist/apply-update.ps1").decode("utf-8")
             bat = archive.read("tools/dist/Iniciar-DocLenz.bat").decode("utf-8")
             vbs = archive.read("tools/dist/Iniciar-DocLenz.vbs").decode("utf-8")
@@ -2153,23 +2163,28 @@ def test_imp23_ca03_release_packages_dist_releases() -> None:
             assert prohibited == [], prohibited
             assert len(frontend_files) >= 4 and len(frontend_assets) >= 2, frontend_files
             assert "footer-version" in asset_text
+            assert "search-exact" in asset_text
+            assert "update-progress-bar" in asset_text
             lowered_names = {name.lower() for name in names}
             assert not any(
                 name in lowered_names for name in _EXCLUDED_UPDATE_DIST
             ), sorted(_EXCLUDED_UPDATE_DIST)
             assert "Generar-Release.bat" not in names
             assert "tools/dist/README-INSTALACION.txt" in names
-            assert manifest["version"] == "1.0.4"
-            assert archive.read("VERSION") == b"1.0.4\n"
+            assert manifest["version"] == "1.0.5"
+            assert archive.read("VERSION") == b"1.0.5\n"
             for required in (
                 "backend/app/adapters/embeddings/model_assets.py",
                 "backend/app/adapters/ocr/model_assets.py",
+                "backend/app/modules/search/service.py",
+                "backend/app/modules/search/routes.py",
                 "tools/dist/Iniciar-DocLenz.vbs",
                 "tools/dist/Detener-DocLenz.bat",
                 "tools/dist/apply-update.ps1",
                 "tools/dist/README-INSTALACION.txt",
             ):
                 assert required in names, required
+            assert "run_exact_search" in search_service and "exact_match_needle" in search_service
             assert '"tools/dist/"' in updater
             assert "tools/dist/generar-release.bat" in updater
             assert "UPDATE_WHITELIST_PREFIXES" in updater
@@ -2198,7 +2213,7 @@ def test_imp23_ca03_release_packages_dist_releases() -> None:
             (audit_dir / "apply-update.ps1").write_bytes(
                 archive.read("tools/dist/apply-update.ps1")
             )
-        with zipfile.ZipFile(installer_103) as archive:
+        with zipfile.ZipFile(installer_105) as archive:
             install_ps1 = archive.read("scripts/install-doclenz.ps1").decode("utf-8")
             readme = archive.read("README-INSTALACION.txt").decode("utf-8")
             installer_names = sorted(archive.namelist())
@@ -2206,7 +2221,7 @@ def test_imp23_ca03_release_packages_dist_releases() -> None:
                 "Instalar-DocLenz.bat",
                 "scripts/install-doclenz.ps1",
                 "README-INSTALACION.txt",
-                "doclenz-update-v1.0.3.zip",
+                "doclenz-update-v1.0.5.zip",
             }, installer_names
             assert "invoke-expression" not in install_ps1.lower()
             for marker in (
@@ -2229,6 +2244,7 @@ def test_imp23_ca03_release_packages_dist_releases() -> None:
                 "data/logs/doclenz.log",
                 "Detener DocLenz",
                 "v1.0.2 a v1.0.3",
+                "v1.0.4 y v1.0.5",
             ):
                 assert marker in readme, marker
             (audit_dir / "install-doclenz.ps1").write_bytes(
@@ -2238,57 +2254,60 @@ def test_imp23_ca03_release_packages_dist_releases() -> None:
             [audit_dir / "install-doclenz.ps1", audit_dir / "apply-update.ps1"]
         )
 
-        with zipfile.ZipFile(update_104) as archive_104, zipfile.ZipFile(
+        with zipfile.ZipFile(update_105) as archive_105, zipfile.ZipFile(
             embedded_payload
-        ) as archive_103:
-            names_104 = set(archive_104.namelist()) - {"manifest.json"}
-            names_103 = set(archive_103.namelist()) - {"manifest.json"}
-            assert names_104 == names_103
+        ) as archive_embedded:
+            names_105 = set(archive_105.namelist()) - {"manifest.json"}
+            names_embedded = set(archive_embedded.namelist()) - {"manifest.json"}
+            assert names_105 == names_embedded
             differing_files = [
                 name
-                for name in sorted(names_104)
-                if archive_104.read(name) != archive_103.read(name)
+                for name in sorted(names_105)
+                if archive_105.read(name) != archive_embedded.read(name)
             ]
-            assert differing_files == ["VERSION"], differing_files
-            manifest_104 = json.loads(archive_104.read("manifest.json").decode("utf-8"))
-            manifest_103 = json.loads(archive_103.read("manifest.json").decode("utf-8"))
-            assert manifest_104["version"] == "1.0.4"
-            assert manifest_103["version"] == "1.0.3"
-            assert manifest_104["built_at"] != manifest_103["built_at"]
-            files_104 = {item["path"]: item for item in manifest_104["files"]}
-            files_103 = {item["path"]: item for item in manifest_103["files"]}
-            assert set(files_104) == set(files_103)
+            assert differing_files == [], differing_files
+            manifest_105 = json.loads(archive_105.read("manifest.json").decode("utf-8"))
+            manifest_embedded = json.loads(
+                archive_embedded.read("manifest.json").decode("utf-8")
+            )
+            assert manifest_105["version"] == "1.0.5"
+            assert manifest_embedded["version"] == "1.0.5"
+            assert manifest_105["built_at"] == manifest_embedded["built_at"]
+            files_105 = {item["path"]: item for item in manifest_105["files"]}
+            files_embedded = {item["path"]: item for item in manifest_embedded["files"]}
+            assert set(files_105) == set(files_embedded)
             differing_records = [
-                path for path in sorted(files_104) if files_104[path] != files_103[path]
+                path for path in sorted(files_105) if files_105[path] != files_embedded[path]
             ]
-            assert differing_records == ["VERSION"], differing_records
-            assert archive_104.read("tools/dist/apply-update.ps1") == archive_103.read(
+            assert differing_records == [], differing_records
+            assert archive_105.read("tools/dist/apply-update.ps1") == archive_embedded.read(
                 "tools/dist/apply-update.ps1"
             )
-            assert archive_104.read("tools/dist/README-INSTALACION.txt") == readme_payload
+            assert archive_105.read("tools/dist/README-INSTALACION.txt") == readme_payload
 
         _assert_imp23_sources_unmodified(packages)
         details = {
             "workdir": workdir.relative_to(PROJECT_ROOT).as_posix(),
             "package_source": "dist-releases",
-            "update_104": info_update,
-            "installer_103": info_installer,
-            "installer_103_embedded_payload": info_embedded,
-            "installer_103_entries": installer_names,
-            "update_104_entries": len(names),
-            "update_104_files": len(manifest["files"]),
-            "update_104_manifest_version": manifest["version"],
-            "update_104_version_file": "1.0.4",
-            "update_104_prohibited": 0,
-            "update_104_generar_release": False,
-            "update_104_excluded_tools_dist_absent": True,
-            "update_104_tools_dist_readme": True,
-            "embedded_payload_v103_entries": info_embedded["entries"],
-            "embedded_payload_v103_files": info_embedded["file_count"],
-            "embedded_payload_differs_from_update_only_in": differing_files,
-            "embedded_payload_manifest_differs_only_in": differing_records,
+            "update_105": info_update,
+            "installer_105": info_installer,
+            "installer_105_embedded_payload": info_embedded,
+            "installer_105_entries": installer_names,
+            "update_105_entries": len(names),
+            "update_105_files": len(manifest["files"]),
+            "update_105_manifest_version": manifest["version"],
+            "update_105_version_file": "1.0.5",
+            "update_105_prohibited": 0,
+            "update_105_generar_release": False,
+            "update_105_excluded_tools_dist_absent": True,
+            "update_105_tools_dist_readme": True,
+            "embedded_payload_v105_entries": info_embedded["entries"],
+            "embedded_payload_v105_files": info_embedded["file_count"],
+            "embedded_payload_identical_to_update": True,
+            "embedded_payload_differs_from_update_in": differing_files,
+            "embedded_payload_manifest_differs_in": differing_records,
             "embedded_payload_whitelist_and_worker_synced": True,
-            "update_104_new_markers": {
+            "update_105_new_markers": {
                 "updater_force_exit": "_watchdog_force_exit" in updater and "os._exit(0)" in updater,
                 "health_version": True,
                 "apply_update_provision_and_silent": True,
@@ -2297,6 +2316,9 @@ def test_imp23_ca03_release_packages_dist_releases() -> None:
                 "model_assets_included": True,
                 "tools_dist_prefix_whitelist": True,
                 "payload_worker_resolution": True,
+                "exact_search_backend": "run_exact_search" in search_service,
+                "exact_search_ui_bundle": "search-exact" in asset_text,
+                "update_progress_ui_bundle": "update-progress-bar" in asset_text,
                 "frontend_dist_files": len(frontend_files),
                 "frontend_dist_assets": len(frontend_assets),
                 "footer_version_in_bundle": True,
@@ -2304,12 +2326,12 @@ def test_imp23_ca03_release_packages_dist_releases() -> None:
             "powershell_parser": parse_lines,
             "sources_unmodified": True,
         }
-        _write_evidence_json(f"{EVIDENCE_PREFIX}-imp23-ca03-packages.json", details)
+        _write_evidence_json(f"{EVIDENCE_PREFIX}-imp24-ca03-packages.json", details)
     finally:
         _cleanup_workdir(workdir)
 
 
-def test_imp23b_ca03_real_update_103_to_104_dist_releases_8000() -> None:
+def test_imp24_ca03_real_update_104_to_105_dist_releases_8000() -> None:
     workdir = _make_workdir("prod-imp23b-dist")
     process: subprocess.Popen[Any] | None = None
     try:
@@ -2317,15 +2339,15 @@ def test_imp23b_ca03_real_update_103_to_104_dist_releases_8000() -> None:
         update_copy = packages["copies"][_IMP23_UPDATE_NAME]
         installer_copy = packages["copies"][_IMP23_INSTALLER_NAME]
 
-        update_info = _validate_update_zip(update_copy, "1.0.4")
+        update_info = _validate_update_zip(update_copy, "1.0.5")
         assert update_info["zip_sha256"] == _IMP23_UPDATE_SHA256
         assert update_info["zip_bytes"] == _IMP23_UPDATE_BYTES
         assert update_info["entries"] == 118, update_info
         assert update_info["file_count"] == 117, update_info
         with zipfile.ZipFile(update_copy) as archive:
             manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
-            assert manifest["version"] == "1.0.4"
-            assert archive.read("VERSION") == b"1.0.4\n"
+            assert manifest["version"] == "1.0.5"
+            assert archive.read("VERSION") == b"1.0.5\n"
             update_names = set(archive.namelist())
             assert "Generar-Release.bat" not in update_names
             assert "tools/dist/README-INSTALACION.txt" in update_names
@@ -2341,12 +2363,13 @@ def test_imp23b_ca03_real_update_103_to_104_dist_releases_8000() -> None:
         embedded_payload = _extract_embedded_installer_payload(
             installer_copy,
             workdir / "embedded" / _IMP23_EMBEDDED_PAYLOAD_NAME,
-            "1.0.3",
+            "1.0.5",
         )
         assert embedded_payload.stat().st_size == _IMP23_EMBEDDED_PAYLOAD_BYTES
         assert _sha256_bytes(embedded_payload.read_bytes()) == _IMP23_EMBEDDED_PAYLOAD_SHA256
-        embedded_info = _validate_update_zip(embedded_payload, "1.0.3")
-        installer_info = _validate_installer_zip(installer_copy, embedded_payload, "1.0.3")
+        assert embedded_payload.read_bytes() == update_copy.read_bytes()
+        embedded_info = _validate_update_zip(embedded_payload, "1.0.5")
+        installer_info = _validate_installer_zip(installer_copy, embedded_payload, "1.0.5")
         assert installer_info["entries"] == 4, installer_info
         assert installer_info["payload_sha256"] == embedded_info["zip_sha256"]
         assert installer_info["installer_bytes"] == _IMP23_INSTALLER_BYTES
@@ -2358,7 +2381,7 @@ def test_imp23b_ca03_real_update_103_to_104_dist_releases_8000() -> None:
             [audit_dir / "install-doclenz.ps1", audit_dir / "apply-update.ps1"]
         )
 
-        root = _prepare_isolated_app_root(workdir, initial_version="1.0.3")
+        root = _prepare_isolated_app_root(workdir, initial_version="1.0.4")
         app_root: Path = root["app_root"]
         storage: Path = root["storage"]
         backups_dir: Path = root["backups_dir"]
@@ -2388,10 +2411,10 @@ def test_imp23b_ca03_real_update_103_to_104_dist_releases_8000() -> None:
         users_before = expect(admin.request("GET", "/api/v1/users"), 200).json()
         documents_before = expect(admin.request("GET", "/api/v1/documents"), 200).json()
 
-        assert _raw_health_version() == "1.0.3"
+        assert _raw_health_version() == "1.0.4"
         public_status, _public_headers, public_body = _raw_http("GET", "/api/v1/health")
         assert public_status == 200
-        assert json.loads(public_body)["version"] == "1.0.3"
+        assert json.loads(public_body)["version"] == "1.0.4"
 
         browser_events: dict[str, list[str]] = {}
         user_events: dict[str, list[str]] = {}
@@ -2404,15 +2427,15 @@ def test_imp23b_ca03_real_update_103_to_104_dist_releases_8000() -> None:
             try:
                 page.goto(PROD_ORIGIN + "/login", wait_until="domcontentloaded")
                 page.wait_for_selector("footer.footer", timeout=30_000)
-                assert _measure_footer_text(page) == "DocLenz v1.0.3"
+                assert _measure_footer_text(page) == "DocLenz v1.0.4"
                 _login_ui(page, ADMIN_USERNAME, ADMIN_PASSWORD)
-                _wait_footer_text(page, "DocLenz v1.0.3")
+                _wait_footer_text(page, "DocLenz v1.0.4")
                 _open_settings_system(page)
                 section = page.locator('[data-testid="settings-update-section"]')
                 section.wait_for(state="visible", timeout=30_000)
                 version = page.locator('[data-testid="update-current-version"]')
                 version.wait_for(state="visible", timeout=30_000)
-                assert version.inner_text().strip() == "Versión actual: v1.0.3"
+                assert version.inner_text().strip() == "Versión actual: v1.0.4"
                 captures["before"] = _screenshot(
                     page, f"{EVIDENCE_PREFIX}-imp23-update-before-1440-light.png"
                 )
@@ -2430,8 +2453,8 @@ def test_imp23b_ca03_real_update_103_to_104_dist_releases_8000() -> None:
                 body_inspect = inspected.json()
                 assert body_inspect == {
                     "valid": True,
-                    "current_version": "1.0.3",
-                    "target_version": "1.0.4",
+                    "current_version": "1.0.4",
+                    "target_version": "1.0.5",
                     "file_count": expected_file_count,
                     "total_bytes": expected_total_bytes,
                     "sha256_verified": True,
@@ -2441,8 +2464,8 @@ def test_imp23b_ca03_real_update_103_to_104_dist_releases_8000() -> None:
                 card = page.locator('[data-testid="update-inspect-card"]')
                 card.wait_for(state="visible", timeout=30_000)
                 card_text = card.inner_text()
-                assert "doclenz-update-v1.0.4.zip" in card_text, card_text
-                assert "v1.0.3 → v1.0.4" in card_text, card_text
+                assert "doclenz-update-v1.0.5.zip" in card_text, card_text
+                assert "v1.0.4 → v1.0.5" in card_text, card_text
                 assert f"{expected_file_count} archivos" in card_text, card_text
                 assert "Integridad SHA-256 verificada" in card_text, card_text
                 assert page.locator('[data-testid="update-same-version-warning"]').count() == 0
@@ -2472,33 +2495,33 @@ def test_imp23b_ca03_real_update_103_to_104_dist_releases_8000() -> None:
                 applied_body = applied_response.json()
                 assert applied_body == {
                     "status": "applied",
-                    "previous_version": "1.0.3",
-                    "target_version": "1.0.4",
+                    "previous_version": "1.0.4",
+                    "target_version": "1.0.5",
                     "backup_created": True,
                     "restart_required": False,
                 }, applied_body
                 applied_banner = page.locator('[data-testid="update-applied"]')
                 applied_banner.wait_for(state="visible", timeout=30_000)
                 assert applied_banner.inner_text().strip() == (
-                    "Actualización aplicada. Nueva versión: v1.0.4."
+                    "Actualización aplicada. Nueva versión: v1.0.5."
                 )
                 page.wait_for_function(
                     """() => document.querySelector('[data-testid="update-current-version"]')
-                        ?.textContent.trim() === 'Versión actual: v1.0.4'""",
+                        ?.textContent.trim() === 'Versión actual: v1.0.5'""",
                     timeout=30_000,
                 )
-                assert version.inner_text().strip() == "Versión actual: v1.0.4"
-                _wait_footer_text(page, "DocLenz v1.0.4")
-                assert _measure_footer_text(page) == "DocLenz v1.0.4"
-                observations["footer_version_after_apply_no_reload"] = "DocLenz v1.0.4"
-                assert _raw_health_version() == "1.0.4"
-                observations["health_version_after_apply_public"] = "1.0.4"
+                assert version.inner_text().strip() == "Versión actual: v1.0.5"
+                _wait_footer_text(page, "DocLenz v1.0.5")
+                assert _measure_footer_text(page) == "DocLenz v1.0.5"
+                observations["footer_version_after_apply_no_reload"] = "DocLenz v1.0.5"
+                assert _raw_health_version() == "1.0.5"
+                observations["health_version_after_apply_public"] = "1.0.5"
                 captures["applied"] = _screenshot(
                     page, f"{EVIDENCE_PREFIX}-imp23-update-applied-1440-light.png"
                 )
                 observations["apply"] = applied_body
 
-                assert (app_root / "VERSION").read_bytes() == b"1.0.4\n"
+                assert (app_root / "VERSION").read_bytes() == b"1.0.5\n"
                 assert (
                     (app_root / "tools/dist/README-INSTALACION.txt").read_bytes()
                     == readme_payload
@@ -2531,7 +2554,7 @@ def test_imp23b_ca03_real_update_103_to_104_dist_releases_8000() -> None:
                     admin.request("GET", "/api/v1/settings/update/status"), 200
                 ).json()
                 assert status_after == {
-                    "current_version": "1.0.4",
+                    "current_version": "1.0.5",
                     "update_supported": True,
                     "last_update_status": "applied",
                 }, status_after
@@ -2547,12 +2570,12 @@ def test_imp23b_ca03_real_update_103_to_104_dist_releases_8000() -> None:
 
                 page.reload(wait_until="domcontentloaded")
                 page.wait_for_selector(".app-shell .topbar", timeout=30_000)
-                _wait_footer_text(page, "DocLenz v1.0.4")
+                _wait_footer_text(page, "DocLenz v1.0.5")
                 _open_settings_system(page)
                 version.wait_for(state="visible", timeout=30_000)
                 page.wait_for_function(
                     """() => document.querySelector('[data-testid="update-current-version"]')
-                        ?.textContent.trim() === 'Versión actual: v1.0.4'""",
+                        ?.textContent.trim() === 'Versión actual: v1.0.5'""",
                     timeout=30_000,
                 )
                 captures["reloaded"] = _screenshot(
@@ -2561,12 +2584,12 @@ def test_imp23b_ca03_real_update_103_to_104_dist_releases_8000() -> None:
                 page.set_viewport_size({"width": 360, "height": 800})
                 _set_theme(page, "dark")
                 _set_language(page, "English", "en")
-                assert version.inner_text().strip() == "Current version: v1.0.4"
-                assert _measure_footer_text(page) == "DocLenz v1.0.4"
+                assert version.inner_text().strip() == "Current version: v1.0.5"
+                assert _measure_footer_text(page) == "DocLenz v1.0.5"
                 footer_aria = page.locator('[data-testid="footer-version"]').get_attribute(
                     "aria-label"
                 )
-                assert footer_aria == "DocLenz version: v1.0.4", footer_aria
+                assert footer_aria == "DocLenz version: v1.0.5", footer_aria
                 overflow_360 = _measure_overflow(page)
                 assert overflow_360 == 0, overflow_360
                 captures["applied_360_en_dark"] = _screenshot(
@@ -2582,13 +2605,13 @@ def test_imp23b_ca03_real_update_103_to_104_dist_releases_8000() -> None:
             try:
                 _login_ui(user_page, USER_USERNAME, USER_PASSWORD)
                 user_page.wait_for_selector(".app-shell .topbar", timeout=30_000)
-                _wait_footer_text(user_page, "DocLenz v1.0.4")
-                assert _measure_footer_text(user_page) == "DocLenz v1.0.4"
+                _wait_footer_text(user_page, "DocLenz v1.0.5")
+                assert _measure_footer_text(user_page) == "DocLenz v1.0.5"
                 missing_system = []
                 for route in ("/", "/library", "/settings"):
                     user_page.goto(PROD_ORIGIN + route, wait_until="domcontentloaded")
                     user_page.wait_for_selector(".app-shell .topbar", timeout=30_000)
-                    _wait_footer_text(user_page, "DocLenz v1.0.4")
+                    _wait_footer_text(user_page, "DocLenz v1.0.5")
                     if user_page.locator('[data-testid="settings-update-section"]').count() != 0:
                         missing_system.append(route)
                 assert missing_system == [], missing_system
@@ -2618,7 +2641,7 @@ def test_imp23b_ca03_real_update_103_to_104_dist_releases_8000() -> None:
                     "inspect_api": 403,
                     "apply_api": 403,
                     "ui_section_visible": False,
-                    "footer_version": "DocLenz v1.0.4",
+                    "footer_version": "DocLenz v1.0.5",
                 }
             finally:
                 user_context.close()
@@ -2645,7 +2668,7 @@ def test_imp23b_ca03_real_update_103_to_104_dist_releases_8000() -> None:
                 "expected_bytes": _IMP23_INSTALLER_BYTES,
                 "embedded_payload_sha256": _IMP23_EMBEDDED_PAYLOAD_SHA256,
                 "embedded_payload_bytes": _IMP23_EMBEDDED_PAYLOAD_BYTES,
-                "embedded_payload_v103_entries": embedded_info["entries"],
+                "embedded_payload_v105_entries": embedded_info["entries"],
             },
             "powershell_parser": parse_lines,
             "expected_file_count": expected_file_count,
@@ -2667,8 +2690,8 @@ def test_imp23b_ca03_real_update_103_to_104_dist_releases_8000() -> None:
             "user_5xx": user_events.get("server_errors", []),
             "captures": captures,
         }
-        _write_evidence_json(f"{EVIDENCE_PREFIX}-imp23b-ca03-real-update.json", details)
+        _write_evidence_json(f"{EVIDENCE_PREFIX}-imp24-ca03-real-update.json", details)
     finally:
         teardown_note = _stop_production_server(process)
-        assert teardown_note == "port 8000: 0 listeners"
+        assert teardown_note == f"port {PROD_PORT}: 0 listeners"
         _cleanup_workdir(workdir)

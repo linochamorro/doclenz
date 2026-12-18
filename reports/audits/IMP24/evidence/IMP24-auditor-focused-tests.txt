@@ -1,0 +1,39 @@
+== IMP24-AUDITOR - Pruebas focalizadas (sin Gate E2E ni servidores) ==
+Fecha: 2026-12-17 - Cobertura: HEAD 67d96e0
+
+[1] backend focalizado (cwd <PROJECT_ROOT>/backend):
+comando: .venv/Scripts/python.exe -B -m pytest ../tests/unit/search/test_imp24_exact_search_unit.py ../tests/integration/search/test_imp24_exact_search.py ../tests/unit/test_contract_guard.py -q --color=no -p no:cacheprovider
+resultado: 31 passed, 1 warning in 27.71s
+detalle: 14 unit IMP24 + 13 integracion API IMP24 + 4 contract guard = 31
+warning: StarletteDeprecationWarning (fastapi.testclient con httpx; preexistente, no bloqueante)
+EXIT=0
+
+[2] frontend focalizado: IMP24 (3 archivos) + regresiones ajustadas
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:8424) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3956) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16420) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18256) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18028) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14008) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4712) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  7 passed (7)
+      Tests  60 passed (60)
+   Start at  19:37:50
+   Duration  7.84s (transform 4.73s, setup 5.09s, import 10.95s, tests 8.23s, environment 13.73s)
+
+EXIT=0
+
+[3] Teardown tras focalizados
+Test-Path temporary = False
+Test-Path tests/.tmp = False

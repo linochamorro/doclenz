@@ -20,16 +20,35 @@ from typing import Any
 from uuid import uuid4
 
 try:
-    from .constants import ADMIN_PASSWORD, ADMIN_USERNAME, AUTH_SECRET, USER_PASSWORD, USER_USERNAME
+    from .constants import (
+        ADMIN_PASSWORD,
+        ADMIN_USERNAME,
+        API_ORIGIN,
+        API_PORT,
+        AUTH_SECRET,
+        UI_BASE,
+        UI_PORT,
+        USER_PASSWORD,
+        USER_USERNAME,
+    )
 except ImportError:  # direct execution of helper scripts
     import sys
 
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from constants import ADMIN_PASSWORD, ADMIN_USERNAME, AUTH_SECRET, USER_PASSWORD, USER_USERNAME  # type: ignore[no-redef]
+    from constants import (  # type: ignore[no-redef]
+        ADMIN_PASSWORD,
+        ADMIN_USERNAME,
+        API_ORIGIN,
+        API_PORT,
+        AUTH_SECRET,
+        UI_BASE,
+        UI_PORT,
+        USER_PASSWORD,
+        USER_USERNAME,
+    )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
-API_ORIGIN = "http://127.0.0.1:8000"
-UI_ORIGIN = "http://127.0.0.1:5173"
+UI_ORIGIN = UI_BASE
 
 
 def _port_is_free(port: int) -> bool:
@@ -98,9 +117,38 @@ class E2EEnvironment:
         return API_ORIGIN
 
 
+def _vite_config_for_ports(workdir: Path) -> Path:
+    """Genera una config temporal de Vite con el proxy apuntando al API aislado."""
+
+    frontend_dir = PROJECT_ROOT / "frontend"
+    original_url = (frontend_dir / "vite.config.ts").resolve().as_uri()
+    config_path = workdir / "vite.e2e.config.mjs"
+    frontend_posix = frontend_dir.as_posix().replace("'", "\\'")
+    config_text = (
+        f"import baseConfig from '{original_url}';\n"
+        "export default {\n"
+        "  ...baseConfig,\n"
+        f"  root: '{frontend_posix}',\n"
+        "  server: {\n"
+        "    ...baseConfig.server,\n"
+        "    proxy: {\n"
+        "      '/api': {\n"
+        f"        target: '{API_ORIGIN}',\n"
+        "        changeOrigin: false,\n"
+        "      },\n"
+        "    },\n"
+        "  },\n"
+        "};\n"
+    )
+    config_path.write_text(config_text, encoding="utf-8")
+    return config_path
+
+
 def start_environment() -> E2EEnvironment:
-    if not _port_is_free(8000) or not _port_is_free(5173):
-        raise RuntimeError("E2E ports 8000/5173 are already in use; refusing to start")
+    if not _port_is_free(API_PORT) or not _port_is_free(UI_PORT):
+        raise RuntimeError(
+            f"E2E ports {API_PORT}/{UI_PORT} are already in use; refusing to start"
+        )
 
     workdir = PROJECT_ROOT / "tests" / ".tmp" / ("e2e-" + uuid4().hex)
     db_file = workdir / "metadata.sqlite3"
@@ -168,6 +216,10 @@ def start_environment() -> E2EEnvironment:
             "DOCLENZ_STORAGE_QUOTA_MB": "2048",
             "DOCLENZ_IMPORT_ALLOWED_ROOTS": str(imports_dir),
             "DOCLENZ_DISABLE_NATIVE_PICKER": "1",
+            "DOCLENZ_CORS_ALLOWED_ORIGINS": (
+                f"{API_ORIGIN},http://localhost:{API_PORT},"
+                f"{UI_ORIGIN},http://localhost:{UI_PORT}"
+            ),
             "LLM_ENABLED": "false",
             "LLM_PROVIDER": "disabled",
         }
@@ -184,7 +236,7 @@ def start_environment() -> E2EEnvironment:
                 "--host",
                 "127.0.0.1",
                 "--port",
-                "8000",
+                str(API_PORT),
             ],
             cwd=PROJECT_ROOT / "backend",
             env=server_env,
@@ -193,9 +245,13 @@ def start_environment() -> E2EEnvironment:
             creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
         )
         environment.processes.append(backend)
+    vite_command = f"pnpm dev --host 127.0.0.1 --port {UI_PORT}"
+    if API_PORT != 8000:
+        config_path = _vite_config_for_ports(workdir)
+        vite_command += f" --config {config_path}"
     with environment.logs["frontend"].open("wb") as sink:
         frontend = subprocess.Popen(
-            ["cmd.exe", "/c", "pnpm dev --host 127.0.0.1 --port 5173"],
+            ["cmd.exe", "/c", vite_command],
             cwd=PROJECT_ROOT / "frontend",
             env=server_env,
             stdout=sink,
@@ -220,9 +276,11 @@ def stop_environment(environment: E2EEnvironment | None) -> list[str]:
     for process in environment.processes:
         _terminate(process)
     deadline = time.monotonic() + 12
-    while time.monotonic() < deadline and not (_port_is_free(8000) and _port_is_free(5173)):
+    while time.monotonic() < deadline and not (
+        _port_is_free(API_PORT) and _port_is_free(UI_PORT)
+    ):
         time.sleep(0.4)
-    for port in (8000, 5173):
+    for port in (API_PORT, UI_PORT):
         if _port_is_free(port):
             notes.append(f"port {port}: 0 listeners")
         else:

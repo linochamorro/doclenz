@@ -6,6 +6,8 @@ automated browser harness and are never used by the product or written to disk.
 
 from __future__ import annotations
 
+import os
+
 ADMIN_USERNAME = "admin"
 ADMIN_PASSWORD = "E2eAdmin#2026Synthetic!"
 USER_USERNAME = "user"
@@ -16,9 +18,14 @@ AUTH_SECRET = (
     "e2e-" + "synthetic-" + "signing-" + "key-" + "0123456789abcdef" + "0123456789"
 )
 
-API_ORIGIN = "http://127.0.0.1:8000"
+# Puertos por defecto documentados (8000/5173). Si una instalacion real del
+# usuario ocupa 8000, el Tester puede aislar la corrida con DOCLENZ_E2E_API_PORT
+# y DOCLENZ_E2E_UI_PORT sin tocar ese proceso ajeno.
+API_PORT = int(os.environ.get("DOCLENZ_E2E_API_PORT", "8000"))
+UI_PORT = int(os.environ.get("DOCLENZ_E2E_UI_PORT", "5173"))
+API_ORIGIN = f"http://127.0.0.1:{API_PORT}"
 API_BASE = API_ORIGIN + "/api/v1"
-UI_BASE = "http://127.0.0.1:5173"
+UI_BASE = f"http://127.0.0.1:{UI_PORT}"
 
 BROWSER_CHANNEL = "msedge"
 VIEWPORT_DESKTOP = {"width": 1440, "height": 900}

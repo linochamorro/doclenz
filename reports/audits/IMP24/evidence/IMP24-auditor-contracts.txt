@@ -1,0 +1,33 @@
+== IMP24-AUDITOR - Contratos, version y revision OpenAPI ==
+Fecha: 2026-12-17 - Cobertura: HEAD 67d96e0 (comparado con base d82ba97)
+
+[1] export-contracts.py --check (cwd <PROJECT_ROOT>)
+Contratos sincronizados y hashes válidos
+EXIT=0
+
+[2] tests/unit/test_contract_guard.py
+....                                                                     [100%]
+4 passed in 0.05s
+EXIT=0
+
+[3] Inspeccion independiente de OpenAPI y manifiesto
+openapi_paths = 41
+operationIds_total = 49
+operationIds_unique = 49
+duplicates = []
+search_operationId = search_api_v1_search_post
+search_exact_param = {"in": "query", "name": "exact", "required": false, "schema": {"default": false, "title": "Exact", "type": "boolean"}}
+SearchRequest_properties = ['amount_max', 'amount_min', 'date_eq', 'date_from', 'date_to', 'mode', 'page', 'page_size', 'phrase', 'profile_id', 'query']
+SearchRequest_has_exact = False
+SearchResponse_properties = ['items', 'page', 'page_size', 'total']
+SearchResponse_required = ['items', 'page', 'page_size', 'total']
+artifact docs/architecture/openapi-v1.json: sha256_match=True sha256=cea965d52372bc545e5a74dbfb6cc21cc0338d36950f92e4ce22b3f50fb89d4d
+artifact frontend/src/shared/api/schema.ts: sha256_match=True sha256=3df1aaf07beed2dcc1041b1fcb84cbfefe1cbeeb37d4bd9b78daec90a95bb64e
+manifest_algorithm = sha256
+manifest_generator = tools/scripts/export-contracts.py
+EXIT=0
+
+[4] Diff de contrato vs base d82ba97 (solo docs/architecture y schema.ts)
+docs/architecture/04-api-and-component-contract.md
+docs/architecture/contracts-manifest.json
+docs/architecture/openapi-v1.json
