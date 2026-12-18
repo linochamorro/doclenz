@@ -63,6 +63,10 @@ function sanitizeFilters(value: unknown): FilterValues {
   if (typeof record.mode === "string" && SEARCH_MODES.includes(record.mode as SearchMode)) {
     filters.mode = record.mode as SearchMode;
   }
+  // `IMP24-T02` (`CA-02`): solo un booleano `true` activa la búsqueda exacta.
+  if (record.exact === true) {
+    filters.exact = true;
+  }
   return filters;
 }
 

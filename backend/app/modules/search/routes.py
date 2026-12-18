@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -29,8 +29,9 @@ def search(
     request: Request,
     user: Annotated[User, Depends(current_user)],
     session: Annotated[Session, Depends(database_session)],
+    exact: Annotated[bool, Query()] = False,
 ) -> SearchResponse:
-    """Busca fragmentos con filtros combinables y paginación exhaustiva."""
+    """Busca fragmentos con filtros combinables, paginación y modo exacto opcional."""
 
     try:
         filters = build_filters(
@@ -56,7 +57,7 @@ def search(
     adapter = getattr(request.app.state, "search_embedding_adapter", None)
     if adapter is None:
         adapter = NullEmbeddingAdapter()
-    page = run_search(session=session, adapter=adapter, query=query)
+    page = run_search(session=session, adapter=adapter, query=query, exact=exact)
 
     document_ids = [hit.document_id for hit in page.items]
     receipts = (

@@ -1,9 +1,9 @@
-"""IMP23B-T01 (CA-02/CA-03): actualización real Windows 1 paso `1.0.3 -> 1.0.4`.
+"""IMP23B-T01 (CA-02/CA-03): actualización real Windows 1 paso `1.0.5 -> 1.0.6`.
 
 Verifica que `launch_managed_update()` ejecuta el `apply-update.ps1` verificado
 del payload (no el instalado sustituido por un centinela), que la limpieza de
 `$job` funciona al ejecutarse desde dentro de `$job`, que se copian archivos
-nuevos bajo `tools/dist/`, y que el reinicio silencioso deja `health=1.0.4` con
+nuevos bajo `tools/dist/`, y que el reinicio silencioso deja `health=1.0.6` con
 datos, `.env` y respaldos intactos. Todo corre en copias aisladas bajo
 `tests/.tmp`; la instalación real del disco `C:` no se toca.
 """
@@ -381,7 +381,7 @@ def _repo_python() -> Path:
 def _make_v103_root(workdir: Path, port: int, repo_python: Path) -> dict[str, Any]:
     app_root = workdir / "app"
     app_root.mkdir(parents=True)
-    (app_root / "VERSION").write_text("1.0.3\n", encoding="utf-8")
+    (app_root / "VERSION").write_text("1.0.5\n", encoding="utf-8")
 
     def _ignore(_directory: str, names: list[str]) -> set[str]:
         blocked = {
@@ -536,7 +536,7 @@ def _build_update_zip(workdir: Path, repo_python: Path) -> Path:
             str(repo_python),
             str(PROJECT_ROOT / "tools" / "scripts" / "build-release.py"),
             "--version",
-            "1.0.4",
+            "1.0.6",
             "--skip-build",
             "--output-dir",
             str(releases),
@@ -549,16 +549,16 @@ def _build_update_zip(workdir: Path, repo_python: Path) -> Path:
     )
     assert built.returncode == 0, built.stderr
     assert (PROJECT_ROOT / "VERSION").read_text(encoding="utf-8") == repo_version_before
-    assert repo_version_before.strip() == "1.0.3"
-    update_zip = releases / "doclenz-update-v1.0.4.zip"
+    assert repo_version_before.strip() == "1.0.5"
+    update_zip = releases / "doclenz-update-v1.0.6.zip"
     assert update_zip.is_file()
     with zipfile.ZipFile(update_zip) as archive:
         names = set(archive.namelist())
         manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
         assert len(names) == 118
         assert len(manifest["files"]) == 117
-        assert manifest["version"] == "1.0.4"
-        assert archive.read("VERSION") == b"1.0.4\n"
+        assert manifest["version"] == "1.0.6"
+        assert archive.read("VERSION") == b"1.0.6\n"
         assert "tools/dist/README-INSTALACION.txt" in names
         for excluded in _EXCLUDED_DIST:
             assert excluded not in names
@@ -634,7 +634,7 @@ def _run_managed_update(
         _migrate_and_seed(root, child_env)
         db_path = app_root / "data" / "doclenz.db"
         assert db_path.is_file()
-        assert (app_root / "VERSION").read_text(encoding="utf-8") == "1.0.3\n"
+        assert (app_root / "VERSION").read_text(encoding="utf-8") == "1.0.5\n"
         assert not (app_root / "tools" / "dist" / "README-INSTALACION.txt").exists()
 
         legacy_shortcut = desktop_dir / "DocLenz.lnk"
@@ -677,12 +677,12 @@ def _run_managed_update(
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         old_pid = old_process.pid
-        health_before = _wait_health(base_url, "1.0.3", 45.0, old_process)
+        health_before = _wait_health(base_url, "1.0.5", 45.0, old_process)
         assert health_before == {
             "status": "ok",
             "db_backend": "sqlite",
             "llm_enabled": False,
-            "version": "1.0.3",
+            "version": "1.0.5",
         }
 
         now = datetime.now(UTC)
@@ -718,8 +718,8 @@ def _run_managed_update(
         assert response.status_code == 200, response.text
         assert response.json() == {
             "status": "restarting",
-            "previous_version": "1.0.3",
-            "target_version": "1.0.4",
+            "previous_version": "1.0.5",
+            "target_version": "1.0.6",
             "backup_created": True,
             "restart_required": True,
         }
@@ -733,13 +733,13 @@ def _run_managed_update(
         assert old_exit_code is not None
 
         restart_started = time.monotonic()
-        health_after = _wait_health(base_url, "1.0.4", 90.0)
+        health_after = _wait_health(base_url, "1.0.6", 90.0)
         restart_elapsed = time.monotonic() - restart_started
         assert health_after == {
             "status": "ok",
             "db_backend": "sqlite",
             "llm_enabled": False,
-            "version": "1.0.4",
+            "version": "1.0.6",
         }
         new_pids = _listening_pids(port)
         assert new_pids and old_pid not in new_pids, (old_pid, new_pids)
@@ -760,7 +760,7 @@ def _run_managed_update(
             assert not nota_path.exists()
         for excluded in _EXCLUDED_DIST:
             assert not (app_root / excluded).exists(), excluded
-        assert (app_root / "VERSION").read_text(encoding="utf-8") == "1.0.4\n"
+        assert (app_root / "VERSION").read_text(encoding="utf-8") == "1.0.6\n"
         assert env_file.read_bytes() == env_before
         assert sentinel.read_bytes() == sentinel_before
         assert (storage / "doc-imp23b.pdf").read_bytes() == document_before
@@ -823,7 +823,7 @@ def _run_managed_update(
         )
         assert status_response.status_code == 200
         assert status_response.json() == {
-            "current_version": "1.0.4",
+            "current_version": "1.0.6",
             "update_supported": True,
             "last_update_status": "applied",
         }
@@ -924,7 +924,7 @@ def test_imp23b_real_windows_managed_update_one_step_uses_payload_worker() -> No
             update_zip,
             port=port,
             repo_python=repo_python,
-            zip_label="doclenz-update-v1.0.4.zip",
+            zip_label="doclenz-update-v1.0.6.zip",
             expect_nota=False,
         )
     finally:
@@ -948,13 +948,13 @@ def test_imp23b_real_windows_derived_zip_copies_new_tools_dist_file() -> None:
     workdir.mkdir(parents=True)
     try:
         base_zip = _build_update_zip(workdir, repo_python)
-        derived = _derive_zip_with_nota(base_zip, workdir / "doclenz-update-v1.0.4-nota.zip")
+        derived = _derive_zip_with_nota(base_zip, workdir / "doclenz-update-v1.0.6-nota.zip")
         evidence = _run_managed_update(
             workdir,
             derived,
             port=port,
             repo_python=repo_python,
-            zip_label="doclenz-update-v1.0.4-nota.zip",
+            zip_label="doclenz-update-v1.0.6-nota.zip",
             expect_nota=True,
         )
     finally:

@@ -1,0 +1,53 @@
+IMP24-T01 - Verificaciones estaticas, contratos e higiene
+Fecha: 2026-12-17 - Base: HEAD d82ba97
+
+== Calidad backend ==
+- ruff check . : All checks passed! - EXIT=0
+- mypy --strict : Success: no issues found in 95 source files - EXIT=0
+- uv lock --check : Resolved 76 packages in 5ms - EXIT=0
+- uv audit : warning: `uv audit` is experimental and may change without warning. Pass `--preview-features audit-command` to disable this warning. | Resolved 76 packages in 5ms | Found no known vulnerabilities and no adverse project statuses in 75 packages | - EXIT=0
+
+== Contratos ==
+- export-contracts.py --check : Contratos sincronizados y hashes validos - EXIT=0
+- tests/unit/test_contract_guard.py : ....                                                                     [100%]
+4 passed in 0.05s - EXIT=0 (guardia 4/4)
+- operationId unicos en OpenAPI: 49
+- docs/architecture/openapi-v1.json expone exact como query param booleano opcional default=false; DTO SearchRequest intacto.
+- docs/architecture/contracts-manifest.json regenerado; frontend/src/shared/api/schema.ts sin cambios de contenido (query params no se representan en el schema TS).
+
+== Empaquetado/versiones ==
+- VERSION=1.0.5; backend/pyproject.toml=1.0.5; frontend/package.json=1.0.5; backend/app/core/version.py fallback=1.0.5; backend/uv.lock doclenz-backend=1.0.5.
+- tools/dist/README-INSTALACION.txt menciona 1.0.2, 1.0.3, 1.0.4 y 1.0.5 sin rutas del host.
+- No se generaron ZIP reales en dist-releases/ (fuera de ambito de T01; corresponde a T03).
+
+== Higiene y teardown ==
+- check-hygiene.py : check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files) - EXIT=0
+- Test-Path temporary : False
+- Test-Path tests/.tmp : False
+- 0 listeners/procesos de prueba nuestros al cierre (el puerto 8000 pertenece a la instalacion preexistente del usuario, no iniciada ni tocada por estas pruebas).
+- Sin commit ni git push (G-12 cerrado); sin tocar frontend/src/, tests/frontend/, tests/e2e/, dist-releases/.
+
+== Archivos modificados/nuevos (git status --short) ==
+M VERSION
+ M backend/app/core/version.py
+ M backend/app/modules/search/routes.py
+ M backend/app/modules/search/service.py
+ M backend/pyproject.toml
+ M backend/uv.lock
+ M docs/architecture/contracts-manifest.json
+ M docs/architecture/openapi-v1.json
+ M frontend/package.json
+ M tests/integration/ingestion/test_imp23b_managed_windows.py
+ M tests/unit/test_imp20_production_mode.py
+ M tests/unit/test_imp20_updater.py
+ M tests/unit/test_imp23_scripts_and_release.py
+ M tools/dist/README-INSTALACION.txt
+?? .pi/
+?? docs/sdd/packages/P-05-IMP24-update-progress-and-exact-search.md
+?? reports/implementation/IMP24/
+?? tests/integration/search/test_imp24_exact_search.py
+?? tests/unit/search/test_imp24_exact_search_unit.py
+
+== Normalizacion P4 minima aplicada a documentos de entrada ==
+- docs/sdd/packages/P-05-IMP24-update-progress-and-exact-search.md: POST update/apply -> POST api/v1/settings/update/apply (solo P4, sin cambio semantico).
+- reports/implementation/IMP24/IMP24-T01-task.md: profile_id, fechas y rango (antes con barras) (solo P4, sin cambio semantico).

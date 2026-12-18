@@ -158,7 +158,11 @@ export const endpoints = {
   updateApply: () => route("settings", "update", "apply"),
   restore: () => route("settings", "restore"),
 
-  search: () => route("search"),
+  /**
+   * `IMP24-T02` (`CA-02`): añade `?exact=true` solo cuando el modo exacto está
+   * activo; `false`/ausente conserva la ruta sin query.
+   */
+  search: (exact = false) => (exact ? `${route("search")}?exact=true` : route("search")),
   query: () => route("query"),
 
   evalsRuns: () => route("evals", "runs"),

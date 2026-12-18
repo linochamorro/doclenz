@@ -574,6 +574,9 @@ export const es = {
     "El monto mínimo no puede ser mayor que el monto máximo.",
   "search.validation.required": "Escribe un texto o activa al menos un filtro.",
   "search.filter.phrase": "Frase exacta",
+  "search.filter.exact": "Búsqueda exacta (distingue tildes)",
+  "search.filter.exactHint":
+    "Distingue tildes y diacríticos; ignora mayúsculas y minúsculas.",
   "search.filter.mode": "Modo",
   "search.mode.hybrid": "Híbrido",
   "search.mode.lexical": "Léxico",
@@ -890,6 +893,14 @@ export const es = {
   "settings.system.update.confirmAction": "Sí, aplicar actualización",
   "settings.system.update.restarting":
     "Aplicando actualización y reiniciando DocLenz…",
+  "settings.system.update.progress.label": "Progreso de la actualización",
+  "settings.system.update.progress.validating":
+    "Validando paquete y creando respaldo preventivo…",
+  "settings.system.update.progress.waiting":
+    "Esperando reconexión del servidor… ({percent} %)",
+  "settings.system.update.progress.completed":
+    "Actualización completada ({percent} %).",
+  "settings.system.update.progress.percent": "{percent} %",
   "settings.system.update.restartHint":
     "Esto puede tardar hasta 90 segundos. No cierres esta ventana.",
   "settings.system.update.applied": "Actualización aplicada. Nueva versión: {version}.",
@@ -1506,6 +1517,9 @@ export const en: Record<TranslationKey, string> = {
     "The minimum amount cannot be greater than the maximum amount.",
   "search.validation.required": "Enter text or enable at least one filter.",
   "search.filter.phrase": "Exact phrase",
+  "search.filter.exact": "Exact match (accent-sensitive)",
+  "search.filter.exactHint":
+    "Accents and diacritics matter; uppercase and lowercase are ignored.",
   "search.filter.mode": "Mode",
   "search.mode.hybrid": "Hybrid",
   "search.mode.lexical": "Lexical",
@@ -1810,6 +1824,13 @@ export const en: Record<TranslationKey, string> = {
   "settings.system.update.confirmAction": "Yes, apply update",
   "settings.system.update.restarting":
     "Applying update and restarting DocLenz…",
+  "settings.system.update.progress.label": "Update progress",
+  "settings.system.update.progress.validating":
+    "Validating package and creating preventive backup…",
+  "settings.system.update.progress.waiting":
+    "Waiting for server reconnection… ({percent} %)",
+  "settings.system.update.progress.completed": "Update completed ({percent} %).",
+  "settings.system.update.progress.percent": "{percent} %",
   "settings.system.update.restartHint":
     "This may take up to 90 seconds. Do not close this window.",
   "settings.system.update.applied": "Update applied. New version: {version}.",

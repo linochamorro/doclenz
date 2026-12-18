@@ -9,7 +9,7 @@ from decimal import Decimal, InvalidOperation
 import numpy as np
 from sqlalchemy import case, func, select, text
 from sqlalchemy.exc import OperationalError, ProgrammingError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.adapters.db.models import Document, DocumentChunk, Receipt
 from app.adapters.db.types import VECTOR_DIMENSIONS
@@ -351,6 +351,140 @@ def _filter_only_candidates(
     return apply_filters(candidates, filters)
 
 
+def _first_real_chunks(
+    session: Session, document_ids: list[str]
+) -> dict[str, DocumentChunk]:
+    """Devuelve el primer chunk real citable por documento (sin resumen)."""
+
+    if not document_ids:
+        return {}
+    first_chunks = session.scalars(
+        select(DocumentChunk)
+        .where(
+            DocumentChunk.document_id.in_(document_ids),
+            DocumentChunk.chunk_index != SUMMARY_CHUNK_INDEX,
+        )
+        .order_by(
+            DocumentChunk.document_id,
+            DocumentChunk.page_number,
+            DocumentChunk.chunk_index,
+        )
+    ).all()
+    first_by_document: dict[str, DocumentChunk] = {}
+    for chunk in first_chunks:
+        first_by_document.setdefault(chunk.document_id, chunk)
+    return first_by_document
+
+
+def exact_match_needle(text: str) -> str:
+    """Normaliza solo espacios y mayúsculas; conserva tildes y diacríticos."""
+
+    return text.strip().casefold()
+
+
+def receipt_matches_needle(receipt: Receipt, document_title: str, needle: str) -> bool:
+    """Coincidencia literal de subcadena (casefold Unicode, sensible a tildes)."""
+
+    values: tuple[str | None, ...] = (
+        receipt.issuer_name,
+        receipt.issuer_ruc,
+        receipt.issuer_address,
+        receipt.customer_name,
+        receipt.customer_doc_number,
+        receipt.customer_address,
+        receipt.series,
+        receipt.correlative,
+        document_title,
+        *(item.description for item in receipt.items),
+    )
+    return any(value is not None and needle in value.casefold() for value in values)
+
+
+def _filter_only_search_page(session: Session, query: SearchQuery) -> SearchPage:
+    candidates = _filter_only_candidates(session, query.filters)
+    lexical_hits = [
+        to_search_hit(candidate, score=float(rank), match_type="lexical")
+        for rank, candidate in enumerate(candidates, start=1)
+    ]
+    fused = reciprocal_rank_fusion([lexical_hits]) if lexical_hits else []
+    return build_search_page(fused, query)
+
+
+def run_exact_search(*, session: Session, query: SearchQuery) -> SearchPage:
+    """Busca la frase literal en campos estructurados sin FTS5 ni semántica."""
+
+    needle = exact_match_needle(query.query)
+    if not needle:
+        return _filter_only_search_page(session, query)
+    filters = query.filters
+    if filters.review_status is not None and filters.review_status != "confirmed":
+        return build_search_page([], query)
+    phrase_needle = (
+        exact_match_needle(filters.phrase) if filters.phrase and filters.phrase.strip() else None
+    )
+    effective_date = func.coalesce(Receipt.issue_date, Document.document_date)
+    statement = (
+        select(Receipt, Document)
+        .options(selectinload(Receipt.items))
+        .join(Document, Document.id == Receipt.document_id)
+        .where(Document.review_status == "confirmed")
+    )
+    if filters.profile_id is not None:
+        statement = statement.where(Receipt.receipt_type == filters.profile_id)
+    if filters.date_eq is not None:
+        statement = statement.where(effective_date == filters.date_eq)
+    if filters.date_from is not None:
+        statement = statement.where(effective_date >= filters.date_from)
+    if filters.date_to is not None:
+        statement = statement.where(effective_date <= filters.date_to)
+    if filters.amount_min is not None:
+        statement = statement.where(Receipt.total_amount >= filters.amount_min)
+    if filters.amount_max is not None:
+        statement = statement.where(Receipt.total_amount <= filters.amount_max)
+    rows = session.execute(
+        statement.order_by(
+            case((effective_date.is_(None), 1), else_=0).asc(),
+            effective_date.desc(),
+            Document.created_at.desc(),
+            Document.id.desc(),
+        )
+    ).all()
+    matched = [
+        (receipt, document)
+        for receipt, document in rows
+        if receipt_matches_needle(receipt, document.title, needle)
+        and (
+            phrase_needle is None
+            or receipt_matches_needle(receipt, document.title, phrase_needle)
+        )
+    ]
+    if not matched:
+        return build_search_page([], query)
+    first_by_document = _first_real_chunks(
+        session, [document.id for _, document in matched]
+    )
+    hits: list[EnrichedSearchHit] = []
+    for receipt, document in matched:
+        first_chunk = first_by_document.get(document.id)
+        if first_chunk is None:
+            continue
+        candidate = RetrievalCandidate(
+            document_id=document.id,
+            document_title=document.title,
+            profile_id=document.profile_id,
+            document_date=receipt.issue_date or document.document_date,
+            review_status=document.review_status,
+            page_number=first_chunk.page_number,
+            chunk_index=first_chunk.chunk_index,
+            char_start=first_chunk.char_start,
+            char_end=first_chunk.char_end,
+            snippet=first_chunk.content,
+            total_amount=_coerce_decimal(receipt.total_amount),
+        )
+        hits.append(to_search_hit(candidate, score=1.0, match_type="lexical"))
+    return build_search_page(hits, query)
+
+
 def _lexical_candidates(session: Session, match: str) -> list[RetrievalCandidate]:
     try:
         rows = session.execute(
@@ -474,9 +608,17 @@ def _adapter_available(adapter: EmbeddingPort) -> bool:
         return False
 
 
-def run_search(*, session: Session, adapter: EmbeddingPort, query: SearchQuery) -> SearchPage:
+def run_search(
+    *,
+    session: Session,
+    adapter: EmbeddingPort,
+    query: SearchQuery,
+    exact: bool = False,
+) -> SearchPage:
     """Ejecuta búsqueda léxica/semántica/híbrida y devuelve todas las coincidencias."""
 
+    if exact:
+        return run_exact_search(session=session, query=query)
     filters = query.filters
     semantic_ok = (
         query.mode in {"hybrid", "semantic"}

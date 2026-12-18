@@ -116,10 +116,16 @@ export const keys = {
  * `factura`), así que el filtro se traduce a ese campo y el literal
  * `receipt_type` nunca sale del cliente (sin romper el contrato).
  */
-function toSearchWire(req: SearchRequest): Omit<SearchRequest, "receipt_type"> {
+function toSearchWire(req: SearchRequest): Omit<SearchRequest, "receipt_type" | "exact"> {
   const { receipt_type, profile_id, ...rest } = req;
   const typed = receipt_type === "boleta" || receipt_type === "factura" ? receipt_type : null;
-  return { ...rest, profile_id: typed ?? profile_id ?? null };
+  const wire: Omit<SearchRequest, "receipt_type"> = {
+    ...rest,
+    profile_id: typed ?? profile_id ?? null,
+  };
+  // `IMP24-T02` (`CA-02`): `exact` viaja solo como query param, nunca en JSON.
+  delete wire.exact;
+  return wire;
 }
 
 /**
@@ -1206,10 +1212,15 @@ export function useApplyUpdate(): UseMutationResult<UpdateApplyResponse, ApiErro
 
 export function useSearch(req: SearchRequest): UseQueryResult<SearchResponse, Error> {
   return useQuery<SearchResponse, Error>({
-    // La clave incluye `receipt_type` para que cada filtro tenga su caché.
+    // La clave incluye `receipt_type` y `exact`: cada filtro/modo tiene su caché.
     queryKey: keys.search(req),
     queryFn: ({ signal }) =>
-      request<SearchResponse>("POST", endpoints.search(), toSearchWire(req), signal),
+      request<SearchResponse>(
+        "POST",
+        endpoints.search(req.exact === true),
+        toSearchWire(req),
+        signal,
+      ),
   });
 }
 

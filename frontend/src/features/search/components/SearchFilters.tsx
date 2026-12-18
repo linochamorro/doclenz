@@ -22,6 +22,8 @@ export interface FilterValues {
   amount_max: string;
   phrase: string;
   mode: SearchMode;
+  /** `IMP24-T02` (`CA-02`): coincidencia literal sensible a tildes. */
+  exact: boolean;
 }
 
 export function emptyFilters(): FilterValues {
@@ -33,6 +35,7 @@ export function emptyFilters(): FilterValues {
     amount_max: "",
     phrase: "",
     mode: "hybrid",
+    exact: false,
   };
 }
 
@@ -254,6 +257,23 @@ export function SearchFilters({
               onChange={(event) => onFiltersChange({ amount_max: event.target.value })}
             />
           </div>
+        </div>
+
+        <div className="filter-row filter-row-exact">
+          <label className="search-exact-toggle" htmlFor="search-exact">
+            <input
+              id="search-exact"
+              data-testid="search-exact"
+              type="checkbox"
+              checked={filters.exact === true}
+              aria-describedby="search-exact-hint"
+              onChange={(event) => onFiltersChange({ exact: event.target.checked })}
+            />
+            <span>{t("search.filter.exact")}</span>
+          </label>
+          <span id="search-exact-hint" className="field-hint">
+            {t("search.filter.exactHint")}
+          </span>
         </div>
 
         {errors.length > 0 ? (

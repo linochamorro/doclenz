@@ -13,6 +13,7 @@
 
 import { AlertTriangle } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 
 import { useFocusTrap } from "../../../shared/a11y/useFocusTrap";
 import {
@@ -229,6 +230,30 @@ export function formatVersion(version: string): string {
 export const UPDATE_HEALTH_POLL_INTERVAL_MS = 1500;
 export const UPDATE_HEALTH_POLL_MAX_ATTEMPTS = 60;
 
+/** `IMP24-T02` (`CA-01`): etapas visibles del progreso aproximado de actualización. */
+export type UpdateProgressStage = "validating" | "applying" | "waiting" | "completed";
+
+export interface UpdateProgressState {
+  percent: number;
+  stage: UpdateProgressStage;
+}
+
+/**
+ * `IMP24-T02` (`CA-01`): porcentaje aproximado del sondeo de reconexión.
+ * Primer intento 45 %, último intento 90 %, monótono y acotado.
+ */
+export function updateProgressPercentForAttempt(attempts: number): number {
+  if (!Number.isFinite(attempts)) {
+    return 45;
+  }
+  const bounded = Math.min(
+    Math.max(Math.floor(attempts), 1),
+    UPDATE_HEALTH_POLL_MAX_ATTEMPTS,
+  );
+  const span = Math.max(1, UPDATE_HEALTH_POLL_MAX_ATTEMPTS - 1);
+  return Math.min(90, 45 + Math.floor(((bounded - 1) * 45) / span));
+}
+
 /** Sonda pública de salud usada tras reiniciar el servicio. */
 export async function probeUpdateHealth(): Promise<boolean> {
   try {
@@ -311,6 +336,7 @@ export function SystemTab() {
   const [appliedVersion, setAppliedVersion] = useState<string | null>(null);
   const [restarting, setRestarting] = useState(false);
   const [restartTargetVersion, setRestartTargetVersion] = useState<string | null>(null);
+  const [updateProgress, setUpdateProgress] = useState<UpdateProgressState | null>(null);
   const [statusVersion, setStatusVersion] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const restoreDialogRef = useRef<HTMLDivElement>(null);
@@ -369,6 +395,11 @@ export function SystemTab() {
     let attempts = 0;
     const tick = async () => {
       attempts += 1;
+      setUpdateProgress((current) =>
+        current?.stage === "completed"
+          ? current
+          : { percent: updateProgressPercentForAttempt(attempts), stage: "waiting" },
+      );
       const healthy = await probeUpdateHealth();
       if (cancelled) {
         return;
@@ -383,8 +414,13 @@ export function SystemTab() {
           restartTargetVersion !== null &&
           formatVersion(confirmedVersion) === formatVersion(restartTargetVersion);
         if (versionMatches) {
-          setRestarting(false);
-          setAppliedVersion((current) => current ?? restartTargetVersion);
+          flushSync(() => {
+            setRestarting(false);
+            setUpdateProgress({ percent: 100, stage: "completed" });
+          });
+          flushSync(() => {
+            setAppliedVersion((current) => current ?? restartTargetVersion);
+          });
           requestHealthRefresh();
           return;
         }
@@ -393,6 +429,7 @@ export function SystemTab() {
       }
       if (attempts >= UPDATE_HEALTH_POLL_MAX_ATTEMPTS) {
         setRestarting(false);
+        setUpdateProgress(null);
         setApplyError("settings.system.update.error.restartTimeout");
         return;
       }
@@ -673,6 +710,7 @@ export function SystemTab() {
     setInspectError(null);
     setApplyError(null);
     setAppliedVersion(null);
+    setUpdateProgress(null);
     if (!file) {
       setInspecting(false);
       return;
@@ -715,19 +753,27 @@ export function SystemTab() {
     setApplying(true);
     setApplyError(null);
     setAppliedVersion(null);
+    setUpdateProgress({ percent: 15, stage: "validating" });
     try {
       const result = await applyUpdate.mutateAsync(updateFile);
       setApplyConfirmOpen(false);
       if (result.restart_required || result.status === "restarting") {
         setRestartTargetVersion(result.target_version);
+        setUpdateProgress({ percent: 40, stage: "applying" });
         setRestarting(true);
       } else {
-        setAppliedVersion(result.target_version);
+        flushSync(() => {
+          setUpdateProgress({ percent: 100, stage: "completed" });
+        });
+        flushSync(() => {
+          setAppliedVersion(result.target_version);
+        });
         await refetchStatusAndSync();
         // `IMP22-T02` (`CA-02`): la versión nueva se refleja en el Footer.
         requestHealthRefresh();
       }
     } catch (error) {
+      setUpdateProgress(null);
       setApplyError(updateErrorKey(error));
       setApplyConfirmOpen(false);
     } finally {
@@ -740,6 +786,21 @@ export function SystemTab() {
     Boolean(updateData?.update_supported) && !statusQuery.isPending && !statusQuery.isError;
   const displayedVersion = statusVersion ?? updateData?.current_version ?? "";
   const updateBusy = inspecting || applying || restarting;
+  const updateProgressLabel = updateProgress
+    ? updateProgress.stage === "validating"
+      ? t("settings.system.update.progress.validating")
+      : updateProgress.stage === "applying"
+        ? t("settings.system.update.restarting")
+        : updateProgress.stage === "waiting"
+          ? t("settings.system.update.progress.waiting", {
+              percent: updateProgress.percent,
+            })
+          : t("settings.system.update.progress.completed", {
+              percent: updateProgress.percent,
+            })
+    : "";
+  const updateProgressShowsBadge =
+    updateProgress?.stage === "validating" || updateProgress?.stage === "applying";
 
   return (
     <section className="panel settings-panel-content">
@@ -1449,7 +1510,9 @@ export function SystemTab() {
               type="button"
               className="button-primary"
               data-testid="update-apply"
-              disabled={!updateReady || !inspection || !updateFile || updateBusy}
+              disabled={
+                !updateReady || !inspection || !updateFile || updateBusy || appliedVersion !== null
+              }
               aria-busy={applying}
               onClick={() => setApplyConfirmOpen(true)}
             >
@@ -1465,12 +1528,39 @@ export function SystemTab() {
             </p>
           ) : null}
 
-          {restarting ? (
-            <div className="update-restarting-block">
-              <p className="update-restarting" role="status" data-testid="update-restarting">
-                {t("settings.system.update.restarting")}
-              </p>
-              <p className="field-hint">{t("settings.system.update.restartHint")}</p>
+          {updateProgress ? (
+            <div
+              className="update-progress"
+              data-testid="update-restarting"
+              data-stage={updateProgress.stage}
+              role="status"
+              aria-live="polite"
+            >
+              <div className="update-progress-head">
+                <p className="update-progress-label" data-testid="update-progress-label">
+                  {updateProgressLabel}
+                </p>
+                {updateProgressShowsBadge ? (
+                  <span className="update-progress-value" data-testid="update-progress-percent">
+                    {t("settings.system.update.progress.percent", {
+                      percent: updateProgress.percent,
+                    })}
+                  </span>
+                ) : null}
+              </div>
+              <progress
+                className="update-progress-bar"
+                data-testid="update-progress-bar"
+                value={updateProgress.percent}
+                max={100}
+                aria-valuenow={updateProgress.percent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={t("settings.system.update.progress.label")}
+              />
+              {updateProgress.stage !== "completed" ? (
+                <p className="field-hint">{t("settings.system.update.restartHint")}</p>
+              ) : null}
             </div>
           ) : null}
 

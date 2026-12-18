@@ -36,6 +36,8 @@ export interface ResultCardProps {
   onSelectedChange?: (selected: boolean) => void;
   /** `IMP13-T02` (`CA-05`): avisa que se abre el documento (marca restauración). */
   onOpenDocument?: () => void;
+  /** `IMP24-T02` (`CA-02`): resaltado literal sensible a tildes. */
+  exact?: boolean;
   /** Ancla estable para `scrollIntoView` desde la cola de revisión. */
   domId?: string;
 }
@@ -58,6 +60,7 @@ export function ResultCard({
   current = false,
   onSelectedChange,
   onOpenDocument,
+  exact = false,
   domId,
 }: ResultCardProps) {
   const { t } = useI18n();
@@ -105,7 +108,7 @@ export function ResultCard({
         {checkbox}
         <h3 className="result-title">{result.title}</h3>
         <p className="result-snippet">
-          <SafeHighlight text={result.snippet} terms={terms} />
+          <SafeHighlight text={result.snippet} terms={terms} exact={exact} />
         </p>
         {citation}
       </li>
@@ -164,7 +167,7 @@ export function ResultCard({
       {matchContext ? (
         <p className="result-match-context">
           <span className="result-match-label">{t("search.matchContext")}: </span>
-          <SafeHighlight text={matchContext} terms={terms} />
+          <SafeHighlight text={matchContext} terms={terms} exact={exact} />
         </p>
       ) : null}
 
@@ -176,7 +179,7 @@ export function ResultCard({
               <li key={`${item.line_number}-${item.description}`}>
                 <span className="result-item-line">{item.line_number}</span>
                 <span className="result-item-description">
-                  <SafeHighlight text={item.description} terms={terms} />
+                  <SafeHighlight text={item.description} terms={terms} exact={exact} />
                 </span>
                 {item.quantity ? (
                   <span className="cell-secondary">

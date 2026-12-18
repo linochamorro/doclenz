@@ -6466,8 +6466,20 @@
     },
     "/api/v1/search": {
       "post": {
-        "description": "Busca fragmentos con filtros combinables y paginación exhaustiva.",
+        "description": "Busca fragmentos con filtros combinables, paginación y modo exacto opcional.",
         "operationId": "search_api_v1_search_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "exact",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Exact",
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {

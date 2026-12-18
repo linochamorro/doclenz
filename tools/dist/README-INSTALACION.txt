@@ -52,6 +52,9 @@ Actualizaciones
   si faltan, agrega FASTEMBED_CACHE_PATH al .env sin alterar tus valores,
   migra los accesos directos al inicio silencioso y reinicia DocLenz sin
   mostrar consola.
+- Las actualizaciones v1.0.4 y v1.0.5 aplican el actualizador verificado del
+  paquete, agregan la busqueda exacta sensible a tildes y el progreso de
+  actualizacion; este instalador limpio corresponde a DocLenz v1.0.5.
 - Si la descarga del modelo de embeddings falla por falta de red, la
   actualizacion continua y DocLenz buscara en modo lexico.
 

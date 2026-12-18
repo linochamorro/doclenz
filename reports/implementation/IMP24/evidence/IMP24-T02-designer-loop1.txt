@@ -1,0 +1,295 @@
+IMP24-T02 Designer — Loop 1: SafeHighlight exact con flags reales (2026-12-17)
+
+[1] Focalizado (cwd frontend): pnpm exec vitest run ../tests/frontend/t03-safe-highlight.test.tsx ../tests/frontend/imp24-t02-exact-search-ui.test.tsx ../tests/frontend/imp24-t02-update-progress.test.tsx ../tests/frontend/imp24-t02-exact-search-api.test.tsx --reporter=verbose
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:18764) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2584) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15464) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18208) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ ../tests/frontend/t03-safe-highlight.test.tsx > F04-T03 · CA-06/CA-07 — resaltado seguro > resalta coincidencias con mark y renderiza contenido hostil como texto literal 42ms
+ ✓ ../tests/frontend/t03-safe-highlight.test.tsx > F04-T03 · CA-06/CA-07 — resaltado seguro > trata caracteres especiales de regex y entidades como texto, sin HTML crudo 9ms
+ ✓ ../tests/frontend/t03-safe-highlight.test.tsx > F04-T03 · CA-06/CA-07 — resaltado seguro > extrae términos y frases entre comillas de la consulta 2ms
+ ✓ ../tests/frontend/imp24-t02-exact-search-api.test.tsx > IMP24-T02 · CA-02 · wire de búsqueda exacta > 1. endpoints.search solo añade ?exact=true cuando está marcado 4ms
+ ✓ ../tests/frontend/imp24-t02-exact-search-api.test.tsx > IMP24-T02 · CA-02 · wire de búsqueda exacta > 2. useSearch con exact=true envía exact=true en la query y lo omite del cuerpo JSON 90ms
+ ✓ ../tests/frontend/imp24-t02-exact-search-api.test.tsx > IMP24-T02 · CA-02 · wire de búsqueda exacta > 3. useSearch sin exact o exact=false no añade query param ni campo en el cuerpo 154ms
+ ✓ ../tests/frontend/imp24-t02-exact-search-api.test.tsx > IMP24-T02 · CA-02 · wire de búsqueda exacta > 4. keys.search distingue exact=true de exact=false/ausente 2ms
+ ✓ ../tests/frontend/imp24-t02-update-progress.test.tsx > IMP24-T02 · CA-01 · barra de progreso de actualización > 1. helper puro: intentos 1..60 suben de 45 a 90 de forma monótona y acotada 9ms
+ ✓ ../tests/frontend/imp24-t02-update-progress.test.tsx > IMP24-T02 · CA-01 · barra de progreso de actualización > 2. etapas 15 → 40 → 45–90 → 100 con <progress> determinado, ARIA y banner posterior 325ms
+ ✓ ../tests/frontend/imp24-t02-update-progress.test.tsx > IMP24-T02 · CA-01 · barra de progreso de actualización > 3. status applied inmediato pinta 100 % y muestra éxito; el botón queda deshabilitado 88ms
+ ✓ ../tests/frontend/imp24-t02-exact-search-ui.test.tsx > IMP24-T02 · CA-02 · «Búsqueda exacta (distingue tildes)» > 1. checkbox accesible ES/EN, operable por teclado y sin búsqueda vacía 318ms
+ ✓ ../tests/frontend/imp24-t02-update-progress.test.tsx > IMP24-T02 · CA-01 · barra de progreso de actualización > 4. tras éxito, elegir otro .zip limpia el progreso y rehabilita «Aplicar actualización» 111ms
+ ✓ ../tests/frontend/imp24-t02-exact-search-ui.test.tsx > IMP24-T02 · CA-02 · «Búsqueda exacta (distingue tildes)» > 2. en inglés usa «Exact match (accent-sensitive)» y la misma guardia vacía 139ms
+ ✓ ../tests/frontend/imp24-t02-update-progress.test.tsx > IMP24-T02 · CA-01 · barra de progreso de actualización > 5. un error al aplicar limpia la barra y muestra el error traducido 63ms
+ ✓ ../tests/frontend/imp24-t02-update-progress.test.tsx > IMP24-T02 · CA-01 · barra de progreso de actualización > 6. al agotar el tiempo de reconexión limpia la barra y muestra restartTimeout 195ms
+ ✓ ../tests/frontend/imp24-t02-update-progress.test.tsx > IMP24-T02 · CA-01 · barra de progreso de actualización > 7. ES/EN: traduce las etapas y conserva la barra en tema oscuro 66ms
+ ✓ ../tests/frontend/imp24-t02-update-progress.test.tsx > IMP24-T02 · CA-01 · barra de progreso de actualización > 8. CSS: barra sobria sin gradientes, adaptable a 360 px y con tokens Claro/Oscuro 4ms
+ ✓ ../tests/frontend/imp24-t02-exact-search-ui.test.tsx > IMP24-T02 · CA-02 · «Búsqueda exacta (distingue tildes)» > 3. combinado con texto y filtros envía exact=true en SearchRequest 535ms
+ ✓ ../tests/frontend/imp24-t02-exact-search-ui.test.tsx > IMP24-T02 · CA-02 · «Búsqueda exacta (distingue tildes)» > 4. persiste exact y lo restaura al volver desde un comprobante; sin marcador no resucita 531ms
+ ✓ ../tests/frontend/imp24-t02-exact-search-ui.test.tsx > IMP24-T02 · CA-02 · «Búsqueda exacta (distingue tildes)» > 5. searchState sanitiza exact: solo boolean true se restaura 1ms
+ ✓ ../tests/frontend/imp24-t02-exact-search-ui.test.tsx > IMP24-T02 · CA-02 · «Búsqueda exacta (distingue tildes)» > 6. SafeHighlight exact respeta tildes y mayúsculas; sin exact conserva el comportamiento actual 7ms
+ ✓ ../tests/frontend/imp24-t02-exact-search-ui.test.tsx > IMP24-T02 · CA-02 · «Búsqueda exacta (distingue tildes)» > 6b. Loop 1: flags exactos reales (giu) frente a legacy (gi), escape u y plegado Unicode 6ms
+ ✓ ../tests/frontend/imp24-t02-exact-search-ui.test.tsx > IMP24-T02 · CA-02 · «Búsqueda exacta (distingue tildes)» > 7. selección y edición en lote funcionan sobre resultados de búsqueda exacta 746ms
+ ✓ ../tests/frontend/imp24-t02-exact-search-ui.test.tsx > IMP24-T02 · CA-02 · «Búsqueda exacta (distingue tildes)» > 8. resaltado exacto en SearchView: no resalta la variante sin tilde 298ms
+ ✓ ../tests/frontend/imp24-t02-exact-search-ui.test.tsx > IMP24-T02 · CA-02 · «Búsqueda exacta (distingue tildes)» > 9. CSS: checkbox sobrio, sin gradientes, 360 px sin overflow y tema oscuro 62ms
+
+ Test Files  4 passed (4)
+      Tests  25 passed (25)
+   Start at  19:25:40
+   Duration  6.25s (transform 1.44s, setup 2.31s, import 3.02s, tests 3.82s, environment 5.78s)
+EXIT=0
+
+[2] Suite frontend completa (cwd frontend): pnpm test
+$ vitest run
+
+ RUN  v4.1.12 <PROJECT_ROOT>/frontend
+
+(node:9352) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:5392) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17772) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15376) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14812) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16456) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14048) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1952) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:12128) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8920) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18992) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18076) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17608) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15672) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9100) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9116) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13388) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17004) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11004) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18012) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7924) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15204) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13640) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7564) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10360) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15636) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15480) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13464) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10312) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16996) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13752) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1648) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10904) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7060) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13028) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16820) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8932) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13876) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16300) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15064) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13672) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15680) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15340) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16476) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9016) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8012) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18776) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:580) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15376) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15612) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11428) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7892) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10684) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:6624) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8820) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7372) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:12400) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9280) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:12668) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15184) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14084) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16324) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17964) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17004) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:19448) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13528) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14332) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13416) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9864) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:12060) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16704) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:5976) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18832) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14040) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10552) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15608) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:5840) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7060) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7328) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4928) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8448) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15440) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14748) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+(node:10008) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14044) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8980) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:19320) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13600) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3000) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1660) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18660) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11592) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2036) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17304) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14392) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:6064) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18992) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:12104) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16824) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17068) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  100 passed (100)
+      Tests  827 passed (827)
+   Start at  19:25:47
+   Duration  89.18s (transform 11.86s, setup 84.52s, import 74.73s, tests 156.49s, environment 228.38s)
+EXIT=0
+
+[3] pnpm --dir frontend typecheck
+$ tsc --noEmit
+EXIT=0
+
+[4] pnpm --dir frontend lint
+$ eslint src
+EXIT=0
+
+[5] pnpm --dir frontend build
+$ tsc --noEmit && vite build
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 2258 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.51 kB │ gzip:   0.31 kB
+dist/assets/index-DJVed8Bl.css   61.82 kB │ gzip:   9.95 kB
+dist/assets/index-DTZrWIxA.js   608.02 kB │ gzip: 171.39 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 11.04s
+EXIT=0
+
+[6] export-contracts.py --check
+Contratos sincronizados y hashes válidos
+EXIT=0
+
+[7] check-hygiene.py
+check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+EXIT=0
+
+[8] Teardown: Test-Path temporary = False; Test-Path tests/.tmp = False

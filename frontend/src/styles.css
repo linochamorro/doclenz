@@ -1420,6 +1420,30 @@ mark {
   margin-top: 8px;
 }
 
+/* IMP24-T02 (`CA-02`): opción «Búsqueda exacta» en el formulario de filtros. */
+.filter-row-exact {
+  gap: 4px;
+  margin: 4px 0 8px;
+}
+
+.search-exact-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.search-exact-toggle input {
+  width: auto;
+  margin: 2px 0 0;
+  accent-color: var(--color-accent);
+}
+
 .search-results h2 {
   font-size: 20px;
 }
@@ -2107,22 +2131,74 @@ mark {
   overflow-wrap: anywhere;
 }
 
-.update-restarting-block {
+/* IMP24-T02 (`CA-01`): barra de progreso determinada por etapas, sobria y sin
+   gradientes; tokens semánticos para Claro/Oscuro y 0 overflow a 360 px. */
+.update-progress {
   display: grid;
-  gap: 4px;
+  gap: 8px;
   min-width: 0;
+  max-width: 100%;
   margin: 0 0 12px;
-}
-
-.update-restarting {
-  margin: 0;
   padding: 10px 12px;
-  border: 1px solid var(--color-accent);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-tint);
   color: var(--color-foreground);
+  overflow-wrap: anywhere;
+}
+
+.update-progress-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  min-width: 0;
+}
+
+.update-progress-label {
+  flex: 1 1 200px;
+  min-width: 0;
+  margin: 0;
+  color: var(--color-foreground);
+  font-size: 14px;
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+.update-progress-value {
+  flex: 0 0 auto;
+  min-width: 0;
+  color: var(--color-muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.update-progress-bar {
+  width: 100%;
+  max-width: 100%;
+  height: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-muted);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.update-progress-bar::-webkit-progress-bar {
+  background: var(--color-muted);
+  border-radius: var(--radius);
+}
+
+.update-progress-bar::-webkit-progress-value {
+  background: var(--color-accent);
+  border-radius: var(--radius);
+}
+
+.update-progress-bar::-moz-progress-bar {
+  background: var(--color-accent);
+  border-radius: var(--radius);
 }
 
 .restore-source {

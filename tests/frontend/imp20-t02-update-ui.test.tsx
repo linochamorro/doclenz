@@ -377,8 +377,11 @@ describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
       await Promise.resolve();
     });
 
-    const restartingText = screen.getByText("Aplicando actualización y reiniciando DocLenz…");
-    expect(restartingText).toHaveAttribute("role", "status");
+    const restartingBlock = screen.getByTestId("update-restarting");
+    expect(restartingBlock).toHaveAttribute("role", "status");
+    expect(restartingBlock).toHaveAttribute("aria-live", "polite");
+    expect(restartingBlock).toHaveTextContent("Aplicando actualización y reiniciando DocLenz…");
+    expect(restartingBlock).toHaveTextContent("40 %");
     expect(healthFetch).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Aplicar actualización" })).toBeDisabled();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -388,7 +391,8 @@ describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
     });
     expect(healthFetch).toHaveBeenCalledTimes(1);
     expect(String(healthFetch.mock.calls[0][0])).toBe(`${API_BASE}/health`);
-    expect(screen.getByText("Aplicando actualización y reiniciando DocLenz…")).toBeInTheDocument();
+    expect(screen.getByText("Esperando reconexión del servidor… (45 %)")).toBeInTheDocument();
+    expect(screen.queryByText("Aplicando actualización y reiniciando DocLenz…")).not.toBeInTheDocument();
     expect(mocks.refetchStatus).not.toHaveBeenCalled();
 
     await act(async () => {
@@ -401,6 +405,9 @@ describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
     expect(healthFetch).toHaveBeenCalledTimes(2);
     expect(mocks.refetchStatus).toHaveBeenCalled();
     expect(screen.queryByText("Aplicando actualización y reiniciando DocLenz…")).not.toBeInTheDocument();
+    expect(screen.getByTestId("update-progress-label")).toHaveTextContent(
+      "Actualización completada (100 %).",
+    );
     expect(screen.getByText("Versión actual: v1.1.0")).toBeInTheDocument();
     expect(screen.getByText("Actualización aplicada. Nueva versión: v1.1.0.")).toHaveAttribute(
       "role",

@@ -332,10 +332,10 @@ describe("IMP22-T02 · CA-02 · Footer con versión del sistema", () => {
   });
 
   it("4. normaliza el prefijo v y cae al fallback si la versión viene vacía", async () => {
-    healthFetch.mockResolvedValueOnce(healthResponse("v1.0.3"));
+    healthFetch.mockResolvedValueOnce(healthResponse("v1.0.5"));
     const first = wrap(<Footer />);
-    expect(await screen.findByText("DocLenz v1.0.3")).toBeInTheDocument();
-    expect(screen.getByTestId("footer-version")).not.toHaveTextContent("vv1.0.3");
+    expect(await screen.findByText("DocLenz v1.0.5")).toBeInTheDocument();
+    expect(screen.getByTestId("footer-version")).not.toHaveTextContent("vv1.0.5");
     first.unmount();
 
     healthFetch.mockResolvedValueOnce(healthResponse("   "));
@@ -508,7 +508,11 @@ describe("IMP22-T02 · CA-01 · polling de reconexión tolerante", () => {
     await tickPoll();
     expect(healthFetch).toHaveBeenCalledTimes(4);
     expect(apiMocks.refetchStatus).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTestId("update-restarting")).not.toBeInTheDocument();
+    // `IMP24-T02` (`CA-01`): al completar, la barra queda al 100 % junto al banner.
+    expect(screen.getByTestId("update-restarting")).toHaveAttribute("data-stage", "completed");
+    expect(screen.getByTestId("update-progress-label")).toHaveTextContent(
+      "Actualización completada (100 %).",
+    );
     expect(screen.getByTestId("update-applied")).toHaveTextContent(
       "Actualización aplicada. Nueva versión: v1.1.0.",
     );

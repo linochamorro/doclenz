@@ -1,0 +1,40 @@
+IMP24-T02 Designer — verificación estática y de contratos (2026-12-17)
+
+
+[1] pnpm --dir frontend typecheck
+$ tsc --noEmit
+EXIT=0
+
+[2] pnpm --dir frontend lint
+$ eslint src
+EXIT=0
+
+[3] pnpm --dir frontend build
+$ tsc --noEmit && vite build
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 2258 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.51 kB │ gzip:   0.31 kB
+dist/assets/index-DJVed8Bl.css   61.82 kB │ gzip:   9.95 kB
+dist/assets/index-CH0zlvl0.js   607.99 kB │ gzip: 171.37 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 6.44s
+EXIT=0
+
+[4] backend/.venv/Scripts/python.exe -B tools/scripts/export-contracts.py --check (cwd <PROJECT_ROOT>)
+Contratos sincronizados y hashes válidos
+EXIT=0
+
+[5] Teardown: temporary/ ausente; tests/.tmp ausente
+Test-Path temporary = False
+Test-Path tests/.tmp = False
+
+[6] backend/.venv/Scripts/python.exe -B tools/scripts/check-hygiene.py
+check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
+EXIT=0

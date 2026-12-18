@@ -473,6 +473,7 @@ function SearchResults({
                 key={`${result.document_id}-${result.page}-${index}`}
                 result={result}
                 terms={terms}
+                exact={baseRequest.exact === true}
                 selectable
                 selected={selectedIds.includes(result.document_id)}
                 current={currentDomId === domId}
@@ -618,6 +619,7 @@ export function SearchView() {
       amount_max: optional(submitted?.filters.amount_max ?? ""),
       phrase: optional(submitted?.filters.phrase ?? "") ?? optional(parsed.phrase),
       mode: submitted?.filters.mode ?? "hybrid",
+      exact: submitted?.filters.exact === true,
       page: 1,
       page_size: DEFAULT_PAGE_SIZE,
     };

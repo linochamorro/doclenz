@@ -209,7 +209,7 @@ describe("IMP20-T02 · Loop 2 · L05 · polling verifica la versión objetivo", 
     expect(healthFetch).toHaveBeenCalledTimes(1);
     expect(mocks.refetchStatus).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("update-restarting")).toHaveTextContent(
-      "Aplicando actualización y reiniciando DocLenz…",
+      "Esperando reconexión del servidor… (45 %)",
     );
     expect(screen.queryByTestId("update-applied")).not.toBeInTheDocument();
     expect(screen.queryByText(/Actualización aplicada/)).not.toBeInTheDocument();
@@ -220,13 +220,18 @@ describe("IMP20-T02 · Loop 2 · L05 · polling verifica la versión objetivo", 
     await tickPoll();
     expect(healthFetch).toHaveBeenCalledTimes(2);
     expect(mocks.refetchStatus).toHaveBeenCalledTimes(2);
-    expect(screen.queryByTestId("update-restarting")).not.toBeInTheDocument();
+    expect(screen.getByTestId("update-restarting")).toHaveAttribute("data-stage", "completed");
+    expect(screen.getByTestId("update-progress-label")).toHaveTextContent(
+      "Actualización completada (100 %).",
+    );
     expect(screen.getByTestId("update-applied")).toHaveTextContent(
       "Actualización aplicada. Nueva versión: v1.1.0.",
     );
     expect(screen.getByTestId("update-applied")).toHaveAttribute("role", "status");
     expect(screen.getByText("Versión actual: v1.1.0")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Aplicar actualización" })).toBeEnabled();
+    // `IMP24-T02` (`CA-01`): tras éxito el botón queda deshabilitado para el
+    // archivo ya aplicado hasta seleccionar un `.zip` nuevo.
+    expect(screen.getByRole("button", { name: "Aplicar actualización" })).toBeDisabled();
     view.unmount();
   });
 

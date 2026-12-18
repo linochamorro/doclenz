@@ -293,6 +293,11 @@ export interface SearchRequest {
   /** IMP6-T01 (`CA-04`): rango de montos sobre `receipts.total_amount`. */
   amount_min?: MoneyValue | null;
   amount_max?: MoneyValue | null;
+  /**
+   * `IMP24-T02` (`CA-02`): coincidencia literal sensible a tildes. Viaja como
+   * query param `exact=true` de `POST api/v1/search`; nunca en el cuerpo JSON.
+   */
+  exact?: boolean;
 }
 
 /**
