@@ -549,7 +549,7 @@ def _build_update_zip(workdir: Path, repo_python: Path) -> Path:
     )
     assert built.returncode == 0, built.stderr
     assert (PROJECT_ROOT / "VERSION").read_text(encoding="utf-8") == repo_version_before
-    assert repo_version_before.strip() == "1.0.6"
+    assert repo_version_before.strip() == "1.0.7"
     update_zip = releases / "doclenz-update-v1.0.7.zip"
     assert update_zip.is_file()
     with zipfile.ZipFile(update_zip) as archive:

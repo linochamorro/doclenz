@@ -115,7 +115,10 @@ describe("F04-T03 · CA-06 — búsqueda híbrida", () => {
     const user = userEvent.setup();
     renderSearch();
 
-    await user.type(screen.getByRole("textbox", { name: "Texto de búsqueda" }), "factura");
+    await user.type(
+      screen.getByRole("textbox", { name: "Texto de búsqueda" }),
+      '"Suiza Labs" factura',
+    );
     await user.selectOptions(
       screen.getByRole("combobox", { name: "Tipo de comprobante" }),
       "factura",
@@ -124,8 +127,6 @@ describe("F04-T03 · CA-06 — búsqueda híbrida", () => {
     fireEvent.change(screen.getByLabelText("Fecha hasta"), { target: { value: "2026-01-31" } });
     fireEvent.change(screen.getByLabelText("Monto mínimo"), { target: { value: "10" } });
     fireEvent.change(screen.getByLabelText("Monto máximo"), { target: { value: "200" } });
-    await user.type(screen.getByRole("textbox", { name: "Frase exacta" }), "Suiza Labs");
-    await user.selectOptions(screen.getByRole("combobox", { name: "Modo" }), "lexical");
     await user.click(screen.getByRole("button", { name: "Buscar" }));
 
     expect(lastRequest()).toMatchObject({
@@ -137,7 +138,8 @@ describe("F04-T03 · CA-06 — búsqueda híbrida", () => {
       amount_min: "10",
       amount_max: "200",
       phrase: "Suiza Labs",
-      mode: "lexical",
+      // IMP25-T01 (`CA-01`): «Modo» ya no se expone; se envía híbrido fijo.
+      mode: "hybrid",
       page: 1,
       page_size: 2,
     });

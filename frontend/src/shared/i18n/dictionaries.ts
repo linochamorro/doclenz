@@ -573,7 +573,6 @@ export const es = {
   "search.validation.amountRange":
     "El monto mínimo no puede ser mayor que el monto máximo.",
   "search.validation.required": "Escribe un texto o activa al menos un filtro.",
-  "search.filter.phrase": "Frase exacta",
   "search.filter.exact": "Búsqueda exacta (distingue tildes)",
   "search.filter.exactHint":
     "Distingue tildes y diacríticos; ignora mayúsculas y minúsculas.",
@@ -586,10 +585,7 @@ export const es = {
   "search.field.customer_doc_number": "Documento del cliente",
   "search.field.receipt_number": "N.º de comprobante",
   "search.field.items": "Productos / ítems",
-  "search.filter.mode": "Modo",
-  "search.mode.hybrid": "Híbrido",
-  "search.mode.lexical": "Léxico",
-  "search.mode.semantic": "Semántico",
+  "search.action.clear": "Limpiar filtros",
   "search.results.title": "Resultados",
   /* IMP17-T02 (CA-06): tamaño de vista de los resultados. */
   "search.viewSize.label": "Resultados por vista",
@@ -1525,7 +1521,6 @@ export const en: Record<TranslationKey, string> = {
   "search.validation.amountRange":
     "The minimum amount cannot be greater than the maximum amount.",
   "search.validation.required": "Enter text or enable at least one filter.",
-  "search.filter.phrase": "Exact phrase",
   "search.filter.exact": "Exact match (accent-sensitive)",
   "search.filter.exactHint":
     "Accents and diacritics matter; uppercase and lowercase are ignored.",
@@ -1538,10 +1533,7 @@ export const en: Record<TranslationKey, string> = {
   "search.field.customer_doc_number": "Customer document",
   "search.field.receipt_number": "Receipt number",
   "search.field.items": "Products / items",
-  "search.filter.mode": "Mode",
-  "search.mode.hybrid": "Hybrid",
-  "search.mode.lexical": "Lexical",
-  "search.mode.semantic": "Semantic",
+  "search.action.clear": "Clear filters",
   "search.results.title": "Results",
   /* IMP17-T02 (CA-06): results view size. */
   "search.viewSize.label": "Results per view",

@@ -406,8 +406,8 @@ describe("IMP13-T02 · Loop 1 · H-01 · fallback de Atrás con restauración de
     date_to: "",
     amount_min: "",
     amount_max: "",
-    phrase: "",
-    mode: "hybrid" as const,
+    exact: false,
+    field: "all" as const,
   };
 
   it("11. «← Atrás» cae a /search cuando hay una restauración pendiente", async () => {

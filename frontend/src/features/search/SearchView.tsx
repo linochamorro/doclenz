@@ -35,6 +35,7 @@ import { SelectionQueue } from "./components/SelectionQueue";
 import {
   SearchFilters,
   emptyFilters,
+  hasClearableSearch,
   hasSearchInput,
   type FilterValues,
 } from "./components/SearchFilters";
@@ -617,8 +618,10 @@ export function SearchView() {
       // IMP6-T02 (`CA-04`): rango de montos sobre comprobantes confirmados.
       amount_min: optional(submitted?.filters.amount_min ?? ""),
       amount_max: optional(submitted?.filters.amount_max ?? ""),
-      phrase: optional(submitted?.filters.phrase ?? "") ?? optional(parsed.phrase),
-      mode: submitted?.filters.mode ?? "hybrid",
+      // IMP25-T01 (`CA-01`): contrato retrocompatible; «Modo» ya no se expone
+      // en la UI y la frase solo se deriva de la sintaxis entre comillas.
+      phrase: optional(parsed.phrase),
+      mode: "hybrid",
       exact: submitted?.filters.exact === true,
       field: submitted?.filters.field ?? "all",
       page: 1,
@@ -638,7 +641,7 @@ export function SearchView() {
   }, [submitted]);
 
   function handleSubmit() {
-    // `A01`: sin texto, frase ni filtros no se consulta ni se pinta nada.
+    // `A01`: sin texto ni filtros no se consulta ni se pinta nada.
     if (!hasSearchInput(query, filters)) {
       setRequiredError(true);
       return;
@@ -647,6 +650,21 @@ export function SearchView() {
     setPage(1);
     setSubmitCount((current) => current + 1);
     setSubmitted({ query, filters });
+  }
+
+  /**
+   * `IMP25-T01` (`CA-02`): limpia consulta, filtros visibles, envío, página,
+   * errores y storage; al desmontar `SearchResults` se descarta selección/cola.
+   */
+  function handleClearFilters() {
+    setQuery("");
+    setFilters(emptyFilters());
+    setSubmitted(null);
+    setSubmitCount(0);
+    setPage(1);
+    setRequiredError(false);
+    skipNextSaveRef.current = false;
+    clearSearchState();
   }
 
   function handleQueryChange(value: string) {
@@ -686,6 +704,8 @@ export function SearchView() {
         onFiltersChange={handleFiltersChange}
         onSubmit={handleSubmit}
         formError={requiredError ? "search.validation.required" : null}
+        onClear={handleClearFilters}
+        clearDisabled={!hasClearableSearch(query, filters, submitted !== null)}
       />
 
       <section className="search-results" aria-label={t("search.results.title")}>

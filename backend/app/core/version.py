@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-_FALLBACK_VERSION = "1.0.6"
+_FALLBACK_VERSION = "1.0.7"
 _PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 

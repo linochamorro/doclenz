@@ -70,6 +70,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 const healthFetch = vi.fn();
+const reloadSpy = vi.fn();
 
 vi.mock("../../frontend/src/shared/api/hooks", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../frontend/src/shared/api/hooks")>();
@@ -178,6 +179,7 @@ beforeEach(() => {
   sessionStorage.clear();
   window.localStorage.setItem("doclenz.locale", "es");
   window.localStorage.setItem("doclenz.theme", "light");
+  reloadSpy.mockReset();
   mocks.status = { current_version: "1.0.4", update_supported: true, last_update_status: null };
   mocks.refetchStatus.mockReset();
   mocks.refetchStatus.mockImplementation(async () => {
@@ -227,7 +229,7 @@ describe("IMP24-T02 · CA-01 · barra de progreso de actualización", () => {
         }),
     );
     healthFetch.mockRejectedValue(new Error("servidor reiniciando"));
-    const view = wrap(<SystemTab />);
+    const view = wrap(<SystemTab reload={reloadSpy} />);
     await chooseFile();
 
     vi.useFakeTimers();
@@ -304,7 +306,7 @@ describe("IMP24-T02 · CA-01 · barra de progreso de actualización", () => {
   });
 
   it("3. status applied inmediato pinta 100 % y muestra éxito; el botón queda deshabilitado", async () => {
-    const view = wrap(<SystemTab />);
+    const view = wrap(<SystemTab reload={reloadSpy} />);
     await chooseFile();
 
     fireEvent.click(screen.getByRole("button", { name: "Aplicar actualización" }));
@@ -327,7 +329,7 @@ describe("IMP24-T02 · CA-01 · barra de progreso de actualización", () => {
 
   it("4. tras éxito, elegir otro .zip limpia el progreso y rehabilita «Aplicar actualización»", async () => {
     mocks.inspectUpdate.mockResolvedValueOnce(inspection);
-    const view = wrap(<SystemTab />);
+    const view = wrap(<SystemTab reload={reloadSpy} />);
     await chooseFile();
 
     fireEvent.click(screen.getByRole("button", { name: "Aplicar actualización" }));
@@ -355,7 +357,7 @@ describe("IMP24-T02 · CA-01 · barra de progreso de actualización", () => {
 
   it("5. un error al aplicar limpia la barra y muestra el error traducido", async () => {
     mocks.applyUpdate.mockRejectedValue(new ApiError(422, "UPDATE_HASH_MISMATCH"));
-    const view = wrap(<SystemTab />);
+    const view = wrap(<SystemTab reload={reloadSpy} />);
     await chooseFile();
 
     fireEvent.click(screen.getByRole("button", { name: "Aplicar actualización" }));
@@ -375,7 +377,7 @@ describe("IMP24-T02 · CA-01 · barra de progreso de actualización", () => {
   it("6. al agotar el tiempo de reconexión limpia la barra y muestra restartTimeout", async () => {
     mocks.applyUpdate.mockResolvedValue(restarting);
     healthFetch.mockRejectedValue(new Error("sin respuesta"));
-    const view = wrap(<SystemTab />);
+    const view = wrap(<SystemTab reload={reloadSpy} />);
     await chooseFile();
 
     vi.useFakeTimers();
@@ -430,7 +432,7 @@ describe("IMP24-T02 · CA-01 · barra de progreso de actualización", () => {
           resolveApply = resolve;
         }),
     );
-    const view = wrap(<SystemTab />);
+    const view = wrap(<SystemTab reload={reloadSpy} />);
     expect(document.documentElement).toHaveAttribute("data-theme", "dark");
     await chooseFile();
 

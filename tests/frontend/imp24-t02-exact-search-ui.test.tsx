@@ -42,6 +42,7 @@ import {
   highlightFlags,
 } from "../../frontend/src/features/search/components/SafeHighlight";
 import { ResultCard } from "../../frontend/src/features/search/components/ResultCard";
+import { emptyFilters } from "../../frontend/src/features/search/components/SearchFilters";
 
 const mocks = vi.hoisted(() => ({
   searchCalls: [] as SearchRequest[],
@@ -254,7 +255,6 @@ describe("IMP24-T02 · CA-02 · «Búsqueda exacta (distingue tildes)»", () => 
     fireEvent.change(screen.getByLabelText("Fecha hasta"), { target: { value: "2026-01-31" } });
     fireEvent.change(screen.getByLabelText("Monto mínimo"), { target: { value: "10" } });
     fireEvent.change(screen.getByLabelText("Monto máximo"), { target: { value: "200" } });
-    await user.selectOptions(screen.getByRole("combobox", { name: "Modo" }), "lexical");
     await user.click(checkbox());
     await user.click(screen.getByRole("button", { name: "Buscar" }));
 
@@ -265,7 +265,7 @@ describe("IMP24-T02 · CA-02 · «Búsqueda exacta (distingue tildes)»", () => 
       date_to: "2026-01-31",
       amount_min: "10",
       amount_max: "200",
-      mode: "lexical",
+      mode: "hybrid",
       exact: true,
       page: 1,
     });
@@ -320,16 +320,7 @@ describe("IMP24-T02 · CA-02 · «Búsqueda exacta (distingue tildes)»", () => 
   });
 
   it("5. searchState sanitiza exact: solo boolean true se restaura", () => {
-    const filters = {
-      receipt_type: "",
-      date_from: "",
-      date_to: "",
-      amount_min: "",
-      amount_max: "",
-      phrase: "",
-      mode: "hybrid" as const,
-      exact: true,
-    };
+    const filters = { ...emptyFilters(), exact: true };
     saveSearchState({
       query: "PRÓCERES",
       filters,

@@ -76,6 +76,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 const healthFetch = vi.fn();
+const reloadSpy = vi.fn();
 
 vi.mock("../../frontend/src/shared/api/hooks", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../frontend/src/shared/api/hooks")>();
@@ -176,6 +177,7 @@ async function openApplyDialog(user: ReturnType<typeof userEvent.setup>) {
 beforeEach(() => {
   sessionStorage.clear();
   window.localStorage.setItem("doclenz.locale", "es");
+  reloadSpy.mockReset();
   mocks.role = "admin";
   mocks.status = { current_version: "1.0.0", update_supported: true, last_update_status: null };
   mocks.statusPending = false;
@@ -207,7 +209,7 @@ afterEach(() => {
 
 describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
   it("1. solo admin la ve debajo de Recuperación con versión actual y selector .zip sin campo de ruta", () => {
-    wrap(<SystemTab />);
+    wrap(<SystemTab reload={reloadSpy} />);
 
     const section = screen.getByTestId("settings-update-section");
     expect(within(section).getByRole("heading", { name: "Actualización del sistema" })).toBeInTheDocument();
@@ -240,7 +242,7 @@ describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
           resolveInspect = resolve;
         }),
     );
-    wrap(<SystemTab />);
+    wrap(<SystemTab reload={reloadSpy} />);
 
     const file = zipFile("carpetas/sub/../doclenz-update-v1.1.0.zip");
     const input = screen.getByTestId("settings-update-file");
@@ -281,7 +283,7 @@ describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
       ...inspection,
       is_same_version: true,
     });
-    const first = wrap(<SystemTab />);
+    const first = wrap(<SystemTab reload={reloadSpy} />);
     await chooseFile();
     expect(screen.getByTestId("update-same-version-warning")).toHaveTextContent(/misma versión/i);
     expect(screen.queryByTestId("update-downgrade-warning")).not.toBeInTheDocument();
@@ -292,7 +294,7 @@ describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
       target_version: "0.9.0",
       is_downgrade: true,
     });
-    wrap(<SystemTab />);
+    wrap(<SystemTab reload={reloadSpy} />);
     await chooseFile(zipFile("doclenz-update-v0.9.0.zip"));
     expect(screen.getByTestId("update-downgrade-warning")).toHaveTextContent(/versión anterior/i);
     expect(screen.queryByTestId("update-same-version-warning")).not.toBeInTheDocument();
@@ -300,7 +302,7 @@ describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
 
   it("4. Aplicar exige confirmación explícita con avisos; Cancelar/Escape no aplican y confirmar envía el File", async () => {
     const user = userEvent.setup();
-    wrap(<SystemTab />);
+    wrap(<SystemTab reload={reloadSpy} />);
     const file = await chooseFile();
 
     let dialog = await openApplyDialog(user);
@@ -339,7 +341,7 @@ describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
 
   it("5. status applied muestra confirmación inmediata, refresca status y muestra la nueva versión", async () => {
     const user = userEvent.setup();
-    wrap(<SystemTab />);
+    wrap(<SystemTab reload={reloadSpy} />);
     await chooseFile();
     const dialog = await openApplyDialog(user);
     await user.click(within(dialog).getByRole("button", { name: "Sí, aplicar actualización" }));
@@ -361,7 +363,7 @@ describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
       .mockRejectedValueOnce(new Error("reiniciando"))
       .mockResolvedValueOnce({ ok: true, status: 200 });
 
-    const view = wrap(<SystemTab />);
+    const view = wrap(<SystemTab reload={reloadSpy} />);
     await chooseFile();
 
     expect(UPDATE_HEALTH_POLL_INTERVAL_MS).toBe(1500);
@@ -418,7 +420,7 @@ describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
 
   it("7. restarting limpia el timer al desmontar y no hace polling después", async () => {
     mocks.applyUpdate.mockResolvedValue(restarting);
-    const view = wrap(<SystemTab />);
+    const view = wrap(<SystemTab reload={reloadSpy} />);
     await chooseFile();
 
     vi.useFakeTimers();
@@ -441,7 +443,7 @@ describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
   it("8. si health nunca responde, corta al máximo controlado y muestra error estable", async () => {
     mocks.applyUpdate.mockResolvedValue(restarting);
     healthFetch.mockRejectedValue(new Error("sin respuesta"));
-    const view = wrap(<SystemTab />);
+    const view = wrap(<SystemTab reload={reloadSpy} />);
     await chooseFile();
 
     vi.useFakeTimers();
@@ -509,7 +511,7 @@ describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
 
     const user = userEvent.setup();
     mocks.inspectUpdate.mockRejectedValue(new ApiError(422, "UPDATE_HASH_MISMATCH"));
-    const first = wrap(<SystemTab />);
+    const first = wrap(<SystemTab reload={reloadSpy} />);
     fireEvent.change(screen.getByTestId("settings-update-file"), {
       target: { files: [zipFile()] },
     });
@@ -525,7 +527,7 @@ describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
 
     mocks.inspectUpdate.mockResolvedValue(inspection);
     mocks.applyUpdate.mockRejectedValue(new ApiError(422, "UPDATE_CONFIRMATION_REQUIRED"));
-    wrap(<SystemTab />);
+    wrap(<SystemTab reload={reloadSpy} />);
     await chooseFile();
     const dialog = await openApplyDialog(user);
     await user.click(within(dialog).getByRole("button", { name: "Sí, aplicar actualización" }));
@@ -536,7 +538,7 @@ describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
 
   it("10. update_supported === false avisa y deshabilita la carga", async () => {
     mocks.status = { current_version: "1.0.0", update_supported: false, last_update_status: null };
-    wrap(<SystemTab />);
+    wrap(<SystemTab reload={reloadSpy} />);
 
     expect(screen.getByTestId("update-unsupported")).toBeInTheDocument();
     expect(screen.getByText("Versión actual: v1.0.0")).toBeInTheDocument();
@@ -548,7 +550,7 @@ describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
 
   it("11. estados de carga y error del status son explícitos", () => {
     mocks.statusPending = true;
-    const loading = wrap(<SystemTab />);
+    const loading = wrap(<SystemTab reload={reloadSpy} />);
     const status = screen.getByText("Cargando estado de actualización…");
     expect(status).toHaveAttribute("role", "status");
     expect(screen.getByTestId("settings-update-file")).toBeDisabled();
@@ -556,7 +558,7 @@ describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
 
     mocks.statusPending = false;
     mocks.statusError = true;
-    wrap(<SystemTab />);
+    wrap(<SystemTab reload={reloadSpy} />);
     expect(screen.getByText("No se pudo consultar el estado de actualización.")).toHaveAttribute(
       "role",
       "alert",
@@ -566,7 +568,7 @@ describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
 
   it("12. un usuario no ve la sección y no consulta el status", () => {
     mocks.role = "user";
-    wrap(<SystemTab />);
+    wrap(<SystemTab reload={reloadSpy} />);
 
     expect(screen.queryByTestId("settings-update-section")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Actualización del sistema" })).not.toBeInTheDocument();
@@ -577,7 +579,7 @@ describe("IMP20-T02 · CA-04 · «Actualización del sistema»", () => {
   it("13. en inglés se traducen versión, selector, tarjeta, confirmación y resultado", async () => {
     window.localStorage.setItem("doclenz.locale", "en");
     const user = userEvent.setup();
-    wrap(<SystemTab />);
+    wrap(<SystemTab reload={reloadSpy} />);
 
     expect(screen.getByRole("heading", { name: "System update" })).toBeInTheDocument();
     expect(screen.getByText("Current version: v1.0.0")).toBeInTheDocument();

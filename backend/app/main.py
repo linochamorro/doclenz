@@ -70,6 +70,8 @@ def _media_type(path: Path) -> str:
 def _file_response(path: Path, method: str) -> Response:
     media_type = _media_type(path)
     headers = {"X-Content-Type-Options": "nosniff"}
+    if path.name == "index.html":
+        headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
     if method == "HEAD":
         headers["Content-Length"] = str(path.stat().st_size)
         return Response(status_code=200, media_type=media_type, headers=headers)

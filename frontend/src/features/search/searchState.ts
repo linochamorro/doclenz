@@ -14,11 +14,9 @@ import {
   emptyFilters,
   type FilterValues,
 } from "./components/SearchFilters";
-import type { SearchField, SearchMode } from "../../shared/api/v1-planned-types";
+import type { SearchField } from "../../shared/api/v1-planned-types";
 
 export const SEARCH_STATE_KEY = "doclenz.searchState.v1";
-
-const SEARCH_MODES: readonly SearchMode[] = ["hybrid", "lexical", "semantic"];
 
 export interface SearchSubmitted {
   query: string;
@@ -58,12 +56,8 @@ function sanitizeFilters(value: unknown): FilterValues {
   if (typeof record.amount_max === "string") {
     filters.amount_max = record.amount_max;
   }
-  if (typeof record.phrase === "string") {
-    filters.phrase = record.phrase;
-  }
-  if (typeof record.mode === "string" && SEARCH_MODES.includes(record.mode as SearchMode)) {
-    filters.mode = record.mode as SearchMode;
-  }
+  // `IMP25-T01` (`CA-01`): los valores legacy `phrase` y `mode` en storage se
+  // ignoran sin romper; el estado vigente solo conserva los filtros visibles.
   // `IMP24-T02` (`CA-02`): solo un booleano `true` activa la búsqueda exacta.
   if (record.exact === true) {
     filters.exact = true;

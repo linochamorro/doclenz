@@ -223,6 +223,90 @@ export function formatVersion(version: string): string {
 }
 
 /**
+ * `IMP25-T01` (`CA-03`): aviso pendiente de actualización aplicada que
+ * sobrevive a la recarga automática del navegador (`sessionStorage`).
+ */
+export const UPDATE_APPLIED_NOTICE_KEY = "doclenz.updateAppliedNotice.v1";
+
+/** Guarda la versión aplicada de forma tolerante a errores y SSR. */
+export function saveUpdateAppliedNotice(version: string): void {
+  const clean = version.trim();
+  if (clean === "" || typeof sessionStorage === "undefined") {
+    return;
+  }
+  try {
+    sessionStorage.setItem(UPDATE_APPLIED_NOTICE_KEY, clean);
+  } catch {
+    // Sin storage el aviso simplemente no sobrevive a la recarga.
+  }
+}
+
+/** Elimina el aviso pendiente de forma tolerante a errores y SSR. */
+export function clearUpdateAppliedNotice(): void {
+  if (typeof sessionStorage === "undefined") {
+    return;
+  }
+  try {
+    sessionStorage.removeItem(UPDATE_APPLIED_NOTICE_KEY);
+  } catch {
+    // Sin storage no hay nada que limpiar.
+  }
+}
+
+/**
+ * Lee y elimina una sola vez el aviso pendiente. Un valor vacío o corrupto se
+ * consume igualmente y devuelve `null`.
+ */
+export function consumeUpdateAppliedNotice(): string | null {
+  if (typeof sessionStorage === "undefined") {
+    return null;
+  }
+  let raw: string | null;
+  try {
+    raw = sessionStorage.getItem(UPDATE_APPLIED_NOTICE_KEY);
+  } catch {
+    return null;
+  }
+  if (raw === null) {
+    return null;
+  }
+  clearUpdateAppliedNotice();
+  const trimmed = raw.trim();
+  if (trimmed === "") {
+    return null;
+  }
+  if (trimmed.startsWith("{")) {
+    try {
+      const parsed = JSON.parse(trimmed) as { version?: unknown } | null;
+      if (
+        parsed !== null &&
+        typeof parsed === "object" &&
+        typeof parsed.version === "string" &&
+        parsed.version.trim() !== ""
+      ) {
+        return parsed.version.trim();
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
+  return trimmed;
+}
+
+/** Recarga real del navegador; inyectable en pruebas unitarias. */
+function reloadBrowserPage(): void {
+  if (typeof window !== "undefined") {
+    window.location.reload();
+  }
+}
+
+export interface SystemTabProps {
+  /** `IMP25-T01` (`CA-03`): recarga automática tras completar la actualización. */
+  reload?: () => void;
+}
+
+/**
  * `IMP22-T02` (`CA-01`): ventana de ~90 s con intervalo de 1.5 s (60 intentos).
  * Los fallos transitorios de red durante el reinicio no abortan el sondeo: el
  * timeout solo se declara al agotar los intentos.
@@ -279,7 +363,7 @@ export function sameFolder(left: string, right: string): boolean {
 /** Motivo visible del picker de carpeta de la ruta de almacenamiento. */
 type StoragePickNotice = "unsupported" | "same" | "error" | null;
 
-export function SystemTab() {
+export function SystemTab({ reload = reloadBrowserPage }: SystemTabProps = {}) {
   const { t, locale } = useI18n();
   const { user } = useAuth();
   const canRestore = canManageSystem(user);
@@ -349,6 +433,27 @@ export function SystemTab() {
   statusQueryRef.current = statusQuery;
   const refetchStatusRef = useRef<() => Promise<string | null>>(async () => null);
   refetchStatusRef.current = refetchStatusAndSync;
+  const reloadRef = useRef(reload);
+  reloadRef.current = reload;
+  const reloadDispatchedRef = useRef(false);
+
+  // `IMP25-T01` (`CA-03`): tras la recarga automática consume una sola vez el
+  // aviso pendiente y restaura el banner de versión aplicada.
+  useEffect(() => {
+    const pendingVersion = consumeUpdateAppliedNotice();
+    if (pendingVersion !== null) {
+      setAppliedVersion((current) => current ?? pendingVersion);
+    }
+  }, []);
+
+  function notifyUpdateAppliedAndReload(version: string): void {
+    if (reloadDispatchedRef.current) {
+      return;
+    }
+    reloadDispatchedRef.current = true;
+    saveUpdateAppliedNotice(version);
+    reloadRef.current();
+  }
 
   const settings = settingsQuery.data;
   const backupItems: BackupArtifact[] = backups.data?.backups ?? [];
@@ -422,6 +527,9 @@ export function SystemTab() {
             setAppliedVersion((current) => current ?? restartTargetVersion);
           });
           requestHealthRefresh();
+          if (restartTargetVersion !== null) {
+            notifyUpdateAppliedAndReload(restartTargetVersion);
+          }
           return;
         }
         // Health 200 pero el status aún no refleja la versión objetivo (o no
@@ -711,6 +819,8 @@ export function SystemTab() {
     setApplyError(null);
     setAppliedVersion(null);
     setUpdateProgress(null);
+    reloadDispatchedRef.current = false;
+    clearUpdateAppliedNotice();
     if (!file) {
       setInspecting(false);
       return;
@@ -768,6 +878,7 @@ export function SystemTab() {
         flushSync(() => {
           setAppliedVersion(result.target_version);
         });
+        notifyUpdateAppliedAndReload(result.target_version);
         await refetchStatusAndSync();
         // `IMP22-T02` (`CA-02`): la versión nueva se refleja en el Footer.
         requestHealthRefresh();

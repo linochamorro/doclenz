@@ -103,6 +103,7 @@ const apiMocks = vi.hoisted(() => ({
 }));
 
 const healthFetch = vi.fn();
+const reloadSpy = vi.fn();
 
 vi.mock("../../frontend/src/shared/api/hooks", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../frontend/src/shared/api/hooks")>();
@@ -214,7 +215,7 @@ function zipFile(name = "doclenz-update-v1.1.0.zip") {
 }
 
 async function startRestarting() {
-  const view = wrap(<SystemTab />);
+  const view = wrap(<SystemTab reload={reloadSpy} />);
   fireEvent.change(screen.getByTestId("settings-update-file"), {
     target: { files: [zipFile()] },
   });
@@ -263,6 +264,7 @@ beforeEach(() => {
   sessionStorage.clear();
   window.localStorage.setItem("doclenz.locale", "es");
   window.localStorage.setItem("doclenz.theme", "light");
+  reloadSpy.mockReset();
   window.history.pushState({}, "", "/");
   setSignedIn();
   apiMocks.status = { current_version: "1.0.0", update_supported: true, last_update_status: null };
@@ -332,10 +334,10 @@ describe("IMP22-T02 · CA-02 · Footer con versión del sistema", () => {
   });
 
   it("4. normaliza el prefijo v y cae al fallback si la versión viene vacía", async () => {
-    healthFetch.mockResolvedValueOnce(healthResponse("v1.0.6"));
+    healthFetch.mockResolvedValueOnce(healthResponse("v1.0.7"));
     const first = wrap(<Footer />);
-    expect(await screen.findByText("DocLenz v1.0.6")).toBeInTheDocument();
-    expect(screen.getByTestId("footer-version")).not.toHaveTextContent("vv1.0.6");
+    expect(await screen.findByText("DocLenz v1.0.7")).toBeInTheDocument();
+    expect(screen.getByTestId("footer-version")).not.toHaveTextContent("vv1.0.7");
     first.unmount();
 
     healthFetch.mockResolvedValueOnce(healthResponse("   "));
@@ -528,7 +530,7 @@ describe("IMP22-T02 · CA-01 · polling de reconexión tolerante", () => {
     const view = render(
       <Providers>
         <Footer />
-        <SystemTab />
+        <SystemTab reload={reloadSpy} />
       </Providers>,
     );
 

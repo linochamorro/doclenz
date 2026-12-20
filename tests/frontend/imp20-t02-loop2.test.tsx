@@ -56,6 +56,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 const healthFetch = vi.fn();
+const reloadSpy = vi.fn();
 
 vi.mock("../../frontend/src/shared/api/hooks", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../frontend/src/shared/api/hooks")>();
@@ -129,7 +130,7 @@ function wrap(node: ReactNode) {
 }
 
 async function startRestarting() {
-  const view = wrap(<SystemTab />);
+  const view = wrap(<SystemTab reload={reloadSpy} />);
   const file = new File(["zip-sintetico"], "doclenz-update-v1.1.0.zip", {
     type: "application/zip",
   });
@@ -165,6 +166,7 @@ async function tickPoll() {
 beforeEach(() => {
   sessionStorage.clear();
   window.localStorage.setItem("doclenz.locale", "es");
+  reloadSpy.mockReset();
   mocks.status = { current_version: "1.0.0", update_supported: true, last_update_status: null };
   mocks.refetchStatus.mockReset();
   mocks.inspectUpdate.mockReset();

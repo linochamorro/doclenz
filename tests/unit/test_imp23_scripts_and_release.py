@@ -181,7 +181,7 @@ def test_build_release_packages_new_tools_dist_file_and_omits_excluded_scripts(
         assert archive.read("VERSION") == b"9.9.9\n"
     assert (source / "VERSION").read_text(encoding="utf-8") == "3.2.1\n"
     assert (PROJECT_ROOT / "VERSION").read_text(encoding="utf-8") == repo_version_before
-    assert repo_version_before.strip() == "1.0.6"
+    assert repo_version_before.strip() == "1.0.7"
 
     with pytest.raises(build_release.ReleaseError):
         build_release.validate_release_entries(["tools/dist/Generar-Release.bat"])
@@ -214,7 +214,7 @@ def test_build_release_cli_explicit_version_keeps_repo_version(
         for excluded in EXCLUDED_UPDATE_DIST:
             assert excluded not in names
     assert (PROJECT_ROOT / "VERSION").read_text(encoding="utf-8") == repo_version_before
-    assert repo_version_before.strip() == "1.0.6"
+    assert repo_version_before.strip() == "1.0.7"
 
 
 def test_build_release_rejects_desynchronized_source_versions(work_dir: Path) -> None:
@@ -459,8 +459,8 @@ def test_readme_installation_has_no_host_absolute_paths() -> None:
     )
 
 
-def test_version_metadata_is_synchronized_to_1_0_6() -> None:
+def test_version_metadata_is_synchronized_to_1_0_7() -> None:
     root_version = (PROJECT_ROOT / "VERSION").read_text(encoding="utf-8").strip()
     package = json.loads((PROJECT_ROOT / "frontend" / "package.json").read_text(encoding="utf-8"))
-    assert root_version == "1.0.6"
+    assert root_version == "1.0.7"
     assert package["version"] == root_version

@@ -1393,6 +1393,13 @@ mark {
   margin-bottom: 24px;
 }
 
+/* IMP25-T01 (`CA-02`): «Limpiar filtros» junto a «Buscar»; sin overflow a 360 px. */
+.search-clear-filters {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 .filter-fieldset {
   margin: 8px 0 16px;
   padding: 12px;

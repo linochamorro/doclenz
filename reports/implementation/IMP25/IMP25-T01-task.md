@@ -1,0 +1,52 @@
+# IMP25-T01 — Developer + Designer: `/search` simplificado, «Limpiar filtros», `no-cache` + recarga automática y bump `1.0.7`
+
+- **Paquete:** `docs/sdd/packages/P-05-IMP25-search-cleanup-autoreload-reports-prune.md` (`CA-01`, `CA-02`, `CA-03`, `CA-05`). **Riesgo:** 2. **Fecha:** `2026-12-20`. **Base:** `HEAD b7f55a7`.
+- **Gates comunes:** NO tocar, leer ni ejecutar la instalación real de Lino en disco `C:`; `G-12` cerrado (sin remoto, sin commit, sin push); sin Docker; sin LLM reales; 100 % datos sintéticos; sin dependencias nuevas; sin scratch en `%TEMP%`; `temporary/` y `tests/.tmp/` ausentes al cierre; `check-hygiene.py = 0 (P4 = 0)` tras cada reporte. En documentos/reportes no escribir rutas absolutas del host ni rutas API con barra inicial (usar `api/v1/...` sin barra). No tocar `.pi/`. No crear carpetas `evidence/` ni archivos de evidencia sueltos: el reporte de cada rol es conciso y va en un único archivo.
+
+## 1. Developer — alcance exclusivo
+
+`backend/app/main.py`, `VERSION`, `backend/pyproject.toml`, `backend/uv.lock`, `frontend/package.json` (solo `version`), `backend/app/core/version.py`, `README.md`, `docs/architecture/{openapi-v1,contracts-manifest}.json` y `frontend/src/shared/api/schema.ts` (solo si el contrato regenerado cambia), `tests/unit/` (backend), `tests/integration/` (backend, no `tests/e2e/`), `reports/implementation/IMP25/IMP25-T01-developer.md`.
+
+**No tocar:** `frontend/src/` funcional, `tests/frontend/`, `tests/e2e/`, `tools/`, `docs/architecture/04-api-and-component-contract.md`, `docs/sdd/`, `STATE.md`, `reports/audits/`, `reports/verification/`, `dist-releases/`, `temporary/`.
+
+### `CA-03` backend — `Cache-Control` en `index.html`
+- En `backend/app/main.py` (`_file_response`), cuando el archivo servido sea `index.html` (raíz `GET /`, `HEAD /`, rutas SPA fallback y cualquier acceso directo a `index.html`), responde con cabecera `Cache-Control: no-cache, no-store, must-revalidate`. Los archivos de `assets/*` con hash conservan la caché normal (sin esa cabecera restrictiva). Aplica también a `HEAD`.
+- TDD real RED → GREEN: prueba nueva que falle antes (p. ej. `tests/unit/test_imp25_static_cache.py` o en el módulo de producción existente) verificando `GET /` y ruta SPA con `Cache-Control: no-cache, no-store, must-revalidate`, y `GET assets/app-<hash>.js` sin `no-store`/`no-cache` restrictivo; usa `frontend_dist` temporal bajo `tests/.tmp` y elimínalo al final o `tmp_path` según patrón del proyecto sin dejar `tests/.tmp`.
+
+### `CA-05` — Bump `1.0.7`
+- Sincroniza `1.0.7` en `VERSION`, `backend/pyproject.toml`, `backend/uv.lock` (`doclenz-backend`; `uv lock --check` = 0), `frontend/package.json` (solo `version`), `backend/app/core/version.py` (`_FALLBACK_VERSION = "1.0.7"`) y `README.md` (badge y ejemplos de versión de la release actual a `1.0.7`, conservando referencias históricas que apliquen).
+- **`tools/` permanece intacto** en este paquete (no editar `tools/dist/README-INSTALACION.txt` ni `tools/scripts/`).
+- Regenera/valida contratos: `backend/.venv/Scripts/python.exe -B tools/scripts/export-contracts.py` y `--check` = 0 drift, guardia 4/4, 49 `operationId`.
+- Adapta sin debilitar pruebas backend que fijaban `1.0.6` (`tests/unit/test_imp23_scripts_and_release.py` con versión repo/README `1.0.7`, `test_imp20_production_mode.py`, `test_imp20_updater.py`, `tests/integration/ingestion/test_imp23b_managed_windows.py`: conserva el ciclo real Windows `1.0.6 → 1.0.7` y actualiza la aserción de versión versionada del repo a `1.0.7`; `test_imp22_managed_windows.py` si aplica). No retirar `tests/unit/test_imp23_legacy_bridge.py`: `tools/` conserva el puente y el test sigue vigente.
+
+### Verificación Developer
+- RED → GREEN focalizado nuevo + pruebas de versión/contratos; `ruff check .`; `mypy --strict`; `export-contracts.py --check` (0 drift, guardia 4/4, 49 `operationId`); `uv lock --check`; `uv audit`; `check-hygiene.py = 0`; `temporary/` y `tests/.tmp/` ausentes; 0 listeners propios; sin commit ni push.
+- Reporte conciso `reports/implementation/IMP25/IMP25-T01-developer.md`: estado `DONE`, archivos, RED/GREEN, resultado `Cache-Control`, versión `1.0.7`, contratos, suites/estáticos, higiene/teardown y riesgos.
+
+## 2. Designer — alcance exclusivo
+
+`frontend/src/features/search/` (`SearchView.tsx`, `searchState.ts`, `components/SearchFilters.tsx`, otros componentes de `search` si aplica), `frontend/src/features/settings/components/SystemTab.tsx`, `frontend/src/shared/i18n/dictionaries.ts`, `frontend/src/styles.css`, `docs/architecture/04-api-and-component-contract.md`, `tests/frontend/`, `reports/implementation/IMP25/IMP25-T01-designer.md`.
+
+**No tocar:** `backend/`, `VERSION`, `backend/pyproject.toml`, `backend/uv.lock`, `frontend/package.json`, `README.md`, `tools/`, `dist-releases/`, `tests/unit/`, `tests/integration/`, `tests/e2e/`, `STATE.md`, `docs/sdd/`, `reports/audits/`, `reports/verification/`, `temporary/`.
+
+### `CA-01` — `/search` simplificado
+- En `SearchFilters.tsx` y `SearchView.tsx` retira de la UI visible el campo «Frase exacta» (`#search-phrase`, `search.filter.phrase`) y el selector técnico «Modo» (`#search-mode`, `search.filter.mode`, `MODES` y `search.mode.*` si dejan de usarse).
+- En `/search` solo deben verse como controles: Texto de búsqueda (`#search-query`), selector «Buscar en:» (`#search-field`, 7 opciones), checkbox «Búsqueda exacta (distingue tildes)» (`#search-exact`), y en Filtros: Tipo de comprobante (`#search-receipt-type`), Fecha desde / hasta (`#search-date-from`, `#search-date-to`) y Monto mínimo / máximo (`#search-amount-min`, `#search-amount-max`), más botones «Buscar» y «Limpiar filtros».
+- Simplifica `FilterValues`/`emptyFilters` a los filtros visibles (`receipt_type`, `date_from`, `date_to`, `amount_min`, `amount_max`, `exact`, `field`) retirando `phrase` y `mode` del estado persistido; `searchState.ts` ignora valores legacy de `phrase`/`mode` en `sessionStorage` sin romper. El contrato backend permanece retrocompatible: `SearchView` envía `mode: "hybrid"` fijo y `phrase` solo si el texto de búsqueda contiene la sintaxis entre comillas ya existente (`parseQuery`), o `null`. Mantén la extracción de frase entre comillas de la consulta si ya existe, sin control visible de «Frase exacta».
+- Actualiza pruebas frontend que interactuaban con «Frase exacta»/«Modo» para reflejar la UI simplificada sin debilitar cobertura (p. ej. `t03-search.test.tsx` enviando `mode: "hybrid"`, `imp24-t02-exact-search-ui.test.tsx` sin selector Modo, `imp24b-t01-search-field-ui.test.tsx`); añade pruebas que aseguren que `#search-phrase`, `#search-mode` y textos «Frase exacta»/«Modo» no existen en ES/EN.
+
+### `CA-02` — Botón «Limpiar filtros» / «Clear filters»
+- Botón accesible `<button type="button" data-testid="search-clear-filters" class="button-secondary">` junto a «Buscar» (o en la zona de acciones del formulario), texto ES «Limpiar filtros» y EN «Clear filters» (claves nuevas `search.action.clear` con paridad tipada). Deshabilitado cuando no hay nada que limpiar: texto vacío, filtros visibles vacíos, `field === "all"`, `exact === false` y `submitted === null`. Se habilita si hay texto escrito, cualquier filtro seleccionado (`field` distinto de `all`, `exact` marcado, tipo, fechas o montos) o una búsqueda ya enviada.
+- Al pulsarlo: limpia `query`, `filters` (a `emptyFilters()`), `submitted` (vuelve a la vista inicial limpia `search-initial` sin consultar), `page=1`, errores de validación; limpia `searchState.ts` (`sessionStorage`, `clearSearchState()`) y limpia la selección activa (al desmontar `SearchResults` se descartan selección/cola/diálogos). Después del clic el botón queda deshabilitado y `sessionStorage` sin la clave de búsqueda.
+- Verifica ES/EN, Claro/Oscuro y 360 px sin overflow; estilos sobrios con tokens semánticos y sin gradientes.
+
+### `CA-03` frontend — recarga automática tras actualizar `100 %`
+- En `SystemTab.tsx`, al confirmar el `100 %` de una actualización (tanto respuesta inmediata `applied`/sin reinicio como polling que confirma la versión objetivo), guarda el aviso de éxito (`target_version`) en `sessionStorage` (clave propia exportada, p. ej. `doclenz.updateAppliedNotice.v1`, con lectura/escritura tolerante a errores/SSR) y dispara la recarga automática del navegador con `window.location.reload()` mediante una función/prop inyectable en tests unitarios (por defecto `window.location.reload()` real).
+- Tras la recarga, al montar `SystemTab`, consume el aviso pendiente de `sessionStorage` (lo lee una vez y lo elimina para no repetirlo en recargas posteriores), restaura `appliedVersion` y muestra inmediatamente el banner de éxito existente `[data-testid="update-applied"]` con el texto ES/EN de versión aplicada; el botón «Aplicar actualización» queda deshabilitado para ese estado hasta elegir un `.zip` nuevo. Errores y timeout no guardan aviso, no recargan y mantienen limpieza actual; «Cambiar archivo» limpia `appliedVersion` como hoy.
+- Pruebas TDD frontend: verifica guardado en `sessionStorage` + llamada única a la recarga inyectada al completar `100 %` (inmediato y con polling), restauración del banner tras simular recarga/montaje nuevo con el aviso pendiente y limpieza del aviso, no recarga en error/timeout, ES/EN. Adapta sin debilitar pruebas existentes de progreso (`imp24-t02-update-progress`, `imp20-t02-*`, `imp22-t02-footer`) pasando la recarga inyectada donde corresponda.
+- Adapta pruebas frontend de versión/Footer a `1.0.7` sin debilitar (p. ej. `imp23-t02-footer`, `imp22-t02-footer` y mocks de versión vigentes; no cambies fixtures históricos sintéticos que no representan la versión de build).
+- Actualiza `docs/architecture/04-api-and-component-contract.md` con sección nueva `IMP25` (UI simplificada, limpiar filtros, `no-cache` en `index.html`, aviso + recarga automática, versión `1.0.7`).
+
+### Verificación Designer
+- TDD real RED → GREEN focalizado nuevo y regresiones ajustadas; suite frontend completa (`pnpm test` en `frontend/`); `pnpm typecheck`; `pnpm lint`; `pnpm build`; `export-contracts.py --check`; `check-hygiene.py = 0`; `temporary/` y `tests/.tmp/` ausentes; 0 listeners propios; sin commit ni push.
+- Reporte conciso `reports/implementation/IMP25/IMP25-T01-designer.md`: estado `DONE`, archivos, RED/GREEN, resultado UI/limpiar/auto-recarga, versiones/Footer, suites/estáticos, higiene/teardown y riesgos. No crear carpeta `evidence/`.
