@@ -1,2 +1,0 @@
-3 files reformatted, 16 files left unchanged
-error: Failed to format backend\app\modules\profiles: El sistema no puede encontrar el archivo especificado. (os error 2)

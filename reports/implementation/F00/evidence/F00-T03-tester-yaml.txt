@@ -1,3 +1,0 @@
-js-yaml parse: OK
-required jobs/services: OK
-EXIT: 0

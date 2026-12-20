@@ -1,3 +1,0 @@
-LOOP L01 - test_imp20_production.py completo con ZIP reales de dist-releases
-....                                                                     [100%]
-4 passed in 106.17s (0:01:46)

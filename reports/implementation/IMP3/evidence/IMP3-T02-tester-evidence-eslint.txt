@@ -1,4 +1,0 @@
-Comando: eslint src
-Directorio: <PROJECT_ROOT>/frontend
-Salida: (sin errores de salida estándar)
-Resultado: EXIT 0 — 0 errores de ESLint

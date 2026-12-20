@@ -1,4 +1,0 @@
-check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
-
-== comprobacion final tras escribir IMP5-T04-tester.md ==
-check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)

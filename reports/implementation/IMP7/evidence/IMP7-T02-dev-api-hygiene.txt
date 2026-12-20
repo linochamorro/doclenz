@@ -1,6 +1,0 @@
-IMP7-T02 - Higiene (check-hygiene.py, P4=0)
-Fecha: 2026-12-02
-Comando: uv run --project backend python tools/scripts/check-hygiene.py
-Ejecutado despues de escribir reporte y evidencias.
-check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
-

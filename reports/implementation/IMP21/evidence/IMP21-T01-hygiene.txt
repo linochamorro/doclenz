@@ -1,5 +1,0 @@
-HYGIENE IMP21-T01
-Test-Path temporary: False
-Test-Path tests/.tmp: False
-git commit/push: none (G-12 cerrado)
-check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)

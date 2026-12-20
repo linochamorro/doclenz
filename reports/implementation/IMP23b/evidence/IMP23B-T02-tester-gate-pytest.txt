@@ -1,3 +1,0 @@
-{"counts": {"total": 110, "passed": 110, "failed": 0, "screenshots": 16}, "evidence": {"json": "IMP23B-T02-tester-e2e-results.json", "txt": "IMP23B-T02-tester-e2e-results.txt", "console": "IMP23B-T02-tester-e2e-console.txt"}}
-...............................................................................................................
-111 passed in 950.54s (0:15:50)

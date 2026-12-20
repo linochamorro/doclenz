@@ -1,4 +1,0 @@
-Independent Tester smoke — frontend
-GET / -> HTTP 200
-DocLenz title present=True
-Vite session stopped with Ctrl+C.

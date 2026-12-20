@@ -1,8 +1,0 @@
-IMP13-T02 · Pase A · sonda visual del Visor (Playwright + Vite + API mockeada)
-IMP13-T02-viewer-light-1440: overflow=0 cards=5 cells=20 theme=light
-IMP13-T02-viewer-light-1440-edit: overflow=0 cards=5 cells=20
-IMP13-T02-viewer-light-360: overflow=0 cards=5 cells=20 theme=light
-IMP13-T02-viewer-dark-1440: overflow=0 cards=5 cells=20 theme=dark
-IMP13-T02-viewer-dark-1440-edit: overflow=0 cards=5 cells=20
-IMP13-T02-viewer-dark-360: overflow=0 cards=5 cells=20 theme=dark
-pageerrors=0 console.errors=0

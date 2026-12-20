@@ -1,9 +1,0 @@
-$ pnpm --dir frontend test
-$ vitest run
- RUN  v4.1.12 <PROJECT_ROOT>/frontend
-Not implemented: navigation to another Document
-Not implemented: navigation to another Document
- Test Files  97 passed (97)
-      Tests  805 passed (805)
-   Start at  09:46:54
-   Duration  95.35s (transform 13.84s, setup 92.20s, import 82.49s, tests 158.10s, environment 249.03s)

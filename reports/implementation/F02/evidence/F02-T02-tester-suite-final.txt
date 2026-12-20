@@ -1,5 +1,0 @@
-Tester independiente — F02-T02
-Fecha: 2026-11-21
-Comando: `uv run --project backend python -m pytest -c backend/pyproject.toml tests/unit tests/integration -q --basetemp tests/.tmp/pytest-f02-t02-tester-final`
-Resultado: 166 passed, 3 skipped, 0 failed; 1 advertencia de deprecación Starlette/httpx; 94.16 s.
-La suite incluyó la prueba de contrato, multipart >1 MiB bajo tempdir-trap, límites decimales 50,000,000/50,000,001, cuotas/reservas concurrentes, lectura de descarga sin lock retenido, preservación binaria y borrado/ownership.

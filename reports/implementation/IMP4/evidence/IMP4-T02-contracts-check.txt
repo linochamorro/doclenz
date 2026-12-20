@@ -1,3 +1,0 @@
-D:\Projects\Bluemind_Lab\projects\portfolio\doclenz\backend\.venv\Lib\site-packages\fastapi\openapi\utils.py:295: UserWarning: Duplicate Operation ID delete_document_api_v1_documents__document_id__delete for function delete_document at D:\Projects\Bluemind_Lab\projects\portfolio\doclenz\backend\app\modules\ingestion\routes.py
-  warnings.warn(message, stacklevel=1)
-Contratos sincronizados y hashes válidos

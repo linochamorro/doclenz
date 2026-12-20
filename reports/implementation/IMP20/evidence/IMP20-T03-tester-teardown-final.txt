@@ -1,7 +1,0 @@
-TEARDOWN FINAL IMP20-T03 (datos sinteticos, sin rutas del host)
-HEAD: 152fe5f5e1b8ae2a2b52e3e1eb7fc9dc08b881be
-port 8000/5173 listeners: 0 []
-temporary intact: True files=47 expected=47
-docs/images restored to baseline: True files=30 expected=30
-tests/.tmp imp20-* leftovers: 0 []
-dist-releases exists in repo: False

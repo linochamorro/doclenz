@@ -1,7 +1,0 @@
-Command: uv run --project backend python tools/scripts/check-hygiene.py
-Exit code: 1
-Output:
-FAIL: docs/sdd/packages/P-05-IMP23-silent-launcher-and-ocr-model-provisioning.md: host path
-check-hygiene: 1 findings
-
-Nota: el unico hallazgo pertenece al paquete de trabajo preexistente en docs/sdd/packages/ (fuera del alcance de escritura del Tester; no editado). Los artefactos escritos por el Tester (reports/implementation/IMP23/IMP23-AUDIT-tester.md y reports/implementation/IMP23/evidence/IMP23-AUDIT-tester-*) no producen hallazgos (P4=0).

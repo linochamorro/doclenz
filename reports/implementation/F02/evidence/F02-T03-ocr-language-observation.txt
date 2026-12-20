@@ -1,2 +1,0 @@
-recognized='Suiza Labs atencin, niBo y factura'
-

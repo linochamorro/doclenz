@@ -1,9 +1,0 @@
-device=CPU
-elapsed_seconds=3.749
-working_set_before_bytes=84594688
-working_set_after_bytes=146550784
-working_set_delta_bytes=61956096
-python_heap_current_bytes=4576906
-python_heap_peak_bytes=153819012
-pages=1; extracted_nonempty=True
-

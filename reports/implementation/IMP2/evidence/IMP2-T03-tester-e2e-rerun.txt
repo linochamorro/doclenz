@@ -1,2 +1,0 @@
-{"counts": {"total": 37, "passed": 37, "failed": 0, "screenshots": 16}, "evidence": {"json": "IMP2-T03-e2e-results.json", "txt": "IMP2-T03-e2e-results.txt", "console": "IMP2-T03-e2e-console.txt"}}
-

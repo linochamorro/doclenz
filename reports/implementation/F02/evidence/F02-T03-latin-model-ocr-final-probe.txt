@@ -1,5 +1,0 @@
-metadata_vocab=['character']; embedded_chars=185; external_chars=185; order_match=True
-font_size=48; source_text_verified=True; recognized=Suiza Labs: atenci\xf3n, nino y factura
-font_size=72; source_text_verified=True; recognized=Suiza | a Labs: atenci\xf3n, nino y factura
-font_size=96; source_text_verified=True; recognized=Suiza | Labs: atenci\xf3n, | nino |  y factura
-

@@ -1,9 +1,0 @@
-IMP20-AUDIT - higiene P4/secretos
-
-Archivos de auditoria (reports/audits/IMP20/): 0 findings (verificado con find_content_issues de check-hygiene por archivo).
-HEAD auditado 152fe5f: 0 findings atribuibles al bloque o al Auditor.
-check-hygiene.py global al cierre de la auditoria: 2 findings transitorios en artefactos concurrentes del Tester, no versionados y fuera del HEAD auditado:
-- tests/e2e/test_imp20_production.py (host path; creado por Tester durante IMP20-T03)
-- reports/implementation/IMP20/evidence/IMP20-T03-tester-ca02-production.json (host path; creado por Tester durante IMP20-T03)
-El Auditor no modifico esos archivos (solo lectura + reports/audits/IMP20/); deben normalizarse por Tester/Architect antes del commit de cierre para obtener check-hygiene global = 0.
-temporary/: 50 entradas recursivas; intacto (G-11).

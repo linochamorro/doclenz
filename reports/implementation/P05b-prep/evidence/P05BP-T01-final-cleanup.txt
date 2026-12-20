@@ -1,8 +1,0 @@
-P05BP-T01 — verificación final de limpieza (G-11)
-=================================================
-
-- Test-Path temporary = False
-- Test-Path tests/.tmp = False (recreado por las suites y eliminado de nuevo al terminar)
-- docs/images: 16 archivos, todos imp-*.png (imp-01..imp-08 claro/oscuro); 0 PNG obsoletos.
-- Sin dist-releases generado en el repositorio de trabajo.
-- Sin git commit ni git push.

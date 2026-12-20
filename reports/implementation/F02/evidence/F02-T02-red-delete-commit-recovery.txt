@@ -1,6 +1,0 @@
-# F02-T02 — RED: fallo de commit después del borrado físico
-
-- Regresión: `tests/integration/ingestion/test_ingestion_api.py::test_delete_commit_failure_restores_original_and_keeps_database_row`.
-- Inyección: `Session.commit()` falla después de confirmar que `storage.delete()` ya quitó el objeto.
-- Resultado antes del fix: **1 failed**. El endpoint propagó `FileNotFoundError` al llamar `storage.read(key)` durante el intento de recuperación; no devolvió la respuesta HTTP 500 estable esperada y no restauró el archivo.
-- El test exigía HTTP 500, fila presente y bytes originales exactos, por lo que la regresión quedó detectada antes de corregirla.

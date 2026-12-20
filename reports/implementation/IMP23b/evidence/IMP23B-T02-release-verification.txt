@@ -1,7 +1,0 @@
-IMP23B-T02 - final release verification (synthetic evidence)
-doclenz-update-v1.0.4.zip: size=1049636 bytes sha256=cbb978e4c7183bd7ce413e8645c9a0e68b12b4706a82b4d81bee2eb88b3857d6
-doclenz-installer-v1.0.3.zip: size=1047897 bytes sha256=33afb3afbc07c670c088f3ef1fd559a1dd9c562772290e37b3efa06b608097fc
-  update: entries=118 files=117 manifest_version=1.0.4 VERSION=1.0.4 prohibited=0 excluded=0 tools/dist README included
-  installer embedded payload: entries=118 files=117 manifest_version=1.0.3 VERSION=1.0.3 prohibited=0 excluded=0 tools/dist README included
-  installer OK: entries=4 payload_size=1049634B outer README/install-doclenz present; payload 118/117 files match update v1.0.4 except VERSION
-git VERSION tree = 1.0.3; only 2 final packages in dist-releases; OK

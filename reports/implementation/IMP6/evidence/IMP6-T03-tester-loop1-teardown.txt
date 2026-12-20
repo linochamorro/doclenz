@@ -1,8 +1,0 @@
-IMP6-T03 — Teardown e integridad de la re-verificación
-
-Puertos 8000/5173: 0 listeners (tras Gate E2E y suites).
-Procesos propios: 0.
-temporary/: solo se añadieron 17 archivos de trabajo bajo temporary/imp6-t03-tester/loop1/; 0 eliminados.
-docs/images/: 30 hashes idénticos a la línea base (2 capturas regeneradas por el arnés y restauradas a HEAD).
-IMP/ e IMP2/: 105 hashes sin cambios.
-0 git push.

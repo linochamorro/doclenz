@@ -1,9 +1,0 @@
-IMP22-T02 - Verificacion estatica
-
-- pnpm --dir frontend typecheck -> tsc --noEmit: 0 errores.
-- pnpm --dir frontend lint -> eslint src: 0 errores.
-- pnpm --dir frontend build -> tsc --noEmit && vite build: OK
-  (aviso informativo de chunk JS > 500 kB, preexistente; sin error).
-- temporary/ ausente; tests/.tmp/ ausente al cierre.
-- 0 listeners en puertos de la revision visual (vite preview detenido).
-- Sin commit ni git push.

@@ -1,9 +1,0 @@
-IMP11-T03 D-01 - GREEN logico de la asercion cap-aware sobre secuencias reales
-Fuente: IMP11-T03-e2e-s67fix-red.json (re-extracciones reales en HEAD 2666887)
-
-run 1: values=[10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80, 87, 92, 100] | cap92=True | legacy_assertion=False | new_assertion=True | {'max_100': True, 'start_10': True, 'end_100': True, 'monotonic': True, 'range_10_92': True, 'cap_aware': True, 'cap_last_intermediate': True, 'aria': True, 'single_bar': True, 'single_status': True}
-run 2: values=[10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80, 87, 92, 100] | cap92=True | legacy_assertion=False | new_assertion=True | {'max_100': True, 'start_10': True, 'end_100': True, 'monotonic': True, 'range_10_92': True, 'cap_aware': True, 'cap_last_intermediate': True, 'aria': True, 'single_bar': True, 'single_status': True}
-run 3: values=[10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80, 87, 100] | cap92=False | legacy_assertion=True | new_assertion=True | {'max_100': True, 'start_10': True, 'end_100': True, 'monotonic': True, 'range_10_92': True, 'cap_aware': True, 'cap_last_intermediate': True, 'aria': True, 'single_bar': True, 'single_status': True}
-run 4: values=[10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80, 87, 100] | cap92=False | legacy_assertion=True | new_assertion=True | {'max_100': True, 'start_10': True, 'end_100': True, 'monotonic': True, 'range_10_92': True, 'cap_aware': True, 'cap_last_intermediate': True, 'aria': True, 'single_bar': True, 'single_status': True}
-
-RESULT: GREEN

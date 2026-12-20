@@ -1,9 +1,0 @@
-# IMP8-T01 (Designer) - verificacion estatica
-# Fecha: 2026-12-02 - HEAD 562f2d1
-
-pnpm --dir frontend test -- --run => Test Files 50 passed (50); Tests 400 passed (400)
-pnpm --dir frontend typecheck => 0 errores
-pnpm --dir frontend lint => 0 errores
-pnpm --dir frontend build => OK (2247 modulos; advertencia preexistente de chunk > 500 kB)
-python tools/scripts/check-hygiene.py => 0 findings (P4=0)
-# Suite frontend: 381 previas + 19 nuevas = 400 en 50 archivos

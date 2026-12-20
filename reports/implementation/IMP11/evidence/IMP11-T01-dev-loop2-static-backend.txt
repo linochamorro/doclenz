@@ -1,9 +1,0 @@
-IMP11-T01 - Loop 2 estaticos backend
-Command 1: uv run ruff check . (workdir backend)
-Exit code: 0
-All checks passed!
-
-Command 2: uv run mypy --strict app (workdir backend)
-Exit code: 0
-Success: no issues found in 87 source files
-

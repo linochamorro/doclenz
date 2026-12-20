@@ -1,7 +1,0 @@
-F02-T04 RED — pruebas de integración HTTP
-
-RED inicial: 5 casos fallaron con 404 porque las rutas CRUD de perfiles y PATCH de campos aún no existían.
-
-RED de refinamiento: 11 passed, 2 failed. Un PATCH de reglas referidas a campo inexistente devolvió 200 (esperado 422 INVALID_PROFILE_RULE); un valor objeto para campo text no devolvió el código invalid_text. Ambos fallos fueron reproducibles antes de la remediación.
-
-Las corridas se ejecutaron con cwd backend y basetemp dentro de tests/.tmp. Se conserva este resumen normalizado; no se guarda salida cruda con rutas del host.

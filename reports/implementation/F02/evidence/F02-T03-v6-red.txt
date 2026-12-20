@@ -1,5 +1,0 @@
-F02-T03 PP-OCRv6 RED — 2026-11-22
-Status: RED reproducible before v6 integration.
-- New adapter/provisioner tests failed to collect because PP-OCRv6 constants and ensure functions did not exist yet (2 failing tests).
-- Existing approved v3 Latin recognizer on the same synthetic scanned Spanish fixture returned: `Suiza Labs: atención, nino y factura`; required `niño` was not preserved.
-- Output normalized; no host paths, secrets, or temporary directory references.

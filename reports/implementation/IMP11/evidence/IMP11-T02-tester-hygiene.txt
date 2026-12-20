@@ -1,2 +1,0 @@
-IMP11-T02 Tester - higiene (tras cada escritura)
-check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)

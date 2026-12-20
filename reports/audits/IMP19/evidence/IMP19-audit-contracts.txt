@@ -1,9 +1,0 @@
-IMP19 · Contratos y guardia
-Comando: uv run --project backend python tools/scripts/export-contracts.py --check
-Resultado: Contratos sincronizados y hashes vßlidos
-
-operationId totales/unicos en docs/architecture/openapi-v1.json:
-44 44
-
-Guardia de contratos:
-....                                                                     [100%] 4 passed in 0.09s

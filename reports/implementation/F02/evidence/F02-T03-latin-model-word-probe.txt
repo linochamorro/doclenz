@@ -1,4 +1,0 @@
-font=helv; crop=(665, 517); recognized=nino
-font=tiro; crop=(633, 505); recognized=nino
-font=cour; crop=(812, 481); recognized=nino
-

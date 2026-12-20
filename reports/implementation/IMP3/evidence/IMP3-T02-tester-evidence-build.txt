@@ -1,4 +1,0 @@
-Comando: vite build
-Directorio: <PROJECT_ROOT>/frontend
-Salida: built in 9.07s (index.html, assets/index-*.css, assets/index-*.js)
-Resultado: EXIT 0 — build de producción OK

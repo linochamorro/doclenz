@@ -1,4 +1,0 @@
-FAIL: reports/implementation/IMP5/evidence/IMP5-T02-designer-focused.txt: host path
-FAIL: reports/implementation/IMP5/evidence/IMP5-T02-designer-suite.txt: host path
-check-hygiene: 2 findings
-EXIT=1

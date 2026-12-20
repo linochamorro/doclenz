@@ -1,7 +1,0 @@
-IMP17-T02 · higiene (2026-12-10)
-Comando: python tools/scripts/check-hygiene.py
-check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
-exit=0
-
-temporary/: NO se leyo, escribio ni borro (G-11). Sin cambios en git status.
-Evidencias: rutas del host normalizadas a <PROJECT_ROOT> (P4 = 0).

@@ -1,5 +1,0 @@
-# export-contracts --check
-Contratos sincronizados y hashes vßlidos
-# test_contract_guard
-....                                                                     [100%]
-4 passed in 0.05s

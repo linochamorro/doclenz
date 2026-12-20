@@ -1,4 +1,0 @@
-Provisioned data\models\ocr\latin_PP-OCRv3_rec_mobile.onnx
-SHA-256: e9d7a33667e8aaa702862975186adf2012e3f390cc0f9422865957125f8071cf
-License: Apache-2.0; source: RapidAI/RapidOCR
-

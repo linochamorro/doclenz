@@ -1,3 +1,0 @@
-All checks passed!
-Success: no issues found in 86 source files
-Contratos sincronizados y hashes vßlidos

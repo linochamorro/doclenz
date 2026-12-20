@@ -1,8 +1,0 @@
-=== tsc --noEmit ===
-tsc: 0 errores
-=== eslint src ===
-eslint: 0 errores
-=== vite build ===
-[2mdist/[22m[36massets/index-BzfV_Fds.js   [39m[1m[2m437.35 kB[22m[1m[22m[2m │ gzip: 128.43 kB[22m
-[32m✓ built in 6.29s[39m
-build: 0 errores

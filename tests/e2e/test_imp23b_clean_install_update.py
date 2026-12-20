@@ -1,15 +1,17 @@
-"""IMP24-T03 (CA-01/CA-03): ciclo real aislado v1.0.5 equivalente -> boleta/Evals -> update 1.0.6.
+"""IMP25-T03 (CA-03/CA-05): ciclo real aislado v1.0.6 equivalente -> boleta/Evals
+-> update 1.0.7 con recarga automatica real del navegador.
 
-Extrae el payload embebido v1.0.6 de ``doclenz-installer-v1.0.6.zip`` (sin
+Extrae el payload embebido v1.0.7 de ``doclenz-installer-v1.0.7.zip`` (sin
 tocar la instalacion real), reproduce el layout/whitelist del instalador en
-``tests/.tmp`` con ``VERSION=1.0.5`` (instalacion aislada equivalente a
-v1.0.5) y aplica ``doclenz-update-v1.0.6.zip`` real en un solo paso desde la UI
+``tests/.tmp`` con ``VERSION=1.0.6`` (instalacion aislada equivalente a
+v1.0.6) y aplica ``doclenz-update-v1.0.7.zip`` real en un solo paso desde la UI
 real de Configuracion -> Sistema -> Actualizacion del sistema, con el worker
 instalado sustituido por un centinela. Observa la barra de progreso
-determinada (15 -> 40 -> 45-90 -> 100), el boton deshabilitado tras exito y
-verifica health/Footer/Sistema v1.0.6, busqueda exacta con/sin tilde,
-datos/usuarios/``.env``/respaldos intactos y reinicio silencioso. Playwright
-real sin mocks; 100 % datos sinteticos.
+determinada (15 -> 40 -> 45-90 -> 100), el boton deshabilitado tras exito, la
+recarga automatica sin Ctrl+F5 y el aviso restaurado tras la recarga; verifica
+health/Footer/Sistema v1.0.7, ausencia de #search-phrase/#search-mode,
+busqueda exacta con/sin tilde, datos/usuarios/``.env``/respaldos intactos y
+reinicio silencioso. Playwright real sin mocks; 100 % datos sinteticos.
 """
 
 from __future__ import annotations
@@ -50,20 +52,20 @@ EVIDENCE_DIR = (
 )
 EVIDENCE_PREFIX = os.environ.get("DOCLENZ_IMP23B_EVIDENCE_PREFIX", "IMP23B-T02-tester")
 
-_FINAL_INSTALLER_NAME = "doclenz-installer-v1.0.6.zip"
-_FINAL_INSTALLER_BYTES = 1_051_215
-_FINAL_INSTALLER_SHA256 = "27d7429dde1f44f74ba3b0adb6cd927a805dd09c2e8cab3ad764e478bf4ca7fe"
-_EMBEDDED_PAYLOAD_NAME = "doclenz-update-v1.0.6.zip"
-_EMBEDDED_PAYLOAD_BYTES = 1_052_751
+_FINAL_INSTALLER_NAME = "doclenz-installer-v1.0.7.zip"
+_FINAL_INSTALLER_BYTES = 1_051_350
+_FINAL_INSTALLER_SHA256 = "ab0fcac7b43cec7daf5e99db8c0dc37ff26232e10e36bed5f454fa801e70670c"
+_EMBEDDED_PAYLOAD_NAME = "doclenz-update-v1.0.7.zip"
+_EMBEDDED_PAYLOAD_BYTES = 1_052_901
 _EMBEDDED_PAYLOAD_SHA256 = (
-    "65695fc7ae86c89cbececde590c036147f23df4624b3eff3e36c057abaa8e042"
+    "a8b5a5f3d851e7e913322f54ca6fb4f23c1d05896dd42f4c652f31ac213f8a9c"
 )
-_FINAL_UPDATE_NAME = "doclenz-update-v1.0.6.zip"
-_FINAL_UPDATE_BYTES = 1_052_751
-_FINAL_UPDATE_SHA256 = "65695fc7ae86c89cbececde590c036147f23df4624b3eff3e36c057abaa8e042"
+_FINAL_UPDATE_NAME = "doclenz-update-v1.0.7.zip"
+_FINAL_UPDATE_BYTES = 1_052_901
+_FINAL_UPDATE_SHA256 = "a8b5a5f3d851e7e913322f54ca6fb4f23c1d05896dd42f4c652f31ac213f8a9c"
 
-_EXPECTED_VERSION_BEFORE = "1.0.5"
-_EXPECTED_VERSION_AFTER = "1.0.6"
+_EXPECTED_VERSION_BEFORE = "1.0.6"
+_EXPECTED_VERSION_AFTER = "1.0.7"
 _EXCLUDED_DIST_BASENAMES = (
     "Generar-Release.bat",
     "Instalar-DocLenz.bat",
@@ -502,11 +504,11 @@ def _child_env(env_values: dict[str, str], *, extra: dict[str, str] | None = Non
 
 
 def _prepare_final_install(workdir: Path, port: int, repo_python: Path) -> dict[str, Any]:
-    """Reproduce en aislamiento el layout del instalador final v1.0.6.
+    """Reproduce en aislamiento el layout del instalador final v1.0.7.
 
-    El payload v1.0.6 se extrae del instalador final y se escribe con
-    ``VERSION=1.0.5`` para representar una instalacion aislada equivalente a
-    v1.0.5 lista para actualizar directo a v1.0.6 en un solo paso.
+    El payload v1.0.7 se extrae del instalador final y se escribe con
+    ``VERSION=1.0.6`` para representar una instalacion aislada equivalente a
+    v1.0.6 lista para actualizar directo a v1.0.7 en un solo paso.
     """
 
     workdir.mkdir(parents=True, exist_ok=True)
@@ -544,7 +546,7 @@ def _prepare_final_install(workdir: Path, port: int, repo_python: Path) -> dict[
         manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
         assert len(names) == 118 and len(manifest["files"]) == 117
         assert manifest["version"] == _EXPECTED_VERSION_AFTER
-        assert archive.read("VERSION") == b"1.0.6\n"
+        assert archive.read("VERSION") == b"1.0.7\n"
         assert "tools/dist/README-INSTALACION.txt" in names
         for excluded in _EXCLUDED_DIST_BASENAMES:
             assert f"tools/dist/{excluded}" not in names, excluded
@@ -561,7 +563,7 @@ def _prepare_final_install(workdir: Path, port: int, repo_python: Path) -> dict[
             target = app_root / Path(*parts)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
-    # Instalacion aislada equivalente a v1.0.5 (antes de la actualizacion).
+    # Instalacion aislada equivalente a v1.0.6 (antes de la actualizacion).
     (app_root / "VERSION").write_text(f"{_EXPECTED_VERSION_BEFORE}\n", encoding="utf-8")
 
     update_copy = workdir / _FINAL_UPDATE_NAME
@@ -976,6 +978,7 @@ def _create_accent_pair(client: ApiClient) -> dict[str, dict[str, str]]:
     return docs
 
 
+_PROGRESS_LOG_KEY = "doclenz.imp24ProgressLog.v1"
 _PROGRESS_OBSERVER_JS = """() => {
     const snapshot = () => {
         const box = document.querySelector('[data-testid="update-restarting"]');
@@ -1003,13 +1006,31 @@ _PROGRESS_OBSERVER_JS = """() => {
             applyDisabled: applyBtn ? applyBtn.disabled : null,
         };
     };
+    const key = 'doclenz.imp24ProgressLog.v1';
+    const readLog = () => {
+        try {
+            const parsed = JSON.parse(sessionStorage.getItem(key) || '[]');
+            return Array.isArray(parsed) ? parsed : [];
+        } catch {
+            return [];
+        }
+    };
     const record = () => {
         const entry = snapshot();
         if (!entry) return;
-        const log = window.__imp24Progress || (window.__imp24Progress = []);
+        const log = readLog();
         const last = log[log.length - 1];
-        if (!last || JSON.stringify(last) !== JSON.stringify(entry)) log.push(entry);
+        if (!last || JSON.stringify(last) !== JSON.stringify(entry)) {
+            log.push(entry);
+            try { sessionStorage.setItem(key, JSON.stringify(log)); } catch {}
+        }
+        const memory = window.__imp24Progress || (window.__imp24Progress = []);
+        const lastMemory = memory[memory.length - 1];
+        if (!lastMemory || JSON.stringify(lastMemory) !== JSON.stringify(entry)) {
+            memory.push(entry);
+        }
     };
+    try { sessionStorage.setItem(key, '[]'); } catch {}
     window.__imp24Progress = [];
     new MutationObserver(record).observe(document.body, {
         subtree: true,
@@ -1017,6 +1038,8 @@ _PROGRESS_OBSERVER_JS = """() => {
         attributes: true,
         characterData: true,
     });
+    window.addEventListener('pagehide', record, { once: true });
+    window.addEventListener('beforeunload', record, { once: true });
     record();
 }"""
 
@@ -1025,7 +1048,7 @@ _PROGRESS_OBSERVER_JS = """() => {
     not _WINDOWS_READY,
     reason="Ciclo real aislado CA-03 solo disponible en Windows con PowerShell y wscript",
 )
-def test_imp24_ca03_clean_install_v105_boleta_evals_update_v106() -> None:
+def test_imp24_ca03_clean_install_v106_boleta_evals_update_v107() -> None:
     port = _free_port()
     workdir = TESTS_TMP / f"imp24-ca03-{uuid4().hex[:16]}"
     workdir.mkdir(parents=True)
@@ -1240,7 +1263,7 @@ def test_imp24_ca03_clean_install_v105_boleta_evals_update_v106() -> None:
                 worker_marker = app_root / "data" / "installed-worker-used.txt"
                 assert not worker_marker.exists()
 
-                # --- Actualizacion real v1.0.5 -> v1.0.6 desde la UI ---
+                # --- Actualizacion real v1.0.6 -> v1.0.7 desde la UI ---
                 page.goto(origin + "/settings", wait_until="domcontentloaded")
                 page.wait_for_selector(".app-shell .topbar", timeout=30_000)
                 page.locator("#settings-tab-system").click()
@@ -1305,6 +1328,10 @@ def test_imp24_ca03_clean_install_v105_boleta_evals_update_v106() -> None:
                     page, f"{EVIDENCE_PREFIX}-ca03-update-inspect-card.png"
                 )
 
+                page.add_init_script(
+                    "sessionStorage.setItem('doclenz.e2eReloadCount', "
+                    "String(Number(sessionStorage.getItem('doclenz.e2eReloadCount') || '0') + 1));"
+                )
                 apply_button.click()
                 dialog = page.locator('[data-testid="settings-update-confirm-dialog"]')
                 dialog.wait_for(state="visible", timeout=30_000)
@@ -1391,55 +1418,41 @@ def test_imp24_ca03_clean_install_v105_boleta_evals_update_v106() -> None:
                 main_window_handle = _main_window_handle(new_pid)
                 assert main_window_handle == 0
 
-                # La UI real confirma la version nueva, pinta 100 % y el banner.
-                page.wait_for_selector(
-                    '[data-testid="update-applied"]', state="visible", timeout=120_000
-                )
+                # La recarga automatica real ocurre al confirmar el 100 % y el
+                # aviso persiste en sessionStorage para restaurar el banner.
                 page.wait_for_function(
-                    """() => {
-                        const bar = document.querySelector('[data-testid="update-progress-bar"]');
-                        return !!bar && Number(bar.value) === 100
-                            && bar.getAttribute('aria-valuenow') === '100';
-                    }""",
-                    timeout=30_000,
+                    "() => Number(sessionStorage.getItem('doclenz.e2eReloadCount') || '0') >= 1",
+                    timeout=90_000,
                 )
-                completed_metrics = page.evaluate(
-                    """() => {
-                        const box = document.querySelector('[data-testid="update-restarting"]');
-                        const bar = box.querySelector('[data-testid="update-progress-bar"]');
-                        const applied = document.querySelector('[data-testid="update-applied"]');
-                        const applyBtn = document.querySelector('[data-testid="update-apply"]');
-                        return {
-                            stage: box.getAttribute('data-stage'),
-                            value: Number(bar.value),
-                            max: Number(bar.max),
-                            ariaNow: bar.getAttribute('aria-valuenow'),
-                            ariaMin: bar.getAttribute('aria-valuemin'),
-                            ariaMax: bar.getAttribute('aria-valuemax'),
-                            role: box.getAttribute('role'),
-                            live: box.getAttribute('aria-live'),
-                            label: box.querySelector('[data-testid="update-progress-label"]').textContent.trim(),
-                            banner: applied ? applied.textContent.trim() : '',
-                            applyDisabled: applyBtn ? applyBtn.disabled : false,
-                        };
-                    }"""
-                )
-                assert completed_metrics["stage"] == "completed", completed_metrics
-                assert completed_metrics["value"] == 100
-                assert completed_metrics["max"] == 100
-                assert completed_metrics["ariaNow"] == "100"
-                assert completed_metrics["ariaMin"] == "0"
-                assert completed_metrics["ariaMax"] == "100"
-                assert completed_metrics["role"] == "status"
-                assert completed_metrics["live"] == "polite"
-                assert completed_metrics["label"] == "Actualizaci\u00f3n completada (100 %)."
-                assert completed_metrics["banner"] == (
+                reload_count = {
+                    "count": int(
+                        page.evaluate(
+                            "() => Number(sessionStorage.getItem('doclenz.e2eReloadCount') || '0')"
+                        )
+                    )
+                }
+                assert reload_count["count"] >= 1, "el navegador no se recargo automaticamente"
+                auto_reload_observed = True
+                page.wait_for_load_state("domcontentloaded", timeout=60_000)
+                page.wait_for_selector(".app-shell .topbar", timeout=30_000)
+                assert page.url == origin + "/settings", page.url
+                page.locator("#settings-tab-system").click()
+                page.locator("#settings-panel-system").wait_for(state="visible", timeout=30_000)
+                applied_banner = page.locator('[data-testid="update-applied"]')
+                applied_banner.wait_for(state="visible", timeout=60_000)
+                assert applied_banner.inner_text().strip() == (
                     f"Actualizaci\u00f3n aplicada. Nueva versi\u00f3n: v{_EXPECTED_VERSION_AFTER}."
-                ), completed_metrics
-                assert completed_metrics["applyDisabled"] is True
-                assert apply_button.is_disabled()
+                )
+                assert page.locator('[data-testid="update-apply"]').is_disabled() is True
+                assert page.locator('[data-testid="update-progress-bar"]').count() == 0
+                assert page.evaluate(
+                    "() => sessionStorage.getItem('doclenz.updateAppliedNotice.v1')"
+                ) is None
 
-                progress_log = page.evaluate("() => window.__imp24Progress || []")
+                progress_log = page.evaluate(
+                    "(key) => JSON.parse(sessionStorage.getItem(key) || '[]')",
+                    _PROGRESS_LOG_KEY,
+                )
                 assert progress_log, "progress observer captured no mutations"
                 for entry in progress_log:
                     assert entry["role"] == "status" and entry["live"] == "polite", entry
@@ -1472,6 +1485,7 @@ def test_imp24_ca03_clean_install_v105_boleta_evals_update_v106() -> None:
                 idx_wait = progress_log.index(waiting[0])
                 idx100 = progress_log.index(completed[-1])
                 assert idx15 < idx40 < idx_wait < idx100, (idx15, idx40, idx_wait, idx100)
+                completed_metrics = completed[-1]
 
                 page.wait_for_function(
                     """(wanted) => document.querySelector('[data-testid="footer-version"]')
@@ -1495,7 +1509,7 @@ def test_imp24_ca03_clean_install_v105_boleta_evals_update_v106() -> None:
                     page, f"{EVIDENCE_PREFIX}-ca03-update-completed.png"
                 )
 
-                # Comprobacion 360 px / Oscuro / EN del bloque completado.
+                # Comprobacion 360 px / Oscuro / EN del aviso restaurado tras la recarga.
                 page.set_viewport_size({"width": 360, "height": 800})
                 theme_switch = page.locator("button.theme-switch")
                 if theme_switch.get_attribute("aria-checked") != "true":
@@ -1506,21 +1520,21 @@ def test_imp24_ca03_clean_install_v105_boleta_evals_update_v106() -> None:
                 page.get_by_role("button", name="English", exact=True).click()
                 page.wait_for_function("() => document.documentElement.lang === 'en'")
                 page.wait_for_function(
-                    """() => document.querySelector('[data-testid="update-progress-label"]')
-                        ?.textContent?.trim() === 'Update completed (100 %).'"""
+                    """(wanted) => document.querySelector('[data-testid="update-applied"]')
+                        ?.textContent?.trim() === wanted""",
+                    arg=f"Update applied. New version: v{_EXPECTED_VERSION_AFTER}.",
+                    timeout=30_000,
                 )
                 completed_360 = page.evaluate(
                     """() => {
-                        const box = document.querySelector('[data-testid="update-restarting"]');
-                        const bar = box.querySelector('[data-testid="update-progress-bar"]');
                         const applied = document.querySelector('[data-testid="update-applied"]');
                         const applyBtn = document.querySelector('[data-testid="update-apply"]');
+                        const footer = document.querySelector('[data-testid="footer-version"]');
                         return {
-                            value: Number(bar.value),
-                            ariaNow: bar.getAttribute('aria-valuenow'),
-                            ariaLabel: bar.getAttribute('aria-label'),
                             banner: applied ? applied.textContent.trim() : '',
                             applyDisabled: applyBtn ? applyBtn.disabled : false,
+                            footer: footer ? footer.textContent.trim() : '',
+                            progressBarPresent: !!document.querySelector('[data-testid="update-progress-bar"]'),
                             overflow: Math.max(
                                 document.documentElement.scrollWidth - document.documentElement.clientWidth,
                                 document.body.scrollWidth - document.body.clientWidth,
@@ -1528,12 +1542,12 @@ def test_imp24_ca03_clean_install_v105_boleta_evals_update_v106() -> None:
                         };
                     }"""
                 )
-                assert completed_360["value"] == 100 and completed_360["ariaNow"] == "100"
-                assert completed_360["ariaLabel"] == "Update progress"
                 assert completed_360["banner"] == (
                     f"Update applied. New version: v{_EXPECTED_VERSION_AFTER}."
                 )
                 assert completed_360["applyDisabled"] is True
+                assert completed_360["footer"] == f"DocLenz v{_EXPECTED_VERSION_AFTER}"
+                assert completed_360["progressBarPresent"] is False
                 assert completed_360["overflow"] <= 0, completed_360
                 assert events["page_errors"] == [], events["page_errors"]
                 assert events["server_errors"] == [], events["server_errors"]
@@ -1550,7 +1564,7 @@ def test_imp24_ca03_clean_install_v105_boleta_evals_update_v106() -> None:
                     assert target.read_bytes() == content, relative
                 for excluded_name in _EXCLUDED_DIST_BASENAMES:
                     assert not (app_root / "tools" / "dist" / excluded_name).exists()
-                assert (app_root / "VERSION").read_text(encoding="utf-8") == "1.0.6\n"
+                assert (app_root / "VERSION").read_text(encoding="utf-8") == "1.0.7\n"
                 staging = app_root / ".update-staging"
                 assert not staging.exists() or list(staging.iterdir()) == []
                 assert list(app_root.rglob("update-error.log")) == []
@@ -1757,6 +1771,10 @@ def test_imp24_ca03_clean_install_v105_boleta_evals_update_v106() -> None:
                 page.wait_for_selector(".search-form", timeout=30_000)
                 assert page.locator("#search-field").is_visible()
                 assert page.locator("#search-exact").is_visible()
+                assert page.locator("#search-phrase").count() == 0
+                assert page.locator("#search-mode").count() == 0
+                assert "Frase exacta" not in page.locator("body").inner_text()
+                assert "Modo" not in page.locator(".search-form").inner_text()
                 option_pairs = page.locator("#search-field option").evaluate_all(
                     "(options) => options.map((option) => [option.value, option.textContent.trim()])"
                 )
@@ -1831,7 +1849,7 @@ def test_imp24_ca03_clean_install_v105_boleta_evals_update_v106() -> None:
 
         details = {
             "workdir": workdir.relative_to(PROJECT_ROOT).as_posix(),
-            "instalacion": "aislada-equivalente-v1.0.5-desde-payload-embebido-instalador-final",
+            "instalacion": "aislada-equivalente-v1.0.6-desde-payload-embebido-instalador-final",
             "installer_zip": {
                 "name": _FINAL_INSTALLER_NAME,
                 "bytes": _FINAL_INSTALLER_BYTES,
@@ -1840,7 +1858,7 @@ def test_imp24_ca03_clean_install_v105_boleta_evals_update_v106() -> None:
                     "name": _EMBEDDED_PAYLOAD_NAME,
                     "bytes": _EMBEDDED_PAYLOAD_BYTES,
                     "sha256": _EMBEDDED_PAYLOAD_SHA256,
-                    "manifest_version": "1.0.6",
+                    "manifest_version": "1.0.7",
                     "entries": 118,
                     "files": 117,
                     "identical_to_update": True,
@@ -1850,7 +1868,7 @@ def test_imp24_ca03_clean_install_v105_boleta_evals_update_v106() -> None:
                 "name": _FINAL_UPDATE_NAME,
                 "bytes": _FINAL_UPDATE_BYTES,
                 "sha256": _FINAL_UPDATE_SHA256,
-                "manifest_version": "1.0.6",
+                "manifest_version": "1.0.7",
                 "entries": 118,
                 "files": 117,
             },
@@ -1906,6 +1924,9 @@ def test_imp24_ca03_clean_install_v105_boleta_evals_update_v106() -> None:
             "progress_bar": {
                 "waiting_metrics": waiting_metrics,
                 "completed_metrics": completed_metrics,
+                "auto_reload_observed": auto_reload_observed,
+                "reload_count": reload_count["count"],
+                "banner_restored_after_reload": True,
                 "completed_360_en_dark": completed_360,
                 "observed_log": progress_log,
                 "stages": ["validating:15", "applying:40", "waiting:45-90", "completed:100"],

@@ -1,9 +1,0 @@
-IMP19 · Backend (HEAD a612f86) · ejecucion independiente del Auditor
-Comando unit+integration: uv run --project backend python -m pytest -c backend/pyproject.toml tests/unit tests/integration -q --basetemp tests/.tmp/audit-imp19-full
-Resultado: 941 passed, 3 skipped, 0 failed (667 s) · 14 warnings (deprecaciones preexistentes de TestClient/cookies)
-
-Comando evals: uv run --project backend python -m pytest -c backend/pyproject.toml tests/evals -q --basetemp tests/.tmp/audit-imp19-evals
-Resultado: 47 passed, 0 failed (182 s)
-
-Total auditado: 988 passed + 3 skipped, coherente con IMP19-T01 (973 base + 15 nuevas).
-Focal IMP19 (stream/order/contracts/export/guarda): 36 passed.

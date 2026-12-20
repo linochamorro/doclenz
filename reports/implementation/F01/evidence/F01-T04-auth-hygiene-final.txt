@@ -1,2 +1,0 @@
-FAIL: reports/implementation/F01/evidence/F01-T04-auth-openapi-final.txt: host path
-check-hygiene: 1 findings

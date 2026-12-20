@@ -1,3 +1,0 @@
-warning: `uv audit` is experimental and may change without warning. Pass `--preview-features audit-command` to disable this warning.
-Resolved 31 packages in 6ms
-Found no known vulnerabilities and no adverse project statuses in 30 packages

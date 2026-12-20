@@ -1,6 +1,0 @@
-$ backend/.venv/Scripts/python.exe -B tools/scripts/check-hygiene.py
-check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
-temporary exists: False
-tests/.tmp exists: False
-git HEAD: d8892c9
-sin commit ni push: $(git status --short muestra solo cambios de trabajo)

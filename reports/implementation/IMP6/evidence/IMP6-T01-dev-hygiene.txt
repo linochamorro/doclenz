@@ -1,2 +1,0 @@
-FAIL: STATE.md: host path
-check-hygiene: 1 findings

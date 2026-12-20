@@ -1,7 +1,0 @@
-TEARDOWN FINAL IMP20-T03 (re-verificacion 3381cea; datos sinteticos, sin rutas del host)
-HEAD: 3381cea7fa78f33b67826314611fa2cea8c7d85a
-port 8000/5173 listeners: 0 []
-temporary intact: True entries=50 files=47 dirs=3 expected=50
-docs/images restored to baseline: True entries=30 expected=30
-tests/.tmp imp20-* leftovers: 0 []
-dist-releases exists in repo: False

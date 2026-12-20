@@ -1,9 +1,0 @@
-IMP13-T02 · Loop 1 · suite frontend completa
-
-Comando: pnpm test (desde `frontend/`)
-Resultado:
-  Test Files  73 passed (73)
-       Tests  577 passed (577)
-
-Incremento: +1 archivo y +5 pruebas respecto al cierre del Pase B (72/572),
-sin regresiones.

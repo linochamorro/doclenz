@@ -1,9 +1,0 @@
-IMP14-T01 - Higiene
-Fecha: 2026-12-07 - Base: 9890183 + IMP14-T01
-Comando (raiz del proyecto):
-  uv run --project backend python tools/scripts/check-hygiene.py
-Resultado:
-  check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)
-Alcance:
-  - temporary/ no fue leido, modificado ni eliminado (G-11).
-  - Evidencias normalizadas sin rutas absolutas del host.

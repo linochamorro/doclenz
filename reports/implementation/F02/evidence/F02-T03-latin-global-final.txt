@@ -1,4 +1,0 @@
-Comando: uv run --project backend python -m pytest tests/unit tests/integration -q
-PYTHONPATH de ejecución: backend/ normalizada como <PROJECT_ROOT>/backend
-Resultado: 192 passed, 3 skipped, 0 failed; pytest_exit_code=0; duración 86.18 s.
-Advertencia preexistente: StarletteDeprecationWarning por uso de httpx con TestClient.

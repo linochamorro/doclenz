@@ -1,6 +1,0 @@
-=== CHECK-HYGIENE ===
-FAIL: reports/implementation/IMP3/evidence/IMP3-T01-tester-evidence-ca01-green.txt: host path
-FAIL: reports/implementation/IMP3/evidence/IMP3-T01-tester-evidence-ca02-file.txt: host path
-FAIL: reports/implementation/IMP3/evidence/IMP3-T01-tester-evidence-suite-canonical.txt: host path
-FAIL: reports/implementation/IMP3/evidence/IMP3-T01-tester-evidence-suite-inverted.txt: host path
-check-hygiene: 4 findings

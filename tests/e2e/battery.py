@@ -2774,7 +2774,6 @@ def s46_a06_semantic_search(ctx: BatteryContext) -> dict[str, Any]:
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
-        page.select_option("#search-mode", "semantic")
         page.fill("#search-query", query)
         page.locator(".search-form button[type=submit]").click()
         page.wait_for_selector(".result-list .result-card", timeout=60_000)
@@ -5777,7 +5776,7 @@ def s69_search_bulk_selection(ctx: BatteryContext) -> dict[str, Any]:
         try:
             _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
             page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
-            page.select_option("#search-mode", "lexical")
+            page.check("#search-exact")
             _submit_search(page, token)
             assert page.locator(".result-list .result-card").count() == 2
             for document_id in admin_ids:
@@ -5835,7 +5834,7 @@ def s69_search_bulk_selection(ctx: BatteryContext) -> dict[str, Any]:
                 _language(mobile_page, "English")
                 assert mobile_page.locator("html").get_attribute("lang") == "en"
                 assert mobile_page.locator("html").get_attribute("data-theme") == "dark"
-                mobile_page.select_option("#search-mode", "lexical")
+                mobile_page.check("#search-exact")
                 _submit_search(mobile_page, token)
                 assert mobile_page.locator(".result-list .result-card").count() == 2
                 mobile_master = mobile_page.get_by_role(
@@ -5941,7 +5940,7 @@ def s69_search_bulk_selection(ctx: BatteryContext) -> dict[str, Any]:
         try:
             _login(user_page, USER_USERNAME, USER_PASSWORD)
             user_page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
-            user_page.select_option("#search-mode", "lexical")
+            user_page.check("#search-exact")
             _submit_search(user_page, token)
             assert _search_card(user_page, foreign_id).count() == 1
             assert _search_card(user_page, user_ids[0]).count() == 1
@@ -6460,7 +6459,7 @@ def s71_visual_contrast(ctx: BatteryContext) -> dict[str, Any]:
     before = _total(ctx)
     page_errors_before = len(ctx.recorder.page_errors)
     server_errors_before = [e for e in ctx.recorder.network_events if "HTTP 5" in e]
-    evidence_dir = PROJECT_ROOT / "reports" / "implementation" / "IMP12" / "evidence"
+    evidence_dir = ctx.recorder.evidence_dir / "IMP12-T03"
     evidence_dir.mkdir(parents=True, exist_ok=True)
     viewer_id = str(ctx.shared.get("a4_id") or _first_document_id(ctx))
     results: dict[str, Any] = {}
@@ -6621,13 +6620,13 @@ def s71_visual_contrast(ctx: BatteryContext) -> dict[str, Any]:
 
                 # --- Búsqueda: input y selects --------------------------------
                 page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
-                page.select_option("#search-mode", "lexical")
+                page.check("#search-exact")
                 page.fill("#search-query", "B002-00000077")
                 page.locator(".search-form button[type=submit]").click()
                 page.wait_for_selector(".result-list .result-card", timeout=60_000)
                 samples.append(_assert_contrast(page.locator("#search-query"), "input de búsqueda"))
                 samples.append(
-                    _assert_contrast(page.locator("#search-mode"), "select de búsqueda")
+                    _assert_contrast(page.locator("#search-field"), "select de búsqueda")
                 )
                 samples.append(
                     _assert_contrast(page.locator("#search-receipt-type"), "select de tipo")
@@ -6820,7 +6819,7 @@ def s73_export_selected(ctx: BatteryContext) -> dict[str, Any]:
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
-        page.select_option("#search-mode", "lexical")
+        page.check("#search-exact")
         _submit_search(page, _IMP10_SEARCH_TOKEN)
         for document_id in ids:
             card = _search_card(page, document_id)
@@ -6901,7 +6900,7 @@ def s74_bulk_edit(ctx: BatteryContext) -> dict[str, Any]:
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
-        page.select_option("#search-mode", "lexical")
+        page.check("#search-exact")
         _submit_search(page, _IMP10_SEARCH_TOKEN)
         for document_id in admin_ids:
             _search_card(page, document_id).locator(
@@ -6977,7 +6976,7 @@ def s74_bulk_edit(ctx: BatteryContext) -> dict[str, Any]:
         try:
             _login(user_page, USER_USERNAME, USER_PASSWORD)
             user_page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
-            user_page.select_option("#search-mode", "lexical")
+            user_page.check("#search-exact")
             _submit_search(user_page, _IMP10_SEARCH_TOKEN)
             for document_id in (foreign_doc_id, user_doc_id):
                 card = _search_card(user_page, document_id)
@@ -7062,7 +7061,7 @@ def s75_no_score_in_cards(ctx: BatteryContext) -> dict[str, Any]:
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
-        page.select_option("#search-mode", "lexical")
+        page.check("#search-exact")
         _submit_search(page, _IMP10_SEARCH_TOKEN)
         cards = page.locator(".result-list .result-card")
         assert cards.count() >= 2, cards.count()
@@ -7149,7 +7148,7 @@ def s76_viewer_cards(ctx: BatteryContext) -> dict[str, Any]:
     """Mide cards/celdas reales y captura lectura y edición en 4 combinaciones."""
 
     document_id = str(ctx.shared.get("a4_id") or _first_document_id(ctx))
-    evidence_dir = PROJECT_ROOT / "reports" / "implementation" / "IMP13" / "evidence"
+    evidence_dir = ctx.recorder.evidence_dir / "IMP13-T03"
     evidence_dir.mkdir(parents=True, exist_ok=True)
     results: dict[str, Any] = {}
     screenshots: list[dict[str, Any]] = []
@@ -7554,7 +7553,7 @@ def s79_unified_search_export(ctx: BatteryContext) -> dict[str, Any]:
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
-        page.select_option("#search-mode", "lexical")
+        page.check("#search-exact")
         _submit_search(page, _IMP10_SEARCH_TOKEN)
         for document_id in ids:
             _search_card(page, document_id).locator(
@@ -7612,7 +7611,6 @@ def s80_back_navigation(ctx: BatteryContext) -> dict[str, Any]:
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
-        page.select_option("#search-mode", "lexical")
         page.fill("#search-query", query)
         page.fill("#search-date-from", date_from)
         page.locator(".search-form button[type=submit]").click()
@@ -7659,7 +7657,8 @@ def s80_back_navigation(ctx: BatteryContext) -> dict[str, Any]:
         page.wait_for_selector(".result-list .result-card", timeout=90_000)
         assert page.locator("#search-query").input_value() == query
         assert page.locator("#search-date-from").input_value() == date_from
-        assert page.locator("#search-mode").input_value() == "lexical"
+        assert page.locator("#search-exact").is_checked() is False
+        assert page.locator("#search-field").input_value() == "all"
         page.wait_for_function(
             """(value) => {
                 const node = document.querySelector('.search-counter');
@@ -7750,7 +7749,7 @@ def s80_back_navigation(ctx: BatteryContext) -> dict[str, Any]:
         "search_restore": {
             "query": query,
             "date_from": date_from,
-            "mode": "lexical",
+            "mode": "hybrid",
             "page": saved_counter,
             "page_2": page_restored,
             "cards": saved_cards,
@@ -7934,7 +7933,7 @@ def s82_search_without_query(ctx: BatteryContext) -> dict[str, Any]:
         assert page.get_by_role("button", name="Preguntar", exact=True).count() == 0
         assert page.locator('[data-testid="search-back"]').count() == 1
 
-        page.select_option("#search-mode", "lexical")
+        page.check("#search-exact")
         page.select_option("#search-receipt-type", "boleta")
         _submit_search(page, _IMP10_SEARCH_TOKEN)
         assert page.locator(".result-list .result-card").count() == 2
@@ -7971,7 +7970,7 @@ def s82_search_without_query(ctx: BatteryContext) -> dict[str, Any]:
         page.wait_for_selector(".result-list .result-card", timeout=90_000)
         assert page.locator("#search-query").input_value() == _IMP10_SEARCH_TOKEN
         assert page.locator("#search-receipt-type").input_value() == "boleta"
-        assert page.locator("#search-mode").input_value() == "lexical"
+        assert page.locator("#search-exact").is_checked() is True
 
         return {
             "query_panel_absent": True,
@@ -7979,7 +7978,7 @@ def s82_search_without_query(ctx: BatteryContext) -> dict[str, Any]:
                 "mode_used": api_query["mode_used"],
                 "citations": len(api_query["citations"]),
             },
-            "search": {"cards": 2, "filter": "boleta", "mode": "lexical"},
+            "search": {"cards": 2, "filter": "boleta", "mode": "hybrid", "exact": True},
             "selection": 2,
             "export": {"rows": len(rows), "numbers": exported},
             "bulk_edit": {"opened": True, "count": "2 comprobantes seleccionados"},
@@ -9450,7 +9449,7 @@ def s91_bulk_edit_snapshot(ctx: BatteryContext) -> dict[str, Any]:
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
-        page.select_option("#search-mode", "lexical")
+        page.check("#search-exact")
         _submit_search(page, _IMP10_SEARCH_TOKEN)
         page.wait_for_selector(".result-list .result-card", timeout=90_000)
         assert page.locator(".result-list .result-card").count() == 2
@@ -9945,7 +9944,7 @@ def s95_bulk_apply_absent(ctx: BatteryContext) -> dict[str, Any]:
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
-        page.select_option("#search-mode", "lexical")
+        page.check("#search-exact")
         _submit_search(page, _IMP10_SEARCH_TOKEN)
         page.wait_for_selector(".result-list .result-card", timeout=90_000)
         for document_id in ids:
@@ -10024,9 +10023,18 @@ def s96_view_all(ctx: BatteryContext) -> dict[str, Any]:
     library_total = expect(
         ctx.admin.request("GET", "/api/v1/documents?page=1&page_size=1000"), 200
     ).json()["total"]
-    search_total = _search(
-        ctx, {"query": _IMP10_SEARCH_TOKEN, "mode": "lexical", "page_size": 1000}
-    )["total"]
+    search_total = expect(
+        ctx.admin.request(
+            "POST",
+            "/api/v1/search?exact=true",
+            json_body={
+                "query": _IMP10_SEARCH_TOKEN,
+                "mode": "hybrid",
+                "page_size": 1000,
+            },
+        ),
+        200,
+    ).json()["total"]
     assert library_total > 200, library_total
     assert search_total > 200, search_total
 
@@ -10193,7 +10201,7 @@ def s96_view_all(ctx: BatteryContext) -> dict[str, Any]:
     try:
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
-        page.select_option("#search-mode", "lexical")
+        page.check("#search-exact")
         _submit_search(page, _IMP10_SEARCH_TOKEN)
         page.wait_for_selector(".result-list .result-card", timeout=90_000)
         assert page.locator(".result-list .result-card").count() == min(search_total, 20)
@@ -10202,7 +10210,8 @@ def s96_view_all(ctx: BatteryContext) -> dict[str, Any]:
         page.on(
             "request",
             lambda request: posts.append(request.post_data_json)
-            if request.method == "POST" and request.url.endswith("/api/v1/search")
+            if request.method == "POST"
+            and request.url.split("?")[0].endswith("/api/v1/search")
             else None,
         )
         page.select_option("#search-view-size", "all")
@@ -10459,7 +10468,6 @@ def s97_date_filter_sync(ctx: BatteryContext) -> dict[str, Any]:
         try:
             _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
             page.goto(UI_BASE + "/search", wait_until="domcontentloaded")
-            page.select_option("#search-mode", "hybrid")
             page.fill("#search-query", needle)
             page.fill("#search-date-from", "2026-08-01")
             page.fill("#search-date-to", "2026-08-31")
@@ -12874,7 +12882,7 @@ def s108_footer_version(ctx: BatteryContext) -> dict[str, Any]:
         "status": "ok",
         "db_backend": "sqlite",
         "llm_enabled": False,
-        "version": "1.0.6",
+        "version": "1.0.7",
     }, health
     expected_version = str(health["version"])
     expected_footer = f"DocLenz v{expected_version}"
@@ -13114,16 +13122,16 @@ def s108_footer_version(ctx: BatteryContext) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# IMP23-T03 (CA-04/CA-05): version viva 1.0.6 en login, Footer y Sistema
+# IMP23-T03 (CA-04/CA-05): version viva 1.0.7 en login, Footer y Sistema
 # ---------------------------------------------------------------------------
 
 
 @scenario(
     "S109",
-    "IMP23 CA-04/CA-05: version v1.0.6 viva en login, Footer y Sistema (ES/EN) con health real",
+    "IMP23 CA-04/CA-05: version v1.0.7 viva en login, Footer y Sistema (ES/EN) con health real",
 )
 def s109_imp23_version_103(ctx: BatteryContext) -> dict[str, Any]:
-    """Verifica la version 1.0.6 sincronizada sin debilitar el contrato de health."""
+    """Verifica la version 1.0.7 sincronizada sin debilitar el contrato de health."""
 
     server_errors_before = [entry for entry in ctx.recorder.network_events if "HTTP 5" in entry]
     health = expect(ctx.anon.request("GET", "/api/v1/health"), 200).json()
@@ -13131,7 +13139,7 @@ def s109_imp23_version_103(ctx: BatteryContext) -> dict[str, Any]:
         "status": "ok",
         "db_backend": "sqlite",
         "llm_enabled": False,
-        "version": "1.0.6",
+        "version": "1.0.7",
     }, health
     context, page = _ui_context(ctx)
     try:
@@ -13141,20 +13149,20 @@ def s109_imp23_version_103(ctx: BatteryContext) -> dict[str, Any]:
         )
         page.wait_for_function(
             """() => document.querySelector('[data-testid="footer-version"]')
-                ?.textContent?.trim() === 'DocLenz v1.0.6'""",
+                ?.textContent?.trim() === 'DocLenz v1.0.7'""",
             timeout=20_000,
         )
         login_footer = page.locator('[data-testid="footer-version"]').inner_text().strip()
-        assert login_footer == "DocLenz v1.0.6", login_footer
+        assert login_footer == "DocLenz v1.0.7", login_footer
 
         _login(page, ADMIN_USERNAME, ADMIN_PASSWORD)
         page.wait_for_function(
             """() => document.querySelector('[data-testid="footer-version"]')
-                ?.textContent?.trim() === 'DocLenz v1.0.6'""",
+                ?.textContent?.trim() === 'DocLenz v1.0.7'""",
             timeout=20_000,
         )
         home_footer = page.locator('[data-testid="footer-version"]').inner_text().strip()
-        assert home_footer == "DocLenz v1.0.6", home_footer
+        assert home_footer == "DocLenz v1.0.7", home_footer
 
         page.goto(UI_BASE + "/settings", wait_until="domcontentloaded")
         page.wait_for_selector(".app-shell .topbar", timeout=20_000)
@@ -13164,21 +13172,21 @@ def s109_imp23_version_103(ctx: BatteryContext) -> dict[str, Any]:
         version.wait_for(state="visible", timeout=30_000)
         page.wait_for_function(
             """() => document.querySelector('[data-testid="update-current-version"]')
-                ?.textContent?.trim() === 'Versión actual: v1.0.6'""",
+                ?.textContent?.trim() === 'Versión actual: v1.0.7'""",
             timeout=30_000,
         )
-        assert version.inner_text().strip() == "Versión actual: v1.0.6"
+        assert version.inner_text().strip() == "Versión actual: v1.0.7"
 
         _language(page, "English")
         page.wait_for_function("() => document.documentElement.lang === 'en'")
         page.wait_for_function(
             """() => document.querySelector('[data-testid="update-current-version"]')
-                ?.textContent?.trim() === 'Current version: v1.0.6'""",
+                ?.textContent?.trim() === 'Current version: v1.0.7'""",
             timeout=30_000,
         )
-        assert version.inner_text().strip() == "Current version: v1.0.6"
+        assert version.inner_text().strip() == "Current version: v1.0.7"
         assert page.locator('[data-testid="footer-version"]').inner_text().strip() == (
-            "DocLenz v1.0.6"
+            "DocLenz v1.0.7"
         )
         _language(page, "Español")
         page.wait_for_function("() => document.documentElement.lang === 'es'")
@@ -13187,11 +13195,11 @@ def s109_imp23_version_103(ctx: BatteryContext) -> dict[str, Any]:
             server_errors_before
         )
         return {
-            "health_version": "1.0.6",
+            "health_version": "1.0.7",
             "login_footer": login_footer,
             "home_footer": home_footer,
-            "system_version_es": "Versión actual: v1.0.6",
-            "system_version_en": "Current version: v1.0.6",
+            "system_version_es": "Versión actual: v1.0.7",
+            "system_version_en": "Current version: v1.0.7",
         }
     finally:
         context.close()

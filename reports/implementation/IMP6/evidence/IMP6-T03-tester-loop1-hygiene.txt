@@ -1,3 +1,0 @@
-IMP6-T03 — check-hygiene.py final tras la re-verificación (HEAD 9bf4c6a)
-
-check-hygiene: 0 findings (P4=0, no secrets or prohibited indexed files)

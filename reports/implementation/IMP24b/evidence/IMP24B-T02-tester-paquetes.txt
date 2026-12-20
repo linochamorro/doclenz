@@ -1,7 +1,0 @@
-dist-releases entries: 2
-doclenz-installer-v1.0.6.zip | 1051215 B | 27d7429dde1f44f74ba3b0adb6cd927a805dd09c2e8cab3ad764e478bf4ca7fe
-doclenz-update-v1.0.6.zip | 1052751 B | 65695fc7ae86c89cbececde590c036147f23df4624b3eff3e36c057abaa8e042
-update: entries=118 files=117 manifest=1.0.6 VERSION=1.0.6 hashes=117/117 excluded_absent=True
-tools/dist entries: tools/dist/Detener-DocLenz.bat, tools/dist/Iniciar-DocLenz.bat, tools/dist/Iniciar-DocLenz.vbs, tools/dist/README-INSTALACION.txt, tools/dist/apply-update.ps1
-installer: entries=4 payload_bytes=1052751 payload_sha256=65695fc7ae86c89cbececde590c036147f23df4624b3eff3e36c057abaa8e042 identical=True
-markers: backend_receipt_display_title=True, backend_receipt_field_values=True, backend_routes_field_exact=True, backend_run_exact_search=True, backend_run_structured_search=True, frontend_bundle_search_exact=True, frontend_bundle_search_field=True, frontend_bundle_update_progress=True, readme_field_selector=True, readme_v106=True

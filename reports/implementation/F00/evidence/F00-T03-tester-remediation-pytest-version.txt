@@ -1,4 +1,0 @@
-pyproject constraint: pytest>=9.0.3,<10.0
-uv.lock resolved version: 9.2.0
-installed command: uv run --project backend pytest --version
-installed version: pytest 9.2.0

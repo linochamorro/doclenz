@@ -1,3 +1,0 @@
-COMMAND: uv run --project backend mypy --config-file backend/pyproject.toml backend/app tools/scripts
-Success: no issues found in 5 source files
-EXIT: 0

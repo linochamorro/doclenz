@@ -1,9 +1,0 @@
-IMP13-T02 · Pase B · suite frontend completa
-
-Comando: pnpm test (desde `frontend/`)
-Resultado final:
-  Test Files  72 passed (72)
-       Tests  572 passed (572)
-
-Incremento: +14 pruebas (10 UI + 4 API) y +2 archivos respecto al cierre del
-Pase A (70/558). Sin regresiones en las 70 suites previas.

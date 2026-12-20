@@ -1,4 +1,0 @@
-font_size=80; recognized=atencin | nio
-font_size=120; recognized=atencin | nio
-font_size=160; recognized=atencin | nio
-

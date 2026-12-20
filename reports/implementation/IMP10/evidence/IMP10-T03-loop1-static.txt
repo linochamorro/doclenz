@@ -1,5 +1,0 @@
-# IMP10-T03 Loop 1 — estáticos backend
-# Comando (workdir backend): uv run ruff check .
-All checks passed!
-# Comando (workdir backend): uv run mypy --strict app
-Success: no issues found in 87 source files

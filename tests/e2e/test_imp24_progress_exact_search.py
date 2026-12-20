@@ -4,9 +4,10 @@
   aislado (SQLite/almacen bajo `tests/.tmp`, sin mocks de API): par con y sin
   tilde, exclusion de resultados solo-OCR/semanticos, resaltado exacto, filtros,
   paginacion, persistencia con «Atras», edicion en lote y ES/EN/360 px.
-- CA-01/CA-03: actualizacion real en 1 solo paso v1.0.5 -> v1.0.6 en copia
+- CA-01/CA-03: actualizacion real en 1 solo paso v1.0.6 -> v1.0.7 en copia
   aislada equivalente desde el payload embebido del instalador final
-  `dist-releases/doclenz-installer-v1.0.6.zip`, con la barra de progreso real
+  `dist-releases/doclenz-installer-v1.0.7.zip`, con la barra de progreso real,
+  recarga automatica real y banner restaurado tras la recarga
   (<progress> 15 -> 40 -> 45-90 -> 100, ARIA, boton deshabilitado tras exito,
   ES/EN, Claro/Oscuro y 360 px), worker instalado sustituido por centinela,
   reinicio silencioso, datos intactos y busqueda exacta tras el reinicio.
@@ -62,15 +63,15 @@ EVIDENCE_DIR = (
 )
 EVIDENCE_PREFIX = os.environ.get("DOCLENZ_IMP24_EVIDENCE_PREFIX", "IMP24-T03-tester")
 
-_EXPECTED_VERSION = "1.0.6"
-_EXPECTED_VERSION_BEFORE = "1.0.5"
-_EXPECTED_VERSION_AFTER = "1.0.6"
-_FINAL_INSTALLER_NAME = "doclenz-installer-v1.0.6.zip"
-_FINAL_INSTALLER_BYTES = 1_051_215
-_FINAL_INSTALLER_SHA256 = "27d7429dde1f44f74ba3b0adb6cd927a805dd09c2e8cab3ad764e478bf4ca7fe"
-_FINAL_UPDATE_NAME = "doclenz-update-v1.0.6.zip"
-_FINAL_UPDATE_BYTES = 1_052_751
-_FINAL_UPDATE_SHA256 = "65695fc7ae86c89cbececde590c036147f23df4624b3eff3e36c057abaa8e042"
+_EXPECTED_VERSION = "1.0.7"
+_EXPECTED_VERSION_BEFORE = "1.0.6"
+_EXPECTED_VERSION_AFTER = "1.0.7"
+_FINAL_INSTALLER_NAME = "doclenz-installer-v1.0.7.zip"
+_FINAL_INSTALLER_BYTES = 1_051_350
+_FINAL_INSTALLER_SHA256 = "ab0fcac7b43cec7daf5e99db8c0dc37ff26232e10e36bed5f454fa801e70670c"
+_FINAL_UPDATE_NAME = "doclenz-update-v1.0.7.zip"
+_FINAL_UPDATE_BYTES = 1_052_901
+_FINAL_UPDATE_SHA256 = "a8b5a5f3d851e7e913322f54ca6fb4f23c1d05896dd42f4c652f31ac213f8a9c"
 _ACCENTED_ISSUER = "BOTICA PRÓCERES FARMA"
 _PLAIN_ISSUER = "BOTICA PROCERES FARMA"
 _NOISE_ISSUER = "EMISOR DISTINTO S.A.C."
@@ -443,7 +444,7 @@ def _seed_isolated_production(workdir: Path, *, port: int) -> dict[str, Any]:
         except (httpx.HTTPError, ValueError):
             pass
         time.sleep(0.25)
-    assert health is not None, "health did not return version 1.0.6"
+    assert health is not None, "health did not return version 1.0.7"
     return {
         "app_root": app_root,
         "data_dir": data_dir,
@@ -1087,7 +1088,7 @@ def test_imp24_ca02_exact_search_live_playwright() -> None:
     not _WINDOWS_READY,
     reason="Actualizacion real aislada CA-01/CA-03 solo disponible en Windows",
 )
-def test_imp24_ca01_ca03_real_update_v105_to_v106_progress_360_dark_en() -> None:
+def test_imp24_ca01_ca03_real_update_v106_to_v107_progress_360_dark_en() -> None:
     port = _free_port()
     workdir = TESTS_TMP / f"imp24-ca03-{uuid4().hex[:10]}"
     origin = f"http://127.0.0.1:{port}"
@@ -1271,6 +1272,10 @@ def test_imp24_ca01_ca03_real_update_v105_to_v106_progress_360_dark_en() -> None
                     f"{EVIDENCE_PREFIX}-ca01-update-inspect-360x800-dark-en.png",
                     replacements,
                 )
+                page.add_init_script(
+                    "sessionStorage.setItem('doclenz.e2eReloadCount', "
+                    "String(Number(sessionStorage.getItem('doclenz.e2eReloadCount') || '0') + 1));"
+                )
 
                 apply_button.click()
                 dialog = page.locator('[data-testid="settings-update-confirm-dialog"]')
@@ -1371,61 +1376,62 @@ def test_imp24_ca01_ca03_real_update_v105_to_v106_progress_360_dark_en() -> None
                 main_window_handle = imp23b._main_window_handle(new_pid)
                 assert main_window_handle == 0
 
-                page.wait_for_selector(
-                    '[data-testid="update-applied"]', state="visible", timeout=120_000
-                )
+                # Recarga automatica real al confirmar el 100 % y aviso restaurado.
                 page.wait_for_function(
-                    """() => {
-                        const bar = document.querySelector('[data-testid="update-progress-bar"]');
-                        return !!bar && Number(bar.value) === 100
-                            && bar.getAttribute('aria-valuenow') === '100';
-                    }""",
+                    "() => Number(sessionStorage.getItem('doclenz.e2eReloadCount') || '0') >= 1",
+                    timeout=90_000,
+                )
+                reload_count = {
+                    "count": int(
+                        page.evaluate(
+                            "() => Number(sessionStorage.getItem('doclenz.e2eReloadCount') || '0')"
+                        )
+                    )
+                }
+                assert reload_count["count"] >= 1, "el navegador no se recargo automaticamente"
+                auto_reload_observed = True
+                page.wait_for_load_state("domcontentloaded", timeout=60_000)
+                page.wait_for_selector(".app-shell .topbar", timeout=30_000)
+                assert page.url == origin + "/settings", page.url
+                page.locator("#settings-tab-system").click()
+                page.locator("#settings-panel-system").wait_for(state="visible", timeout=30_000)
+                applied_banner = page.locator('[data-testid="update-applied"]')
+                applied_banner.wait_for(state="visible", timeout=60_000)
+                assert applied_banner.inner_text().strip() == (
+                    f"Update applied. New version: v{_EXPECTED_VERSION_AFTER}."
+                )
+                assert page.locator('[data-testid="update-apply"]').is_disabled() is True
+                assert page.locator('[data-testid="update-progress-bar"]').count() == 0
+                assert page.evaluate(
+                    "() => sessionStorage.getItem('doclenz.updateAppliedNotice.v1')"
+                ) is None
+                current_version.wait_for(state="visible", timeout=30_000)
+                page.wait_for_function(
+                    """(wanted) => document.querySelector('[data-testid="update-current-version"]')
+                        ?.textContent?.trim() === wanted""",
+                    arg=f"Current version: v{_EXPECTED_VERSION_AFTER}",
                     timeout=30_000,
                 )
-                completed_metrics = page.evaluate(
-                    """() => {
-                        const box = document.querySelector('[data-testid="update-restarting"]');
-                        const bar = box.querySelector('[data-testid="update-progress-bar"]');
-                        const applied = document.querySelector('[data-testid="update-applied"]');
-                        const applyBtn = document.querySelector('[data-testid="update-apply"]');
-                        return {
-                            stage: box.getAttribute('data-stage'),
-                            value: Number(bar.value),
-                            max: Number(bar.max),
-                            ariaNow: bar.getAttribute('aria-valuenow'),
-                            ariaMin: bar.getAttribute('aria-valuemin'),
-                            ariaMax: bar.getAttribute('aria-valuemax'),
-                            ariaLabel: bar.getAttribute('aria-label'),
-                            role: box.getAttribute('role'),
-                            live: box.getAttribute('aria-live'),
-                            label: box.querySelector('[data-testid="update-progress-label"]').textContent.trim(),
-                            banner: applied ? applied.textContent.trim() : '',
-                            applyDisabled: applyBtn ? applyBtn.disabled : false,
-                            overflow: Math.max(
-                                document.documentElement.scrollWidth - document.documentElement.clientWidth,
-                                document.body.scrollWidth - document.body.clientWidth,
-                            ),
-                        };
-                    }"""
+                system_after = current_version.inner_text().strip()
+                assert system_after == f"Current version: v{_EXPECTED_VERSION_AFTER}"
+                page.wait_for_function(
+                    """(wanted) => document.querySelector('[data-testid="footer-version"]')
+                        ?.textContent?.trim() === wanted""",
+                    arg=f"DocLenz v{_EXPECTED_VERSION_AFTER}",
+                    timeout=30_000,
                 )
-                assert completed_metrics["stage"] == "completed", completed_metrics
-                assert completed_metrics["value"] == 100
-                assert completed_metrics["max"] == 100
-                assert completed_metrics["ariaNow"] == "100"
-                assert completed_metrics["ariaMin"] == "0"
-                assert completed_metrics["ariaMax"] == "100"
-                assert completed_metrics["ariaLabel"] == "Update progress"
-                assert completed_metrics["role"] == "status"
-                assert completed_metrics["live"] == "polite"
-                assert completed_metrics["label"] == "Update completed (100 %)."
-                assert completed_metrics["banner"] == (
-                    f"Update applied. New version: v{_EXPECTED_VERSION_AFTER}."
-                ), completed_metrics
-                assert completed_metrics["applyDisabled"] is True
-                assert completed_metrics["overflow"] <= 0, completed_metrics
-                assert apply_button.is_disabled()
+                footer_after_reload = page.locator('[data-testid="footer-version"]').inner_text().strip()
+                assert footer_after_reload == f"DocLenz v{_EXPECTED_VERSION_AFTER}"
+                captures["banner_after_reload_360_dark_en"] = _screenshot(
+                    page,
+                    f"{EVIDENCE_PREFIX}-ca03-banner-after-reload-360x800-dark-en.png",
+                    replacements,
+                )
 
-                progress_log = page.evaluate("() => window.__imp24Progress || []")
+                progress_log = page.evaluate(
+                    "(key) => JSON.parse(sessionStorage.getItem(key) || '[]')",
+                    imp23b._PROGRESS_LOG_KEY,
+                )
                 assert progress_log, "progress observer captured no mutations"
                 for entry in progress_log:
                     assert entry["role"] == "status" and entry["live"] == "polite", entry
@@ -1458,32 +1464,9 @@ def test_imp24_ca01_ca03_real_update_v105_to_v106_progress_360_dark_en() -> None
                 idx_wait = progress_log.index(waiting[0])
                 idx100 = progress_log.index(completed[-1])
                 assert idx15 < idx40 < idx_wait < idx100, (idx15, idx40, idx_wait, idx100)
-                captures["progress_completed_360_dark_en"] = _screenshot(
-                    page,
-                    f"{EVIDENCE_PREFIX}-ca01-progress-completed-360x800-dark-en.png",
-                    replacements,
-                )
+                completed_metrics = completed[-1]
 
-                page.wait_for_function(
-                    """(wanted) => document.querySelector('[data-testid="footer-version"]')
-                        ?.textContent?.trim() === wanted""",
-                    arg=f"DocLenz v{_EXPECTED_VERSION_AFTER}",
-                    timeout=30_000,
-                )
-                footer_after_no_reload = (
-                    page.locator('[data-testid="footer-version"]').inner_text().strip()
-                )
-                assert footer_after_no_reload == f"DocLenz v{_EXPECTED_VERSION_AFTER}"
-                page.wait_for_function(
-                    """(wanted) => document.querySelector('[data-testid="update-current-version"]')
-                        ?.textContent?.trim() === wanted""",
-                    arg=f"Current version: v{_EXPECTED_VERSION_AFTER}",
-                    timeout=30_000,
-                )
-                system_after = current_version.inner_text().strip()
-                assert system_after == f"Current version: v{_EXPECTED_VERSION_AFTER}"
-
-                # Comprobacion en Claro/ES a 1440 del bloque completado.
+                # Comprobacion en Claro/ES a 1440 del aviso restaurado tras la recarga.
                 page.set_viewport_size({"width": 1440, "height": 900})
                 theme_switch = page.locator("button.theme-switch")
                 if theme_switch.get_attribute("aria-checked") == "true":
@@ -1493,19 +1476,21 @@ def test_imp24_ca01_ca03_real_update_v105_to_v106_progress_360_dark_en() -> None
                 )
                 _set_language(page, "Español", "es")
                 page.wait_for_function(
-                    """() => document.querySelector('[data-testid="update-progress-label"]')
-                        ?.textContent?.trim() === 'Actualización completada (100 %).'"""
+                    """(wanted) => document.querySelector('[data-testid="update-applied"]')
+                        ?.textContent?.trim() === wanted""",
+                    arg=f"Actualizaci\u00f3n aplicada. Nueva versi\u00f3n: v{_EXPECTED_VERSION_AFTER}.",
+                    timeout=30_000,
                 )
                 light_metrics = page.evaluate(
                     """() => {
-                        const box = document.querySelector('[data-testid="update-restarting"]');
-                        const bar = box.querySelector('[data-testid="update-progress-bar"]');
                         const applied = document.querySelector('[data-testid="update-applied"]');
+                        const applyBtn = document.querySelector('[data-testid="update-apply"]');
+                        const footer = document.querySelector('[data-testid="footer-version"]');
                         return {
-                            value: Number(bar.value),
-                            ariaNow: bar.getAttribute('aria-valuenow'),
-                            ariaLabel: bar.getAttribute('aria-label'),
                             banner: applied ? applied.textContent.trim() : '',
+                            applyDisabled: applyBtn ? applyBtn.disabled : false,
+                            footer: footer ? footer.textContent.trim() : '',
+                            progressBarPresent: !!document.querySelector('[data-testid="update-progress-bar"]'),
                             overflow: Math.max(
                                 document.documentElement.scrollWidth - document.documentElement.clientWidth,
                                 document.body.scrollWidth - document.body.clientWidth,
@@ -1513,15 +1498,16 @@ def test_imp24_ca01_ca03_real_update_v105_to_v106_progress_360_dark_en() -> None
                         };
                     }"""
                 )
-                assert light_metrics["value"] == 100 and light_metrics["ariaNow"] == "100"
-                assert light_metrics["ariaLabel"] == "Progreso de la actualización"
                 assert light_metrics["banner"] == (
-                    f"Actualización aplicada. Nueva versión: v{_EXPECTED_VERSION_AFTER}."
+                    f"Actualizaci\u00f3n aplicada. Nueva versi\u00f3n: v{_EXPECTED_VERSION_AFTER}."
                 )
-                assert light_metrics["overflow"] <= 0
-                captures["progress_completed_1440_light_es"] = _screenshot(
+                assert light_metrics["applyDisabled"] is True
+                assert light_metrics["footer"] == f"DocLenz v{_EXPECTED_VERSION_AFTER}"
+                assert light_metrics["progressBarPresent"] is False
+                assert light_metrics["overflow"] <= 0, light_metrics
+                captures["banner_after_reload_1440_light_es"] = _screenshot(
                     page,
-                    f"{EVIDENCE_PREFIX}-ca01-progress-completed-1440x900-light-es.png",
+                    f"{EVIDENCE_PREFIX}-ca03-banner-after-reload-1440x900-light-es.png",
                     replacements,
                 )
 
@@ -1534,7 +1520,7 @@ def test_imp24_ca01_ca03_real_update_v105_to_v106_progress_360_dark_en() -> None
                     assert target.read_bytes() == content, relative
                 for excluded_name in imp23b._EXCLUDED_DIST_BASENAMES:
                     assert not (app_root / "tools" / "dist" / excluded_name).exists()
-                assert (app_root / "VERSION").read_text(encoding="utf-8") == "1.0.6\n"
+                assert (app_root / "VERSION").read_text(encoding="utf-8") == "1.0.7\n"
                 staging = app_root / ".update-staging"
                 assert not staging.exists() or list(staging.iterdir()) == []
                 assert list(app_root.rglob("update-error.log")) == []
@@ -1724,11 +1710,15 @@ def test_imp24_ca01_ca03_real_update_v105_to_v106_progress_360_dark_en() -> None
                 )
 
                 # IMP24B: busqueda por campo/exacta y resaltado de frase completa
-                # sobre la UI real servida por el servicio reiniciado v1.0.6.
+                # sobre la UI real servida por el servicio reiniciado v1.0.7.
                 page.goto(origin + "/search", wait_until="domcontentloaded")
                 page.wait_for_selector(".search-form", timeout=30_000)
                 assert page.locator("#search-field").is_visible()
                 assert page.locator("#search-exact").is_visible()
+                assert page.locator("#search-phrase").count() == 0
+                assert page.locator("#search-mode").count() == 0
+                assert "Frase exacta" not in page.locator("body").inner_text()
+                assert "Modo" not in page.locator(".search-form").inner_text()
                 page.select_option("#search-field", "issuer_name")
                 page.fill("#search-query", _ACCENTED_ISSUER)
                 page.check("#search-exact")
@@ -1786,7 +1776,7 @@ def test_imp24_ca01_ca03_real_update_v105_to_v106_progress_360_dark_en() -> None
 
         details = {
             "workdir": workdir.relative_to(PROJECT_ROOT).as_posix(),
-            "instalacion": "aislada-equivalente-v1.0.5-desde-payload-embebido-instalador-final",
+            "instalacion": "aislada-equivalente-v1.0.6-desde-payload-embebido-instalador-final",
             "installer_zip": {
                 "name": _FINAL_INSTALLER_NAME,
                 "bytes": _FINAL_INSTALLER_BYTES,
@@ -1842,6 +1832,9 @@ def test_imp24_ca01_ca03_real_update_v105_to_v106_progress_360_dark_en() -> None
                 "waiting_metrics_360_dark_en": waiting_metrics,
                 "completed_metrics_360_dark_en": completed_metrics,
                 "completed_metrics_1440_light_es": light_metrics,
+                "auto_reload_observed": auto_reload_observed,
+                "reload_count": reload_count["count"],
+                "banner_restored_after_reload": True,
                 "observed_log": progress_log,
                 "stages": ["validating:15", "applying:40", "waiting:45-90", "completed:100"],
                 "aria_role_status_live_polite": True,
@@ -1852,9 +1845,8 @@ def test_imp24_ca01_ca03_real_update_v105_to_v106_progress_360_dark_en() -> None
             "system_and_footer": {
                 "login_footer_before": login_footer,
                 "system_before": f"Current version: v{_EXPECTED_VERSION_BEFORE}",
-                "footer_after_no_reload": footer_after_no_reload,
-                "system_after_no_reload": system_after,
-                "footer_after_reload": footer_after,
+                "footer_after_reload": footer_after_reload,
+                "system_after_reload": system_after,
             },
             "exact_search_after_update": {
                 "accented_total": exact_accented["total"],

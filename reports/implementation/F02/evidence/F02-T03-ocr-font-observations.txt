@@ -1,5 +1,0 @@
-font_size=32; recognized='SuizaLabs:atencin,nioy factura'
-font_size=48; recognized='Suiza Labs: atencin, nio y factura'
-font_size=64; recognized='Suiza Labs: atencin, nio y factura'
-font_size=80; recognized='Suiza\na Labs: atencin, nio y factura'
-

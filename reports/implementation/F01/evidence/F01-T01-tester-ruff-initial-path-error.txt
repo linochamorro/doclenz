@@ -1,6 +1,0 @@
-E902 El sistema no puede encontrar la ruta especificada. (os error 3)
---> <WORKSPACE_ROOT>/projects/portfolio/tools\scripts:1:1
-
-Found 1 error.
-
-

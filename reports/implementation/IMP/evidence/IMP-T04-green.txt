@@ -1,4 +1,0 @@
-IMP-T04 — GREEN: batería E2E completa en navegador real
-Escenarios: 31 PASSED / 0 FAILED
-Capturas: 16 / 16
-RED documentado en IMP-T04-red.txt; sin page.route, mocks ni overrides.

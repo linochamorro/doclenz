@@ -1,8 +1,0 @@
-IMP6-T03 — Teardown e higiene final
-
-Verificación en vivo: port 8000: 0 listeners · port 5173: 0 listeners
-Regresión E2E: idem (stop_environment del arnés)
-temporary/: intacto (solo se añade temporary/imp6-t03-tester/)
-docs/images/: restaurado a HEAD tras la regresión (2 capturas regeneradas por el arnés)
-IMP/ e IMP2/: 0 archivos modificados (105 hashes comparados)
-0 git push · sin remoto configurado

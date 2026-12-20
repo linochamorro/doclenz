@@ -1,9 +1,0 @@
-CMD: pnpm.cmd typecheck
-CWD: <PROJECT_ROOT>/frontend
-
-
---- STDERR ---
-$ tsc --noEmit
-
-EXIT=0
-SECONDS=6.58

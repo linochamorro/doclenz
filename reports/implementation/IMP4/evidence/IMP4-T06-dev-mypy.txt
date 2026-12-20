@@ -1,5 +1,0 @@
-IMP4-T06 · Developer · mypy --strict
-Fecha: 2026-11-28
-Comando: cd backend && uv run mypy --strict
-
-Resultado: Success: no issues found in 82 source files

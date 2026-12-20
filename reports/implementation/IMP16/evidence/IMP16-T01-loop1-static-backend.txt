@@ -1,8 +1,0 @@
-=== ruff check (backend app + suites focalizadas) ===
-EXIT=0
-All checks passed!
-
-=== mypy --strict app ===
-EXIT=0
-Success: no issues found in 92 source files
-
