@@ -36,7 +36,7 @@ from app.modules.auth.bootstrap import BootstrapAlreadyConfigured, bootstrap_adm
 EVIDENCE = Path(
     os.environ.get(
         "DOCLENZ_E2E_EVIDENCE_DIR",
-        str(PROJECT_ROOT / "reports" / "implementation" / "IMP5" / "evidence"),
+        str(PROJECT_ROOT / "tests" / ".tmp" / "e2e-evidence"),
     )
 )
 LITERAL_URL = "sqlite:///data/doclenz.db"

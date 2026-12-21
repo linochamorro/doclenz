@@ -52,9 +52,9 @@ except ImportError:  # direct execution
 from playwright.sync_api import sync_playwright
 
 # `OBS-IMP4-02`: las evidencias NUNCA se escriben en `IMP/` ni `IMP2/`.
-# Por defecto van al bloque vigente; se puede cambiar con `--evidence-dir` o
-# con la variable `DOCLENZ_E2E_EVIDENCE_DIR`.
-DEFAULT_EVIDENCE = PROJECT_ROOT / "reports" / "implementation" / "IMP5" / "evidence"
+# Por defecto van a `tests/.tmp/e2e-evidence`; se puede cambiar con
+# `--evidence-dir` o con la variable `DOCLENZ_E2E_EVIDENCE_DIR`.
+DEFAULT_EVIDENCE = PROJECT_ROOT / "tests" / ".tmp" / "e2e-evidence"
 # `IMP8-T01`: el prefijo de las evidencias es configurable para que cada bloque
 # escriba su propio juego (`IMP8-T01-dev-e2e-*`) sin reescribir los anteriores.
 E2E_STEM = os.environ.get("DOCLENZ_E2E_EVIDENCE_STEM", "IMP5-T04-e2e")
@@ -223,7 +223,7 @@ if __name__ == "__main__":
         default=None,
         help=(
             "Directorio de evidencias. Por defecto "
-            "reports/implementation/IMP5/evidence; tambien admite "
+            "tests/.tmp/e2e-evidence; tambien admite "
             "DOCLENZ_E2E_EVIDENCE_DIR."
         ),
     )

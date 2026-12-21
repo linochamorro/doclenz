@@ -1,6 +1,6 @@
 """IMP24B-T02 (CA-01/CA-02): busqueda por campo y exacta en vivo (Playwright real, 0 mocks).
 
-Entorno aislado con backend real `v1.0.7` (SQLite/almacen bajo `tests/.tmp`,
+Entorno aislado con backend real `v1.0.0` (SQLite/almacen bajo `tests/.tmp`,
 puerto efimero), frontend real `frontend/dist`, login real admin/user y datos
 100 % sinteticos creados por API real. Verifica:
 
@@ -63,7 +63,7 @@ EVIDENCE_DIR = (
 )
 EVIDENCE_PREFIX = os.environ.get("DOCLENZ_IMP24B_EVIDENCE_PREFIX", "IMP24B-T02-tester")
 
-_EXPECTED_VERSION = "1.0.7"
+_EXPECTED_VERSION = "1.0.0"
 _ACCENTED_ISSUER = "BOTICA PRÓCERES FARMA"
 _PLAIN_ISSUER = "BOTICA PROCERES FARMA"
 _STALE_TITLE = "Boleta B001-00025891 — BOTICA PRÓCERES FARMA"
@@ -504,7 +504,7 @@ def _seed_isolated_production(workdir: Path, *, port: int) -> dict[str, Any]:
         except (httpx.HTTPError, ValueError):
             pass
         time.sleep(0.25)
-    assert health is not None, "health did not return version 1.0.7"
+    assert health is not None, "health did not return version 1.0.0"
     return {
         "app_root": app_root,
         "data_dir": data_dir,
@@ -781,7 +781,7 @@ def test_imp24b_ca01_ca02_search_field_exact_live_playwright() -> None:
             issue_date="2026-06-27",
             total_amount="130.00",
         )
-        # Estado sintetico equivalente a v1.0.5: `document.title` obsoleto con
+        # Estado sintetico previo: `document.title` obsoleto con
         # "BOTICA PRÓCERES FARMA" mientras el `issuer_name` real no lleva tilde.
         connection = sqlite3.connect(
             f"file:{server['db_file'].as_posix()}?mode=rw", uri=True, timeout=30

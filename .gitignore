@@ -50,6 +50,9 @@ Thumbs.db
 *.log
 *.pid
 
+# Private local harness state (never published).
+.pi/
+
 # Private keys and certificate material.
 *.pem
 *.key

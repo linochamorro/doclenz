@@ -1,15 +1,15 @@
-"""IMP25-T03 (CA-03/CA-05): ciclo real aislado v1.0.6 equivalente -> boleta/Evals
--> update 1.0.7 con recarga automatica real del navegador.
+"""IMP25-T03 (CA-03/CA-05): ciclo real aislado v0.9.9 equivalente -> boleta/Evals
+-> update 1.0.0 con recarga automatica real del navegador.
 
-Extrae el payload embebido v1.0.7 de ``doclenz-installer-v1.0.7.zip`` (sin
+Extrae el payload embebido v1.0.0 de ``doclenz-installer-v1.0.0.zip`` (sin
 tocar la instalacion real), reproduce el layout/whitelist del instalador en
-``tests/.tmp`` con ``VERSION=1.0.6`` (instalacion aislada equivalente a
-v1.0.6) y aplica ``doclenz-update-v1.0.7.zip`` real en un solo paso desde la UI
+``tests/.tmp`` con ``VERSION=0.9.9`` (instalacion aislada equivalente a
+v0.9.9) y aplica ``doclenz-update-v1.0.0.zip`` real en un solo paso desde la UI
 real de Configuracion -> Sistema -> Actualizacion del sistema, con el worker
 instalado sustituido por un centinela. Observa la barra de progreso
 determinada (15 -> 40 -> 45-90 -> 100), el boton deshabilitado tras exito, la
 recarga automatica sin Ctrl+F5 y el aviso restaurado tras la recarga; verifica
-health/Footer/Sistema v1.0.7, ausencia de #search-phrase/#search-mode,
+health/Footer/Sistema v1.0.0, ausencia de #search-phrase/#search-mode,
 busqueda exacta con/sin tilde, datos/usuarios/``.env``/respaldos intactos y
 reinicio silencioso. Playwright real sin mocks; 100 % datos sinteticos.
 """
@@ -52,20 +52,20 @@ EVIDENCE_DIR = (
 )
 EVIDENCE_PREFIX = os.environ.get("DOCLENZ_IMP23B_EVIDENCE_PREFIX", "IMP23B-T02-tester")
 
-_FINAL_INSTALLER_NAME = "doclenz-installer-v1.0.7.zip"
-_FINAL_INSTALLER_BYTES = 1_051_350
-_FINAL_INSTALLER_SHA256 = "ab0fcac7b43cec7daf5e99db8c0dc37ff26232e10e36bed5f454fa801e70670c"
-_EMBEDDED_PAYLOAD_NAME = "doclenz-update-v1.0.7.zip"
-_EMBEDDED_PAYLOAD_BYTES = 1_052_901
+_FINAL_INSTALLER_NAME = "doclenz-installer-v1.0.0.zip"
+_FINAL_INSTALLER_BYTES = 1_051_451
+_FINAL_INSTALLER_SHA256 = "967257bc74a6f4bcafd360118954de172946c28b51e1bb73a7a76e8aa1773b31"
+_EMBEDDED_PAYLOAD_NAME = "doclenz-update-v1.0.0.zip"
+_EMBEDDED_PAYLOAD_BYTES = 1_052_936
 _EMBEDDED_PAYLOAD_SHA256 = (
-    "a8b5a5f3d851e7e913322f54ca6fb4f23c1d05896dd42f4c652f31ac213f8a9c"
+    "0f5900c3aa2830f13f7dcae84df9a7a354897ead28f3ad0a9198dcc6355731b2"
 )
-_FINAL_UPDATE_NAME = "doclenz-update-v1.0.7.zip"
-_FINAL_UPDATE_BYTES = 1_052_901
-_FINAL_UPDATE_SHA256 = "a8b5a5f3d851e7e913322f54ca6fb4f23c1d05896dd42f4c652f31ac213f8a9c"
+_FINAL_UPDATE_NAME = "doclenz-update-v1.0.0.zip"
+_FINAL_UPDATE_BYTES = 1_052_936
+_FINAL_UPDATE_SHA256 = "0f5900c3aa2830f13f7dcae84df9a7a354897ead28f3ad0a9198dcc6355731b2"
 
-_EXPECTED_VERSION_BEFORE = "1.0.6"
-_EXPECTED_VERSION_AFTER = "1.0.7"
+_EXPECTED_VERSION_BEFORE = "0.9.9"
+_EXPECTED_VERSION_AFTER = "1.0.0"
 _EXCLUDED_DIST_BASENAMES = (
     "Generar-Release.bat",
     "Instalar-DocLenz.bat",
@@ -504,11 +504,11 @@ def _child_env(env_values: dict[str, str], *, extra: dict[str, str] | None = Non
 
 
 def _prepare_final_install(workdir: Path, port: int, repo_python: Path) -> dict[str, Any]:
-    """Reproduce en aislamiento el layout del instalador final v1.0.7.
+    """Reproduce en aislamiento el layout del instalador final v1.0.0.
 
-    El payload v1.0.7 se extrae del instalador final y se escribe con
-    ``VERSION=1.0.6`` para representar una instalacion aislada equivalente a
-    v1.0.6 lista para actualizar directo a v1.0.7 en un solo paso.
+    El payload v1.0.0 se extrae del instalador final y se escribe con
+    ``VERSION=0.9.9`` para representar una instalacion aislada equivalente a
+    v0.9.9 lista para actualizar directo a v1.0.0 en un solo paso.
     """
 
     workdir.mkdir(parents=True, exist_ok=True)
@@ -546,7 +546,7 @@ def _prepare_final_install(workdir: Path, port: int, repo_python: Path) -> dict[
         manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
         assert len(names) == 118 and len(manifest["files"]) == 117
         assert manifest["version"] == _EXPECTED_VERSION_AFTER
-        assert archive.read("VERSION") == b"1.0.7\n"
+        assert archive.read("VERSION") == b"1.0.0\n"
         assert "tools/dist/README-INSTALACION.txt" in names
         for excluded in _EXCLUDED_DIST_BASENAMES:
             assert f"tools/dist/{excluded}" not in names, excluded
@@ -563,7 +563,7 @@ def _prepare_final_install(workdir: Path, port: int, repo_python: Path) -> dict[
             target = app_root / Path(*parts)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
-    # Instalacion aislada equivalente a v1.0.6 (antes de la actualizacion).
+    # Instalacion aislada equivalente a v0.9.9 (antes de la actualizacion).
     (app_root / "VERSION").write_text(f"{_EXPECTED_VERSION_BEFORE}\n", encoding="utf-8")
 
     update_copy = workdir / _FINAL_UPDATE_NAME
@@ -1263,7 +1263,7 @@ def test_imp24_ca03_clean_install_v106_boleta_evals_update_v107() -> None:
                 worker_marker = app_root / "data" / "installed-worker-used.txt"
                 assert not worker_marker.exists()
 
-                # --- Actualizacion real v1.0.6 -> v1.0.7 desde la UI ---
+                # --- Actualizacion real v0.9.9 -> v1.0.0 desde la UI ---
                 page.goto(origin + "/settings", wait_until="domcontentloaded")
                 page.wait_for_selector(".app-shell .topbar", timeout=30_000)
                 page.locator("#settings-tab-system").click()
@@ -1564,7 +1564,7 @@ def test_imp24_ca03_clean_install_v106_boleta_evals_update_v107() -> None:
                     assert target.read_bytes() == content, relative
                 for excluded_name in _EXCLUDED_DIST_BASENAMES:
                     assert not (app_root / "tools" / "dist" / excluded_name).exists()
-                assert (app_root / "VERSION").read_text(encoding="utf-8") == "1.0.7\n"
+                assert (app_root / "VERSION").read_text(encoding="utf-8") == "1.0.0\n"
                 staging = app_root / ".update-staging"
                 assert not staging.exists() or list(staging.iterdir()) == []
                 assert list(app_root.rglob("update-error.log")) == []
@@ -1660,7 +1660,7 @@ def test_imp24_ca03_clean_install_v106_boleta_evals_update_v107() -> None:
                     accent_pair["plain"]["document_id"],
                 } <= non_exact_ids, non_exact
 
-                # IMP24B: busqueda por campo/exacta y titulo coherente tras 1.0.6.
+                # IMP24B: busqueda por campo/exacta y titulo coherente tras 0.9.9.
                 field_exact = expect(
                     admin.request(
                         "POST",
@@ -1765,7 +1765,7 @@ def test_imp24_ca03_clean_install_v106_boleta_evals_update_v107() -> None:
                 )
 
                 # IMP24B: busqueda por campo/exacta y resaltado de frase completa
-                # sobre la UI real del servicio reiniciado v1.0.6.
+                # sobre la UI real del servicio reiniciado v0.9.9.
                 page.set_viewport_size({"width": 1440, "height": 900})
                 page.goto(origin + "/search", wait_until="domcontentloaded")
                 page.wait_for_selector(".search-form", timeout=30_000)
@@ -1849,7 +1849,7 @@ def test_imp24_ca03_clean_install_v106_boleta_evals_update_v107() -> None:
 
         details = {
             "workdir": workdir.relative_to(PROJECT_ROOT).as_posix(),
-            "instalacion": "aislada-equivalente-v1.0.6-desde-payload-embebido-instalador-final",
+            "instalacion": "aislada-equivalente-v0.9.9-desde-payload-embebido-instalador-final",
             "installer_zip": {
                 "name": _FINAL_INSTALLER_NAME,
                 "bytes": _FINAL_INSTALLER_BYTES,
@@ -1858,7 +1858,7 @@ def test_imp24_ca03_clean_install_v106_boleta_evals_update_v107() -> None:
                     "name": _EMBEDDED_PAYLOAD_NAME,
                     "bytes": _EMBEDDED_PAYLOAD_BYTES,
                     "sha256": _EMBEDDED_PAYLOAD_SHA256,
-                    "manifest_version": "1.0.7",
+                    "manifest_version": "1.0.0",
                     "entries": 118,
                     "files": 117,
                     "identical_to_update": True,
@@ -1868,7 +1868,7 @@ def test_imp24_ca03_clean_install_v106_boleta_evals_update_v107() -> None:
                 "name": _FINAL_UPDATE_NAME,
                 "bytes": _FINAL_UPDATE_BYTES,
                 "sha256": _FINAL_UPDATE_SHA256,
-                "manifest_version": "1.0.7",
+                "manifest_version": "1.0.0",
                 "entries": 118,
                 "files": 117,
             },

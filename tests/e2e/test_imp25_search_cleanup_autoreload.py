@@ -1,6 +1,6 @@
 """IMP25-T03 (CA-01..CA-05): E2E real de /search simplificado, «Limpiar filtros»,
 Cache-Control de index.html, recarga automatica tras actualizar y ciclo real
-aislado v1.0.6 -> v1.0.7 con el payload embebido del instalador final.
+aislado v0.9.9 -> v1.0.0 con el payload embebido del instalador final.
 
 Playwright real (Edge/Chromium headless) sin mocks de API ni `page.route`;
 100 % datos sinteticos bajo `tests/.tmp`; teardown completo sin tocar la
@@ -513,8 +513,8 @@ def test_imp25_real_managed_update_v106_to_v107_autoreload() -> None:
         assert update_copy.read_bytes() == installer_payload(installer_source)
         with zipfile.ZipFile(update_copy) as archive:
             manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
-            assert manifest["version"] == "1.0.7"
-            assert archive.read("VERSION") == b"1.0.7\n"
+            assert manifest["version"] == "1.0.0"
+            assert archive.read("VERSION") == b"1.0.0\n"
             assert len(archive.namelist()) == 118 and len(manifest["files"]) == 117
             expected_worker = archive.read("tools/dist/apply-update.ps1")
             expected_tools_dist = {
@@ -532,7 +532,7 @@ def test_imp25_real_managed_update_v106_to_v107_autoreload() -> None:
         preexisting_backup_before = (
             backups / "doclenz-backup-20260101-01.zip"
         ).read_bytes()
-        assert (app_root / "VERSION").read_text(encoding="utf-8") == "1.0.6\n"
+        assert (app_root / "VERSION").read_text(encoding="utf-8") == "0.9.9\n"
 
         child_env = imp23b._child_env(root["env_values"])
         assert child_env.get("HF_HUB_OFFLINE") == "1"
@@ -541,13 +541,13 @@ def test_imp25_real_managed_update_v106_to_v107_autoreload() -> None:
 
         launch = imp23b._launch_vbs(root, workdir, child_env)
         health_before, health_before_seconds = imp23b._wait_health(
-            origin, "1.0.6", 90.0
+            origin, "0.9.9", 90.0
         )
         assert health_before == {
             "status": "ok",
             "db_backend": "sqlite",
             "llm_enabled": False,
-            "version": "1.0.6",
+            "version": "0.9.9",
         }, health_before
         pids = imp23b._netstat_listening_pids(port)
         assert pids, "el lanzador VBS no inicio el servidor"
@@ -594,12 +594,12 @@ def test_imp25_real_managed_update_v106_to_v107_autoreload() -> None:
                 page.wait_for_selector("footer.footer", timeout=30_000)
                 assert (
                     page.locator('[data-testid="footer-version"]').inner_text().strip()
-                    == "DocLenz v1.0.6"
+                    == "DocLenz v0.9.9"
                 )
                 imp23b._login_ui(page, origin)
                 page.wait_for_function(
                     """() => document.querySelector('[data-testid="footer-version"]')
-                        ?.textContent?.trim() === 'DocLenz v1.0.6'""",
+                        ?.textContent?.trim() === 'DocLenz v0.9.9'""",
                     timeout=30_000,
                 )
                 page.goto(origin + "/settings", wait_until="domcontentloaded")
@@ -612,10 +612,10 @@ def test_imp25_real_managed_update_v106_to_v107_autoreload() -> None:
                 current_version.wait_for(state="visible", timeout=30_000)
                 page.wait_for_function(
                     """() => document.querySelector('[data-testid="update-current-version"]')
-                        ?.textContent?.trim() === 'Versión actual: v1.0.6'""",
+                        ?.textContent?.trim() === 'Versión actual: v0.9.9'""",
                     timeout=30_000,
                 )
-                assert current_version.inner_text().strip() == "Versión actual: v1.0.6"
+                assert current_version.inner_text().strip() == "Versión actual: v0.9.9"
 
                 # La UI de /search ya es la nueva (sin controles retirados).
                 page.goto(origin + "/search", wait_until="domcontentloaded")
@@ -628,7 +628,7 @@ def test_imp25_real_managed_update_v106_to_v107_autoreload() -> None:
                 assert "Frase exacta" not in page.locator(".view").inner_text()
                 assert "Modo" not in page.locator(".view").inner_text()
 
-                # Actualización real gestionada v1.0.6 -> v1.0.7 en un paso.
+                # Actualización real gestionada v0.9.9 -> v1.0.0 en un paso.
                 page.goto(origin + "/settings", wait_until="domcontentloaded")
                 page.wait_for_selector(".app-shell .topbar", timeout=30_000)
                 page.locator("#settings-tab-system").click()
@@ -656,8 +656,8 @@ def test_imp25_real_managed_update_v106_to_v107_autoreload() -> None:
                 inspect_body = inspected.json()
                 assert inspect_body == {
                     "valid": True,
-                    "current_version": "1.0.6",
-                    "target_version": "1.0.7",
+                    "current_version": "0.9.9",
+                    "target_version": "1.0.0",
                     "file_count": expected_files,
                     "total_bytes": expected_bytes,
                     "sha256_verified": True,
@@ -667,8 +667,8 @@ def test_imp25_real_managed_update_v106_to_v107_autoreload() -> None:
                 card = page.locator('[data-testid="update-inspect-card"]')
                 card.wait_for(state="visible", timeout=30_000)
                 card_text = card.inner_text()
-                assert "doclenz-update-v1.0.7.zip" in card_text
-                assert "v1.0.6 → v1.0.7" in card_text
+                assert "doclenz-update-v1.0.0.zip" in card_text
+                assert "v0.9.9 → v1.0.0" in card_text
                 assert f"{expected_files} archivos" in card_text
                 assert "Integridad SHA-256 verificada" in card_text
                 assert apply_button.is_enabled() is True
@@ -692,8 +692,8 @@ def test_imp25_real_managed_update_v106_to_v107_autoreload() -> None:
                 applied_body = applied_response.json()
                 assert applied_body == {
                     "status": "restarting",
-                    "previous_version": "1.0.6",
-                    "target_version": "1.0.7",
+                    "previous_version": "0.9.9",
+                    "target_version": "1.0.0",
                     "backup_created": True,
                     "restart_required": True,
                 }, applied_body
@@ -741,13 +741,13 @@ def test_imp25_real_managed_update_v106_to_v107_autoreload() -> None:
                 old_process_exit_seconds = round(time.monotonic() - death_started, 3)
                 assert not imp23b._process_exists(old_pid), "old server PID did not exit"
                 health_after, relaunch_seconds = imp23b._wait_health(
-                    origin, "1.0.7", 90.0
+                    origin, "1.0.0", 90.0
                 )
                 assert health_after == {
                     "status": "ok",
                     "db_backend": "sqlite",
                     "llm_enabled": False,
-                    "version": "1.0.7",
+                    "version": "1.0.0",
                 }, health_after
                 new_pids = imp23b._netstat_listening_pids(port)
                 assert new_pids and old_pid not in new_pids, (old_pid, new_pids)
@@ -774,7 +774,7 @@ def test_imp25_real_managed_update_v106_to_v107_autoreload() -> None:
                 applied_banner = page.locator('[data-testid="update-applied"]')
                 applied_banner.wait_for(state="visible", timeout=60_000)
                 assert applied_banner.inner_text().strip() == (
-                    "Actualización aplicada. Nueva versión: v1.0.7."
+                    "Actualización aplicada. Nueva versión: v1.0.0."
                 )
                 assert page.locator('[data-testid="update-apply"]').is_disabled() is True
                 assert page.locator('[data-testid="update-progress-bar"]').count() == 0
@@ -783,18 +783,18 @@ def test_imp25_real_managed_update_v106_to_v107_autoreload() -> None:
                 ) is None
                 page.wait_for_function(
                     """() => document.querySelector('[data-testid="update-current-version"]')
-                        ?.textContent?.trim() === 'Versión actual: v1.0.7'""",
+                        ?.textContent?.trim() === 'Versión actual: v1.0.0'""",
                     timeout=30_000,
                 )
-                assert current_version.inner_text().strip() == "Versión actual: v1.0.7"
+                assert current_version.inner_text().strip() == "Versión actual: v1.0.0"
                 page.wait_for_function(
                     """() => document.querySelector('[data-testid="footer-version"]')
-                        ?.textContent?.trim() === 'DocLenz v1.0.7'""",
+                        ?.textContent?.trim() === 'DocLenz v1.0.0'""",
                     timeout=30_000,
                 )
                 assert (
                     page.locator('[data-testid="footer-version"]').inner_text().strip()
-                    == "DocLenz v1.0.7"
+                    == "DocLenz v1.0.0"
                 )
 
                 # Progreso real 15 -> 40 -> 45-90 -> 100 observado y persistido
@@ -876,7 +876,7 @@ def test_imp25_real_managed_update_v106_to_v107_autoreload() -> None:
             assert target.read_bytes() == content, relative
         for excluded_name in imp23b._EXCLUDED_DIST_BASENAMES:
             assert not (app_root / "tools" / "dist" / excluded_name).exists(), excluded_name
-        assert (app_root / "VERSION").read_text(encoding="utf-8") == "1.0.7\n"
+        assert (app_root / "VERSION").read_text(encoding="utf-8") == "1.0.0\n"
         staging = app_root / ".update-staging"
         assert not staging.exists() or list(staging.iterdir()) == []
         assert list(app_root.rglob("update-error.log")) == []
@@ -906,7 +906,7 @@ def test_imp25_real_managed_update_v106_to_v107_autoreload() -> None:
             admin.request("GET", "/api/v1/settings/update/status"), 200
         ).json()
         assert status_after == {
-            "current_version": "1.0.7",
+            "current_version": "1.0.0",
             "update_supported": True,
             "last_update_status": "applied",
         }, status_after
@@ -968,6 +968,6 @@ def installer_payload(installer: Path) -> bytes:
             "Instalar-DocLenz.bat",
             "scripts/install-doclenz.ps1",
             "README-INSTALACION.txt",
-            "doclenz-update-v1.0.7.zip",
+            "doclenz-update-v1.0.0.zip",
         }, sorted(names)
-        return archive.read("doclenz-update-v1.0.7.zip")
+        return archive.read("doclenz-update-v1.0.0.zip")

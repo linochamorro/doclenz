@@ -44,15 +44,15 @@ EVIDENCE_DIR = (
     else None
 )
 EVIDENCE_PREFIX = os.environ.get("DOCLENZ_IMP23_EVIDENCE_PREFIX", "IMP23-T03-tester")
-_EXPECTED_VERSION = "1.0.7"
-# Payload embebido v1.0.7 dentro del instalador final doclenz-installer-v1.0.7.zip
-# (identico byte a byte a doclenz-update-v1.0.7.zip).
-_UPDATE_ZIP_NAME = "doclenz-update-v1.0.7.zip"
-_UPDATE_ZIP_BYTES = 1_052_901
-_UPDATE_ZIP_SHA256 = "a8b5a5f3d851e7e913322f54ca6fb4f23c1d05896dd42f4c652f31ac213f8a9c"
-_INSTALLER_ZIP_NAME = "doclenz-installer-v1.0.7.zip"
-_INSTALLER_ZIP_BYTES = 1_051_350
-_INSTALLER_ZIP_SHA256 = "ab0fcac7b43cec7daf5e99db8c0dc37ff26232e10e36bed5f454fa801e70670c"
+_EXPECTED_VERSION = "1.0.0"
+# Payload embebido v1.0.0 dentro del instalador final doclenz-installer-v1.0.0.zip
+# (identico byte a byte a doclenz-update-v1.0.0.zip).
+_UPDATE_ZIP_NAME = "doclenz-update-v1.0.0.zip"
+_UPDATE_ZIP_BYTES = 1_052_936
+_UPDATE_ZIP_SHA256 = "0f5900c3aa2830f13f7dcae84df9a7a354897ead28f3ad0a9198dcc6355731b2"
+_INSTALLER_ZIP_NAME = "doclenz-installer-v1.0.0.zip"
+_INSTALLER_ZIP_BYTES = 1_051_451
+_INSTALLER_ZIP_SHA256 = "967257bc74a6f4bcafd360118954de172946c28b51e1bb73a7a76e8aa1773b31"
 
 # Credenciales y secreto 100 % sinteticos, armados por fragmentos.
 _ADMIN_PASSWORD = "Imp23" + "Admin#" + "2026" + "Synth!"
@@ -1615,7 +1615,7 @@ def test_imp24_ca05_real_update_106_to_107_with_dist_releases_zip() -> None:
             str(workdir): "<WORKDIR>",
             origin: "<ISO_ORIGIN>",
         }
-        (app_root / "VERSION").write_text("1.0.6\n", encoding="utf-8")
+        (app_root / "VERSION").write_text("0.9.9\n", encoding="utf-8")
         (app_root / ".backups").mkdir()
         repo_ocr_dir = PROJECT_ROOT / "data" / "models" / "ocr"
         isolated_ocr = app_root / "data" / "models" / "ocr"
@@ -1635,7 +1635,7 @@ def test_imp24_ca05_real_update_106_to_107_with_dist_releases_zip() -> None:
             names = set(archive.namelist())
             manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
             assert manifest["version"] == _EXPECTED_VERSION
-            assert archive.read("VERSION") == b"1.0.7\n"
+            assert archive.read("VERSION") == b"1.0.0\n"
             assert "backend/app/adapters/embeddings/model_assets.py" in names
             assert "tools/dist/Iniciar-DocLenz.vbs" in names
             assert "tools/dist/Detener-DocLenz.bat" in names
@@ -1729,12 +1729,12 @@ def test_imp24_ca05_real_update_106_to_107_with_dist_releases_zip() -> None:
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         old_pid = old_process.pid
-        health_before, before_seconds = _wait_health(origin, "1.0.6", 60.0)
+        health_before, before_seconds = _wait_health(origin, "0.9.9", 60.0)
         assert health_before == {
             "status": "ok",
             "db_backend": "sqlite",
             "llm_enabled": False,
-            "version": "1.0.6",
+            "version": "0.9.9",
         }
 
         admin = ApiClient.login(origin, ADMIN_USERNAME, _ADMIN_PASSWORD)
@@ -1749,7 +1749,7 @@ def test_imp24_ca05_real_update_106_to_107_with_dist_releases_zip() -> None:
         assert response.status == 200, (response.status, response.text()[:400])
         assert response.json() == {
             "status": "restarting",
-            "previous_version": "1.0.6",
+            "previous_version": "0.9.9",
             "target_version": _EXPECTED_VERSION,
             "backup_created": True,
             "restart_required": True,

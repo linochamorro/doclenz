@@ -4,9 +4,9 @@
   aislado (SQLite/almacen bajo `tests/.tmp`, sin mocks de API): par con y sin
   tilde, exclusion de resultados solo-OCR/semanticos, resaltado exacto, filtros,
   paginacion, persistencia con «Atras», edicion en lote y ES/EN/360 px.
-- CA-01/CA-03: actualizacion real en 1 solo paso v1.0.6 -> v1.0.7 en copia
+- CA-01/CA-03: actualizacion real en 1 solo paso v0.9.9 -> v1.0.0 en copia
   aislada equivalente desde el payload embebido del instalador final
-  `dist-releases/doclenz-installer-v1.0.7.zip`, con la barra de progreso real,
+  `dist-releases/doclenz-installer-v1.0.0.zip`, con la barra de progreso real,
   recarga automatica real y banner restaurado tras la recarga
   (<progress> 15 -> 40 -> 45-90 -> 100, ARIA, boton deshabilitado tras exito,
   ES/EN, Claro/Oscuro y 360 px), worker instalado sustituido por centinela,
@@ -63,15 +63,15 @@ EVIDENCE_DIR = (
 )
 EVIDENCE_PREFIX = os.environ.get("DOCLENZ_IMP24_EVIDENCE_PREFIX", "IMP24-T03-tester")
 
-_EXPECTED_VERSION = "1.0.7"
-_EXPECTED_VERSION_BEFORE = "1.0.6"
-_EXPECTED_VERSION_AFTER = "1.0.7"
-_FINAL_INSTALLER_NAME = "doclenz-installer-v1.0.7.zip"
-_FINAL_INSTALLER_BYTES = 1_051_350
-_FINAL_INSTALLER_SHA256 = "ab0fcac7b43cec7daf5e99db8c0dc37ff26232e10e36bed5f454fa801e70670c"
-_FINAL_UPDATE_NAME = "doclenz-update-v1.0.7.zip"
-_FINAL_UPDATE_BYTES = 1_052_901
-_FINAL_UPDATE_SHA256 = "a8b5a5f3d851e7e913322f54ca6fb4f23c1d05896dd42f4c652f31ac213f8a9c"
+_EXPECTED_VERSION = "1.0.0"
+_EXPECTED_VERSION_BEFORE = "0.9.9"
+_EXPECTED_VERSION_AFTER = "1.0.0"
+_FINAL_INSTALLER_NAME = "doclenz-installer-v1.0.0.zip"
+_FINAL_INSTALLER_BYTES = 1_051_451
+_FINAL_INSTALLER_SHA256 = "967257bc74a6f4bcafd360118954de172946c28b51e1bb73a7a76e8aa1773b31"
+_FINAL_UPDATE_NAME = "doclenz-update-v1.0.0.zip"
+_FINAL_UPDATE_BYTES = 1_052_936
+_FINAL_UPDATE_SHA256 = "0f5900c3aa2830f13f7dcae84df9a7a354897ead28f3ad0a9198dcc6355731b2"
 _ACCENTED_ISSUER = "BOTICA PRÓCERES FARMA"
 _PLAIN_ISSUER = "BOTICA PROCERES FARMA"
 _NOISE_ISSUER = "EMISOR DISTINTO S.A.C."
@@ -444,7 +444,7 @@ def _seed_isolated_production(workdir: Path, *, port: int) -> dict[str, Any]:
         except (httpx.HTTPError, ValueError):
             pass
         time.sleep(0.25)
-    assert health is not None, "health did not return version 1.0.7"
+    assert health is not None, "health did not return version 1.0.0"
     return {
         "app_root": app_root,
         "data_dir": data_dir,
@@ -1520,7 +1520,7 @@ def test_imp24_ca01_ca03_real_update_v106_to_v107_progress_360_dark_en() -> None
                     assert target.read_bytes() == content, relative
                 for excluded_name in imp23b._EXCLUDED_DIST_BASENAMES:
                     assert not (app_root / "tools" / "dist" / excluded_name).exists()
-                assert (app_root / "VERSION").read_text(encoding="utf-8") == "1.0.7\n"
+                assert (app_root / "VERSION").read_text(encoding="utf-8") == "1.0.0\n"
                 staging = app_root / ".update-staging"
                 assert not staging.exists() or list(staging.iterdir()) == []
                 assert list(app_root.rglob("update-error.log")) == []
@@ -1710,7 +1710,7 @@ def test_imp24_ca01_ca03_real_update_v106_to_v107_progress_360_dark_en() -> None
                 )
 
                 # IMP24B: busqueda por campo/exacta y resaltado de frase completa
-                # sobre la UI real servida por el servicio reiniciado v1.0.7.
+                # sobre la UI real servida por el servicio reiniciado v1.0.0.
                 page.goto(origin + "/search", wait_until="domcontentloaded")
                 page.wait_for_selector(".search-form", timeout=30_000)
                 assert page.locator("#search-field").is_visible()
@@ -1776,7 +1776,7 @@ def test_imp24_ca01_ca03_real_update_v106_to_v107_progress_360_dark_en() -> None
 
         details = {
             "workdir": workdir.relative_to(PROJECT_ROOT).as_posix(),
-            "instalacion": "aislada-equivalente-v1.0.6-desde-payload-embebido-instalador-final",
+            "instalacion": "aislada-equivalente-v0.9.9-desde-payload-embebido-instalador-final",
             "installer_zip": {
                 "name": _FINAL_INSTALLER_NAME,
                 "bytes": _FINAL_INSTALLER_BYTES,
