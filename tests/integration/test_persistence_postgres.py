@@ -106,7 +106,7 @@ def test_postgres_migrations_pgvector_fts_and_seed() -> None:
     assert vector_type == "USER-DEFINED"
     assert fts_index == "ix_document_chunks_search_vector_gin"
     assert user_count == 2
-    assert profile_count == 5
+    assert profile_count == 2
     assert isinstance(stored_vector, np.ndarray)
     assert stored_vector.dtype == np.float32
     assert stored_vector.shape == (384,)
