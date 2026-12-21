@@ -11,13 +11,12 @@ from typing import Any
 import numpy as np
 import pymupdf
 import pytest
-from PIL import Image
-
 from app.adapters.db.models import Document, DocumentChunk, Receipt
 from app.adapters.embeddings import FastEmbedAdapter, NullEmbeddingAdapter
 from app.modules.search.query_routes import query_router
 from app.modules.search.routes import search_router
 from conftest import F02ApiContext, StaticOcrAdapter
+from PIL import Image
 
 RECEIPT_TEXT = """\
 FACTURA ELECTRÓNICA
@@ -181,9 +180,8 @@ def test_upload_indexes_384_vectors_with_deterministic_adapter(
 def test_semantic_enabled_false_skips_vectors_but_keeps_document(
     f02_api: F02ApiContext,
 ) -> None:
-    from sqlalchemy import select
-
     from app.adapters.db.models import SystemSettings
+    from sqlalchemy import select
 
     with f02_api.sessions.begin() as session:
         row = session.scalar(select(SystemSettings).where(SystemSettings.id == "default"))

@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import re
-from typing import Any
-
 from collections.abc import Sequence
+from typing import Any
 
 from app.adapters.db.models import Document, DocumentChunk
 from app.domain.citations import EMPTY_ANSWER

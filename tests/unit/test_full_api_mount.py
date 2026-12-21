@@ -8,7 +8,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT / "backend"))
 
-from app.main import app  # noqa: E402
+from app.main import app
 
 # Operaciones mínimas exigidas por CA-05 (una por router Montado).
 REQUIRED_OPERATIONS: frozenset[tuple[str, str]] = frozenset(
@@ -34,7 +34,7 @@ REQUIRED_OPERATIONS: frozenset[tuple[str, str]] = frozenset(
 def _documented_operations() -> set[tuple[str, str]]:
     operations: set[tuple[str, str]] = set()
     for path, path_item in app.openapi()["paths"].items():
-        for method, operation in path_item.items():
+        for method in path_item:
             if method.lower() in {"get", "post", "patch", "delete", "put"}:
                 operations.add((path, method.lower()))
     return operations

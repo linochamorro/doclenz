@@ -130,7 +130,7 @@ def test_stream_reports_not_a_receipt_without_persisting(f02_api) -> None:
     response = _post_stream(f02_api, f02_api.folder_root)
 
     assert response.status_code == 200, response.text
-    summary = [event for event in _events(response) if event["type"] == "complete"][0][
+    summary = next(event for event in _events(response) if event["type"] == "complete")[
         "summary"
     ]
     assert summary["imported"] == 0

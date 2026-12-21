@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pymupdf
-
 from app.adapters.db.models import DocumentChunk
 from app.ports import OcrPage
 from conftest import StaticOcrAdapter

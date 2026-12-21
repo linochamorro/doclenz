@@ -9,9 +9,8 @@ from typing import Any
 from uuid import uuid4
 
 import pymupdf
-from conftest import StaticOcrAdapter
-
 from app.adapters.db.models import Document, Receipt
+from conftest import StaticOcrAdapter
 
 ISSUER = "Duplicados Sinteticos S.A.C."
 

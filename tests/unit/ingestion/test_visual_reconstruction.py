@@ -11,10 +11,9 @@ from typing import Any
 
 import pymupdf
 import pytest
-from PIL import Image
-
 from app.adapters.ocr.local_ocr import LocalOcrAdapter, reconstruct_ocr_lines
 from app.domain.receipts import classify_receipt, valid_ruc_check_digit
+from PIL import Image
 
 # RUCs sintéticos válidos módulo 11 con los pesos oficiales (5,4,3,2,7,6,5,4,3,2).
 RUC_VALIDO = "20123456786"

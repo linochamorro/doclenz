@@ -11,7 +11,6 @@ from decimal import Decimal
 from typing import Literal
 
 import pytest
-
 from app.domain.receipts import ReceiptRejection, classify_receipt
 
 RUC_EMISOR = "20123456786"
@@ -174,7 +173,7 @@ def test_thermal_items_merge_description_continuation_and_skip_header() -> None:
 
     assert [item.line_number for item in receipt.items] == [1, 2]
     assert receipt.items[0].description == "Cafe con leche Continuacion del item con azucar"
-    assert receipt.items[0].quantity == Decimal("2")
+    assert receipt.items[0].quantity == Decimal(2)
     assert receipt.items[0].unit == "UNI"
     assert receipt.items[0].unit_price == Decimal("5.00")
     assert receipt.items[0].line_total == Decimal("10.00")
@@ -230,7 +229,7 @@ def test_ose_amounts_and_columnar_items() -> None:
     assert receipt.tax_igv == Decimal("31.50")
     assert receipt.total_amount == Decimal("206.50")
     assert [item.line_total for item in receipt.items] == [Decimal("100.00"), Decimal("75.00")]
-    assert [item.quantity for item in receipt.items] == [Decimal("2"), Decimal("1")]
+    assert [item.quantity for item in receipt.items] == [Decimal(2), Decimal(1)]
 
 
 # --- Layout 3: retail con código inicial y serie BH37 ----------------------------
@@ -258,7 +257,7 @@ def test_retail_items_with_leading_product_code() -> None:
 
     assert len(receipt.items) == 2
     assert receipt.items[0].description == "Arroz extra 5 kg"
-    assert receipt.items[0].quantity == Decimal("2")
+    assert receipt.items[0].quantity == Decimal(2)
     assert receipt.items[0].unit_price == Decimal("12.00")
     assert receipt.items[0].line_total == Decimal("24.00")
     assert receipt.items[1].description == "Azucar rubia 1 kg"

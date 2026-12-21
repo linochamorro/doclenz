@@ -10,18 +10,17 @@ from typing import Any
 
 import jwt
 import pytest
-from alembic.config import Config
-from fastapi.testclient import TestClient
-from pydantic import SecretStr
-from sqlalchemy.orm import Session
-
 from alembic import command
+from alembic.config import Config
 from app.adapters.db.engine import make_engine, make_session_factory
 from app.adapters.db.models import User
 from app.adapters.db.seed import seed_database
 from app.core.config import Settings
 from app.modules.auth.security import hash_password, verify_password
 from app.modules.ingestion.app_factory import create_f02_app
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+from sqlalchemy.orm import Session
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ALEMBIC_CONFIG = PROJECT_ROOT / "backend" / "alembic.ini"

@@ -6,11 +6,10 @@ import io
 from pathlib import Path
 
 import pymupdf
-from PIL import Image
-
 from app.adapters.db.models import Document
 from app.modules.ingestion.folder_import import ImportLimits
 from app.ports import OcrPage
+from PIL import Image
 
 _SYNTHETIC_RECEIPT = """\
 FACTURA ELECTRÓNICA

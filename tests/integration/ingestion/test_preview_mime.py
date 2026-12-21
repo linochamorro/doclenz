@@ -5,10 +5,9 @@ from __future__ import annotations
 import io
 
 import pymupdf
-from PIL import Image
-
 from app.adapters.db.models import Document
 from conftest import StaticOcrAdapter
+from PIL import Image
 
 RECEIPT_TEXT = """\
 FACTURA ELECTRÓNICA

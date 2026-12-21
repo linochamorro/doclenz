@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from app.domain.quota import WARNING_THRESHOLD, assess_storage, quota_snapshot
 
 _MIB = 1024 * 1024

@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any
 
 import pymupdf
-
 from conftest import StaticOcrAdapter
 
 RECEIPT_TEXT = """\

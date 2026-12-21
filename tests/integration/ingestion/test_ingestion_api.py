@@ -7,13 +7,12 @@ import tempfile
 from pathlib import Path
 
 import pymupdf
-from PIL import Image, ImageDraw
-
 from app.adapters.db.models import Document
 from app.adapters.storage import local_quota
 from app.adapters.storage.local_quota import MIN_QUOTA_BYTES, LocalQuotaStorageAdapter
 from app.modules.ingestion import multipart
 from conftest import StaticOcrAdapter
+from PIL import Image, ImageDraw
 
 
 def _headers(api, user_id: str = "admin-test") -> dict[str, str]:

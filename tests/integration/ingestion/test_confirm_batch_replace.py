@@ -7,10 +7,9 @@ from typing import Any
 from uuid import uuid4
 
 import pymupdf
-from sqlalchemy import select
-
 from app.adapters.db.models import Document, Receipt
 from conftest import StaticOcrAdapter
+from sqlalchemy import select
 
 ISSUER = "Reemplazos Sinteticos S.A.C."
 

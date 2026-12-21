@@ -10,7 +10,6 @@ from __future__ import annotations
 from datetime import date
 
 import pymupdf
-
 from app.adapters.db.models import Document, Receipt
 from conftest import F02ApiContext, StaticOcrAdapter
 

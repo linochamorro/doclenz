@@ -5,10 +5,9 @@ from __future__ import annotations
 import inspect
 from collections.abc import Sequence
 
+import app.modules.search.embedding_index as embedding_index_module
 import numpy as np
 import pytest
-
-import app.modules.search.embedding_index as embedding_index_module
 from app.adapters.embeddings import NullEmbeddingAdapter
 from app.modules.search.embedding_index import (
     assign_embeddings,

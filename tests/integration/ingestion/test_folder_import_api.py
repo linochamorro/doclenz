@@ -10,11 +10,10 @@ from pathlib import Path
 
 import pymupdf
 import pytest
-from PIL import Image
-
 from app.adapters.db.models import Document
 from app.modules.ingestion.folder_import import ImportLimits
 from conftest import StaticOcrAdapter
+from PIL import Image
 
 
 def _make_directory_link(link: Path, target: Path) -> None:
@@ -264,7 +263,10 @@ def test_oversized_file_is_failed_without_importing(f02_api) -> None:
 
 
 def test_quota_exhaustion_stops_cleanly_without_orphans(f02_api, monkeypatch) -> None:
-    from app.adapters.storage.local_quota import MIN_QUOTA_BYTES, LocalQuotaStorageAdapter
+    from app.adapters.storage.local_quota import (
+        MIN_QUOTA_BYTES,
+        LocalQuotaStorageAdapter,
+    )
     from app.modules.ingestion import routes as ingestion_routes
 
     (f02_api.folder_root / "a.pdf").write_bytes(_pdf_bytes())
@@ -288,7 +290,10 @@ def test_quota_exhaustion_stops_cleanly_without_orphans(f02_api, monkeypatch) ->
 
 
 def test_recovers_after_quota_is_released(f02_api, monkeypatch) -> None:
-    from app.adapters.storage.local_quota import MIN_QUOTA_BYTES, LocalQuotaStorageAdapter
+    from app.adapters.storage.local_quota import (
+        MIN_QUOTA_BYTES,
+        LocalQuotaStorageAdapter,
+    )
     from app.modules.ingestion import routes as ingestion_routes
 
     (f02_api.folder_root / "a.pdf").write_bytes(_pdf_bytes())

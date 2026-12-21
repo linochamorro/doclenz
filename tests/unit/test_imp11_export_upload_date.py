@@ -7,7 +7,6 @@ from datetime import UTC, date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import openpyxl
-
 from app.adapters.db.models import Document, Receipt
 from app.modules.receipts.export import (
     _COMPROBANTES_WIDTHS,

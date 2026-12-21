@@ -8,8 +8,6 @@ la fila con cascadas y responde 204 (sin huérfanos).
 
 from __future__ import annotations
 
-from sqlalchemy import func, select
-
 from app.adapters.db.models import (
     Document,
     DocumentChunk,
@@ -17,6 +15,7 @@ from app.adapters.db.models import (
     Receipt,
     ReceiptItem,
 )
+from sqlalchemy import func, select
 
 
 def _headers(api, user_id: str = "admin-test") -> dict[str, str]:

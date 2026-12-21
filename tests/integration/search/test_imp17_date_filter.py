@@ -10,7 +10,6 @@ from datetime import date
 from typing import Any
 
 import pytest
-
 from app.adapters.db.models import Document, DocumentChunk, Receipt
 from conftest import DeterministicEmbeddingAdapter, F03ApiContext
 

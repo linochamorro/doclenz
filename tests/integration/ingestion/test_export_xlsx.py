@@ -8,9 +8,8 @@ from decimal import Decimal
 from typing import Any
 
 import openpyxl
-from sqlalchemy import event
-
 from app.adapters.db.models import Document, Receipt, ReceiptItem
+from sqlalchemy import event
 
 COMPROBANTES_HEADERS = [
     "Tipo",

@@ -4,7 +4,6 @@ import threading
 from pathlib import Path
 
 import pytest
-
 from app.adapters.storage.local_quota import (
     MIN_QUOTA_BYTES,
     RESERVE_BYTES,

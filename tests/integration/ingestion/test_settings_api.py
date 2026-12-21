@@ -5,9 +5,8 @@ import json
 import zipfile
 from pathlib import Path
 
-from sqlalchemy import select
-
 from app.adapters.db.models import Document, SystemSettings
+from sqlalchemy import select
 
 
 def _admin_headers(f02_api) -> dict[str, str]:

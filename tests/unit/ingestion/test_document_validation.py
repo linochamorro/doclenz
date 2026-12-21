@@ -4,8 +4,6 @@ from pathlib import Path
 
 import pymupdf
 import pytest
-from PIL import Image
-
 from app.adapters.storage.local_quota import LocalQuotaStorageAdapter
 from app.modules.ingestion.validation import (
     MAX_DOCUMENT_BYTES,
@@ -13,6 +11,7 @@ from app.modules.ingestion.validation import (
     DocumentValidationError,
     validate_staged_upload,
 )
+from PIL import Image
 
 
 def _pdf(path: Path, pages: int = 1) -> None:

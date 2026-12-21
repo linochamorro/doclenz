@@ -291,7 +291,9 @@ describe("IMP10-T02 — useBulkDeleteDocuments", () => {
         result.current.mutateAsync({ document_ids: [] }),
       ).rejects.toMatchObject({ name: "ApiError", status: 422, code: "BULK_DELETE_INVALID" });
     });
-    expect(result.current.error).toBeInstanceOf(ApiError);
+    await waitFor(() => {
+      expect(result.current.error).toBeInstanceOf(ApiError);
+    });
   });
 
   it("7. no invalida ninguna vista cuando el backend rechaza la petición", async () => {

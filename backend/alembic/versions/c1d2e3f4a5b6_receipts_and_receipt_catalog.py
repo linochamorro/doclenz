@@ -128,7 +128,7 @@ def _reconcile_profiles() -> None:
             sa.text(
                 "INSERT INTO document_profiles "
                 "(id, slug, name_es, name_en, is_system_default, created_at) "
-                "VALUES (:slug, :slug, :name_es, :name_en, 1, CURRENT_TIMESTAMP) "
+                "VALUES (:slug, :slug, :name_es, :name_en, TRUE, CURRENT_TIMESTAMP) "
                 "ON CONFLICT (id) DO NOTHING"
             ).bindparams(slug=slug, name_es=name_es, name_en=name_en)
         )
@@ -138,7 +138,7 @@ def _reconcile_profiles() -> None:
                     "INSERT INTO profile_fields "
                     "(id, profile_id, key, label_es, label_en, field_type, required, "
                     "profile_rule_json, display_order) "
-                    "SELECT :id, :slug, :key, :label_es, :label_en, :field_type, 0, "
+                    "SELECT :id, :slug, :key, :label_es, :label_en, :field_type, FALSE, "
                     ":rule_json, :display_order "
                     "WHERE NOT EXISTS (SELECT 1 FROM profile_fields "
                     "WHERE profile_id = :slug AND key = :key)"
@@ -198,7 +198,7 @@ def downgrade() -> None:
             sa.text(
                 "INSERT INTO document_profiles "
                 "(id, slug, name_es, name_en, is_system_default, created_at) "
-                "VALUES (:slug, :slug, :name_es, :name_en, 1, CURRENT_TIMESTAMP) "
+                "VALUES (:slug, :slug, :name_es, :name_en, TRUE, CURRENT_TIMESTAMP) "
                 "ON CONFLICT (id) DO NOTHING"
             ).bindparams(slug=slug, name_es=name_es, name_en=name_en)
         )

@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any
 
 import pymupdf
-
 from app.adapters.db.models import Document
 from conftest import StaticOcrAdapter
 

@@ -12,14 +12,19 @@ from uuid import uuid4
 import jwt
 import numpy as np
 import pytest
+from app.adapters.db.engine import make_engine, make_session_factory
+from app.adapters.db.models import (
+    Base,
+    DocumentProfile,
+    ProfileField,
+    SystemSettings,
+    User,
+)
+from app.core.config import Settings
+from app.ports import OcrPage
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy.orm import sessionmaker
-
-from app.adapters.db.engine import make_engine, make_session_factory
-from app.adapters.db.models import Base, DocumentProfile, ProfileField, SystemSettings, User
-from app.core.config import Settings
-from app.ports import OcrPage
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 _TEST_SIGNING_KEY = "synthetic-f02-key-" + "x" * 40

@@ -5,14 +5,17 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
 from app.modules.ingestion.folder_import import (
     BatchBudget,
     ImportLimitExceeded,
     ImportLimits,
     enumerate_candidates,
 )
-from app.modules.ingestion.path_policy import FolderPathError, FolderPathPolicy, resolve_import_root
+from app.modules.ingestion.path_policy import (
+    FolderPathError,
+    FolderPathPolicy,
+    resolve_import_root,
+)
 from app.modules.ingestion.schemas import FolderImportReason, FolderImportResponse
 
 

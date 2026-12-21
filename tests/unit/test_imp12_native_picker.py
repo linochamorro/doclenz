@@ -12,8 +12,8 @@ import pytest
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT / "backend"))
 
-from app.core.config import Settings  # noqa: E402
-from app.modules.system import native_picker  # noqa: E402
+from app.core.config import Settings
+from app.modules.system import native_picker
 
 
 class _FakeRoot:

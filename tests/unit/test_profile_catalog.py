@@ -4,9 +4,6 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-from sqlalchemy import create_engine, select
-from sqlalchemy.orm import sessionmaker
-
 from app.adapters.db.engine import make_session_factory
 from app.adapters.db.models import (
     Base,
@@ -17,6 +14,8 @@ from app.adapters.db.models import (
     User,
 )
 from app.adapters.db.profile_catalog import reconcile_profile_catalog
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import sessionmaker
 
 
 def _legacy_database() -> sessionmaker:

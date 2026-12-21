@@ -8,11 +8,10 @@ from __future__ import annotations
 from typing import Any
 
 import pymupdf
-from conftest import StaticOcrAdapter
-
 from app.modules.search.query_routes import query_router
 from app.modules.search.routes import search_router
 from app.modules.search.schemas import QueryRequest
+from conftest import StaticOcrAdapter
 
 DRAFT_TEXT = """\
 FACTURA ELECTRÓNICA

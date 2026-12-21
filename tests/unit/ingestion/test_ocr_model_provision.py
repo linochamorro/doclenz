@@ -7,7 +7,6 @@ import types
 from pathlib import Path
 
 import pytest
-
 from app.adapters.ocr.model_assets import (
     LATIN_DICTIONARY_SHA256,
     LATIN_MODEL_SHA256,

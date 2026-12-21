@@ -16,8 +16,8 @@ from app.adapters.db.models import Document, User
 from app.adapters.db.seed import seed_database
 from app.core.config import Settings
 from app.modules.auth.bootstrap import BootstrapAlreadyConfigured, bootstrap_admin
-from app.modules.ingestion.app_factory import create_f02_app
 from app.modules.auth.security import hash_password, verify_password
+from app.modules.ingestion.app_factory import create_f02_app
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 

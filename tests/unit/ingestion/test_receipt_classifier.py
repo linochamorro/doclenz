@@ -7,10 +7,9 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
 from app.domain.receipts import (
-    ReceiptRejection,
     RECEIPT_MESSAGES,
+    ReceiptRejection,
     classify_receipt,
     recompute_warnings,
     valid_ruc_check_digit,

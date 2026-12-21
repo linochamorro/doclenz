@@ -8,11 +8,10 @@ from __future__ import annotations
 import io
 
 import pymupdf
-from PIL import Image
-
 from app.adapters.db.models import Document, DocumentChunk, Receipt, ReceiptItem
 from app.modules.receipts.service import _SUMMARY_CHUNK_INDEX
 from conftest import F02ApiContext, StaticOcrAdapter
+from PIL import Image
 
 FACTURA = """\
 FACTURA ELECTRONICA

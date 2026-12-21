@@ -8,10 +8,10 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT / "backend"))
 
-from app.core.config import Settings  # noqa: E402
-from app.core.dependencies import SESSION_COOKIE  # noqa: E402
-from app.main import create_app  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
+from app.core.config import Settings
+from app.core.dependencies import SESSION_COOKIE
+from app.main import create_app
+from fastapi.testclient import TestClient
 
 
 def test_middleware_honours_configured_api_prefix_and_session_cookie() -> None:

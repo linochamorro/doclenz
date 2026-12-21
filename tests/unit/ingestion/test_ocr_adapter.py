@@ -11,9 +11,8 @@ from struct import pack
 
 import pymupdf
 import pytest
-from PIL import Image, ImageDraw
-
 from app.adapters.ocr.local_ocr import LocalOcrAdapter, chunk_page_text
+from PIL import Image, ImageDraw
 
 
 def _image_bytes() -> bytes:

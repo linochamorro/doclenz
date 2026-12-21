@@ -6,10 +6,9 @@ import io
 from pathlib import Path
 
 import pymupdf
-from PIL import Image
-
 from app.adapters.db.models import Document, Receipt, ReceiptItem
 from conftest import StaticOcrAdapter
+from PIL import Image
 
 FACTURA = """\
 FACTURA ELECTRÓNICA
