@@ -2,7 +2,7 @@
 
 **Bloque:** `P-05-FINAL` — Sello final `v1.0.0`, `README.md` definitivo de portafolio, 16 capturas reales con Playwright, verificación integral y publicación en GitHub (`G-12` / `G-6b` Opción A).
 **Paquete:** `docs/sdd/packages/P-05-FINAL-v1-0-0-readme-screenshots-github-release.md` · **Tareas:** `FINAL-T01` (Developer), `FINAL-T02` (Auditor + Tester + paquetes), `FINAL-T03` (Architect + publicación).
-**Harness:** OpenCode · **Fecha:** `2026-12-20` · **Base:** `155a6ce` · **Producto:** `097579a` + commit de cierre · **P4 = 0**.
+**Harness:** OpenCode · **Fecha:** `2026-12-20` · **Base:** `155a6ce` · **Producto:** `097579a` + remediación CI `f506ce6`..`20a1837` + commit de cierre · **P4 = 0**.
 **Dictamen:** **`CONFORME / PASSED`** (`CA-01`..`CA-05`), **0 CRITICAL / 0 HIGH / 0 MEDIUM** del Auditor independiente y **CONFORME / PASSED** del Tester independiente.
 
 ---
@@ -23,11 +23,11 @@
 
 | # | Archivo | Tamaño | SHA-256 |
 |---|---|---:|---|
-| 1 | `doclenz-update-v1.0.0.zip` | **1 052 936 B** | `0f5900c3aa2830f13f7dcae84df9a7a354897ead28f3ad0a9198dcc6355731b2` |
-| 2 | `doclenz-installer-v1.0.0.zip` | **1 051 451 B** | `967257bc74a6f4bcafd360118954de172946c28b51e1bb73a7a76e8aa1773b31` |
+| 1 | `doclenz-update-v1.0.0.zip` | **1 053 029 B** | `fc0defbf7fc6afb8761838835f04cdc6e806d2a3e11df344c8212a565c70db12` |
+| 2 | `doclenz-installer-v1.0.0.zip` | **1 051 553 B** | `5bd164aca85f6dcb61c9c2004b562663ea1ffe720edd42d58cec36685853eb28` |
 
 - **`doclenz-update-v1.0.0.zip`:** manifiesto `format_version=1`, `app="doclenz"`, `version="1.0.0"`; `VERSION=1.0.0`; **118 entradas = manifiesto + 117 archivos**; **117/117** SHA-256/tamaños OK; **0 prohibidos**; 0 excluidos; 0 entradas fuera de manifiesto; `tools/dist/README-INSTALACION.txt` presente e idéntico al repo; bundle `frontend/dist` reconstruido (`index-HVNkSxLD.js`, `index-DdU6HP2D.css`, `favicon.svg`, `index.html`, `login-hero.png`) y en `1.0.0`.
-- **`doclenz-installer-v1.0.0.zip`:** **4 entradas exactas** (`Instalar-DocLenz.bat`, `README-INSTALACION.txt`, `scripts/install-doclenz.ps1`, `doclenz-update-v1.0.0.zip`); payload embebido **1 052 936 B**, SHA-256 `0f5900c3...5731b2`, **idéntico byte a byte** al update; 118/117 entradas y 117/117 hashes; 0 prohibidos; sin `Generar-Release.bat`/`Instalar-DocLenz.bat`/`install-doclenz.ps1` dentro del update.
+- **`doclenz-installer-v1.0.0.zip`:** **4 entradas exactas** (`Instalar-DocLenz.bat`, `README-INSTALACION.txt`, `scripts/install-doclenz.ps1`, `doclenz-update-v1.0.0.zip`); payload embebido **1 053 029 B**, SHA-256 `fc0defbf...c70db12`, **idéntico byte a byte** al update; 118/117 entradas y 117/117 hashes; 0 prohibidos; sin `Generar-Release.bat`/`Instalar-DocLenz.bat`/`install-doclenz.ps1` dentro del update.
 - `dist-releases/` contiene exactamente los 2 ZIP, ignorados por Git (0 archivos versionados); `v1.0.7` eliminado.
 
 ---
@@ -52,17 +52,18 @@
 ## 4. Publicación GitHub (`G-12`) y CI
 
 - **Repositorio:** `https://github.com/linochamorro/doclenz.git` (público, creado con `gh` autenticado como `linochamorro`; rama `main`).
-- **Rama publicada:** `main` con el commit de lanzamiento y el cierre documental.
-- **Tag:** `v1.0.0` (anotado, `DocLenz v1.0.0`).
-- **Contenido publicado (`G-6b` Opción A):** código `backend/` y `frontend/`, `tests/`, `tools/`, `docs/` (incluidas las 16 capturas finales), `AGENTS.md`, `STATE.md`, `.agents/`, `docs/sdd/` y los 3 reportes finales en `reports/`. **No publicados:** `.pi/`, `dist-releases/`, `.env`, `data/`.
-- **CI GitHub Actions:** `pendiente_de_verificacion` (se registra el run ID y resultado real al finalizar).
+- **Rama publicada:** `main` con el commit de lanzamiento `786d58c`, la remediación CI `f506ce6`, `866da94`, `051200c`, `20a1837` y el commit documental de cierre.
+- **Tag:** `v1.0.0` (anotado, `DocLenz v1.0.0`), re-apuntado y publicado sobre el commit de cierre final que incluye la remediación CI.
+- **Contenido publicado (`G-6b` Opción A):** código `backend/` y `frontend/`, `tests/`, `tools/`, `.github/workflows/ci.yml`, `docs/` (incluidas las 16 capturas finales), `AGENTS.md`, `STATE.md`, `.agents/`, `docs/sdd/` y los 3 reportes finales en `reports/`. **No publicados:** `.pi/` (ahora ignorado en `.gitignore`), `dist-releases/`, `.env`, `data/`.
+- **Remediación CI (transparente):** el primer run `50707784376` sobre `786d58c` falló por causas detectadas solo al ejecutar el CI en Linux/PostgreSQL: literales booleanos/JSON no portables en migraciones Alembic, `ERRCODE` de triggers PostgreSQL no mapeado a `IntegrityError`, lint de imports en tests existentes, test de bootstrap dependiente de `.env`, limpieza de symlink POSIX en test, espera asíncrona en test frontend, `--basetemp` sin directorio padre y modelo OCR local ausente en CI. Se corrigieron en `f506ce6`, `866da94`, `051200c` y `20a1837` (booleanos `TRUE`/`FALSE`, `CAST(:rule_json AS json)` solo PostgreSQL, `USING ERRCODE = 'check_violation'`, `waitFor` del estado de error, limpieza `unlink` de symlink, test de bootstrap con clave sintética inyectada, expectativa de catálogo de 2 perfiles, imports ordenados y workflow con `$RUNNER_TEMP` y provisión del modelo OCR local ignorado). Se regeneraron los paquetes finales desde el árbol corregido (hashes en §2/§5) y Auditor/Tester independientes añadieron sus apéndices de verificación final.
+- **CI GitHub Actions:** **run `50709620863` sobre `20a1837` — `success`**, los 4 jobs en verde: `check-hygiene` (`P4 = 0`), `sqlite` (lint, tipos, contratos, provisión OCR local y 707+ pruebas SQLite), `pgvector` (migraciones + test PostgreSQL/`pgvector`) y `frontend` (typecheck, lint, pruebas y build). El commit documental de cierre vuelve a disparar el mismo workflow.
 
 ---
 
 ## 5. Instalación y actualización final `v1.0.0`
 
-- **Instalación limpia:** `dist-releases/doclenz-installer-v1.0.0.zip` (1 051 451 B; SHA-256 `967257bc...773b31`) — descomprimir, ejecutar `Instalar-DocLenz.bat` y seguir el asistente; crea el administrador inicial (usuario, nombre visible, email opcional, contraseña de 12+ caracteres dos veces).
-- **Actualización desde una instalación anterior compatible:** `dist-releases/doclenz-update-v1.0.0.zip` (1 052 936 B; SHA-256 `0f5900c3...5731b2`) desde **Configuración → Sistema → Actualización del sistema**; verifica SHA-256, crea respaldo preventivo, aplica con rollback si falla y al completar el `100 %` recarga el navegador automáticamente mostrando el banner de versión.
+- **Instalación limpia:** `dist-releases/doclenz-installer-v1.0.0.zip` (1 051 553 B; SHA-256 `5bd164ac...853eb28`) — descomprimir, ejecutar `Instalar-DocLenz.bat` y seguir el asistente; crea el administrador inicial (usuario, nombre visible, email opcional, contraseña de 12+ caracteres dos veces).
+- **Actualización desde una instalación anterior compatible:** `dist-releases/doclenz-update-v1.0.0.zip` (1 053 029 B; SHA-256 `fc0defbf...c70db12`) desde **Configuración → Sistema → Actualización del sistema**; verifica SHA-256, crea respaldo preventivo, aplica con rollback si falla y al completar el `100 %` recarga el navegador automáticamente mostrando el banner de versión.
 
 ---
 
@@ -70,7 +71,7 @@
 
 - **INFO:** `I01` (menciones históricas de versiones y fixtures sintéticos) e `I02` (redacción informativa del fallback de embeddings), `DEFER`, sin `G-10`.
 - **Deuda previa diferida:** `IMP25` (`I01`, `I02`), `IMP24b` (`L01`, `I01`), `IMP24` (`L02`, `I01`, `I02`), `IMP23b` (`L01`/`L02`, `I01`–`I03`), `H-10`–`H-12` y `P-05b-prep` (`L01`, `L03`).
-- **Gates:** `G-12` ejecutado; `G-5` (APIs LLM reales) y `G-7` (Docker) permanecen no autorizados; `G-10` no invocado. Proyecto publicado como `v1.0.0`; siguiente paso: validación de Lino sobre el repositorio publicado y, si procede, creación de GitHub Release `v1.0.0` adjuntando los dos paquetes.
+- **Gates:** `G-12` ejecutado y verificado (CI en verde); `G-5` (APIs LLM reales) y `G-7` (Docker) permanecen no autorizados; `G-10` no invocado. Proyecto publicado como `v1.0.0`; siguiente paso: validación de Lino sobre el repositorio publicado y, si procede, creación de GitHub Release `v1.0.0` adjuntando los dos paquetes.
 
 ---
 
