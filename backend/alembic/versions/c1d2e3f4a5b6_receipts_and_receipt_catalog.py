@@ -123,6 +123,11 @@ def _create_receipt_tables() -> None:
 
 
 def _reconcile_profiles() -> None:
+    json_value = (
+        "CAST(:rule_json AS json)"
+        if op.get_bind().dialect.name == "postgresql"
+        else ":rule_json"
+    )
     for slug, name_es, name_en in _PROFILES:
         op.execute(
             sa.text(
@@ -139,7 +144,8 @@ def _reconcile_profiles() -> None:
                     "(id, profile_id, key, label_es, label_en, field_type, required, "
                     "profile_rule_json, display_order) "
                     "SELECT :id, :slug, :key, :label_es, :label_en, :field_type, FALSE, "
-                    ":rule_json, :display_order "
+                    f"{json_value}, "
+                    ":display_order "
                     "WHERE NOT EXISTS (SELECT 1 FROM profile_fields "
                     "WHERE profile_id = :slug AND key = :key)"
                 ).bindparams(
