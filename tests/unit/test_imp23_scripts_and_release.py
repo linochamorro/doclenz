@@ -181,7 +181,7 @@ def test_build_release_packages_new_tools_dist_file_and_omits_excluded_scripts(
         assert archive.read("VERSION") == b"9.9.9\n"
     assert (source / "VERSION").read_text(encoding="utf-8") == "3.2.1\n"
     assert (PROJECT_ROOT / "VERSION").read_text(encoding="utf-8") == repo_version_before
-    assert repo_version_before.strip() == "1.0.7"
+    assert repo_version_before.strip() == "1.0.0"
 
     with pytest.raises(build_release.ReleaseError):
         build_release.validate_release_entries(["tools/dist/Generar-Release.bat"])
@@ -214,7 +214,7 @@ def test_build_release_cli_explicit_version_keeps_repo_version(
         for excluded in EXCLUDED_UPDATE_DIST:
             assert excluded not in names
     assert (PROJECT_ROOT / "VERSION").read_text(encoding="utf-8") == repo_version_before
-    assert repo_version_before.strip() == "1.0.7"
+    assert repo_version_before.strip() == "1.0.0"
 
 
 def test_build_release_rejects_desynchronized_source_versions(work_dir: Path) -> None:
@@ -289,9 +289,11 @@ def test_install_script_provisions_models_and_adds_fastembed_cache_env() -> None
         "detener doclenz",
         "internet",
         "silencios",
+        "1.0.0",
         "1.0.3",
         "1.0.5",
         "1.0.6",
+        "1.0.7",
         "administrador inicial",
         "nombre visible",
         "email opcional",
@@ -452,15 +454,17 @@ def test_readme_installation_has_no_host_absolute_paths() -> None:
     readme = (DIST_DIR / "README-INSTALACION.txt").read_text(encoding="utf-8")
     assert not re.search(r"(?<![A-Za-z0-9])[A-Za-z]:[\\/]", readme)
     assert (
-        "1.0.2" in readme
+        "1.0.0" in readme
+        and "1.0.2" in readme
         and "1.0.3" in readme
         and "1.0.5" in readme
         and "1.0.6" in readme
+        and "1.0.7" in readme
     )
 
 
-def test_version_metadata_is_synchronized_to_1_0_7() -> None:
+def test_version_metadata_is_synchronized_to_1_0_0() -> None:
     root_version = (PROJECT_ROOT / "VERSION").read_text(encoding="utf-8").strip()
     package = json.loads((PROJECT_ROOT / "frontend" / "package.json").read_text(encoding="utf-8"))
-    assert root_version == "1.0.7"
+    assert root_version == "1.0.0"
     assert package["version"] == root_version

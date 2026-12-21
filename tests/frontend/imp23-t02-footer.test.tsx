@@ -1,9 +1,9 @@
 /**
  * IMP23-T02 · Designer — `CA-04`: fallback de versión del Footer sincronizado
- * a `1.0.7` (desde `frontend/package.json`, sin `1.0.0` hardcodeado).
+ * a `1.0.0` (desde `frontend/package.json`, sin versiones fijas hardcodeadas).
  *
  * RED → GREEN con datos sintéticos: con `/health` cargando o fallando el
- * Footer muestra `DocLenz v1.0.7` en ES y EN; se conservan los estilos de
+ * Footer muestra `DocLenz v1.0.0` en ES y EN; se conservan los estilos de
  * Footer/Login (sin gradientes, sin alturas fijas que fuercen scroll).
  */
 
@@ -54,30 +54,30 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("IMP23-T02 · CA-04 · Footer fallback v1.0.7", () => {
-  it("1. package.json está en 1.0.7 y Footer no tiene versiones viejas hardcodeadas", () => {
-    expect(packageJson.version).toBe("1.0.7");
+describe("IMP23-T02 · CA-04 · Footer fallback v1.0.0", () => {
+  it("1. package.json está en 1.0.0 y Footer no tiene versiones fijas hardcodeadas", () => {
+    expect(packageJson.version).toBe("1.0.0");
     const source = readFileSync(
       join(process.cwd(), "src", "features", "shell", "Footer.tsx"),
       "utf8",
     );
     expect(source).toContain('from "../../../package.json"');
-    expect(source).not.toMatch(/["'`]1\.0\.(?:0|1|2|5|6)["'`]/);
+    expect(source).not.toMatch(/["'`]\d+\.\d+\.\d+["'`]/);
   });
 
-  it("2. con /health cargando muestra DocLenz v1.0.7 (fallback ES)", () => {
+  it("2. con /health cargando muestra DocLenz v1.0.0 (fallback ES)", () => {
     healthFetch.mockImplementation(() => new Promise(() => undefined));
     wrap(<Footer />);
 
     const version = screen.getByTestId("footer-version");
-    expect(packageJson.version).toBe("1.0.7");
-    expect(version).toHaveTextContent("DocLenz v1.0.7");
-    expect(version).toHaveAttribute("aria-label", "Versión de DocLenz: v1.0.7");
+    expect(packageJson.version).toBe("1.0.0");
+    expect(version).toHaveTextContent("DocLenz v1.0.0");
+    expect(version).toHaveAttribute("aria-label", "Versión de DocLenz: v1.0.0");
     expect(version.textContent).not.toContain("undefined");
-    expect(version.textContent).not.toContain("v1.0.0");
+    expect(version.textContent).toMatch(/^DocLenz v1\.0\.0$/);
   });
 
-  it("3. si /health falla mantiene DocLenz v1.0.7 y el selector ES/EN sigue usable", async () => {
+  it("3. si /health falla mantiene DocLenz v1.0.0 y el selector ES/EN sigue usable", async () => {
     healthFetch.mockRejectedValue(new Error("sin red"));
     wrap(<Footer />);
 
@@ -86,13 +86,13 @@ describe("IMP23-T02 · CA-04 · Footer fallback v1.0.7", () => {
       await Promise.resolve();
     });
     const version = screen.getByTestId("footer-version");
-    expect(version).toHaveTextContent("DocLenz v1.0.7");
-    expect(version.textContent).not.toMatch(/undefined|v—|v1\.0\.0/);
+    expect(version).toHaveTextContent("DocLenz v1.0.0");
+    expect(version.textContent).not.toMatch(/undefined|v—/);
     expect(screen.getByRole("group", { name: "Idioma" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "English" })).toBeEnabled();
   });
 
-  it("4. en inglés el fallback y su etiqueta accesible usan v1.0.7", async () => {
+  it("4. en inglés el fallback y su etiqueta accesible usan v1.0.0", async () => {
     window.localStorage.setItem("doclenz.locale", "en");
     const user = userEvent.setup();
     healthFetch.mockImplementation(() => new Promise(() => undefined));
@@ -100,10 +100,10 @@ describe("IMP23-T02 · CA-04 · Footer fallback v1.0.7", () => {
 
     const footer = screen.getByRole("contentinfo", { name: "Footer" });
     const version = within(footer).getByTestId("footer-version");
-    expect(version).toHaveTextContent("DocLenz v1.0.7");
-    expect(version).toHaveAttribute("aria-label", "DocLenz version: v1.0.7");
+    expect(version).toHaveTextContent("DocLenz v1.0.0");
+    expect(version).toHaveAttribute("aria-label", "DocLenz version: v1.0.0");
     await user.click(within(footer).getByRole("button", { name: "Español" }));
-    expect(screen.getByTestId("footer-version")).toHaveTextContent("DocLenz v1.0.7");
+    expect(screen.getByTestId("footer-version")).toHaveTextContent("DocLenz v1.0.0");
     expect(document.documentElement).toHaveAttribute("lang", "es");
   });
 

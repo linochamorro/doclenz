@@ -334,10 +334,10 @@ describe("IMP22-T02 · CA-02 · Footer con versión del sistema", () => {
   });
 
   it("4. normaliza el prefijo v y cae al fallback si la versión viene vacía", async () => {
-    healthFetch.mockResolvedValueOnce(healthResponse("v1.0.7"));
+    healthFetch.mockResolvedValueOnce(healthResponse("v1.0.0"));
     const first = wrap(<Footer />);
-    expect(await screen.findByText("DocLenz v1.0.7")).toBeInTheDocument();
-    expect(screen.getByTestId("footer-version")).not.toHaveTextContent("vv1.0.7");
+    expect(await screen.findByText("DocLenz v1.0.0")).toBeInTheDocument();
+    expect(screen.getByTestId("footer-version")).not.toHaveTextContent("vv1.0.0");
     first.unmount();
 
     healthFetch.mockResolvedValueOnce(healthResponse("   "));
