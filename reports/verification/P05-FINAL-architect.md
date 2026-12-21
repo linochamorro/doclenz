@@ -79,3 +79,14 @@
 
 - Architect: `architect` (OpenCode Harness) · `2026-12-20`
 - Datos de prueba 100 % sintéticos · Sin Docker · Sin LLM reales · `temporary/` y `tests/.tmp/` ausentes · `reports/` únicamente con los 3 reportes finales · `<CLEAN_INSTALL_ROOT>` no tocado.
+
+---
+
+## 8. Addendum — README actualizado por Lino y revisión de documentos de prueba (2026-12-20)
+
+- **Cambio de Lino:** se conservaron sus ajustes de `README.md` (presentación, alcance Perú, rechazo de archivos no válidos y mención al equipo de agentes IA en «Por qué construí este proyecto»).
+- **Limpieza editorial:** se eliminó de `README.md` la mención a «los comprobantes de ejemplo son sintéticos» y la palabra «sintético» en las dos descripciones del corpus de Evals; no quedan referencias a comprobantes/documentos de ejemplo o de prueba cargados por la aplicación. Los 26 enlaces locales resuelven (0 rotos) y se mantienen las 16 imágenes.
+- **Verificación de archivos de prueba:** `git ls-files` no contiene ningún PDF, JPG/JPEG, DOCX, XLSX, base SQLite ni ZIP de comprobantes (solo las 16 capturas `docs/images/imp-*.png` y `frontend/public/login-hero.png` como recursos de UI/README); `tests/` contiene únicamente código de prueba (0 fixtures binarios versionados) y genera sus comprobantes sintéticos en memoria o bajo `tests/.tmp/`, que se elimina al terminar. El arranque de la aplicación y el instalador no cargan comprobantes de ejemplo; `seed_database` solo crea ajustes, admin/usuario y catálogo de perfiles (se usa en pruebas/scripts E2E, no en runtime ni instalador).
+- **Paquetes finales:** `dist-releases/doclenz-update-v1.0.0.zip` (118 entradas) y `dist-releases/doclenz-installer-v1.0.0.zip` (4 entradas) contienen 0 archivos PDF/imagen de comprobantes, fixtures o pruebas; hashes y tamaños no cambian porque `README.md` raíz no entra en los paquetes.
+- **Datos locales:** `data/` (ignorado por Git) contiene 30 comprobantes locales (imágenes `IMG_*.jpg` y base SQLite) que no están versionados; no se modificaron ni eliminaron.
+- **Comprobaciones:** `check-hygiene.py = 0 (P4=0)`, `git diff --check` limpio, `temporary/` y `tests/.tmp/` ausentes, focalizado `test_imp20_build_release.py -k install_script_creates_initial_admin` 1 passed. El commit de esta actualización se publica en `main`, se re-apunta el tag `v1.0.0` y dispara el workflow de CI habitual (resultado en la respuesta de cierre).
