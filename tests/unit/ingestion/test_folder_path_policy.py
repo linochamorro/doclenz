@@ -42,6 +42,14 @@ def _make_directory_link(link: Path, target: Path) -> None:
     pytest.skip("no se pueden crear enlaces de directorio en este entorno")
 
 
+def _remove_directory_link(link: Path) -> None:
+    """Elimina el enlace sin tocar el directorio destino (symlink POSIX o junction)."""
+    if link.is_symlink():
+        link.unlink()
+    elif link.is_junction():
+        link.rmdir()
+
+
 def _empty_response() -> FolderImportResponse:
     return FolderImportResponse(
         imported=0, total_found=0, imported_documents=[], skipped=[], failed=[]
@@ -228,8 +236,7 @@ def test_internal_symlink_entry_is_allowed(tmp_path: Path) -> None:
         assert "real.pdf" in [candidate.name for candidate in candidates]
         assert response.failed == []
     finally:
-        if link.is_symlink() or link.is_junction():
-            link.rmdir()
+        _remove_directory_link(link)
 
 
 def test_external_symlink_entry_is_failed(tmp_path: Path) -> None:
@@ -245,8 +252,7 @@ def test_external_symlink_entry_is_failed(tmp_path: Path) -> None:
         assert candidates == []
         assert response.failed[0].reason == FolderImportReason.SYMLINK_ESCAPE
     finally:
-        if link.is_symlink() or link.is_junction():
-            link.rmdir()
+        _remove_directory_link(link)
 
 
 def test_time_budget_is_enforced() -> None:

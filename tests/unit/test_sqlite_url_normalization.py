@@ -100,6 +100,7 @@ def test_bootstrap_passes_normalized_url_to_alembic_config(monkeypatch: pytest.M
         captured["revision"] = revision
 
     monkeypatch.setattr(bootstrap.command, "upgrade", fake_upgrade)
+    monkeypatch.setattr(bootstrap, "auth_signing_key", lambda _settings: "synthetic-test-key")
     monkeypatch.setattr(bootstrap.settings, "db_url", _relative_url(name))
     monkeypatch.setattr("builtins.input", lambda _: "admin")
     monkeypatch.setattr(bootstrap, "getpass", lambda _: "a-very-long-password")
