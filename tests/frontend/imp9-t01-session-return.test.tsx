@@ -132,8 +132,9 @@ describe("IMP9-T01 · sesión larga y retorno a la ruta interrumpida", () => {
 
     expect(await screen.findByRole("heading", { name: "Revisión de lote" })).toBeInTheDocument();
     await waitFor(() => expect(window.location.pathname).toBe("/import-review"));
-    // El lote sobrevive al cierre de sesión: el resumen se hidrata del storage.
-    expect(screen.getByText("lote-sintetico.pdf")).toBeInTheDocument();
+    // El lote sobrevive al cierre de sesión: el resumen se hidrata del storage
+    // en un efecto posterior al montaje de la vista.
+    expect(await screen.findByText("lote-sintetico.pdf")).toBeInTheDocument();
   });
 
   // `IMP9-T02-A02`: el parser WHATWG convierte `\` en `/`, así que `/\evil` se
